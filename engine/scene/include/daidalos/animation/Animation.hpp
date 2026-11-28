@@ -79,6 +79,7 @@ public:
     void SetSpeed(float speed);
 
     [[nodiscard]] const ClipSet& Clips() const { return *m_clips; }
+    [[nodiscard]] const std::shared_ptr<const ClipSet>& ClipsShared() const { return m_clips; }
     /// The entity of each node of the model, in the order of the rest pose.
     [[nodiscard]] const std::vector<ecs::Entity>& Targets() const { return m_targets; }
     /// Null before the first Play.

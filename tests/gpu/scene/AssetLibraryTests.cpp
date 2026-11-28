@@ -461,3 +461,54 @@ TEST_F(AssetLibraryTest, TheZombieFallsAsARagdollAndLiesOnTheFloor) {
     EXPECT_LT(glm::length(skull - lying), 0.9f);
     EXPECT_LT(glm::length(glm::vec2(lying.x - standing.x, lying.z - standing.z)), 2.0f);
 }
+
+TEST_F(AssetLibraryTest, TenZombiesFallTogether) {
+    // ADR-0131: what ten corpses falling at once cost the physics, one thread.
+    AssetLibrary library(*m_renderer, DAI_PROJECT_ASSET_DIR);
+    const std::string model = "Factory/Monsters/zombie_hazmat/zombie_hazmat";
+    const core::Result<const Model*> loaded = library.LoadModel(model + ".gltf");
+    ASSERT_TRUE(loaded.has_value()) << core::Format(loaded.error());
+    std::ifstream stream(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / (model + ".ragdoll.json"), std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+    const core::Result<RagdollFile> file = ParseRagdoll(text);
+    ASSERT_TRUE(file.has_value());
+
+    ecs::World world;
+    physics::PhysicsWorld physics;
+    const std::array<glm::vec3, 4> floor{glm::vec3(-20.0f, 0.0f, -20.0f), glm::vec3(-20.0f, 0.0f, 20.0f),
+                                         glm::vec3(20.0f, 0.0f, 20.0f), glm::vec3(20.0f, 0.0f, -20.0f)};
+    const std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
+    ASSERT_TRUE(physics.AddStaticMesh(floor, indices).has_value());
+    std::vector<ecs::Entity> zombies;
+    for (int index = 0; index < 10; ++index) {
+        const core::Result<ecs::Entity> zombie = Instantiate(world, **loaded);
+        ASSERT_TRUE(zombie.has_value());
+        // Close together, so that some fall on others.
+        world.Get<ecs::LocalTransform>(*zombie).translation =
+            glm::vec3(static_cast<float>(index % 5) * 0.7f, 0.0f, static_cast<float>(index / 5) * 0.9f);
+        zombies.push_back(*zombie);
+    }
+    for (const ecs::Entity zombie : zombies) {
+        ASSERT_TRUE(StartRagdoll(world, physics, zombie, *file, glm::vec3(0.3f, 0.0f, -1.0f)).has_value());
+    }
+    int steps = 0;
+    double longest = 0.0;
+    double total = 0.0;
+    const auto falling = [&] {
+        return std::ranges::any_of(zombies, [&](ecs::Entity zombie) { return !world.Get<Ragdoll>(zombie).IsFrozen(); });
+    };
+    while (falling()) {
+        const auto start = std::chrono::steady_clock::now();
+        physics.Step(1.0f / 60.0f);
+        UpdateRagdolls(world, physics, 1.0f / 60.0f);
+        const double milliseconds =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        longest = std::max(longest, milliseconds);
+        total += milliseconds;
+        ++steps;
+    }
+    std::printf("Ten zombie ragdolls: all frozen after %.2f s, %.3f ms a step on average, %.3f ms at most\n",
+                steps / 60.0f, total / steps, longest);
+    EXPECT_LE(steps, static_cast<int>(kRagdollLongestFall * 60.0f) + 1);
+    EXPECT_EQ(physics.RagdollCount(), 0u);
+}

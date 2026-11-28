@@ -357,3 +357,35 @@ TEST(Ragdoll, ItsPartsCollideWithEachOtherButNotWithTheirNeighbours) {
         EXPECT_FALSE(first && second) << contact.first.value << " " << contact.second.value;
     }
 }
+
+TEST(Ragdoll, MotorsPullItTowardAPoseUntilLetGo) {
+    RagdollPart knee;
+    knee.joint = RagdollJointKind::Hinge;
+    knee.axis = glm::vec3(1.0f, 0.0f, 0.0f);
+    knee.across = glm::vec3(0.0f, 1.0f, 0.0f);
+    knee.lowest = -0.2f;
+    knee.highest = 1.5f;
+    PhysicsWorld physics;
+    const Pair pair = MakePair(knee);
+    const core::Result<RagdollHandle> ragdoll = physics.AddRagdoll(pair.desc, pair.rest, pair.rest);
+    ASSERT_TRUE(ragdoll.has_value());
+    // Bent by 0.8 rad about X: the motor turns it there.
+    std::vector<RagdollPartPose> target = pair.rest;
+    target[1].rotation = glm::angleAxis(0.8f, glm::vec3(1.0f, 0.0f, 0.0f));
+    for (int step = 0; step < 60; ++step) {
+        physics.DriveRagdoll(*ragdoll, target, 500.0f);
+        physics.Step(kStep);
+    }
+    const glm::quat bent = Relative(physics, *ragdoll);
+    EXPECT_NEAR(2.0f * std::atan2(bent.x, bent.w), 0.8f, 0.1f);
+    // Let go, it no longer holds the pose against a push.
+    physics.DriveRagdoll(*ragdoll, target, 0.0f);
+    const BodyId second = physics.RagdollParts(*ragdoll)[1];
+    for (int step = 0; step < 20; ++step) {
+        physics.SetBodyVelocity(second, physics.BodyVelocity(second),
+                                physics.BodyRotation(physics.RagdollParts(*ragdoll)[0]) * glm::vec3(-3.0f, 0.0f, 0.0f));
+        physics.Step(kStep);
+    }
+    const glm::quat pushed = Relative(physics, *ragdoll);
+    EXPECT_LT(2.0f * std::atan2(pushed.x, pushed.w), 0.4f);
+}

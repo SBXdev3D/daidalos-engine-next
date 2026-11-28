@@ -51,6 +51,8 @@ public:
 
     [[nodiscard]] ecs::World& World() { return m_world; }
     [[nodiscard]] AssetLibrary& Assets() { return m_assets; }
+    /// Where its assets are found.
+    [[nodiscard]] const std::filesystem::path& AssetRoot() const { return m_assetRoot; }
     [[nodiscard]] physics::PhysicsWorld& Physics() { return m_physics; }
     /// Where walkers can go (ADR-0069), once the game has built it from the level; null before.
     [[nodiscard]] navigation::NavMesh* Navigation() { return m_navigation.has_value() ? &*m_navigation : nullptr; }

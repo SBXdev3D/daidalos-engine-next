@@ -6,6 +6,7 @@
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Ragdolls.hpp>
 
 #include <glm/geometric.hpp>
 
@@ -98,6 +99,10 @@ physics::BodyMaterial SurfaceMaterial(std::string_view surface) {
     if (surface == "tile") {
         return {0.5f, 0.05f, 0.05f, 0.05f};
     }
+    if (surface == "flesh") {
+        // A body lands dead, and rubs: it does not slide down a slope.
+        return {1.0f, 0.0f, 0.1f, 0.6f};
+    }
     if (surface == "ice") {
         return {0.03f, 0.05f, 0.0f, 0.05f};
     }
@@ -184,6 +189,12 @@ void PhysicsFeedback::Update(ecs::World& world, const physics::PhysicsWorld& phy
     std::unordered_map<std::uint32_t, Known> bodies;
     world.Each<RigidBody>([&](ecs::Entity, const RigidBody& body) {
         bodies.emplace(body.body.value, Known{.surface = body.surface, .mass = physics.BodyMass(body.body)});
+    });
+    // A falling ragdoll's parts are heard as what it is made of (ADR-0131).
+    world.Each<Ragdoll>([&](ecs::Entity, const Ragdoll& ragdoll) {
+        for (const physics::BodyId part : physics.RagdollParts(ragdoll.handle)) {
+            bodies.emplace(part.value, Known{.surface = ragdoll.surface, .mass = physics.BodyMass(part)});
+        }
     });
 
     int hits = 0;
