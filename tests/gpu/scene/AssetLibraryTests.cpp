@@ -6,14 +6,19 @@
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/platform/Platform.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
+#include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Ragdolls.hpp>
 #include <daidalos/scene/Systems.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,7 +26,14 @@
 
 using namespace daidalos;
 using scene::AssetLibrary;
+using scene::kRagdollLongestFall;
 using scene::Model;
+using scene::NodeName;
+using scene::ParseRagdoll;
+using scene::Ragdoll;
+using scene::RagdollFile;
+using scene::StartRagdoll;
+using scene::UpdateRagdolls;
 
 namespace {
 
@@ -380,4 +392,72 @@ TEST_F(AssetLibraryTest, SkinnedModelIsAnimatedAndDrawn) {
     for (int frame = 0; frame < 3; ++frame) {
         ASSERT_TRUE(m_renderer->Render(view).has_value());
     }
+}
+
+TEST_F(AssetLibraryTest, TheZombieFallsAsARagdollAndLiesOnTheFloor) {
+    AssetLibrary library(*m_renderer, DAI_PROJECT_ASSET_DIR);
+    const std::string model = "Factory/Monsters/zombie_hazmat/zombie_hazmat";
+    const core::Result<const Model*> loaded = library.LoadModel(model + ".gltf");
+    ASSERT_TRUE(loaded.has_value()) << core::Format(loaded.error());
+    std::ifstream stream(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / (model + ".ragdoll.json"), std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+    const core::Result<RagdollFile> file = ParseRagdoll(text, "zombie_hazmat.ragdoll.json");
+    ASSERT_TRUE(file.has_value()) << core::Format(file.error());
+
+    ecs::World world;
+    physics::PhysicsWorld physics;
+    const std::array<glm::vec3, 4> floor{glm::vec3(-20.0f, 0.0f, -20.0f), glm::vec3(-20.0f, 0.0f, 20.0f),
+                                         glm::vec3(20.0f, 0.0f, 20.0f), glm::vec3(20.0f, 0.0f, -20.0f)};
+    const std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
+    ASSERT_TRUE(physics.AddStaticMesh(floor, indices).has_value());
+    const core::Result<ecs::Entity> zombie = Instantiate(world, **loaded);
+    ASSERT_TRUE(zombie.has_value());
+    world.Get<ecs::LocalTransform>(*zombie).translation = glm::vec3(1.0f, 0.0f, -2.0f);
+    // Killed while walking.
+    ASSERT_TRUE(world.Get<animation::Animator>(*zombie).Play("walk", {.fade = 0.0f}));
+    animation::UpdateAnimators(world, 0.4f);
+    ecs::PropagateTransforms(world);
+    const auto bone = [&world](std::string_view name) {
+        ecs::Entity found;
+        world.Each<NodeName>([&](ecs::Entity entity, const NodeName& node) {
+            if (node.value.find(name) != std::string::npos) {
+                found = entity;
+            }
+        });
+        return found;
+    };
+    const ecs::Entity hips = bone("Hips");
+    const ecs::Entity head = bone("Head_");
+    const auto at = [&world](ecs::Entity entity) {
+        ecs::PropagateTransforms(world);
+        return glm::vec3(world.Get<ecs::WorldTransform>(entity).matrix[3]);
+    };
+    const glm::vec3 standing = at(hips);
+    EXPECT_GT(standing.y, 0.8f);
+
+    const core::Result<void> started = StartRagdoll(world, physics, *zombie, *file, glm::vec3(0.0f, 0.0f, -1.2f));
+    ASSERT_TRUE(started.has_value()) << core::Format(started.error());
+    // Its hips start where they stood.
+    UpdateRagdolls(world, physics, 0.0f);
+    EXPECT_LT(glm::length(at(hips) - standing), 0.01f);
+    int steps = 0;
+    const auto start = std::chrono::steady_clock::now();
+    while (!world.Get<Ragdoll>(*zombie).IsFrozen()) {
+        physics.Step(1.0f / 60.0f);
+        UpdateRagdolls(world, physics, 1.0f / 60.0f);
+        ++steps;
+    }
+    const double milliseconds =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / steps;
+    std::printf("Zombie ragdoll: frozen after %.2f s, %.3f ms a step\n", steps / 60.0f, milliseconds);
+    EXPECT_LT(steps, static_cast<int>(kRagdollLongestFall * 60.0f)) << "it never came to rest";
+    // Down on the floor, in one piece, not far from where it fell.
+    const glm::vec3 lying = at(hips);
+    const glm::vec3 skull = at(head);
+    EXPECT_LT(lying.y, 0.45f);
+    EXPECT_GT(lying.y, 0.0f);
+    EXPECT_LT(skull.y, 0.5f);
+    EXPECT_GT(skull.y, 0.0f);
+    EXPECT_LT(glm::length(skull - lying), 0.9f);
+    EXPECT_LT(glm::length(glm::vec2(lying.x - standing.x, lying.z - standing.z)), 2.0f);
 }

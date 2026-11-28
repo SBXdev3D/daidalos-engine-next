@@ -8,6 +8,7 @@ dai_add_test(NAME daidalos_scene_tests
         EntityTests.cpp
         GltfMaterialsTests.cpp
         PerceptionTests.cpp
+        RagdollsTests.cpp
         SaveGameTests.cpp
         SequenceTests.cpp
         HierarchyTests.cpp

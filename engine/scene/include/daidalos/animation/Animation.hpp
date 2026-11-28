@@ -79,6 +79,8 @@ public:
     void SetSpeed(float speed);
 
     [[nodiscard]] const ClipSet& Clips() const { return *m_clips; }
+    /// The entity of each node of the model, in the order of the rest pose.
+    [[nodiscard]] const std::vector<ecs::Entity>& Targets() const { return m_targets; }
     /// Null before the first Play.
     [[nodiscard]] const Clip* Current() const;
     /// Seconds into the current clip.

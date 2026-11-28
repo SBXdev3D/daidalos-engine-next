@@ -15,6 +15,7 @@
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Perception.hpp>
+#include <daidalos/scene/Ragdolls.hpp>
 #include <daidalos/scene/Sequence.hpp>
 #include <daidalos/scene/Systems.hpp>
 #include <daidalos/scene/Text.hpp>
@@ -77,6 +78,11 @@ public:
     /// little, at most what gives a body 25 m/s, at a point a little off its center so that it spins, and a fifth of
     /// it behind a wall. Joints pulled past their force break. Returns how many bodies it pushed.
     std::size_t Blast(const glm::vec3& center, float radius, float strength);
+
+    /// Turns a model with an Animator into a ragdoll as it stands (ADR-0130), moving at velocity, from a
+    /// .ragdoll.json file relative to the asset root, read the first time. Its bones fall where its parts do, and
+    /// freeze once they settle.
+    core::Result<void> StartRagdoll(ecs::Entity model, std::string_view file, const glm::vec3& velocity = {});
 
     void SpawnParticles(renderer::ParticleEffectHandle effect, const glm::vec3& position, const glm::vec3& direction,
                         std::uint32_t count);
@@ -233,6 +239,7 @@ private:
     std::filesystem::path m_assetRoot;
     std::vector<PlayingSequence> m_sequences;
     std::map<std::string, std::shared_ptr<const Sequence>, std::less<>> m_sequenceFiles;
+    std::map<std::string, RagdollFile, std::less<>> m_ragdollFiles;
     std::vector<Moving> m_moving;
     std::optional<Cinematic> m_cinematic;
     Fading m_fade;

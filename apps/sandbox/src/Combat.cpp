@@ -65,9 +65,9 @@ struct WeaponSpec {
     float kickPitch;
 };
 
-// The weapons are Poly Haven's models, at their real size (daidalos-engine-next-scripts/fetch_showcase_props.py): a service pistol
-// and a bolt-action rifle, which replaced the legacy shotgun. The rifle holds five rounds, fires one at a time,
-// slowly, and kills a zombie with one hit. The sounds are still the legacy handgun's and shotgun's.
+// The weapons are Poly Haven's models, at their real size (daidalos-engine-next-scripts/fetch_showcase_props.py): a
+// service pistol and a bolt-action rifle, which replaced the legacy shotgun. The rifle holds five rounds, fires one at
+// a time, slowly, and kills a zombie with one hit. The sounds are still the legacy handgun's and shotgun's.
 constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
     {"Showcase/service_pistol/service_pistol.gltf", "handgun_fire.wav", "handgun_reload.wav", 12, 108, 10, 1, 0.025f,
      0.35f, 1.5f, glm::vec3(0.11f, -0.165f, -0.27f), 1.0f, glm::vec3(0.174f, 0.062f, 0.0f), 1.5f, 90.0f, 0.03f, 7.0f},

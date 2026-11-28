@@ -2,6 +2,7 @@ dai_add_test(NAME daidalos_physics_tests
     SOURCES
         FactoryLevelTests.cpp
         PhysicsWorldTests.cpp
+        RagdollTests.cpp
     DEPS
         daidalos::physics
         daidalos::resources)

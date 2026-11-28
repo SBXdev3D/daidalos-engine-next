@@ -770,6 +770,7 @@ void LevelInstance::Destroy(std::uint64_t id) {
         if (const StaticBox* box = world.TryGet<StaticBox>(current)) {
             m_scene->Physics().RemoveBody(box->body);
         }
+        FreezeRagdoll(world, m_scene->Physics(), current);
         if (const SoundEmitter* emitter = world.TryGet<SoundEmitter>(current)) {
             m_scene->Sounds().Stop(emitter->voice);
         }

@@ -1,0 +1,316 @@
+{
+  "mass": 75.0,
+  "friction": 0.8,
+  "restitution": 0.0,
+  "linearDamping": 0.1,
+  "angularDamping": 0.6,
+  "parts": [
+    {
+      "bone": "mixamorig:Hips_01",
+      "shape": "box",
+      "mass": 0.14,
+      "size": [
+        0.324,
+        0.213,
+        0.273
+      ],
+      "center": [
+        0.002,
+        -0.003,
+        -0.003
+      ]
+    },
+    {
+      "bone": "mixamorig:Spine_02",
+      "shape": "capsule",
+      "mass": 0.12,
+      "size": [
+        0.352,
+        0.352,
+        0.352
+      ],
+      "center": [
+        -0.018,
+        0.151,
+        0.012
+      ],
+      "swing": [
+        25,
+        20
+      ],
+      "limits": [
+        -20,
+        20
+      ],
+      "friction": 25
+    },
+    {
+      "bone": "mixamorig:Spine2_04",
+      "shape": "box",
+      "mass": 0.2,
+      "size": [
+        0.403,
+        0.183,
+        0.277
+      ],
+      "center": [
+        -0.014,
+        0.09,
+        -0.018
+      ],
+      "swing": [
+        20,
+        15
+      ],
+      "limits": [
+        -20,
+        20
+      ],
+      "friction": 25
+    },
+    {
+      "bone": "mixamorig:Head_06",
+      "shape": "capsule",
+      "mass": 0.08,
+      "size": [
+        0.192,
+        0.192,
+        0.192
+      ],
+      "center": [
+        0.0,
+        0.095,
+        0.067
+      ],
+      "swing": [
+        45,
+        35
+      ],
+      "limits": [
+        -60,
+        60
+      ],
+      "friction": 6
+    },
+    {
+      "bone": "mixamorig:LeftArm_07",
+      "shape": "capsule",
+      "mass": 0.03,
+      "size": [
+        0.173,
+        0.224,
+        0.173
+      ],
+      "center": [
+        0.017,
+        0.13,
+        0.003
+      ],
+      "swing": [
+        95,
+        95
+      ],
+      "limits": [
+        -60,
+        60
+      ],
+      "friction": 4
+    },
+    {
+      "bone": "mixamorig:LeftForeArm_08",
+      "shape": "capsule",
+      "mass": 0.025,
+      "size": [
+        0.168,
+        0.397,
+        0.168
+      ],
+      "center": [
+        0.023,
+        0.243,
+        0.036
+      ],
+      "joint": "hinge",
+      "axis": [
+        0.1118,
+        0.0,
+        0.9937
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        145
+      ],
+      "friction": 2
+    },
+    {
+      "bone": "mixamorig:RightArm_026",
+      "shape": "capsule",
+      "mass": 0.03,
+      "size": [
+        0.153,
+        0.211,
+        0.153
+      ],
+      "center": [
+        -0.015,
+        0.14,
+        -0.005
+      ],
+      "swing": [
+        95,
+        95
+      ],
+      "limits": [
+        -60,
+        60
+      ],
+      "friction": 4
+    },
+    {
+      "bone": "mixamorig:RightForeArm_027",
+      "shape": "capsule",
+      "mass": 0.025,
+      "size": [
+        0.169,
+        0.398,
+        0.169
+      ],
+      "center": [
+        -0.023,
+        0.243,
+        0.038
+      ],
+      "joint": "hinge",
+      "axis": [
+        0.1117,
+        0.0,
+        -0.9937
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        145
+      ],
+      "friction": 2
+    },
+    {
+      "bone": "mixamorig:LeftUpLeg_044",
+      "shape": "capsule",
+      "mass": 0.1,
+      "size": [
+        0.219,
+        0.451,
+        0.219
+      ],
+      "center": [
+        0.014,
+        0.225,
+        -0.003
+      ],
+      "swing": [
+        70,
+        35
+      ],
+      "limits": [
+        -30,
+        30
+      ],
+      "friction": 10
+    },
+    {
+      "bone": "mixamorig:LeftLeg_045",
+      "shape": "capsule",
+      "mass": 0.06,
+      "size": [
+        0.205,
+        0.554,
+        0.205
+      ],
+      "center": [
+        0.001,
+        0.283,
+        0.037
+      ],
+      "joint": "hinge",
+      "axis": [
+        -0.9998,
+        0.0,
+        -0.0191
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        140
+      ],
+      "friction": 5
+    },
+    {
+      "bone": "mixamorig:RightUpLeg_048",
+      "shape": "capsule",
+      "mass": 0.1,
+      "size": [
+        0.216,
+        0.448,
+        0.216
+      ],
+      "center": [
+        -0.016,
+        0.224,
+        -0.002
+      ],
+      "swing": [
+        70,
+        35
+      ],
+      "limits": [
+        -30,
+        30
+      ],
+      "friction": 10
+    },
+    {
+      "bone": "mixamorig:RightLeg_049",
+      "shape": "capsule",
+      "mass": 0.06,
+      "size": [
+        0.206,
+        0.554,
+        0.206
+      ],
+      "center": [
+        0.0,
+        0.283,
+        0.037
+      ],
+      "joint": "hinge",
+      "axis": [
+        -0.9998,
+        0.0,
+        0.0199
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        140
+      ],
+      "friction": 5
+    }
+  ]
+}

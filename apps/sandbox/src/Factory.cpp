@@ -58,8 +58,8 @@ constexpr float kEyeHeight = 1.5f; // Above the floor.
 constexpr float kCrouchEyeHeight = 0.75f;
 constexpr float kEyeSpeed = 4.0f; // Meters per second, when crouching and standing up.
 constexpr float kPickupRadius = 1.75f;
-// Items rest where they are, as they would (daidalos-engine-next-scripts/place_items.py): what shows them in the dark is a glint
-// where the flashlight's beam catches them, now and then, the nearer the more often.
+// Items rest where they are, as they would (daidalos-engine-next-scripts/place_items.py): what shows them in the dark
+// is a glint where the flashlight's beam catches them, now and then, the nearer the more often.
 constexpr float kGlintRate = 1.2f;     // Glints per second, close up.
 constexpr float kGlintRange = 18.0f;   // Meters: farther, none.
 constexpr float kGlintScatter = 0.06f; // Meters around the item's glint point.
@@ -130,7 +130,8 @@ struct LoopedSound {
 /// The sounds of the game, with the player's entity.
 struct SoundBank {
     std::array<audio::ClipHandle, 4> steps;
-    /// Footsteps and impacts by what the surface is made of (ADR-0067): daidalos-engine-next-scripts/make_surface_sounds.py.
+    /// Footsteps and impacts by what the surface is made of (ADR-0067), from make_surface_sounds.py in
+    /// daidalos-engine-next-scripts.
     std::map<std::string, std::vector<audio::ClipHandle>, std::less<>> surfaceSteps;
     std::map<std::string, std::vector<audio::ClipHandle>, std::less<>> surfaceImpacts;
     /// The mix the player's state asks for (ADR-0067): 0 normal, 1 hurt, 2 dead.
