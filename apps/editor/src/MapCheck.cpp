@@ -54,6 +54,7 @@ bool NamesEntity(scene::Cue::Kind kind) {
     case scene::Cue::Kind::Break:
     case scene::Cue::Kind::Motor:
     case scene::Cue::Kind::Shot:
+    case scene::Cue::Kind::Ragdoll:
         return true;
     default:
         return false;

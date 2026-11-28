@@ -760,6 +760,11 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
     if (zombie.state == ZombieState::Dying) {
         return;
     }
+    // Turned into a ragdoll by a sequence (ADR-0132): dead.
+    if (world.Has<scene::Ragdoll>(zombie.model)) {
+        StopZombie(scene, zombie);
+        return;
+    }
     // What it senses (ADR-0070): the player in sight, and the player's noises it hears along the way.
     if (sees) {
         zombie.lastSeen = player.feet;

@@ -60,6 +60,7 @@ struct Cue {
         Break,     // Break one of a loose object's joints: entity, joint.
         Motor,     // Drive one of its joints: entity, joint, motor.
         Shot,      // Fire at a loose object from an unseen gun (ADR-0129): entity, point, from, weapon.
+        Ragdoll,   // Turn the entity's animated model into a ragdoll (ADR-0132): entity, moving at vector.
     };
     float at = 0.0f;
     Kind kind = Kind::Event;

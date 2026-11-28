@@ -677,7 +677,9 @@ float PhysicsWorld::BodyMass(BodyId body) const {
     if (!lock.Succeeded() || lock.GetBody().GetMotionProperties() == nullptr) {
         return 0.0f;
     }
-    return 1.0f / std::max(lock.GetBody().GetMotionProperties()->GetInverseMass(), 1e-6f);
+    // A held body is kinematic until released (ADR-0127), and keeps the mass it falls with: Jolt only asserts that a
+    // body asked its mass is dynamic.
+    return 1.0f / std::max(lock.GetBody().GetMotionProperties()->GetInverseMassUnchecked(), 1e-6f);
 }
 
 void PhysicsWorld::RemoveBody(BodyId body) {

@@ -309,6 +309,11 @@ bool SequencePanel::DrawCue(scene::Cue& cue, const Context& context) {
         changed |= InputString("Weapon", cue.path);
         ImGui::TextDisabled("Fired unseen, as the game's own: handgun or rifle");
         break;
+    case scene::Cue::Kind::Ragdoll:
+        changed |= EntityField("Model", cue.name, context);
+        changed |= ImGui::DragFloat3("Velocity (m/s)", &cue.vector.x, 0.05f);
+        ImGui::TextDisabled("Falls as a ragdoll, from the .ragdoll.json beside its model");
+        break;
     case scene::Cue::Kind::Break:
     case scene::Cue::Kind::Motor: {
         changed |= EntityField("Loose object", cue.name, context);
