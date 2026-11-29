@@ -160,6 +160,54 @@ struct JointBreak {
     glm::vec3 position{0.0f};
 };
 
+struct RagdollTag;
+/// A ragdoll of a PhysicsWorld (ADR-0130). The default value is no ragdoll.
+using RagdollHandle = core::Handle<RagdollTag>;
+
+/// How a ragdoll's part turns against its parent (ADR-0130).
+enum class RagdollJointKind : std::uint8_t {
+    /// A cone of swing about the twist axis, and a range of twist around it: shoulders, hips, the spine, the neck.
+    SwingTwist,
+    /// Turns about one axis between two angles: knees and elbows, which bend one way.
+    Hinge,
+};
+
+/// A body of a ragdoll, and the joint that holds it to its parent part. Frames are the part's own: where the body
+/// is, turned as it is, without scale.
+struct RagdollPart {
+    /// The index of the parent part, before this one in the list; -1 for the root, which has no joint.
+    int parent = -1;
+    BodyShape shape;
+    /// Kilograms.
+    float mass = 5.0f;
+    RagdollJointKind joint = RagdollJointKind::SwingTwist;
+    /// Where the joint is, in the part's frame: usually its origin, where it meets its parent.
+    glm::vec3 jointPosition{0.0f};
+    /// A swing-twist joint twists about this axis, in the part's frame; a hinge turns about it.
+    glm::vec3 axis{0.0f, 1.0f, 0.0f};
+    /// Across the axis: a swing-twist joint swings up to swing.x radians about it, and up to swing.y about the
+    /// third axis (axis x across). In the part's frame.
+    glm::vec3 across{1.0f, 0.0f, 0.0f};
+    glm::vec2 swing{0.5f, 0.5f};
+    /// Radians: a swing-twist joint's twist, or a hinge's angle, from where the rest pose has it.
+    float lowest = -0.5f;
+    float highest = 0.5f;
+    /// Newton-meters: what keeps a limb from flopping like cloth.
+    float friction = 0.0f;
+};
+
+struct RagdollDesc {
+    std::vector<RagdollPart> parts;
+    BodyMaterial material{0.8f, 0.0f, 0.1f, 0.6f};
+};
+
+/// Where a ragdoll's part is: the position of its frame's origin, and its rotation, in the world.
+struct RagdollPartPose {
+    glm::vec3 position{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    bool operator==(const RagdollPartPose&) const = default;
+};
+
 /// The edges of a body's shape where it is, for debug views.
 struct BodyOutline {
     BodyId body;
@@ -271,6 +319,26 @@ public:
     [[nodiscard]] glm::vec3 JointSecondAnchor(JointHandle joint) const;
     /// The joints that broke in the last Step.
     [[nodiscard]] std::span<const JointBreak> BrokenJoints() const;
+
+    /// A ragdoll (ADR-0130): one dynamic body per part and a joint to each part's parent. The joints' limits are
+    /// measured from rest, the parts' poses in the skeleton's rest pose, and the parts start at pose, as a body
+    /// stood when it died. Neighbouring parts pass through each other; other parts of the same ragdoll collide.
+    /// Fails with InvalidArgument without parts, for a parent that does not come before its part, for poses that
+    /// are not one per part, or for a shape Jolt cannot make.
+    [[nodiscard]] core::Result<RagdollHandle> AddRagdoll(const RagdollDesc& desc, std::span<const RagdollPartPose> rest,
+                                                         std::span<const RagdollPartPose> pose);
+    /// Removes its bodies and joints.
+    void RemoveRagdoll(RagdollHandle ragdoll);
+    [[nodiscard]] std::size_t RagdollCount() const;
+    /// Its parts' bodies, in the order of its description: shots, blasts and contacts treat them as other bodies.
+    /// They must not be removed with RemoveBody. Empty for no ragdoll.
+    [[nodiscard]] std::span<const BodyId> RagdollParts(RagdollHandle ragdoll) const;
+    /// Where its parts are, one per part.
+    void RagdollPose(RagdollHandle ragdoll, std::span<RagdollPartPose> pose) const;
+    /// Gives every part the same velocity, waking them.
+    void SetRagdollVelocity(RagdollHandle ragdoll, const glm::vec3& linear, const glm::vec3& angular = {});
+    /// Every part has come to rest.
+    [[nodiscard]] bool IsRagdollSleeping(RagdollHandle ragdoll) const;
 
     /// The outlines of the bodies whose bounds reach within radius of center, characters' bodies left out.
     [[nodiscard]] std::vector<BodyOutline> Outlines(const glm::vec3& center, float radius) const;

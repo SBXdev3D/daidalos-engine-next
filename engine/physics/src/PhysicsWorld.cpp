@@ -35,6 +35,9 @@
 #include <Jolt/Physics/Constraints/PointConstraint.h>
 #include <Jolt/Physics/Constraints/SliderConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
+#include <Jolt/Physics/Ragdoll/Ragdoll.h>
+#include <Jolt/Skeleton/Skeleton.h>
 #include <Jolt/RegisterTypes.h>
 // clang-format on
 
@@ -272,9 +275,13 @@ public:
     /// meet, a door its frame.
     JPH::ValidateResult OnContactValidate(const JPH::Body& first, const JPH::Body& second, JPH::RVec3Arg /*offset*/,
                                           const JPH::CollideShapeResult& /*result*/) override {
+        // A ragdoll's parts have a group filter, which Jolt has already asked: only neighbouring parts pass
+        // through each other (ADR-0130).
         const JPH::CollisionGroup::GroupID group = first.GetCollisionGroup().GetGroupID();
-        const bool grouped =
-            group != JPH::CollisionGroup::cInvalidGroup && group == second.GetCollisionGroup().GetGroupID();
+        const bool grouped = group != JPH::CollisionGroup::cInvalidGroup &&
+                             group == second.GetCollisionGroup().GetGroupID() &&
+                             first.GetCollisionGroup().GetGroupFilter() == nullptr &&
+                             second.GetCollisionGroup().GetGroupFilter() == nullptr;
         return grouped || m_jointed.contains(Pair(first.GetID(), second.GetID()))
                    ? JPH::ValidateResult::RejectAllContactsForThisBodyPair
                    : JPH::ValidateResult::AcceptAllContactsForThisBodyPair;
@@ -395,6 +402,11 @@ struct PhysicsWorld::State {
         bool broken = false;
     };
 
+    struct Ragdoll {
+        JPH::Ref<JPH::Ragdoll> ragdoll;
+        std::vector<BodyId> parts;
+    };
+
     struct Character {
         CharacterConfig config;
         JPH::Ref<JPH::CharacterVirtual> controller;
@@ -433,6 +445,9 @@ struct PhysicsWorld::State {
     ContactCollector contacts;
     core::SlotPool<Joint, JointTag> joints;
     std::vector<JointBreak> breaks;
+    core::SlotPool<Ragdoll, RagdollTag> ragdolls;
+    // Each ragdoll's collision group, apart from the groups of level bodies, which hash their names (ADR-0128).
+    std::uint32_t nextRagdollGroup = 0x80000000u;
 
     /// A point of the world in a body's frame, or as it is without a body.
     [[nodiscard]] glm::vec3 ToBody(BodyId body, const glm::vec3& point) const {
@@ -469,6 +484,9 @@ PhysicsWorld::~PhysicsWorld() {
     m_state->characters = {}; // Before the bodies: each character has one.
     m_state->joints.ForEach([this](State::Joint& joint) { m_state->RemoveJoint(joint); });
     m_state->joints = {};
+    // Before the other bodies: a ragdoll destroys its own.
+    m_state->ragdolls.ForEach([](State::Ragdoll& ragdoll) { ragdoll.ragdoll->RemoveFromPhysicsSystem(); });
+    m_state->ragdolls = {};
     JPH::BodyInterface& bodies = m_state->system.GetBodyInterface();
     JPH::BodyIDVector all;
     m_state->system.GetBodies(all);
@@ -953,6 +971,148 @@ std::span<const JointBreak> PhysicsWorld::BrokenJoints() const {
 
 std::span<const Contact> PhysicsWorld::Contacts() const {
     return m_state->contacts.Contacts();
+}
+
+core::Result<RagdollHandle> PhysicsWorld::AddRagdoll(const RagdollDesc& desc, std::span<const RagdollPartPose> rest,
+                                                     std::span<const RagdollPartPose> pose) {
+    const auto invalid = [](std::string message) {
+        return tl::unexpected(core::Error{core::ErrorCode::InvalidArgument, kModule, std::move(message)});
+    };
+    const std::size_t count = desc.parts.size();
+    if (count == 0) {
+        return invalid("A ragdoll needs parts");
+    }
+    if (rest.size() != count || pose.size() != count) {
+        return invalid(std::format("A ragdoll of {} parts needs as many poses at rest and now, not {} and {}", count,
+                                   rest.size(), pose.size()));
+    }
+    JPH::Ref<JPH::Skeleton> skeleton = new JPH::Skeleton();
+    JPH::Ref<JPH::RagdollSettings> settings = new JPH::RagdollSettings();
+    settings->mSkeleton = skeleton;
+    settings->mParts.resize(count);
+    const BodyMaterial& material = desc.material;
+    for (std::size_t index = 0; index < count; ++index) {
+        const RagdollPart& part = desc.parts[index];
+        if (part.parent >= static_cast<int>(index) || (index > 0) != (part.parent >= 0)) {
+            return invalid(
+                std::format("Ragdoll part {}: its parent must come before it, and only the first has none", index));
+        }
+        if (part.parent >= 0 && glm::length(part.axis) < 1e-6f) {
+            return invalid(std::format("Ragdoll part {}: its joint needs an axis", index));
+        }
+        skeleton->AddJoint(std::format("{}", index), part.parent);
+        DAI_TRY_ASSIGN(const JPH::RefConst<JPH::Shape> shape, MakeShape(part.shape));
+        JPH::RagdollSettings::Part& body = settings->mParts[index];
+        body.SetShape(shape);
+        body.mPosition = JPH::RVec3(ToJolt(rest[index].position));
+        body.mRotation = ToJolt(glm::normalize(rest[index].rotation));
+        body.mMotionType = JPH::EMotionType::Dynamic;
+        body.mObjectLayer = kMovingLayer;
+        body.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+        body.mMassPropertiesOverride.mMass = std::max(part.mass, 0.01f);
+        body.mFriction = std::max(material.friction, 0.0f);
+        body.mRestitution = std::clamp(material.restitution, 0.0f, 1.0f);
+        body.mLinearDamping = std::max(material.linearDamping, 0.0f);
+        body.mAngularDamping = std::max(material.angularDamping, 0.0f);
+        if (part.parent < 0) {
+            continue;
+        }
+        // The joint as the rest pose has it, in the world: its limits are measured from there. Jolt turns the
+        // second body, the part, against the first, its parent.
+        const glm::quat rotation = glm::normalize(rest[index].rotation);
+        const JPH::RVec3 position(ToJolt(rest[index].position + rotation * part.jointPosition));
+        const glm::vec3 axis = glm::normalize(rotation * part.axis);
+        glm::vec3 across = rotation * part.across;
+        across -= axis * glm::dot(axis, across);
+        across =
+            glm::length(across) > 1e-6f ? glm::normalize(across) : ToGlm(ToJolt(axis).GetNormalizedPerpendicular());
+        const float lowest = std::clamp(std::min(part.lowest, part.highest), -JPH::JPH_PI, 0.0f);
+        const float highest = std::clamp(std::max(part.lowest, part.highest), 0.0f, JPH::JPH_PI);
+        if (part.joint == RagdollJointKind::Hinge) {
+            auto* hinge = new JPH::HingeConstraintSettings();
+            hinge->mPoint1 = hinge->mPoint2 = position;
+            hinge->mHingeAxis1 = hinge->mHingeAxis2 = ToJolt(axis);
+            hinge->mNormalAxis1 = hinge->mNormalAxis2 = ToJolt(across);
+            hinge->mLimitsMin = lowest;
+            hinge->mLimitsMax = highest;
+            hinge->mMaxFrictionTorque = std::max(part.friction, 0.0f);
+            body.mToParent = hinge;
+        } else {
+            auto* swing = new JPH::SwingTwistConstraintSettings();
+            swing->mPosition1 = swing->mPosition2 = position;
+            swing->mTwistAxis1 = swing->mTwistAxis2 = ToJolt(axis);
+            swing->mPlaneAxis1 = swing->mPlaneAxis2 = ToJolt(across);
+            // The normal cone swings the twist axis towards the normal axis, which turns it about the plane axis.
+            swing->mNormalHalfConeAngle = std::clamp(part.swing.x, 0.0f, JPH::JPH_PI);
+            swing->mPlaneHalfConeAngle = std::clamp(part.swing.y, 0.0f, JPH::JPH_PI);
+            swing->mTwistMinAngle = lowest;
+            swing->mTwistMaxAngle = highest;
+            swing->mMaxFrictionTorque = std::max(part.friction, 0.0f);
+            body.mToParent = swing;
+        }
+    }
+    // Light hands on a heavy body make the solver jitter: Stabilize evens out the masses along each chain.
+    settings->Stabilize();
+    // Parts that touch at rest pass through each other too, as the thighs and the lower spine do.
+    std::vector<JPH::Mat44> matrices;
+    for (const RagdollPartPose& part : rest) {
+        matrices.push_back(
+            JPH::Mat44::sRotationTranslation(ToJolt(glm::normalize(part.rotation)), ToJolt(part.position)));
+    }
+    settings->DisableParentChildCollisions(matrices.data());
+    settings->CalculateBodyIndexToConstraintIndex();
+    JPH::Ref<JPH::Ragdoll> ragdoll = settings->CreateRagdoll(m_state->nextRagdollGroup, 0, &m_state->system);
+    if (ragdoll == nullptr) {
+        return invalid("Too many bodies");
+    }
+    m_state->nextRagdollGroup = std::max(m_state->nextRagdollGroup + 1, 0x80000000u);
+    JPH::BodyInterface& bodies = m_state->system.GetBodyInterface();
+    State::Ragdoll entry;
+    entry.ragdoll = ragdoll;
+    for (std::size_t index = 0; index < count; ++index) {
+        const JPH::BodyID id = ragdoll->GetBodyID(static_cast<int>(index));
+        bodies.SetPositionAndRotation(id, JPH::RVec3(ToJolt(pose[index].position)),
+                                      ToJolt(glm::normalize(pose[index].rotation)), JPH::EActivation::DontActivate);
+        entry.parts.push_back(BodyId{id.GetIndexAndSequenceNumber()});
+    }
+    ragdoll->AddToPhysicsSystem(JPH::EActivation::Activate);
+    return m_state->ragdolls.Insert(std::move(entry));
+}
+
+void PhysicsWorld::RemoveRagdoll(RagdollHandle ragdoll) {
+    if (State::Ragdoll* found = m_state->ragdolls.TryGet(ragdoll)) {
+        found->ragdoll->RemoveFromPhysicsSystem();
+        m_state->ragdolls.Remove(ragdoll);
+    }
+}
+
+std::size_t PhysicsWorld::RagdollCount() const {
+    return m_state->ragdolls.Size();
+}
+
+std::span<const BodyId> PhysicsWorld::RagdollParts(RagdollHandle ragdoll) const {
+    const State::Ragdoll* found = m_state->ragdolls.TryGet(ragdoll);
+    return found != nullptr ? std::span<const BodyId>(found->parts) : std::span<const BodyId>();
+}
+
+void PhysicsWorld::RagdollPose(RagdollHandle ragdoll, std::span<RagdollPartPose> pose) const {
+    const std::span<const BodyId> parts = RagdollParts(ragdoll);
+    for (std::size_t index = 0; index < std::min(parts.size(), pose.size()); ++index) {
+        pose[index].position = BodyPosition(parts[index]);
+        pose[index].rotation = BodyRotation(parts[index]);
+    }
+}
+
+void PhysicsWorld::SetRagdollVelocity(RagdollHandle ragdoll, const glm::vec3& linear, const glm::vec3& angular) {
+    if (State::Ragdoll* found = m_state->ragdolls.TryGet(ragdoll)) {
+        found->ragdoll->SetLinearAndAngularVelocity(ToJolt(linear), ToJolt(angular));
+        found->ragdoll->Activate();
+    }
+}
+
+bool PhysicsWorld::IsRagdollSleeping(RagdollHandle ragdoll) const {
+    const State::Ragdoll* found = m_state->ragdolls.TryGet(ragdoll);
+    return found != nullptr && !found->ragdoll->IsActive();
 }
 
 std::vector<BodyOutline> PhysicsWorld::Outlines(const glm::vec3& center, float radius) const {

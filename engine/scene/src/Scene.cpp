@@ -119,6 +119,8 @@ void Scene::RunFixedStep(core::Seconds step) {
             transform.translation = m_physics.BodyPosition(body.body);
             transform.rotation = m_physics.BodyRotation(body.body);
         });
+    // And bones where their ragdolls' parts are (ADR-0130).
+    UpdateRagdolls(m_world, m_physics, seconds);
     // What they hit, roll and scrape along is heard, and heavy landings raise dust (ADR-0125).
     const renderer::ParticleEffectHandle dust = m_feedback.Sounds().dust;
     m_feedback.Update(
@@ -327,6 +329,22 @@ core::Result<void> Scene::PlaySequenceFile(std::string_view path) {
     }
     PlaySequence(found->second);
     return {};
+}
+
+core::Result<void> Scene::StartRagdoll(ecs::Entity model, std::string_view file, const glm::vec3& velocity) {
+    auto found = m_ragdollFiles.find(file);
+    if (found == m_ragdollFiles.end()) {
+        const std::filesystem::path path = m_assetRoot / file;
+        std::ifstream stream(path, std::ios::binary);
+        if (!stream) {
+            return core::MakeError(core::ErrorCode::NotFound, kModule,
+                                   std::format("Missing ragdoll '{}'", path.generic_string()));
+        }
+        const std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+        DAI_TRY_ASSIGN(RagdollFile ragdoll, ParseRagdoll(text, file));
+        found = m_ragdollFiles.emplace(std::string(file), std::move(ragdoll)).first;
+    }
+    return scene::StartRagdoll(m_world, m_physics, model, found->second, velocity);
 }
 
 ecs::Entity Scene::Named(std::string_view name) {
