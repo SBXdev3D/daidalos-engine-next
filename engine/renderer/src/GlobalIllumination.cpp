@@ -12,13 +12,18 @@
 #include <shaders/GiReflect.cs.spv.h>
 #include <shaders/GiReflectFill.cs.spv.h>
 #include <shaders/GiResolve.cs.spv.h>
-#include <shaders/GiTrace.cs.spv.h>
+#include <shaders/GiTrace0.cs.spv.h>
+#include <shaders/GiTrace1.cs.spv.h>
+#include <shaders/GiTrace2.cs.spv.h>
+#include <shaders/GiTrace3.cs.spv.h>
 #include <shaders/GiUpdate.cs.spv.h>
 
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <format>
 #include <utility>
+#include <vector>
 
 #include "RenderGraph.hpp"
 
@@ -62,7 +67,7 @@ namespace {
 
 // The settings' counts, a byte each, as the shaders read them (GiPushConstants::counts).
 std::uint32_t Counts(const GlobalIlluminationSettings& settings) {
-    const std::uint32_t bounces = std::min(settings.bounces, 3U);
+    const std::uint32_t bounces = std::min(settings.bounces, kMaxGiBounces);
     const std::uint32_t candidates = std::clamp(settings.lightCandidates, 1U, 8U);
     const std::uint32_t rays = std::clamp(settings.rays, 1U, 16U);
     const std::uint32_t newRays = std::clamp(settings.newRays, rays, 16U);
@@ -82,7 +87,7 @@ constexpr std::uint64_t kCounterBytes = 6 * sizeof(std::uint32_t);
 
 GlobalIllumination::GlobalIllumination(GlobalIllumination&& other) noexcept
     : m_device(other.m_device), m_update(std::exchange(other.m_update, {})),
-      m_resolve(std::exchange(other.m_resolve, {})), m_trace(std::exchange(other.m_trace, {})),
+      m_resolve(std::exchange(other.m_resolve, {})), m_traces(std::exchange(other.m_traces, {})),
       m_fill(std::exchange(other.m_fill, {})), m_reflect(std::exchange(other.m_reflect, {})),
       m_reflectFill(std::exchange(other.m_reflectFill, {})), m_keys(std::exchange(other.m_keys, {})),
       m_accumulation(std::exchange(other.m_accumulation, {})), m_radiance(std::exchange(other.m_radiance, {})),
@@ -99,7 +104,9 @@ GlobalIllumination::GlobalIllumination(GlobalIllumination&& other) noexcept
 GlobalIllumination::~GlobalIllumination() {
     m_device->DestroyPipeline(m_update);
     m_device->DestroyPipeline(m_resolve);
-    m_device->DestroyPipeline(m_trace);
+    for (const rhi::PipelineHandle trace : m_traces) {
+        m_device->DestroyPipeline(trace);
+    }
     m_device->DestroyPipeline(m_fill);
     m_device->DestroyPipeline(m_reflect);
     m_device->DestroyPipeline(m_reflectFill);
@@ -127,8 +134,16 @@ core::Result<GlobalIllumination> GlobalIllumination::Create(rhi::Device& device)
                                     {.shader = rhi::ToSpirv(kGiUpdateCsSpirv), .name = "Radiance cache update"}));
     DAI_TRY_ASSIGN(gi.m_resolve, device.CreateComputePipeline(
                                      {.shader = rhi::ToSpirv(kGiResolveCsSpirv), .name = "Radiance cache resolve"}));
-    DAI_TRY_ASSIGN(gi.m_trace,
-                   device.CreateComputePipeline({.shader = rhi::ToSpirv(kGiTraceCsSpirv), .name = "Indirect light"}));
+    // One shader per number of bounces (ADR-0134), all made now: a pipeline made once the level has loaded
+    // stalls the frame (ADR-0052).
+    const std::array<std::vector<std::uint32_t>, kMaxGiBounces + 1> traces{
+        rhi::ToSpirv(kGiTrace0CsSpirv), rhi::ToSpirv(kGiTrace1CsSpirv), rhi::ToSpirv(kGiTrace2CsSpirv),
+        rhi::ToSpirv(kGiTrace3CsSpirv)};
+    for (std::uint32_t bounces = 0; bounces <= kMaxGiBounces; ++bounces) {
+        DAI_TRY_ASSIGN(gi.m_traces[bounces],
+                       device.CreateComputePipeline(
+                           {.shader = traces[bounces], .name = std::format("Indirect light, {} bounces", bounces)}));
+    }
     DAI_TRY_ASSIGN(gi.m_fill, device.CreateComputePipeline(
                                   {.shader = rhi::ToSpirv(kGiFillCsSpirv), .name = "Indirect light fill"}));
     DAI_TRY_ASSIGN(gi.m_reflect,
@@ -360,6 +375,7 @@ void GlobalIllumination::AddLight(RenderGraph& graph, const GlobalIlluminationIn
     GiPushConstants trace = push;
     trace.spacing = sparse ? perRay : 1;
     trace.counterSlot = kCounterSlotIndirect;
+    const rhi::PipelineHandle tracePipeline = m_traces[std::min(inputs.settings.bounces, kMaxGiBounces)];
     const std::uint32_t traceGroupsX = sparse ? (groupsX + 1) / 2 : groupsX;
     const std::uint32_t traceGroupsY = perRay == 4 ? (groupsY + 1) / 2 : groupsY;
     graph.AddPass({.name = "Indirect light",
@@ -371,9 +387,9 @@ void GlobalIllumination::AddLight(RenderGraph& graph, const GlobalIlluminationIn
                                 {inputs.motion, rhi::Access::ComputeShaderRead}},
                    .buffers = traced,
                    .structures = {{inputs.structure, rhi::Access::RayQueryRead}}},
-                  [this, trace, traceGroupsX, traceGroupsY](rhi::CommandList& commands) {
+                  [tracePipeline, trace, traceGroupsX, traceGroupsY](rhi::CommandList& commands) {
                       DAI_PROFILE_SCOPE("renderer::GlobalIllumination::Trace");
-                      commands.BindPipeline(m_trace);
+                      commands.BindPipeline(tracePipeline);
                       commands.Push(trace);
                       commands.Dispatch(traceGroupsX, traceGroupsY);
                   });

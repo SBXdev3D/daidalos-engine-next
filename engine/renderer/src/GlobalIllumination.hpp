@@ -15,6 +15,9 @@ namespace daidalos::renderer {
 
 class RenderGraph;
 
+/// The most bounces GlobalIlluminationSettings::bounces takes.
+inline constexpr std::uint32_t kMaxGiBounces = 3;
+
 /// How the indirect diffuse light is traced (ADR-0045).
 struct GlobalIlluminationSettings {
     /// Surfaces lit by the frame's lights before the cache is read, along each pixel's ray, from 0 to 3. 0
@@ -157,7 +160,8 @@ private:
     rhi::Device* m_device;
     rhi::PipelineHandle m_update;
     rhi::PipelineHandle m_resolve;
-    rhi::PipelineHandle m_trace;
+    /// The indirect light's pass, one per number of bounces (ADR-0134).
+    std::array<rhi::PipelineHandle, kMaxGiBounces + 1> m_traces;
     rhi::PipelineHandle m_fill;
     rhi::PipelineHandle m_reflect;
     rhi::PipelineHandle m_reflectFill;

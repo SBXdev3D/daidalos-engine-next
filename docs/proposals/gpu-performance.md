@@ -1,6 +1,6 @@
 # Proposal: a faster GPU frame, Phase 23
 
-*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Approved on 2026-11-29. Step 23.1 done (ADR-0133). Savings are estimates from reading the code, not measurements.*
+*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Approved on 2026-11-29. Step 23.1 done (ADR-0133), 23.2 done (ADR-0134). Savings are estimates from reading the code, not measurements.*
 
 ## Where the time is now
 
@@ -49,6 +49,8 @@ Each step is one PR, measured old against new with the same script, places and l
 - No shader changes. This ADR records the baseline per pass.
 
 ### 23.2 Rays that repeat work (ADR-0134)
+
+*Done: anchor rays now see only walls, but every lookup still traces one, as skipping them leaked light through walls; one indirect light shader per number of bounces saved 0.2 to 1.1 ms on High and 0.1 to 0.3 on Medium, nothing on Ultra's two bounces. High on the loading floor: 12.10 ms.*
 
 - **Fewer anchor rays** (`FindCell` in `GlobalIllumination.slangh`): skip `SeesAnchor` when the query point is within a fraction of the cell size of the anchor, and when the same cell was already checked on the same path. The counter from 23.1 says what it saves before the timing does. Estimate: 0.3 to 0.8 ms on High, more on Ultra and in rough reflections.
 - **Shader variants per preset:** `GiBounces()`, `GiRays()`, the spacing and the mode become specialization constants, so the compiler unrolls the bounce loop and drops the dead branches. Indirect light used 72 registers and spilled 32 bytes in ADR-0102; `renderer.log_pipeline_statistics` shows the change. Estimate: 0.1 to 0.4 ms.
