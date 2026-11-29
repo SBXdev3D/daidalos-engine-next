@@ -39,8 +39,9 @@ struct GiPushConstants {
     uint reset;   // The resolve pass: 1 empties the cache.
     uint reflections;   // Storage image: the light each pixel's specular lobe reflects (ADR-0042).
     float maxRoughness; // Rougher surfaces trace no reflection ray: the indirect light stands in for it.
-    // ADR-0045. Bytes, from the lowest: the surfaces lit before the cache is read, the lights weighed at
-    // each, the rays per pixel, and the rays per pixel where the denoiser has little history (ADR-0121).
+    // ADR-0045. Bytes, from the lowest: the surfaces lit before the cache is read (which the shaders take from
+    // DAI_GI_BOUNCES instead, ADR-0134), the lights weighed at each, the rays per pixel, and the rays per pixel where
+    // the denoiser has little history (ADR-0121).
     uint counts;
     float clamp; // The luminance bounced light is clamped to, pre-exposed; 0 for none.
     // The fill pass (ADR-0093): storage images of this frame's history and last frame's, and 1 if last frame
@@ -61,8 +62,16 @@ struct GiPushConstants {
 
 [[vk::push_constant]] GiPushConstants g_gi;
 
+// The surfaces lit along each pixel's ray before the cache is read (ADR-0134): GiTrace0.slang to
+// GiTrace3.slang define it, one shader each, so that the compiler unrolls the bounce loop. The other passes
+// never read it. A specialization constant left the loop to the driver: 80 registers instead of 72 for one
+// bounce, and a third of the time saved.
+#ifndef DAI_GI_BOUNCES
+#define DAI_GI_BOUNCES 1
+#endif
+
 uint GiBounces() {
-    return g_gi.counts & 0xFF;
+    return DAI_GI_BOUNCES;
 }
 uint GiLightCandidates() {
     return max((g_gi.counts >> 8) & 0xFF, 1u);
