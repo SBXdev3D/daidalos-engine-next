@@ -157,7 +157,9 @@ CellKey CellOf(FrameData frame, float3 position, float3 normal) {
 // above the surface they share, and through any wall that stands on it.
 static const float kAnchorHeight = 0.01;
 
-// Whether a point of a surface, off it along its normal, sees a cell's anchor.
+// Whether a point of a surface, off it along its normal, sees a cell's anchor (ADR-0134): only walls hide
+// it, every triangle as if opaque, particles not at all. A grate between them only splits the cell in two,
+// each with its own light: that cannot carry light through a wall.
 bool SeesAnchor(FrameData frame, float3 from, float3 anchor) {
     const float3 offset = anchor - from;
     const float distance = length(offset);
@@ -169,7 +171,10 @@ bool SeesAnchor(FrameData frame, float3 from, float3 anchor) {
     ray.Direction = offset / distance;
     ray.TMin = 0.0;
     ray.TMax = distance;
-    return !Occluded(ray, frame, g_gi.instanceBuffer, g_gi.materialBuffer);
+    RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> query;
+    query.TraceRayInline(g_accelerationStructures[frame.accelerationStructure], RAY_FLAG_NONE, kMaskShadow, ray);
+    query.Proceed();
+    return query.CommittedStatus() == COMMITTED_NOTHING;
 }
 
 // The slot of a cell, or kNoCell. With insert, a cell that is not there takes a free slot if there is one,
