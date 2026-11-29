@@ -894,3 +894,16 @@ TEST(PhysicsWorldForces, AHeldBodyCanHaveJoints) {
     EXPECT_NEAR(glm::distance(physics.BodyPosition(sign), glm::vec3(0.5f, 3.5f, 0.0f)),
                 glm::distance(glm::vec3(0.0f, 3.0f, 0.0f), glm::vec3(0.5f, 3.5f, 0.0f)), 0.05f);
 }
+
+TEST(PhysicsWorldForces, AHeldBodyKeepsItsMass) {
+    // A held body is kinematic until released (ADR-0127); its contacts are heard by its mass every step, which Jolt
+    // asserted on in Debug builds.
+    PhysicsWorld physics;
+    DynamicBodyDesc desc;
+    desc.mass = 12.0f;
+    desc.held = true;
+    const core::Result<BodyId> body = physics.AddDynamicBody(desc, math::Transform{});
+    ASSERT_TRUE(body.has_value());
+    EXPECT_TRUE(physics.IsHeld(*body));
+    EXPECT_NEAR(physics.BodyMass(*body), 12.0f, 1e-3f);
+}

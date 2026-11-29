@@ -246,6 +246,12 @@ core::Result<Cue> ReadCue(std::string_view sequence, simdjson::dom::object cueOb
         if (cue.path.empty()) {
             return reader.Invalid("weapon", "must name a weapon");
         }
+    } else if (kind == "ragdoll") {
+        // ADR-0132: the entity's model falls from where it stands, moving at this velocity.
+        cue.kind = Cue::Kind::Ragdoll;
+        DAI_TRY(reader.Only({"entity", "velocity"}));
+        DAI_TRY(reader.Text("entity", cue.name, true));
+        DAI_TRY(reader.Vector("velocity", cue.vector));
     } else if (kind == "release") {
         cue.kind = Cue::Kind::Release;
         DAI_TRY(reader.Only({"entity"}));
@@ -403,6 +409,8 @@ std::string_view CueKindName(Cue::Kind kind) {
         return "motor";
     case Cue::Kind::Shot:
         return "shot";
+    case Cue::Kind::Ragdoll:
+        return "ragdoll";
     }
     return "event";
 }
@@ -492,6 +500,12 @@ std::string WriteSequence(const Sequence& sequence) {
             break;
         case Cue::Kind::Release:
             body.emplace("entity", text(cue->name));
+            break;
+        case Cue::Kind::Ragdoll:
+            body.emplace("entity", text(cue->name));
+            if (cue->vector != glm::vec3(0.0f)) {
+                body.emplace("velocity", vector(cue->vector));
+            }
             break;
         case Cue::Kind::Shot:
             body.emplace("entity", text(cue->name));

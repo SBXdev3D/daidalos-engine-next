@@ -7212,6 +7212,223 @@
      {
       "at": 0.0,
       "position": [
+       120.5,
+       2.4,
+       -119.0
+      ],
+      "target": [
+       114.5,
+       2.6,
+       -124.0
+      ],
+      "aperture": 1.2,
+      "focus": 7.81
+     },
+     {
+      "at": 4.2,
+      "position": [
+       120.8,
+       2.2,
+       -118.5
+      ],
+      "target": [
+       115.0,
+       0.6,
+       -123.0
+      ],
+      "aperture": 1.2,
+      "focus": 7.51
+     },
+     {
+      "at": 5.2,
+      "position": [
+       112.4,
+       2.2,
+       -114.4
+      ],
+      "target": [
+       120.0,
+       0.8,
+       -116.8
+      ],
+      "aperture": 1.2,
+      "focus": 8.09
+     },
+     {
+      "at": 10.0,
+      "position": [
+       112.8,
+       2.2,
+       -114.4
+      ],
+      "target": [
+       121.5,
+       0.4,
+       -116.8
+      ],
+      "aperture": 1.2,
+      "focus": 9.2
+     },
+     {
+      "at": 11.2,
+      "position": [
+       121.0,
+       2.2,
+       -114.2
+      ],
+      "target": [
+       126.8,
+       2.4,
+       -121.0
+      ],
+      "aperture": 1.2,
+      "focus": 8.94
+     },
+     {
+      "at": 18.5,
+      "position": [
+       121.5,
+       2.0,
+       -114.0
+      ],
+      "target": [
+       126.8,
+       0.6,
+       -117.0
+      ],
+      "aperture": 1.2,
+      "focus": 6.25
+     }
+    ]
+   }
+  },
+  {
+   "at": 162.8,
+   "fade": {
+    "to": 0,
+    "seconds": 1.0
+   }
+  },
+  {
+   "at": 163.2,
+   "shot": {
+    "entity": "Ragdolls: ledge zombie",
+    "from": [
+     111.5,
+     3.7,
+     -124.0
+    ],
+    "weapon": "rifle",
+    "point": [
+     0.0,
+     1.25,
+     0.0
+    ]
+   }
+  },
+  {
+   "at": 168.2,
+   "ragdoll": {
+    "entity": "Ragdolls: blast zombie"
+   }
+  },
+  {
+   "at": 168.2,
+   "particles": {
+    "effect": "Factory/Effects/explosion_flare.effect.json",
+    "entity": "Ragdolls: blast",
+    "count": 1
+   }
+  },
+  {
+   "at": 168.2,
+   "particles": {
+    "effect": "Factory/Effects/explosion_fireball.effect.json",
+    "entity": "Ragdolls: blast",
+    "count": 9
+   }
+  },
+  {
+   "at": 168.2,
+   "sound": {
+    "clip": "Factory/Sounds/Ambience/explosion.wav",
+    "volume": 5.0,
+    "entity": "Ragdolls: blast"
+   }
+  },
+  {
+   "at": 168.2,
+   "shake": {
+    "strength": 0.6,
+    "seconds": 1.4
+   }
+  },
+  {
+   "at": 168.22,
+   "blast": {
+    "entity": "Ragdolls: blast",
+    "radius": 4.0,
+    "strength": 60.0
+   }
+  },
+  {
+   "at": 168.22,
+   "particles": {
+    "effect": "Factory/Effects/explosion_sparks.effect.json",
+    "entity": "Ragdolls: blast",
+    "count": 160
+   }
+  },
+  {
+   "at": 168.22,
+   "particles": {
+    "effect": "Factory/Effects/explosion_debris.effect.json",
+    "entity": "Ragdolls: blast",
+    "count": 24
+   }
+  },
+  {
+   "at": 168.25,
+   "particles": {
+    "effect": "Factory/Effects/explosion_shock.effect.json",
+    "entity": "Ragdolls: blast",
+    "count": 70
+   }
+  },
+  {
+   "at": 168.35,
+   "particles": {
+    "effect": "Factory/Effects/explosion_smoke.effect.json",
+    "entity": "Ragdolls: blast",
+    "count": 14
+   }
+  },
+  {
+   "at": 174.2,
+   "ragdoll": {
+    "entity": "Ragdolls: stairs zombie",
+    "velocity": [
+     0.0,
+     0.5,
+     2.2
+    ]
+   }
+  },
+  {
+   "at": 178.3,
+   "fade": {
+    "to": 1,
+    "seconds": 0.9
+   }
+  },
+  {
+   "at": 179.2,
+   "camera": {
+    "path": "smooth",
+    "keys": [
+     {
+      "at": 0.0,
+      "position": [
        52.2,
        2.2,
        -117.0
@@ -7288,20 +7505,20 @@
    }
   },
   {
-   "at": 162.8,
+   "at": 180.8,
    "fade": {
     "to": 0,
     "seconds": 1.0
    }
   },
   {
-   "at": 163.6,
+   "at": 181.6,
    "release": {
     "entity": "Finale: ball"
    }
   },
   {
-   "at": 172.5,
+   "at": 190.5,
    "particles": {
     "effect": "Factory/Effects/explosion_flare.effect.json",
     "entity": "Finale: blast",
@@ -7309,7 +7526,7 @@
    }
   },
   {
-   "at": 172.5,
+   "at": 190.5,
    "particles": {
     "effect": "Factory/Effects/explosion_fireball.effect.json",
     "entity": "Finale: blast",
@@ -7317,7 +7534,7 @@
    }
   },
   {
-   "at": 172.5,
+   "at": 190.5,
    "sound": {
     "clip": "Factory/Sounds/Ambience/explosion.wav",
     "volume": 5.0,
@@ -7325,14 +7542,14 @@
    }
   },
   {
-   "at": 172.5,
+   "at": 190.5,
    "shake": {
     "strength": 0.9,
     "seconds": 1.4
    }
   },
   {
-   "at": 172.52,
+   "at": 190.52,
    "blast": {
     "entity": "Finale: blast",
     "radius": 7.0,
@@ -7340,7 +7557,7 @@
    }
   },
   {
-   "at": 172.52,
+   "at": 190.52,
    "particles": {
     "effect": "Factory/Effects/explosion_sparks.effect.json",
     "entity": "Finale: blast",
@@ -7348,7 +7565,7 @@
    }
   },
   {
-   "at": 172.52,
+   "at": 190.52,
    "particles": {
     "effect": "Factory/Effects/explosion_debris.effect.json",
     "entity": "Finale: blast",
@@ -7356,7 +7573,7 @@
    }
   },
   {
-   "at": 172.55,
+   "at": 190.55,
    "particles": {
     "effect": "Factory/Effects/explosion_shock.effect.json",
     "entity": "Finale: blast",
@@ -7364,7 +7581,7 @@
    }
   },
   {
-   "at": 172.65,
+   "at": 190.65,
    "particles": {
     "effect": "Factory/Effects/explosion_smoke.effect.json",
     "entity": "Finale: blast",
@@ -7372,14 +7589,14 @@
    }
   },
   {
-   "at": 182.3,
+   "at": 200.3,
    "fade": {
     "to": 1,
     "seconds": 0.9
    }
   },
   {
-   "at": 184.0,
+   "at": 202.0,
    "fade": {
     "to": 0,
     "seconds": 2.0

@@ -31834,6 +31834,287 @@
       }
     },
     {
+      "game": {
+        "kind": "zombie"
+      },
+      "id": 1295,
+      "model": "Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "name": "Ragdolls: ledge zombie",
+      "transform": {
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "translation": [
+          114.55,
+          2.4,
+          -124.0
+        ]
+      }
+    },
+    {
+      "game": {
+        "kind": "zombie"
+      },
+      "id": 1296,
+      "model": "Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "name": "Ragdolls: blast zombie",
+      "transform": {
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "translation": [
+          119.0,
+          0.0,
+          -116.0
+        ]
+      }
+    },
+    {
+      "id": 1297,
+      "name": "Ragdolls: blast",
+      "transform": {
+        "translation": [
+          118.0,
+          0.4,
+          -116.2
+        ]
+      }
+    },
+    {
+      "game": {
+        "kind": "zombie"
+      },
+      "id": 1298,
+      "model": "Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "name": "Ragdolls: stairs zombie",
+      "transform": {
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "translation": [
+          126.8,
+          3.0,
+          -123.5
+        ]
+      }
+    },
+    {
+      "body": {
+        "center": [
+          0.0,
+          0.435,
+          0.0
+        ],
+        "mass": 20.0,
+        "shape": "cylinder",
+        "size": [
+          0.56,
+          0.87,
+          0.56
+        ]
+      },
+      "id": 1299,
+      "model": "Showcase/Barrel_01/Barrel_01.gltf",
+      "name": "Ragdolls: drum",
+      "transform": {
+        "translation": [
+          122.0,
+          0.0,
+          -126.2
+        ]
+      }
+    },
+    {
+      "body": {
+        "center": [
+          0.0,
+          0.225,
+          0.0
+        ],
+        "mass": 30.0,
+        "size": [
+          0.52,
+          0.45,
+          1.16
+        ]
+      },
+      "id": 1300,
+      "model": "Showcase/wooden_crate_02/wooden_crate_02.gltf",
+      "name": "Ragdolls: crate",
+      "transform": {
+        "rotation": [
+          0.0,
+          0.1736482,
+          0.0,
+          0.9848078
+        ],
+        "translation": [
+          117.5,
+          0.0,
+          -126.2
+        ]
+      }
+    },
+    {
+      "id": 1301,
+      "name": "Ragdolls: caged hanging light",
+      "prefab": "Prefabs/caged_hanging_light.prefab.json",
+      "transform": {
+        "translation": [
+          115.0,
+          6.0,
+          -123.0
+        ]
+      }
+    },
+    {
+      "id": 1302,
+      "name": "Ragdolls: caged hanging light",
+      "prefab": "Prefabs/caged_hanging_light.prefab.json",
+      "transform": {
+        "translation": [
+          120.0,
+          6.0,
+          -120.0
+        ]
+      }
+    },
+    {
+      "id": 1303,
+      "name": "Ragdolls: caged hanging light",
+      "prefab": "Prefabs/caged_hanging_light.prefab.json",
+      "transform": {
+        "translation": [
+          126.5,
+          6.0,
+          -122.0
+        ]
+      }
+    },
+    {
+      "id": 1304,
+      "light": {
+        "color": [
+          0.6,
+          0.7,
+          1.0
+        ],
+        "intensity": 50.0,
+        "radius": 0.05,
+        "range": 18.0,
+        "type": "point"
+      },
+      "name": "Ragdolls: cold fill",
+      "transform": {
+        "translation": [
+          120.0,
+          5.0,
+          -114.5
+        ]
+      }
+    },
+    {
+      "fog": {
+        "albedo": [
+          0.8,
+          0.82,
+          0.85
+        ],
+        "density": 0.012,
+        "edge": 0.3,
+        "noise": 0.5,
+        "noise_frequency": 0.6,
+        "noise_velocity": [
+          0.05,
+          0.0,
+          0.02
+        ]
+      },
+      "id": 1305,
+      "name": "Ragdolls: haze",
+      "transform": {
+        "scale": [
+          18.0,
+          6.0,
+          14.0
+        ],
+        "translation": [
+          120.0,
+          3.0,
+          -120.0
+        ]
+      }
+    },
+    {
+      "id": 1306,
+      "light": {
+        "color": [
+          1.0,
+          0.9,
+          0.78
+        ],
+        "inner_angle": 30,
+        "intensity": 4000.0,
+        "outer_angle": 55,
+        "radius": 0.2,
+        "range": 18.0,
+        "type": "spot"
+      },
+      "name": "Ragdolls: light on the ledge",
+      "transform": {
+        "rotation": [
+          -0.4089428,
+          0.2044714,
+          0.0,
+          0.8893577
+        ],
+        "translation": [
+          117.0,
+          5.6,
+          -117.0
+        ]
+      }
+    },
+    {
+      "id": 1307,
+      "light": {
+        "color": [
+          1.0,
+          0.9,
+          0.78
+        ],
+        "inner_angle": 30,
+        "intensity": 4000.0,
+        "outer_angle": 55,
+        "radius": 0.2,
+        "range": 18.0,
+        "type": "spot"
+      },
+      "name": "Ragdolls: light on the stairs",
+      "transform": {
+        "rotation": [
+          -0.3781924,
+          -0.2269154,
+          0.0,
+          0.8974853
+        ],
+        "translation": [
+          123.0,
+          5.6,
+          -115.0
+        ]
+      }
+    },
+    {
       "body": {
         "held": true,
         "mass": 40.0,
@@ -31845,7 +32126,7 @@
         ],
         "surface": "metal"
       },
-      "id": 1295,
+      "id": 1308,
       "model": "Props/steel_ball.gltf",
       "name": "Finale: ball",
       "transform": {
@@ -31876,7 +32157,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1296,
+      "id": 1309,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 1",
       "transform": {
@@ -31913,7 +32194,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1297,
+      "id": 1310,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 2",
       "transform": {
@@ -31950,7 +32231,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1298,
+      "id": 1311,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 3",
       "transform": {
@@ -31987,7 +32268,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1299,
+      "id": 1312,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 4",
       "transform": {
@@ -32024,7 +32305,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1300,
+      "id": 1313,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 5",
       "transform": {
@@ -32061,7 +32342,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1301,
+      "id": 1314,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 6",
       "transform": {
@@ -32093,7 +32374,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1302,
+      "id": 1315,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 7",
       "transform": {
@@ -32125,7 +32406,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1303,
+      "id": 1316,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 8",
       "transform": {
@@ -32157,7 +32438,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1304,
+      "id": 1317,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 9",
       "transform": {
@@ -32189,7 +32470,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1305,
+      "id": 1318,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 10",
       "transform": {
@@ -32221,7 +32502,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1306,
+      "id": 1319,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 11",
       "transform": {
@@ -32253,7 +32534,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1307,
+      "id": 1320,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 12",
       "transform": {
@@ -32285,7 +32566,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1308,
+      "id": 1321,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 13",
       "transform": {
@@ -32317,7 +32598,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1309,
+      "id": 1322,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 14",
       "transform": {
@@ -32349,7 +32630,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1310,
+      "id": 1323,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 15",
       "transform": {
@@ -32381,7 +32662,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1311,
+      "id": 1324,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 16",
       "transform": {
@@ -32413,7 +32694,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1312,
+      "id": 1325,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 17",
       "transform": {
@@ -32445,7 +32726,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1313,
+      "id": 1326,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 18",
       "transform": {
@@ -32477,7 +32758,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1314,
+      "id": 1327,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 19",
       "transform": {
@@ -32514,7 +32795,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1315,
+      "id": 1328,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 20",
       "transform": {
@@ -32551,7 +32832,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1316,
+      "id": 1329,
       "model": "Props/plank.gltf",
       "name": "Finale: plank 21",
       "transform": {
@@ -32583,7 +32864,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1317,
+      "id": 1330,
       "joints": [
         {
           "anchor": [
@@ -32625,7 +32906,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1318,
+      "id": 1331,
       "model": "Props/crate.gltf",
       "name": "Finale: thrown crate",
       "transform": {
@@ -32657,7 +32938,7 @@
           0.34
         ]
       },
-      "id": 1319,
+      "id": 1332,
       "model": "Showcase/propane_tank/propane_tank.gltf",
       "name": "Finale: bottle 1",
       "transform": {
@@ -32683,7 +32964,7 @@
           0.34
         ]
       },
-      "id": 1320,
+      "id": 1333,
       "model": "Showcase/propane_tank/propane_tank.gltf",
       "name": "Finale: bottle 2",
       "transform": {
@@ -32709,7 +32990,7 @@
           0.34
         ]
       },
-      "id": 1321,
+      "id": 1334,
       "model": "Showcase/propane_tank/propane_tank.gltf",
       "name": "Finale: bottle 3",
       "transform": {
@@ -32721,7 +33002,7 @@
       }
     },
     {
-      "id": 1322,
+      "id": 1335,
       "name": "Finale: blast",
       "transform": {
         "translation": [
@@ -32746,7 +33027,7 @@
           0.56
         ]
       },
-      "id": 1323,
+      "id": 1336,
       "model": "Showcase/Barrel_01/Barrel_01.gltf",
       "name": "Finale: drum",
       "transform": {
@@ -32772,7 +33053,7 @@
           0.64
         ]
       },
-      "id": 1324,
+      "id": 1337,
       "model": "Showcase/barrel_03/barrel_03.gltf",
       "name": "Finale: drum 2",
       "transform": {
@@ -32793,7 +33074,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1325,
+      "id": 1338,
       "model": "Props/crate.gltf",
       "name": "Finale: crate",
       "transform": {
@@ -32820,7 +33101,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1326,
+      "id": 1339,
       "model": "Props/crate.gltf",
       "name": "Finale: crate 2",
       "transform": {
@@ -32847,7 +33128,7 @@
         ],
         "surface": "wood"
       },
-      "id": 1327,
+      "id": 1340,
       "model": "Props/crate.gltf",
       "name": "Finale: crate 3",
       "transform": {
@@ -32865,7 +33146,7 @@
       }
     },
     {
-      "id": 1328,
+      "id": 1341,
       "name": "Finale: caged hanging light",
       "prefab": "Prefabs/caged_hanging_light.prefab.json",
       "transform": {
@@ -32877,7 +33158,7 @@
       }
     },
     {
-      "id": 1329,
+      "id": 1342,
       "name": "Finale: caged hanging light",
       "prefab": "Prefabs/caged_hanging_light.prefab.json",
       "transform": {
@@ -32889,7 +33170,7 @@
       }
     },
     {
-      "id": 1330,
+      "id": 1343,
       "name": "Finale: caged hanging light",
       "prefab": "Prefabs/caged_hanging_light.prefab.json",
       "transform": {
@@ -32901,7 +33182,7 @@
       }
     },
     {
-      "id": 1331,
+      "id": 1344,
       "light": {
         "color": [
           0.6,
@@ -32939,7 +33220,7 @@
           0.02
         ]
       },
-      "id": 1332,
+      "id": 1345,
       "name": "Finale: haze",
       "transform": {
         "scale": [
@@ -32955,7 +33236,7 @@
       }
     },
     {
-      "id": 1333,
+      "id": 1346,
       "light": {
         "color": [
           1.0,
@@ -32985,7 +33266,7 @@
       }
     },
     {
-      "id": 1334,
+      "id": 1347,
       "light": {
         "color": [
           1.0,

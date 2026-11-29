@@ -6,6 +6,7 @@
 #include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
+#include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/Scene.hpp>
 #include <daidalos/scene/Systems.hpp>
 
@@ -530,6 +531,21 @@ void Scene::RunCue(const Cue& cue) {
         if (m_world.IsAlive(entity)) {
             ecs::PropagateTransforms(m_world);
             Blast(glm::vec3(m_world.Get<ecs::WorldTransform>(entity).matrix[3]), cue.radius, cue.strength);
+        }
+        break;
+    }
+    case Cue::Kind::Ragdoll: {
+        // ADR-0132: the model the entity places, with the ragdoll file beside it.
+        const ecs::Entity entity = Named(cue.name);
+        const ModelInstance* placed = entity.IsNull() ? nullptr : m_world.TryGet<ModelInstance>(entity);
+        if (placed == nullptr || placed->model == nullptr || !placed->model->path.ends_with(".gltf")) {
+            DAI_LOG_WARNING(kModule, "Sequence: '{}' places no model to turn into a ragdoll", cue.name);
+            break;
+        }
+        const std::string& model = placed->model->path;
+        const std::string file = model.substr(0, model.size() - 5) + ".ragdoll.json";
+        if (const core::Result<void> fell = StartRagdoll(placed->root, file, cue.vector); !fell) {
+            DAI_LOG_WARNING(kModule, "Sequence: '{}' cannot fall: {}", cue.name, core::Format(fell.error()));
         }
         break;
     }

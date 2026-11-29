@@ -84,6 +84,7 @@ scene::Cue MakeCue(scene::Cue::Kind kind, float at) {
     case scene::Cue::Kind::Sound:
     case scene::Cue::Kind::Release:
     case scene::Cue::Kind::Break:
+    case scene::Cue::Kind::Ragdoll:
         break;
     }
     return cue;
@@ -128,6 +129,8 @@ std::string CueSummary(const scene::Cue& cue) {
         return std::format("motor of joint {} of {} to {:.3g}", cue.joint + 1, cue.name, cue.motor.target);
     case scene::Cue::Kind::Shot:
         return std::format("shoot {} with the {}", cue.name, cue.path);
+    case scene::Cue::Kind::Ragdoll:
+        return std::format("{} falls", cue.name);
     }
     return {};
 }
@@ -158,6 +161,7 @@ unsigned CueColor(scene::Cue::Kind kind) {
         return Rgba(200, 120, 200);
     case scene::Cue::Kind::Blast:
     case scene::Cue::Kind::Shot:
+    case scene::Cue::Kind::Ragdoll:
         return Rgba(255, 90, 40);
     case scene::Cue::Kind::Impulse:
     case scene::Cue::Kind::Release:
