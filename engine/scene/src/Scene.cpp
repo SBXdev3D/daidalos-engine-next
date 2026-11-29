@@ -538,6 +538,18 @@ void Scene::RunCue(const Cue& cue) {
     case Cue::Kind::Break:
     case Cue::Kind::Motor:
     case Cue::Kind::Shot: {
+        // A shot at something that is no loose object, such as a zombie, aims at a point in its frame (ADR-0131).
+        if (cue.kind == Cue::Kind::Shot) {
+            bool loose = false;
+            m_world.Each<NodeName, RigidBody>(
+                [&](ecs::Entity, const NodeName& node, const RigidBody&) { loose = loose || node.value == cue.name; });
+            const ecs::Entity target = loose ? ecs::Entity{} : Named(cue.name);
+            ecs::PropagateTransforms(m_world);
+            if (const auto* placed = target.IsNull() ? nullptr : m_world.TryGet<ecs::WorldTransform>(target)) {
+                m_shots.push_back({cue.position, glm::vec3(placed->matrix * glm::vec4(cue.point, 1.0f)), cue.path});
+                break;
+            }
+        }
         // Among loose objects only: a model's node may have the same name.
         ecs::Entity entity;
         m_world.Each<NodeName, RigidBody>([&](ecs::Entity named, const NodeName& node, const RigidBody&) {

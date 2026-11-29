@@ -339,6 +339,9 @@ public:
     void SetRagdollVelocity(RagdollHandle ragdoll, const glm::vec3& linear, const glm::vec3& angular = {});
     /// Every part has come to rest.
     [[nodiscard]] bool IsRagdollSleeping(RagdollHandle ragdoll) const;
+    /// Turns the joints' motors toward a pose (ADR-0131): each part toward how target has it turned against its
+    /// parent, with at most strength newton-meters. A strength of 0 turns the motors off: the ragdoll is limp.
+    void DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPartPose> target, float strength);
 
     /// The outlines of the bodies whose bounds reach within radius of center, characters' bodies left out.
     [[nodiscard]] std::vector<BodyOutline> Outlines(const glm::vec3& center, float radius) const;

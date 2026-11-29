@@ -1164,7 +1164,15 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         const glm::vec3 position = world.Get<ecs::WorldTransform>(entity).matrix[3];
         const scene::ModelInstance* placed = world.TryGet<scene::ModelInstance>(entity);
         if (tags.kind == "zombie" && placed != nullptr) {
-            AddZombie(scene, entity, placed->root, tags.Value("patrol"));
+            // Its ragdoll is beside its model, if it has one (ADR-0131).
+            std::string ragdoll;
+            if (placed->model != nullptr && placed->model->path.ends_with(".gltf")) {
+                ragdoll = placed->model->path.substr(0, placed->model->path.size() - 5) + ".ragdoll.json";
+                if (!std::filesystem::exists(scene.AssetRoot() / ragdoll)) {
+                    ragdoll.clear();
+                }
+            }
+            AddZombie(scene, entity, placed->root, tags.Value("patrol"), std::move(ragdoll));
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "fan" && placed != nullptr) {

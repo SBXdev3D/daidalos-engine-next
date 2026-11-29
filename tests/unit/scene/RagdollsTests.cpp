@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <daidalos/animation/Animation.hpp>
+#include <daidalos/audio/Audio.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/ecs/World.hpp>
+#include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
 
@@ -257,4 +259,76 @@ TEST_F(RagdollModel, FreezesWhereItIsWhenTakenOut) {
     FreezeRagdoll(m_world, m_physics, m_root);
     EXPECT_TRUE(m_world.Get<Ragdoll>(m_root).IsFrozen());
     EXPECT_EQ(m_physics.RagdollCount(), 0u);
+}
+
+TEST(RagdollFile, ReadsHowItFallsAndWhatItIsMadeOf) {
+    const core::Result<RagdollFile> plain = ParseRagdoll(R"({"parts": [{"bone": "Hips", "size": [1, 1, 1]}]})");
+    ASSERT_TRUE(plain.has_value());
+    EXPECT_EQ(plain->surface, "flesh");
+    EXPECT_FALSE(plain->drive.has_value());
+    const core::Result<RagdollFile> driven = ParseRagdoll(R"({"surface": "plastic",
+        "drive": {"clip": "die", "seconds": 0.4, "strength": 300},
+        "parts": [{"bone": "Hips", "size": [1, 1, 1]}]})");
+    ASSERT_TRUE(driven.has_value()) << core::Format(driven.error());
+    EXPECT_EQ(driven->surface, "plastic");
+    ASSERT_TRUE(driven->drive.has_value());
+    EXPECT_EQ(driven->drive->clip, "die");
+    EXPECT_FLOAT_EQ(driven->drive->seconds, 0.4f);
+    EXPECT_FLOAT_EQ(driven->drive->strength, 300.0f);
+    EXPECT_NE(ErrorOf(R"({"drive": {"speed": 1}, "parts": [{"bone": "Hips", "size": [1, 1, 1]}]})")
+                  .find("\"speed\" is not a known key of \"drive\""),
+              std::string::npos);
+}
+
+TEST_F(RagdollModel, ASavedCorpseLiesAsItLay) {
+    ASSERT_TRUE(StartRagdoll(m_world, m_physics, m_root, m_file, glm::vec3(0.5f, 0.0f, 0.0f)).has_value());
+    for (int step = 0; step < 30; ++step) {
+        m_physics.Step(kStep);
+        UpdateRagdolls(m_world, m_physics, kStep);
+    }
+    const std::vector<math::Transform> saved = RagdollBones(m_world, m_root);
+    ASSERT_EQ(saved.size(), m_bones.size());
+    std::vector<math::Transform> lying;
+    for (std::size_t bone = 0; bone < m_bones.size(); ++bone) {
+        lying.push_back(Local(bone));
+    }
+
+    // The same model made again, standing, then laid down as the save says.
+    for (std::size_t bone = 0; bone < m_bones.size(); ++bone) {
+        static_cast<math::Transform&>(Local(bone)) = m_rest[bone];
+    }
+    m_world.Remove<Ragdoll>(m_root);
+    auto clips = std::make_shared<animation::ClipSet>();
+    clips->restPose = m_rest;
+    m_world.Add<animation::Animator>(m_root, std::move(clips), m_bones);
+    std::vector<math::Transform> unscaled = saved;
+    for (math::Transform& bone : unscaled) {
+        bone.scale = glm::vec3(1.0f); // A save keeps positions and turns only.
+    }
+    ASSERT_TRUE(LayRagdoll(m_world, m_root, unscaled).has_value());
+    EXPECT_FALSE(m_world.Has<animation::Animator>(m_root));
+    EXPECT_TRUE(m_world.Get<Ragdoll>(m_root).IsFrozen());
+    for (std::size_t bone = 0; bone < m_bones.size(); ++bone) {
+        ExpectSame(Local(bone), lying[bone], m_world.Get<NodeName>(m_bones[bone]).value.c_str());
+    }
+    EXPECT_FALSE(LayRagdoll(m_world, m_root, unscaled).has_value()) << "No Animator any more";
+}
+
+TEST_F(RagdollModel, AFallingBodyIsHeardAsFlesh) {
+    audio::SoundWorld sounds(nullptr, ".");
+    PhysicsFeedback feedback;
+    PhysicsSounds bank;
+    // Only flesh has clips: a part heard as anything else plays nothing and counts no hit.
+    bank.lightHits["flesh"] = {audio::ClipHandle{}};
+    bank.heavyHits["flesh"] = {audio::ClipHandle{}};
+    feedback.SetSounds(bank);
+    // Dropped from half a meter.
+    m_world.Get<ecs::LocalTransform>(m_root).translation.y += 0.5f;
+    ASSERT_TRUE(StartRagdoll(m_world, m_physics, m_root, m_file, glm::vec3(0.0f, -1.0f, 1.0f)).has_value());
+    for (int step = 0; step < 240 && !m_world.Get<Ragdoll>(m_root).IsFrozen(); ++step) {
+        m_physics.Step(kStep);
+        feedback.Update(m_world, m_physics, sounds, {}, kStep);
+        UpdateRagdolls(m_world, m_physics, kStep);
+    }
+    EXPECT_GE(feedback.HitCount(), 1u);
 }

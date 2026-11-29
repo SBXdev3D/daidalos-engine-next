@@ -31,10 +31,10 @@ struct Model;
 /// The shape of that name, or nothing.
 [[nodiscard]] std::optional<physics::ShapeKind> BodyShapeOf(std::string_view name);
 
-/// What bodies can be made of (ADR-0125), as their models' materials and level files name it. Others are heard
-/// and felt as wood.
-inline constexpr std::array<std::string_view, 9> kBodySurfaces{"metal",  "wood",     "plastic", "cloth", "glass",
-                                                               "rubber", "concrete", "tile",    "ice"};
+/// What bodies can be made of (ADR-0125), as their models' materials and level files name it, and flesh, which
+/// ragdolls are (ADR-0131). Others are heard and felt as wood.
+inline constexpr std::array<std::string_view, 10> kBodySurfaces{"metal",  "wood",     "plastic", "cloth", "glass",
+                                                                "rubber", "concrete", "tile",    "ice",   "flesh"};
 
 /// How a surface rubs and bounces: steel slides on steel, rubber bounces, a sack lands dead, ice barely holds.
 [[nodiscard]] physics::BodyMaterial SurfaceMaterial(std::string_view surface);

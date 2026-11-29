@@ -405,6 +405,7 @@ struct PhysicsWorld::State {
     struct Ragdoll {
         JPH::Ref<JPH::Ragdoll> ragdoll;
         std::vector<BodyId> parts;
+        std::vector<int> parents;
     };
 
     struct Character {
@@ -1074,6 +1075,7 @@ core::Result<RagdollHandle> PhysicsWorld::AddRagdoll(const RagdollDesc& desc, st
         bodies.SetPositionAndRotation(id, JPH::RVec3(ToJolt(pose[index].position)),
                                       ToJolt(glm::normalize(pose[index].rotation)), JPH::EActivation::DontActivate);
         entry.parts.push_back(BodyId{id.GetIndexAndSequenceNumber()});
+        entry.parents.push_back(desc.parts[index].parent);
     }
     ragdoll->AddToPhysicsSystem(JPH::EActivation::Activate);
     return m_state->ragdolls.Insert(std::move(entry));
@@ -1106,6 +1108,46 @@ void PhysicsWorld::RagdollPose(RagdollHandle ragdoll, std::span<RagdollPartPose>
 void PhysicsWorld::SetRagdollVelocity(RagdollHandle ragdoll, const glm::vec3& linear, const glm::vec3& angular) {
     if (State::Ragdoll* found = m_state->ragdolls.TryGet(ragdoll)) {
         found->ragdoll->SetLinearAndAngularVelocity(ToJolt(linear), ToJolt(angular));
+        found->ragdoll->Activate();
+    }
+}
+
+void PhysicsWorld::DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPartPose> target, float strength) {
+    State::Ragdoll* found = m_state->ragdolls.TryGet(ragdoll);
+    if (found == nullptr || target.size() != found->parts.size()) {
+        return;
+    }
+    const JPH::EMotorState state = strength > 0.0f ? JPH::EMotorState::Position : JPH::EMotorState::Off;
+    const JPH::RagdollSettings& settings = *found->ragdoll->GetRagdollSettings();
+    for (std::size_t index = 0; index < target.size(); ++index) {
+        const int constraint = settings.GetConstraintIndexForBodyIndex(static_cast<int>(index));
+        const int parent = found->parents[index];
+        if (constraint < 0 || parent < 0) {
+            continue;
+        }
+        // Jolt wants the part's rotation in its parent's frame: R2 = R1 * relative.
+        const glm::quat relative =
+            glm::normalize(glm::inverse(target[static_cast<std::size_t>(parent)].rotation) * target[index].rotation);
+        JPH::TwoBodyConstraint* joint = found->ragdoll->GetConstraint(constraint);
+        if (joint->GetSubType() == JPH::EConstraintSubType::SwingTwist) {
+            auto* swing = static_cast<JPH::SwingTwistConstraint*>(joint);
+            swing->GetSwingMotorSettings().SetTorqueLimit(std::max(strength, 0.0f));
+            swing->GetTwistMotorSettings().SetTorqueLimit(std::max(strength, 0.0f));
+            swing->SetSwingMotorState(state);
+            swing->SetTwistMotorState(state);
+            if (strength > 0.0f) {
+                swing->SetTargetOrientationBS(ToJolt(relative));
+            }
+        } else if (joint->GetSubType() == JPH::EConstraintSubType::Hinge) {
+            auto* hinge = static_cast<JPH::HingeConstraint*>(joint);
+            hinge->GetMotorSettings().SetTorqueLimit(std::max(strength, 0.0f));
+            hinge->SetMotorState(state);
+            if (strength > 0.0f) {
+                hinge->SetTargetOrientationBS(ToJolt(relative));
+            }
+        }
+    }
+    if (strength > 0.0f) {
         found->ragdoll->Activate();
     }
 }
