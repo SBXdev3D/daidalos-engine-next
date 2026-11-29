@@ -1,6 +1,6 @@
 # Proposal: the manor, a third-person survival horror demo
 
-*2026-11-29. Proposed. A second demo beside the factory, after the look and feel of the Resident Evil 2 and 3 remakes: an over-the-shoulder camera, heavy and fluid movement, scarce ammunition, gunfights where you hit matters, and detailed interiors. The owner's answers so far:*
+*2026-11-29. Accepted, and started on 2026-11-30. A second demo beside the factory, after the look and feel of the Resident Evil 2 and 3 remakes: an over-the-shoulder camera, heavy and fluid movement, scarce ammunition, gunfights where you hit matters, and detailed interiors. The owner's answers so far:*
 
 - *The setting is an old manor.*
 - *No stalker.*
@@ -14,6 +14,15 @@
 - *The storm has lightning.*
 - *The GPU performance work comes first, as its own Phase 23 (`gpu-performance.md`), changed from step 26.4 on 2026-11-29. The manor's phases are 24 to 30.*
 - *The demo is called The Manor. It isn't meant for a store, so a commercial name waits until it is.*
+
+*Revised 2026-11-30, when the manor started. The owner's answers:*
+
+- *Step 23.3 lands now. Steps 23.4 to 23.7 run as step 27.0, just before the manor's renderer work.*
+- *The grey-box manor moves up to step 24.2, walked with the factory's first-person controls before any third-person code exists.*
+- *The owner's only review is the vertical slice (28.3).*
+- *The steps run in a row as stacked pull requests, which the owner merges.*
+
+*Reading the code corrected two claims of the first draft. Rigid draws are already culled by the frustum and the portal cells, and Steam Audio already muffles sound behind walls and finds the way around them (see below). Steps 26.4 and 27.2 are smaller for it.*
 
 *Sizes are guesses from reading the code.*
 
@@ -57,11 +66,11 @@ These carry over, and most of the factory's game code can be shared:
   - The `Animator` cross-fades two clips. There are no blend spaces (walking at any speed and angle), no upper-body layers (aiming while walking), no root motion, no clip events (footsteps, a reload's sound) and no IK (feet on stairs, hands on the gun, the head looking at things).
 - **Character rendering:** human skin, hair and eyes. A face lit like plaster is what makes a third-person game look cheap.
 - **Detail at this density:**
-  - Nothing culls: every `DrawItem` is drawn. Portal visibility exists (ADR-0089) but doesn't skip drawing.
+  - Rigid draws outside the view, or in rooms the camera can't see through doorways (ADR-0089), are already left out of the G-buffer. But skinned draws are always drawn and skinned, and the ray-tracing scene holds every object in the level.
   - Creating a model's GPU objects happens on the main thread.
   - A detailed manor will be several times the factory's draw count.
 - **Blended transparency:** none, so no dirty windows, lace curtains, cobwebs or smoke sheets. It's the assessment's largest content gap.
-- **Sound:** sound passes through walls and doors, so there is no occlusion and no room reverb. In a horror house, hearing a zombie behind a door is half the fear.
+- **Sound:** Steam Audio already muffles sound behind walls and closed doors, and finds the way around them through open doors (ADR-0065, ADR-0066). Two things are missing. Every sound reverberates as if it were in the listener's room. And the paths are baked again at every load, which a house of 25 rooms will feel.
 - **Gore:** nothing cuts a body. Wounds are particles and decals on the world, not on the body hit.
 - **Survival systems:** the factory has pickups and keyed doors. It has no inventory grid, item box, 3D item inspection, map, save rooms or puzzles.
 - **Monsters:** no civilian zombies, no quadruped and no boss, and no player-and-zombie paired animations (a zombie's grab).
@@ -145,31 +154,34 @@ The names and the puzzles are placeholders until the story is written.
 
 ## Plan: Phases 24 to 30
 
-### Phase 24: The player in third person
+Each step is one branch and one pull request with its ADR, unit tests, screenshots or a recording, the full test run and the shipping build. The pull requests are stacked and the owner merges them. The steps don't stop for a review until the vertical slice (28.3), but every step that changes how the game moves or looks comes with a recording in its pull request.
+
+### Phase 24: The player and the shape of the house
 
 - **24.1 The shared game library** (ADR-0140).
-  - The factory's game code moves to `apps/game`, and the factory app keeps only what is its own.
-  - `apps/manor` starts at its own menu into a grey test room.
+  - `sandbox_game` is already a library, which the sandbox and the editor's Play mode both run (ADR-0110). What isn't the factory's own moves out of it into `apps/game`: menus, settings, controls, saves, the HUD helpers, photo mode, the combat core and the zombie AI.
+  - `apps/manor` starts at its own menu into a grey test room. The editor can play a level with either game.
   - All tests pass, and the factory plays as before.
-- **24.2 Animation layers** (ADR-0141).
-  - 1D and 2D blend spaces, and layers with bone masks plus additive layers.
+- **24.2 The grey-box manor** (ADR-0141), moved up from 26.1.
+  - The whole layout below is built from the editor's blocks, which are already game collision (ADR-0115). It has doors, stairs, the four keys, and visibility cells for every room.
+  - Pickups are markers, and hazmat zombies stand in for the monsters.
+  - It is walked with the factory's first-person controls, from the gate to the boathouse, so the scale, the route and the keys are checked before any third-person code exists.
+  - **Sound:** Steam Audio's paths are baked once and saved with the level, not again at every load (the factory's 0.3 s grows with the house). Measured: the load time, and a zombie heard through a door.
+- **24.3 Animation layers** (ADR-0142).
+  - 1D and 2D blend spaces, and layers with bone masks, plus additive layers.
   - Root motion, and clip events.
-  - Two-bone IK: feet on stairs and slopes, the off hand on the gun. A look-at for the head and spine.
+  - Two-bone IK, for feet on stairs and slopes and the off hand on the gun. A look-at for the head and spine.
   - Tests on sampled poses.
-- **24.3 Skin, hair and eyes** (ADR-0142).
-  - **Skin:** a subsurface approximation, with light wrapped and blurred by a profile, kept within the ray-traced lighting.
-  - **Hair:** alpha-tested cards with anisotropic highlights, dithered and smoothed by TAA.
-  - **Eyes:** refraction and a wet highlight.
-  - A test head beside the path tracer's.
 - **24.4 The player character** (ADR-0143).
   - The MPFB2 body, clothes and hair, on the shared skeleton, made by a script.
   - The retargeting pipeline for Quaternius and CMU clips.
   - The clip list for the player (about 60 clips): idle, walk, run, starts and stops, turns, the 180° turn, stairs, aiming with each weapon, shooting, reloading, hurt, death, picking up, opening doors, pushing.
+  - **The animation check:** a recording of her walking, turning and aiming goes in the pull request. This is where the plan's biggest risk shows first. If the free clips aren't good enough, the next step waits for the owner's choice (see Risks).
 - **24.5 Camera and movement** (ADR-0144).
   - The spring-arm camera with collision, aiming, and swapping shoulders.
   - Movement relative to the camera, root motion on starts, stops and turns, and IK feet on stairs.
   - The interaction prompts.
-  - Checked on recordings in the test room.
+  - Tuned in the grey box's real corridors, doorways and staircase, where a third-person camera has the most trouble, and checked on recordings.
 
 ### Phase 25: Gunfights and monsters
 
@@ -181,52 +193,57 @@ The names and the puzzles are placeholders until the story is written.
 - **25.2 Where shots land** (ADR-0146).
   - Hit zones on bones: head, chest, arms, legs.
   - Staggers, knockdowns and getting up again.
-  - Wound masks on the skin, and blood on walls behind.
+  - Wound masks on the skin, and blood on the walls behind.
 - **25.3 Cutting bodies** (ADR-0147).
   - The cutting script, with the caps.
   - Severed pieces as small ragdolls.
   - Crawling zombies, and heads that burst.
 - **25.4 Civilian zombies** (ADR-0148).
   - **Bodies:** four to six variants from MPFB2, with clothes torn and stained by a script.
-  - **Behaviour:** they shamble, lunge, play dead, crawl, open unlocked doors, and hear through doors (26.5).
+  - **Behaviour:** they shamble, lunge, play dead, crawl, open unlocked doors, and hear through doors.
   - **The grab:** a paired animation, with breaking free, or a knife counter if the player has one.
 - **25.5 Dogs** (ADR-0149).
   - A CC-BY dog, retargeted to its own quadruped clips: run, leap, bite, die.
   - Packs on the navigation mesh, faster than the player.
 
-### Phase 26: The house in grey boxes, and the survival systems
+The grey box's stand-ins are replaced by the real monsters as they arrive.
 
-- **26.1 The grey-box manor** (ADR-0150).
-  - The whole layout above in the editor's blocks, with doors, stairs and keys.
-  - The zombies and dogs placed, and pickups as markers.
-  - Playable from the gate to the boathouse.
-- **26.2 Inventory and item box** (ADR-0151).
+### Phase 26: The survival systems
+
+- **26.1 Inventory and item box** (ADR-0150).
   - **The grid:** six slots, plus two per hip pouch found.
   - **Items:** inspected in 3D and turned to find a hidden part. Keys are thrown away when they have no more use.
   - **The item box:** shared between save rooms.
   - Saved with the game.
-- **26.3 Map and doors** (ADR-0152).
+- **26.2 Map and doors** (ADR-0151).
   - **The map:** each floor's rooms drawn from the level's room volumes. A room is red while it holds items, and blue once cleared.
   - **Doors:** locked doors show their key's symbol, and the player and the map are marked.
   - The map is a pickup per floor, as in the genre.
-- **26.4 Save rooms** (ADR-0153).
+- **26.3 Save rooms** (ADR-0152).
   - A typewriter that saves, with unlimited saves on the normal difficulty.
   - The calm theme, and no monster entering.
   - The manor's save file, built on `SaveGame`.
-- **26.5 Puzzles and sound through walls** (ADR-0154).
+- **26.4 Puzzles and the sound of rooms** (ADR-0153).
   - **Puzzles:** the three puzzles as level components with sequence cues.
-  - **Occlusion:** sound muffled by walls and closed doors along the level's room graph (the portal cells of ADR-0089).
-  - **Reverb:** per room.
+  - **Reverb per room:** Steam Audio already muffles sound behind walls and closed doors and finds the way around them (ADR-0065, ADR-0066). But its reverb is the listener's room for every sound, so a zombie in the hall heard from a cupboard sounds like the cupboard. Each room gets its own reverb, and a sound takes the reverb of the room it is in.
 
 ### Phase 27: The renderer for dense interiors
 
-- **27.1 Culling and loading** (ADR-0155).
-  - **Culling:** draw items culled by the frustum and by portal cells. Joint matrices only for skinned meshes in view.
-  - **Loading:** GPU objects created off the main thread, and the house loaded per wing behind a door's opening, if one load is too long.
-- **27.2 Blended transparency** (ADR-0156).
+- **27.0 The rest of Phase 23** (ADR-0136 to ADR-0139): lighter hits and the denoiser, long rays that stop at the cache, last frame's light for hits on screen, and the presets rebalanced with the time saved, as in `gpu-performance.md`. They are still measured in the factory, against its baseline.
+- **27.1 Skin, hair and eyes** (ADR-0154), moved from 24.3: they change how the characters look, not how they play.
+  - **Skin:** a subsurface approximation, with light wrapped and blurred by a profile, kept within the ray-traced lighting.
+  - **Hair:** alpha-tested cards with anisotropic highlights, dithered and smoothed by TAA.
+  - **Eyes:** refraction and a wet highlight.
+  - A test head beside the path tracer's.
+- **27.2 Culling for rays and skinned meshes, and loading** (ADR-0155).
+  - Measured first in the grey box with the slice's expected draw count, so the step only does what the numbers ask for.
+  - **Skinned meshes:** monsters in rooms that can't be seen and are far from the player aren't skinned every frame.
+  - **The ray-tracing scene:** objects far from every visible room leave the TLAS. They have to stay in when they can cast light or shadows into a room that is seen.
+  - **Loading:** GPU objects created off the main thread, and the house loaded per wing behind a door's opening if one load is too long.
+- **27.3 Blended transparency** (ADR-0156).
   - A sorted forward pass for blended surfaces, lit by the same reservoirs.
   - **The house's uses:** dirty and rain-streaked windows, lace curtains, cobwebs, smoke sheets.
-- **27.3 Interior light** (ADR-0157).
+- **27.4 Interior light** (ADR-0157).
   - **Lights:** candles and oil lamps that flicker, shaded lamps with their light profiles, a fireplace, and moonlight through windows with shafts in the fog.
   - **Lightning:** flashes through the windows, as a directional light pulsed by a sequence cue, with thunder delayed by distance. The flash also lights the volumetric fog and the rain.
   - **Rain on the glass:** an animated normal map on window glass.
@@ -287,4 +304,4 @@ About 30 steps, more than Phases 20 to 22 together.
   - Each kit part and room is checked through Blender renders and engine screenshots, as the factory was.
   - The owner's reviews at the slice and per wing are the real check.
 - **Feel.** Tuning how movement and aiming feel needs someone playing. The scripted runs check that things work, not that they feel right.
-- **Performance.** A dense, ray-traced house with many small lights may not hold 60 fps at 1440p without 27.1 and Phase 23 (`gpu-performance.md`). Both come before the slice for that reason.
+- **Performance.** A dense, ray-traced house with many small lights may not hold 60 fps at 1440p without 27.2 and the rest of Phase 23 (`gpu-performance.md`, step 27.0). Both come before the slice for that reason.

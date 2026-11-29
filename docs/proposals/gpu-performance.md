@@ -1,6 +1,6 @@
 # Proposal: a faster GPU frame, Phase 23
 
-*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Approved on 2026-11-29. Step 23.1 done (ADR-0133), 23.2 done (ADR-0134). Savings are estimates from reading the code, not measurements.*
+*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Approved on 2026-11-29. Step 23.1 done (ADR-0133), 23.2 done (ADR-0134). On 2026-11-30 the manor started: 23.3 lands first, and 23.4 to 23.7 run as the manor's step 27.0, before its renderer work. Savings are estimates from reading the code, not measurements.*
 
 ## Where the time is now
 
