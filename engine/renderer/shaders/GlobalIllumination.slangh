@@ -53,6 +53,10 @@ struct GiPushConstants {
     // and the G-buffer's motion vectors, or kNoTexture when there is no history to find.
     uint denoiserGuides;
     uint motion;
+    // ADR-0133: per pass, two words of counts, its lookups and its anchor rays, or kNoTexture to count nothing;
+    // and the pass: 0 for the cache update, 1 for the indirect light, 2 for the reflections.
+    uint counters;
+    uint counterSlot;
 };
 
 [[vk::push_constant]] GiPushConstants g_gi;
@@ -72,6 +76,14 @@ uint GiNewRays() {
 
 [[vk::binding(2, 0)]] RWStructuredBuffer<uint> g_cacheWords[];
 [[vk::binding(2, 0)]] RWStructuredBuffer<float4> g_cacheRadiance[];
+
+// Adds one to a count of this pass (ADR-0133): 0 for a lookup, 1 for an anchor ray. Only when the renderer
+// counts, which is the same for every thread.
+void CountGi(uint word) {
+    if (g_gi.counters != kNoTexture) {
+        InterlockedAdd(g_cacheWords[g_gi.counters][g_gi.counterSlot * 2 + word], 1u);
+    }
+}
 
 // Matches kCacheCapacity in GlobalIllumination.hpp: a power of two.
 static const uint kCacheCapacity = 1u << 20;
@@ -166,6 +178,7 @@ bool SeesAnchor(FrameData frame, float3 from, float3 anchor) {
 uint FindCell(FrameData frame, CellKey key, float3 position, float3 normal, bool insert) {
     const uint first = key.hash & (kCacheCapacity - 1) & ~(kBucketSize - 1);
     const float3 from = position + normal * kAnchorHeight;
+    CountGi(0);
     for (uint variant = 0; variant < 2; ++variant) {
         const uint checksum = variant == 0 ? key.checksum : max(XxHash(key.checksum ^ 0x9E3779B9u), 1u);
         uint free = kNoCell;
@@ -181,7 +194,11 @@ uint FindCell(FrameData frame, CellKey key, float3 position, float3 normal, bool
         if (found != kNoCell) {
             // An anchor not written yet, by a thread of this pass, is trusted.
             const float4 anchor = g_cacheRadiance[g_gi.anchors][found];
-            if (anchor.w == 0.0 || SeesAnchor(frame, from, anchor.xyz)) {
+            if (anchor.w == 0.0) {
+                return found;
+            }
+            CountGi(1);
+            if (SeesAnchor(frame, from, anchor.xyz)) {
                 return found;
             }
             continue;

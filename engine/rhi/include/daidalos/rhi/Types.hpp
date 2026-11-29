@@ -26,7 +26,7 @@ using AccelerationStructureHandle = core::Handle<AccelerationStructureTag>;
 /// Frames that the CPU can record ahead of the GPU.
 inline constexpr std::uint32_t kFramesInFlight = 2;
 /// Timestamps that one frame can write.
-inline constexpr std::uint32_t kMaxTimestamps = 32;
+inline constexpr std::uint32_t kMaxTimestamps = 256;
 
 /// Size of the push constant block. Vulkan guarantees 128 bytes on every device.
 inline constexpr std::uint32_t kMaxPushConstantSize = 128;

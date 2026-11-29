@@ -449,7 +449,7 @@ TEST_F(AssetLibraryTest, TheZombieFallsAsARagdollAndLiesOnTheFloor) {
     }
     const double milliseconds =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / steps;
-    std::printf("Zombie ragdoll: frozen after %.2f s, %.3f ms a step\n", steps / 60.0f, milliseconds);
+    std::printf("Zombie ragdoll: frozen after %.2f s, %.3f ms a step\n", steps / 60.0, milliseconds);
     EXPECT_LT(steps, static_cast<int>(kRagdollLongestFall * 60.0f)) << "it never came to rest";
     // Down on the floor, in one piece, not far from where it fell.
     const glm::vec3 lying = at(hips);
@@ -508,7 +508,7 @@ TEST_F(AssetLibraryTest, TenZombiesFallTogether) {
         ++steps;
     }
     std::printf("Ten zombie ragdolls: all frozen after %.2f s, %.3f ms a step on average, %.3f ms at most\n",
-                steps / 60.0f, total / steps, longest);
+                steps / 60.0, total / steps, longest);
     EXPECT_LE(steps, static_cast<int>(kRagdollLongestFall * 60.0f) + 1);
     EXPECT_EQ(physics.RagdollCount(), 0u);
 }

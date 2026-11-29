@@ -8,9 +8,13 @@
 #include <glm/ext/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <map>
 #include <optional>
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace daidalos;
@@ -275,6 +279,80 @@ TEST_F(RendererTest, RunsTheCacheAndTheFogOnTheComputeQueue) {
     // A cut starts the cache and the fog over, on the compute queue too.
     view.cut = true;
     RenderFrames(*target, view, 2);
+    EXPECT_EQ(target->Device().ValidationErrorCount(), 0U);
+}
+
+TEST_F(RendererTest, TimesEachPassWithinItsGroup) {
+    // ADR-0133: every pass is timed, and a group's time is the sum of its passes', on both queues.
+    std::optional<renderer::Renderer> target = CreateRenderer(true);
+    if (!target.has_value()) {
+        GTEST_SKIP();
+    }
+    const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
+    ASSERT_TRUE(mesh.has_value());
+    renderer::SceneView view = TestView(*mesh);
+    view.lights.push_back({.position = {1.0f, 2.0f, 1.0f}, .range = 10.0f});
+    RenderFrames(*target, view, 4);
+    EXPECT_TRUE(target->GpuPassTimes().empty());
+    target->SetTimePasses(true);
+    RenderFrames(*target, view, 4);
+    const std::span<const renderer::PassTime> groups = target->GpuTimes();
+    const std::span<const renderer::PassTime> passes = target->GpuPassTimes();
+    if (groups.empty()) {
+        GTEST_SKIP() << "The GPU writes no timestamps";
+    }
+    EXPECT_GT(passes.size(), groups.size());
+    std::map<std::pair<std::string, bool>, double> byGroup;
+    std::map<std::pair<std::string, bool>, double> byPass;
+    for (const renderer::PassTime& group : groups) {
+        EXPECT_TRUE(group.group.empty());
+        byGroup[{std::string(group.name), group.beside}] += group.milliseconds;
+    }
+    for (const renderer::PassTime& pass : passes) {
+        EXPECT_FALSE(pass.group.empty()) << pass.name;
+        byPass[{std::string(pass.group), pass.beside}] += pass.milliseconds;
+    }
+    ASSERT_EQ(byGroup.size(), byPass.size());
+    for (const auto& [name, milliseconds] : byGroup) {
+        EXPECT_NEAR(byPass[name], milliseconds, 1e-9) << name.first;
+    }
+    const auto lighting =
+        std::ranges::count_if(passes, [](const renderer::PassTime& pass) { return pass.group == "Direct lighting"; });
+    EXPECT_GE(lighting, 3);
+    EXPECT_EQ(target->Device().ValidationErrorCount(), 0U);
+}
+
+TEST_F(RendererTest, CountsTheRadianceCachesWorkWhenAsked) {
+    // ADR-0133: with SetCountRays, each pass that looks up the cache reports its lookups and anchor rays; at most
+    // two anchor rays per lookup, one per variant of a cell. Without it, nothing is counted.
+    std::optional<renderer::Renderer> target = CreateRenderer(true);
+    if (!target.has_value()) {
+        GTEST_SKIP();
+    }
+    const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
+    ASSERT_TRUE(mesh.has_value());
+    renderer::SceneView view = TestView(*mesh);
+    // A floor under the cube, which the cube's bounce rays hit, and look up the cache there.
+    view.draws.push_back({*mesh, glm::scale(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -1.0f, 0.0f)),
+                                            glm::vec3(10.0f, 0.1f, 10.0f))});
+    view.lights.push_back({.position = {1.0f, 2.0f, 1.0f}, .range = 10.0f});
+    RenderFrames(*target, view, 4);
+    EXPECT_FALSE(target->Stats().raysCounted);
+
+    target->SetCountRays(true);
+    RenderFrames(*target, view, 8);
+    const renderer::FrameStats stats = target->Stats();
+    ASSERT_TRUE(stats.raysCounted);
+    EXPECT_GT(stats.indirectLight.lookups, 0U);
+    EXPECT_GT(stats.cacheUpdate.lookups, 0U);
+    for (const renderer::CacheCounts& counts : {stats.cacheUpdate, stats.indirectLight, stats.reflections}) {
+        EXPECT_LE(counts.anchorRays, 2 * counts.lookups);
+    }
+    EXPECT_GT(stats.indirectLight.anchorRays, 0U);
+
+    target->SetCountRays(false);
+    RenderFrames(*target, view, 2);
+    EXPECT_FALSE(target->Stats().raysCounted);
     EXPECT_EQ(target->Device().ValidationErrorCount(), 0U);
 }
 

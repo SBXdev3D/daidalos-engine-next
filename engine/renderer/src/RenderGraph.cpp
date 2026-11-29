@@ -116,16 +116,18 @@ bool Conflicts(const PlannedPass& a, const PlannedPass& b) {
            Conflicts(a.structures, b.structures, &rhi::AccelerationStructureUse::structure);
 }
 
-// Closes the open group of a list: its label, and the timestamp that ends its time.
-void CloseGroup(rhi::CommandList& commands, std::string_view& group) {
+} // namespace
+
+// Closes the open group of a list: its label, and the timestamp that ends its time unless each pass wrote its own.
+void RenderGraph::CloseGroup(rhi::CommandList& commands, std::string_view& group) const {
     if (!group.empty()) {
         commands.EndLabel();
-        commands.WriteTimestamp();
+        if (!m_timePasses) {
+            commands.WriteTimestamp();
+        }
         group = {};
     }
 }
-
-} // namespace
 
 AsyncPlan RenderGraph::PlanAsync(const std::vector<PlannedPass>& planned, const std::vector<bool>& async) {
     AsyncPlan plan{.fork = planned.size(), .join = planned.size(), .onCompute = std::vector<bool>(planned.size())};
@@ -162,13 +164,15 @@ AsyncPlan RenderGraph::PlanAsync(const std::vector<PlannedPass>& planned, const 
 }
 
 void RenderGraph::Record(rhi::CommandList& commands, std::size_t index, const PlannedPass& step,
-                         std::vector<std::string_view>& groups, std::string_view& group) {
+                         std::vector<TimedPass>& passes, std::string_view& group) {
     const PassDesc& desc = m_passes[index].desc;
     if (step.group != group) {
         CloseGroup(commands, group);
-        groups.push_back(step.group);
         commands.BeginLabel(step.group);
         group = step.group;
+        if (!m_timePasses) {
+            passes.push_back({step.group, step.group});
+        }
     }
     const bool ownLabel = desc.name != step.group;
     if (ownLabel) {
@@ -185,26 +189,30 @@ void RenderGraph::Record(rhi::CommandList& commands, std::size_t index, const Pl
     if (ownLabel) {
         commands.EndLabel();
     }
+    if (m_timePasses) {
+        commands.WriteTimestamp();
+        passes.push_back({step.group, desc.name});
+    }
 }
 
-std::vector<std::string_view> RenderGraph::Execute(rhi::CommandList& commands) {
+std::vector<TimedPass> RenderGraph::Execute(rhi::CommandList& commands) {
     DAI_PROFILE_SCOPE("renderer::RenderGraph::Execute");
     const std::vector<PlannedPass> planned = Plan();
-    std::vector<std::string_view> groups;
+    std::vector<TimedPass> passes;
     std::string_view group;
     commands.WriteTimestamp();
     for (std::size_t index = 0; index < m_passes.size(); ++index) {
-        Record(commands, index, planned[index], groups, group);
+        Record(commands, index, planned[index], passes, group);
     }
     CloseGroup(commands, group);
     m_passes.clear();
-    return groups;
+    return passes;
 }
 
-std::vector<std::string_view> RenderGraph::Execute(rhi::CommandList& commands, rhi::Device& device,
-                                                   std::vector<std::string_view>& computeGroups) {
+std::vector<TimedPass> RenderGraph::Execute(rhi::CommandList& commands, rhi::Device& device,
+                                            std::vector<TimedPass>& computePasses) {
     DAI_PROFILE_SCOPE("renderer::RenderGraph::Execute");
-    computeGroups.clear();
+    computePasses.clear();
     std::vector<bool> async(m_passes.size());
     for (std::size_t index = 0; index < m_passes.size(); ++index) {
         async[index] = m_passes[index].desc.async;
@@ -214,11 +222,11 @@ std::vector<std::string_view> RenderGraph::Execute(rhi::CommandList& commands, r
     }
     const std::vector<PlannedPass> planned = Plan();
     const AsyncPlan plan = PlanAsync(planned, async);
-    std::vector<std::string_view> groups;
+    std::vector<TimedPass> passes;
     std::string_view group;
     commands.WriteTimestamp();
     for (std::size_t index = 0; index < plan.fork; ++index) {
-        Record(commands, index, planned[index], groups, group);
+        Record(commands, index, planned[index], passes, group);
     }
     CloseGroup(commands, group);
     core::Result<rhi::CommandList> compute = device.BeginAsyncCompute();
@@ -226,17 +234,17 @@ std::vector<std::string_view> RenderGraph::Execute(rhi::CommandList& commands, r
         // The device is failing: the rest of the frame runs in order, and the next submission reports it.
         DAI_LOG_ERROR("renderer", "The compute queue's commands could not begin: {}", core::Format(compute.error()));
         for (std::size_t index = plan.fork; index < m_passes.size(); ++index) {
-            Record(commands, index, planned[index], groups, group);
+            Record(commands, index, planned[index], passes, group);
         }
         CloseGroup(commands, group);
         m_passes.clear();
-        return groups;
+        return passes;
     }
     // The graphics passes beside the compute queue are recorded first: the device tracks each resource's last
     // use in the order uses are recorded, and these must place their own barriers on the graphics queue.
     for (std::size_t index = plan.fork; index < plan.join; ++index) {
         if (!plan.onCompute[index]) {
-            Record(commands, index, planned[index], groups, group);
+            Record(commands, index, planned[index], passes, group);
         }
     }
     CloseGroup(commands, group);
@@ -244,7 +252,7 @@ std::vector<std::string_view> RenderGraph::Execute(rhi::CommandList& commands, r
     compute->WriteTimestamp();
     for (std::size_t index = plan.fork; index < plan.join; ++index) {
         if (plan.onCompute[index]) {
-            Record(*compute, index, planned[index], computeGroups, computeGroup);
+            Record(*compute, index, planned[index], computePasses, computeGroup);
         }
     }
     CloseGroup(*compute, computeGroup);
@@ -252,14 +260,14 @@ std::vector<std::string_view> RenderGraph::Execute(rhi::CommandList& commands, r
         DAI_LOG_ERROR("renderer", "The compute queue's commands could not end: {}", core::Format(joined.error()));
     }
     // The time the graphics queue waits for the compute queue, if it does.
-    groups.emplace_back("Waiting for the compute queue");
+    passes.push_back({"Waiting for the compute queue", "Waiting for the compute queue"});
     commands.WriteTimestamp();
     for (std::size_t index = plan.join; index < m_passes.size(); ++index) {
-        Record(commands, index, planned[index], groups, group);
+        Record(commands, index, planned[index], passes, group);
     }
     CloseGroup(commands, group);
     m_passes.clear();
-    return groups;
+    return passes;
 }
 
 } // namespace daidalos::renderer

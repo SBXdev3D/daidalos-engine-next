@@ -1,6 +1,6 @@
 # Proposal: a faster GPU frame, Phase 23
 
-*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Not approved, not started. Savings are estimates from reading the code, not measurements.*
+*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Approved on 2026-11-29. Step 23.1 done (ADR-0133). Savings are estimates from reading the code, not measurements.*
 
 ## Where the time is now
 
@@ -36,7 +36,7 @@ What changed since the first proposal:
 
 ## Plan: Phase 23, seven steps
 
-Each step is one PR, measured old against new with the same script, places and launches as above, on all four presets. A step is kept if it saves more than the launches' spread (about 0.3 ms on the loading floor) where it claims to and every renderer GPU test passes. The image is checked with screenshots of the showcase's places at 16 times the brightness, and steps that change the image (23.5, 23.6) are also checked with FLIP against the path tracer in the dark corridor tests. A step that doesn't pay is written up in its ADR and dropped, as ReSTIR GI was (ADR-0045).
+Each step is one PR, measured old against new with the same script, places and launches as above, on all four presets. A step is kept if its means over three launches or more move by more than the runs' spread where it claims to, and every renderer GPU test passes. ADR-0133 found that launches of the same build vary by up to 1.7 ms, not the 0.3 ms first assumed. The image is checked with screenshots of the showcase's places at 16 times the brightness, and steps that change the image (23.5, 23.6) are also checked with FLIP against the path tracer in the dark corridor tests. A step that doesn't pay is written up in its ADR and dropped, as ReSTIR GI was (ADR-0045).
 
 **Targets, on High on the loading floor:** under 11.5 ms after 23.4 (same image), under 10.5 ms after 23.5. On Ultra, under 13.5 ms.
 

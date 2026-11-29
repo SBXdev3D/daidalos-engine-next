@@ -299,8 +299,9 @@ TEST(Ragdoll, ABodyDroppedOnAFloorComesToRestOnIt) {
     // Knees and elbows stayed within their limits.
     for (const std::size_t limb : {5u, 7u, 9u, 11u}) {
         const RagdollPart& part = body.desc.parts[limb];
-        const glm::quat rest = glm::inverse(body.rest[part.parent].rotation) * body.rest[limb].rotation;
-        const glm::quat now = glm::inverse(rested[part.parent].rotation) * rested[limb].rotation;
+        const auto parent = static_cast<std::size_t>(part.parent);
+        const glm::quat rest = glm::inverse(body.rest[parent].rotation) * body.rest[limb].rotation;
+        const glm::quat now = glm::inverse(rested[parent].rotation) * rested[limb].rotation;
         const glm::quat bend = glm::inverse(rest) * now;
         const float angle = 2.0f * std::atan2(bend.x, bend.w);
         EXPECT_GT(angle, part.lowest - 0.1f) << limb;

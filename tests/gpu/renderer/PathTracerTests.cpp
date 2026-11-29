@@ -1108,7 +1108,7 @@ TEST_F(PathTracerTest, DISABLED_TimeTheDirectLightOfAThousandLightsAt1080p) {
 
     constexpr std::uint32_t kWarmup = 16;
     constexpr std::uint32_t kTimed = 128;
-    std::array<std::vector<std::string_view>, rhi::kFramesInFlight> groups;
+    std::array<std::vector<renderer::TimedPass>, rhi::kFramesInFlight> groups;
     std::map<std::string, double> totals;
     std::uint32_t timed = 0;
     for (std::uint32_t frame = 0; frame < kWarmup + kTimed; ++frame) {
@@ -1119,7 +1119,7 @@ TEST_F(PathTracerTest, DISABLED_TimeTheDirectLightOfAThousandLightsAt1080p) {
         const std::span<const double> stamps = Device().CompletedTimestamps();
         if (frame >= kWarmup && stamps.size() == groups[current.slot].size() + 1) {
             for (std::size_t group = 0; group < groups[current.slot].size(); ++group) {
-                totals[std::string(groups[current.slot][group])] += stamps[group + 1] - stamps[group];
+                totals[std::string(groups[current.slot][group].group)] += stamps[group + 1] - stamps[group];
             }
             ++timed;
         }
@@ -1855,7 +1855,7 @@ TEST_F(DarkCorridorTest, DISABLED_TimeIndirectLightAt1080p) {
         ASSERT_TRUE(gi.has_value() && gi->Resize(kFull).has_value());
         constexpr std::uint32_t kWarmup = 16;
         constexpr std::uint32_t kTimed = 128;
-        std::array<std::vector<std::string_view>, rhi::kFramesInFlight> groups;
+        std::array<std::vector<renderer::TimedPass>, rhi::kFramesInFlight> groups;
         std::map<std::string, double> totals;
         std::uint32_t timed = 0;
         for (std::uint32_t frame = 0; frame < kWarmup + kTimed + rhi::kFramesInFlight; ++frame) {
@@ -1865,7 +1865,7 @@ TEST_F(DarkCorridorTest, DISABLED_TimeIndirectLightAt1080p) {
             const std::span<const double> stamps = Device().CompletedTimestamps();
             if (frame >= kWarmup && stamps.size() == groups[current.slot].size() + 1) {
                 for (std::size_t group = 0; group < groups[current.slot].size(); ++group) {
-                    totals[std::string(groups[current.slot][group])] += stamps[group + 1] - stamps[group];
+                    totals[std::string(groups[current.slot][group].group)] += stamps[group + 1] - stamps[group];
                 }
                 ++timed;
             }
@@ -1953,7 +1953,7 @@ TEST_F(DarkCorridorTest, DISABLED_TimeNewRaysWhileTurningAt1080p) {
         ASSERT_TRUE(denoiser.has_value() && denoiser->Resize(kFull).has_value());
         constexpr std::uint32_t kWarmup = 16;
         constexpr std::uint32_t kTimed = 128;
-        std::array<std::vector<std::string_view>, rhi::kFramesInFlight> groups;
+        std::array<std::vector<renderer::TimedPass>, rhi::kFramesInFlight> groups;
         std::map<std::string, double> totals;
         std::uint32_t timed = 0;
         for (std::uint32_t frame = 0; frame < kWarmup + kTimed + rhi::kFramesInFlight; ++frame) {
@@ -1963,7 +1963,7 @@ TEST_F(DarkCorridorTest, DISABLED_TimeNewRaysWhileTurningAt1080p) {
             const std::span<const double> stamps = Device().CompletedTimestamps();
             if (frame >= kWarmup && stamps.size() == groups[current.slot].size() + 1) {
                 for (std::size_t group = 0; group < groups[current.slot].size(); ++group) {
-                    totals[std::string(groups[current.slot][group])] += stamps[group + 1] - stamps[group];
+                    totals[std::string(groups[current.slot][group].group)] += stamps[group + 1] - stamps[group];
                 }
                 ++timed;
             }
