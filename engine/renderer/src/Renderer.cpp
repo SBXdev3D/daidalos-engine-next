@@ -246,6 +246,9 @@ struct Renderer::Impl {
     /// The last frame went through the denoiser: its history can be reprojected.
     bool denoised = false;
     bool denoise = true;
+    /// The radiance cache counts its work (ADR-0133), and the last counts read back.
+    bool countRays = false;
+    std::optional<GiCounts> giCounts;
     /// Lights are drawn by the light grid (ADR-0124).
     bool lightGrid = true;
     /// The last frame went through the temporal resolve: its history can be reprojected.
@@ -294,10 +297,14 @@ struct Renderer::Impl {
     float exposureCompensation = 0.0f;
     RenderGraph graph;
     /// The timed groups of the frame recorded in each slot, in the order of their timestamps.
-    std::array<std::vector<std::string_view>, rhi::kFramesInFlight> timedGroups;
+    std::array<std::vector<TimedPass>, rhi::kFramesInFlight> timedPasses;
+    /// Each pass is timed (ADR-0133), and whether the frame in each slot was.
+    bool timePasses = false;
+    std::array<bool, rhi::kFramesInFlight> passesTimed{};
     /// The groups the compute queue timed, beside the others (ADR-0095).
-    std::array<std::vector<std::string_view>, rhi::kFramesInFlight> computeGroups;
+    std::array<std::vector<TimedPass>, rhi::kFramesInFlight> computePasses;
     std::vector<PassTime> gpuTimes;
+    std::vector<PassTime> gpuPassTimes;
     std::optional<double> frameGpuTime;
     /// The render resolution (ADR-0049): the settings, the scale that holds the budget, and what the last
     /// frame was rendered at.
@@ -390,24 +397,37 @@ core::Result<void> Renderer::Impl::ResizeInterface(rhi::Extent extent) {
 }
 
 void Renderer::Impl::ReadGpuTimes(std::uint32_t slot) {
-    const std::span<const double> timestamps = device.CompletedTimestamps();
-    const std::vector<std::string_view>& groups = timedGroups[slot];
     gpuTimes.clear();
+    gpuPassTimes.clear();
     frameGpuTime.reset();
-    if (timestamps.size() != groups.size() + 1) {
+    // Each pass's time, then each run of passes of one group as the group's (ADR-0133).
+    const bool eachPass = passesTimed[slot];
+    const auto read = [this, eachPass](std::span<const double> timestamps, const std::vector<TimedPass>& passes,
+                                       bool beside) {
+        if (timestamps.size() != passes.size() + 1) {
+            return false;
+        }
+        for (std::size_t pass = 0; pass < passes.size(); ++pass) {
+            const double milliseconds = timestamps[pass + 1] - timestamps[pass];
+            if (eachPass) {
+                gpuPassTimes.push_back({passes[pass].name, milliseconds, beside, passes[pass].group});
+            }
+            if (pass > 0 && passes[pass - 1].group == passes[pass].group) {
+                gpuTimes.back().milliseconds += milliseconds;
+            } else {
+                gpuTimes.push_back({passes[pass].group, milliseconds, beside});
+            }
+        }
+        return true;
+    };
+    const std::span<const double> timestamps = device.CompletedTimestamps();
+    if (!read(timestamps, timedPasses[slot], false)) {
+        gpuTimes.clear();
+        gpuPassTimes.clear();
         return;
     }
     frameGpuTime = timestamps.back() - timestamps.front();
-    for (std::size_t group = 0; group < groups.size(); ++group) {
-        gpuTimes.push_back({groups[group], timestamps[group + 1] - timestamps[group]});
-    }
-    const std::span<const double> beside = device.CompletedComputeTimestamps();
-    const std::vector<std::string_view>& besideGroups = computeGroups[slot];
-    if (beside.size() == besideGroups.size() + 1) {
-        for (std::size_t group = 0; group < besideGroups.size(); ++group) {
-            gpuTimes.push_back({besideGroups[group], beside[group + 1] - beside[group], true});
-        }
-    }
+    read(device.CompletedComputeTimestamps(), computePasses[slot], true);
 }
 
 void Renderer::Impl::ReloadShaders() {
@@ -604,6 +624,13 @@ void Renderer::SetDenoiser(bool enabled) {
     m_impl->denoise = enabled;
 }
 
+void Renderer::SetCountRays(bool enabled) {
+    m_impl->countRays = enabled;
+    if (!enabled) {
+        m_impl->giCounts.reset();
+    }
+}
+
 void Renderer::SetLightGrid(bool enabled) {
     m_impl->lightGrid = enabled;
 }
@@ -702,6 +729,14 @@ std::span<const PassTime> Renderer::GpuTimes() const {
     return m_impl->gpuTimes;
 }
 
+std::span<const PassTime> Renderer::GpuPassTimes() const {
+    return m_impl->gpuPassTimes;
+}
+
+void Renderer::SetTimePasses(bool enabled) {
+    m_impl->timePasses = enabled;
+}
+
 FrameStats Renderer::Stats() const {
     const Impl& impl = *m_impl;
     const MeshPass::Counts& counts = impl.meshPass->LastCounts();
@@ -724,7 +759,17 @@ FrameStats Renderer::Stats() const {
             .renderScale = impl.renderScale,
             .meshes = impl.meshPass->MeshCount(),
             .materials = impl.meshPass->MaterialCount(),
-            .particleEffects = impl.particlePass->EffectCount()};
+            .particleEffects = impl.particlePass->EffectCount(),
+            .raysCounted = impl.giCounts.has_value(),
+            .cacheUpdate = impl.giCounts
+                               ? CacheCounts{impl.giCounts->cacheUpdate.lookups, impl.giCounts->cacheUpdate.anchorRays}
+                               : CacheCounts{},
+            .indirectLight = impl.giCounts
+                                 ? CacheCounts{impl.giCounts->indirect.lookups, impl.giCounts->indirect.anchorRays}
+                                 : CacheCounts{},
+            .reflections = impl.giCounts
+                               ? CacheCounts{impl.giCounts->reflections.lookups, impl.giCounts->reflections.anchorRays}
+                               : CacheCounts{}};
 }
 
 std::span<const std::uint32_t> Renderer::ExposureHistogram() const {
@@ -757,6 +802,13 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
     impl.ReadGpuTimes(frame.slot);
     impl.capture->Read(frame.slot);
     impl.depthProbe->Read(frame.slot);
+    if (impl.globalIllumination.has_value()) {
+        // Frames counted before counting stopped still finish after it: their counts are dropped.
+        if (std::optional<GiCounts> counts = impl.globalIllumination->ReadCounts(frame.slot);
+            counts && impl.countRays) {
+            impl.giCounts = counts;
+        }
+    }
 
     // Exposure (ADR-0048). The GPU's light is exposed once for the level, at the middle of its range, so
     // that no history goes stale when the eye adapts: the eye and the brightness setting scale the image
@@ -942,7 +994,9 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
                          .rays = impl.indirect.rays,
                          .newRays = impl.indirect.newRays,
                          .pixelsPerRay = impl.indirect.pixelsPerRay,
-                         .reflectionPixelsPerRay = impl.indirect.reflectionPixelsPerRay}};
+                         .reflectionPixelsPerRay = impl.indirect.reflectionPixelsPerRay},
+            .countRays = impl.countRays,
+            .slot = frame.slot};
     }
     const GlobalIllumination::Mode giMode =
         cacheView ? GlobalIllumination::Mode::Cache : GlobalIllumination::Mode::Indirect;
@@ -1340,7 +1394,9 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
                           commands.Draw(3);
                       });
     }
-    impl.timedGroups[frame.slot] = graph.Execute(frame.commands, impl.device, impl.computeGroups[frame.slot]);
+    graph.SetTimePasses(impl.timePasses);
+    impl.passesTimed[frame.slot] = impl.timePasses;
+    impl.timedPasses[frame.slot] = graph.Execute(frame.commands, impl.device, impl.computePasses[frame.slot]);
 
     core::Result<void> ended = impl.device.EndFrame(&impl.swapchain);
     return status ? ended : status;

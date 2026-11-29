@@ -221,6 +221,14 @@ struct RendererConfig {
     glm::vec3 pathBackground{0.0f};
 };
 
+/// What a pass asked of the radiance cache in one frame (ADR-0133).
+struct CacheCounts {
+    /// Cells looked up.
+    std::uint32_t lookups = 0;
+    /// Rays traced to check that a point sees the anchor of the cell it found.
+    std::uint32_t anchorRays = 0;
+};
+
 /// What the renderer did in the last frame it drew, and what it holds, for diagnostics.
 struct FrameStats {
     /// Draws in the view, and those within the view distance.
@@ -253,6 +261,11 @@ struct FrameStats {
     std::size_t meshes = 0;
     std::size_t materials = 0;
     std::size_t particleEffects = 0;
+    /// With SetCountRays, the radiance cache's counts of a frame the GPU finished, per pass (ADR-0133).
+    bool raysCounted = false;
+    CacheCounts cacheUpdate;
+    CacheCounts indirectLight;
+    CacheCounts reflections;
 };
 
 /// A frame read back for a photo (ADR-0077).
@@ -281,12 +294,14 @@ struct DepthPicture {
     glm::mat4 viewProjection{1.0f};
 };
 
-/// How long a pass took on the GPU.
+/// How long a group of passes, or one pass, took on the GPU (ADR-0133).
 struct PassTime {
     std::string_view name;
     double milliseconds = 0.0;
     /// Timed on the compute queue, beside the graphics queue's passes (ADR-0095): not part of the frame's sum.
     bool beside = false;
+    /// A pass's group, as GpuTimes names it; empty in GpuTimes itself.
+    std::string_view group;
 };
 
 /// Records into the interface layer after the canvas, inside a rendering scope without depth.
@@ -330,6 +345,9 @@ public:
     void SetNormalStrength(float strength);
     void SetIndirectLight(bool enabled);
     void SetDenoiser(bool enabled);
+    /// Counts the radiance cache's lookups and anchor rays per pass, into Stats (ADR-0133). Counting slows
+    /// the passes it counts: time them without it.
+    void SetCountRays(bool enabled);
     /// See RendererConfig::lightGrid.
     void SetLightGrid(bool enabled);
     void SetReflections(bool enabled);
@@ -366,9 +384,15 @@ public:
     /// upscaler is told so, and dynamic resolution holds the render scale. Nothing for the clock.
     void SetFixedFrameTime(std::optional<float> seconds);
 
-    /// GPU time of each pass of a recent frame, which the GPU finished a frame or two ago. Empty on a
-    /// device without timestamps, and for the first frames.
+    /// GPU time of each group of passes of a recent frame, which the GPU finished a frame or two ago, in the
+    /// order they ran. Empty on a device without timestamps, and for the first frames.
     [[nodiscard]] std::span<const PassTime> GpuTimes() const;
+    /// With SetTimePasses, the same frame's time of each pass, with its group (ADR-0133): a group's time is the sum
+    /// of its passes'. Empty otherwise.
+    [[nodiscard]] std::span<const PassTime> GpuPassTimes() const;
+    /// Times each pass, not only each group. A timestamp between two passes keeps them from overlapping on the
+    /// GPU: the frame takes a little longer.
+    void SetTimePasses(bool enabled);
     /// The impacts that effects reporting hits made in the frame rendered kFramesInFlight frames before the
     /// last (ADR-0053): the GPU has finished it. For decals and sounds.
     [[nodiscard]] std::vector<ParticleHit> ParticleHits() const;

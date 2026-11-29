@@ -423,8 +423,8 @@ core::Result<void> Application::LoadConfiguration() {
                                                     "Lowest render size over the window's with dynamic resolution");
         m_logGpuTimes = m_cvars.Register<std::int64_t>(
             "renderer.log_gpu_times", 0,
-            "Logs the GPU time of each pass once this many frames of the level are drawn, and their average over the "
-            "next hundred; 0 for none");
+            "Logs the GPU time of each group of passes, and of each pass with renderer.pass_times, once this many "
+            "frames of the level are drawn, averaged over the next hundred; 0 for none");
         m_targetFps = m_cvars.Register<std::int64_t>(
             "renderer.target_fps", 60, "Frames per second dynamic resolution holds on the GPU, from 30 to 240");
         m_upscaler = m_cvars.Register<std::string>(
@@ -449,6 +449,12 @@ core::Result<void> Application::LoadConfiguration() {
                                                  "Light that bounces off surfaces; off leaves direct light only");
         m_denoiser = m_cvars.Register<bool>(
             "renderer.denoiser", true, "Filter the noise of soft shadows and indirect light; off shows it as traced");
+        m_passTimes = m_cvars.Register<bool>(
+            "renderer.pass_times", false,
+            "Time each pass, not only each group, in the developer tools and the GPU times' log; a little slower");
+        m_countRays = m_cvars.Register<bool>(
+            "renderer.count_rays", false,
+            "Count the radiance cache's lookups and anchor rays per pass, in the developer tools; slows those passes");
         m_lightGrid = m_cvars.Register<bool>(
             "renderer.light_grid", true,
             "Draw each point's lights mostly from those that light its part of the world most; off, by power alone");
@@ -554,6 +560,7 @@ core::Result<void> Application::LoadConfiguration() {
             configFile.is_relative() ? platform::ExecutableDirectory() / configFile : configFile;
         if (core::Result<void> loaded = m_cvars.LoadConfigFile(path); loaded) {
             DAI_LOG_INFO(kModule, "Configuration loaded from '{}'", path.generic_string());
+            NotePresetSettings(path);
         } else if (loaded.error().code == core::ErrorCode::NotFound) {
             DAI_LOG_INFO(kModule, "No configuration file '{}', using defaults", path.generic_string());
         } else {
@@ -562,6 +569,28 @@ core::Result<void> Application::LoadConfiguration() {
     }
     DAI_TRY(LoadUserSettings());
     return m_cvars.ApplyCommandLine(m_config.arguments);
+}
+
+void Application::NotePresetSettings(const std::filesystem::path& file) {
+    // ADR-0133: a file that sets what the presets decide fixes it on every preset, which measurements and the
+    // menu's presets then do not show. Each setting is noted once, for the first file that set it.
+    for (const std::string_view name : kPresetSettings) {
+        const core::CVarEntry* entry = m_cvars.Find(name);
+        if (entry == nullptr || !entry->set) {
+            continue;
+        }
+        const std::string prefix = std::string(name) + " ";
+        if (std::ranges::any_of(m_presetSettingsFromFiles,
+                                [&prefix](const std::string& noted) { return noted.starts_with(prefix); })) {
+            continue;
+        }
+        m_presetSettingsFromFiles.push_back(
+            std::format("{} {} ({})", name, core::ToString(entry->value), file.filename().generic_string()));
+        DAI_LOG_WARNING(kModule,
+                        "'{}' sets {} to {}: every quality preset keeps that value. Delete the line to let "
+                        "the presets decide it.",
+                        file.generic_string(), name, core::ToString(entry->value));
+    }
 }
 
 std::filesystem::path Application::UserConfigPath() const {
@@ -1076,26 +1105,51 @@ void Application::LogGpuTimes() {
         return;
     }
     constexpr std::uint32_t kFrames = 100;
-    constexpr const char* kBeside = " (compute queue)";
+    static constexpr const char* kBeside = " (compute queue)";
     // Passes on the compute queue run beside the others (ADR-0095): they are shown apart, out of the sum.
-    for (const renderer::PassTime& pass : m_renderer->GpuTimes()) {
-        m_gpuTimes[pass.beside ? std::string(pass.name) + kBeside : std::string(pass.name)] +=
-            pass.milliseconds / kFrames;
+    const auto named = [](std::string_view name, bool beside) {
+        return beside ? std::string(name) + kBeside : std::string(name);
+    };
+    for (const renderer::PassTime& group : m_renderer->GpuTimes()) {
+        m_gpuTimes[named(group.name, group.beside)] += group.milliseconds / kFrames;
+    }
+    for (const renderer::PassTime& pass : m_renderer->GpuPassTimes()) {
+        m_gpuPassTimes[named(pass.group, pass.beside)][std::string(pass.name)] += pass.milliseconds / kFrames;
     }
     m_soundMilliseconds += m_currentScene->Sounds().LastSimulationMilliseconds() / kFrames;
     if (++m_gpuTimeFrames < kFrames) {
         return;
     }
-    std::vector<std::pair<std::string, double>> passes(m_gpuTimes.begin(), m_gpuTimes.end());
-    std::ranges::sort(passes, std::greater{}, &std::pair<std::string, double>::second);
+    const auto slowestFirst = [](const std::map<std::string, double>& times) {
+        std::vector<std::pair<std::string, double>> sorted(times.begin(), times.end());
+        std::ranges::sort(sorted, std::greater{}, &std::pair<std::string, double>::second);
+        return sorted;
+    };
     double total = 0.0;
-    for (const auto& [name, milliseconds] : passes) {
+    for (const auto& [name, milliseconds] : slowestFirst(m_gpuTimes)) {
         if (!name.ends_with(kBeside)) {
             total += milliseconds;
         }
         DAI_LOG_INFO(kModule, "GPU {:7.3f} ms  {}", milliseconds, name);
+        // A group of several passes lists them under it, so a step can say which pass it changed.
+        const std::map<std::string, double>& passes = m_gpuPassTimes[name];
+        if (passes.size() > 1 || (passes.size() == 1 && passes.begin()->first != name)) {
+            for (const auto& [pass, passMilliseconds] : slowestFirst(passes)) {
+                DAI_LOG_INFO(kModule, "GPU {:7.3f} ms      {}", passMilliseconds, pass);
+            }
+        }
     }
     DAI_LOG_INFO(kModule, "GPU {:7.3f} ms  in all, over {} frames", total, kFrames);
+    // ADR-0133: with renderer.count_rays, the last counts read back, which change little from frame to frame.
+    if (const renderer::FrameStats stats = m_renderer->Stats(); stats.raysCounted) {
+        const auto counts = [](const char* pass, const renderer::CacheCounts& counted) {
+            DAI_LOG_INFO(kModule, "Radiance cache, {}: {} lookups, {} anchor rays", pass, counted.lookups,
+                         counted.anchorRays);
+        };
+        counts("cache update", stats.cacheUpdate);
+        counts("indirect light", stats.indirectLight);
+        counts("reflections", stats.reflections);
+    }
     DAI_LOG_INFO(kModule, "CPU {:7.3f} ms  sound simulation, {} voices; {:.3f} ms a round of its worker",
                  m_soundMilliseconds, m_currentScene->Sounds().VoiceCount(),
                  m_currentScene->Sounds().WorkerMilliseconds());
@@ -1198,6 +1252,8 @@ void Application::RenderFrame(IApplicationHandler& handler) {
     const QualitySettings quality = EffectiveQualitySettings();
     m_renderer->SetIndirectLight(quality.indirectLight);
     m_renderer->SetDenoiser(m_denoiser->Get());
+    m_renderer->SetCountRays(m_countRays->Get());
+    m_renderer->SetTimePasses(m_passTimes->Get());
     m_renderer->SetLightGrid(m_lightGrid->Get());
     m_renderer->SetReflections(quality.reflections);
     m_renderer->SetReflectionRoughness(ReflectionRoughness(quality.reflectionRoughness));

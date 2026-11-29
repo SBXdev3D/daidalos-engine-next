@@ -271,8 +271,9 @@ void DevTools::DrawSummary() {
     }
     const float average = frames > 0 ? milliseconds / static_cast<float>(frames) : 0.0f;
     double gpu = 0.0;
+    // Passes on the compute queue run beside the others (ADR-0095): they are not part of the frame's time.
     for (const renderer::PassTime& pass : m_app->Renderer().GpuTimes()) {
-        gpu += pass.milliseconds;
+        gpu += pass.beside ? 0.0 : pass.milliseconds;
     }
     const renderer::FrameStats stats = m_app->Renderer().Stats();
 
@@ -397,19 +398,51 @@ void DevTools::DrawStats() {
     renderer::Renderer& renderer = m_app->Renderer();
     if (ImGui::CollapsingHeader("GPU", ImGuiTreeNodeFlags_DefaultOpen)) {
         const std::span<const renderer::PassTime> passes = renderer.GpuTimes();
+        const std::span<const renderer::PassTime> each = renderer.GpuPassTimes();
         double total = 0.0;
         if (ImGui::BeginTable("##passes", 2, ImGuiTableFlags_SizingFixedFit)) {
-            for (const renderer::PassTime& pass : passes) {
+            // Both lists run in the same order: a group's passes are the next ones of its name (ADR-0133).
+            std::size_t next = 0;
+            for (std::size_t index = 0; index < passes.size(); ++index) {
+                const renderer::PassTime& group = passes[index];
+                const std::size_t first = next;
+                while (next < each.size() && each[next].group == group.name && each[next].beside == group.beside) {
+                    ++next;
+                }
+                const bool several = next - first > 1 || (next - first == 1 && each[first].name != group.name);
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                TextLine(pass.name);
+                ImGui::PushID(static_cast<int>(index));
+                const std::string label =
+                    group.beside ? std::string(group.name) + " (compute queue)" : std::string(group.name);
+                const bool open = several ? ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_SpanFullWidth)
+                                          : (ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_Leaf |
+                                                                                  ImGuiTreeNodeFlags_NoTreePushOnOpen),
+                                             false);
+                ImGui::PopID();
                 ImGui::TableNextColumn();
-                TextLine(std::format("{:.2f} ms", pass.milliseconds));
-                total += pass.milliseconds;
+                TextLine(std::format("{:.2f} ms", group.milliseconds));
+                if (!group.beside) {
+                    total += group.milliseconds;
+                }
+                if (open) {
+                    for (std::size_t pass = first; pass < next; ++pass) {
+                        ImGui::TableNextRow();
+                        ImGui::TableNextColumn();
+                        TextLine(each[pass].name);
+                        ImGui::TableNextColumn();
+                        TextLine(std::format("{:.2f} ms", each[pass].milliseconds));
+                    }
+                    ImGui::TreePop();
+                }
             }
             ImGui::EndTable();
         }
         TextLine(passes.empty() ? std::string("No timestamps on this device") : std::format("Total {:.2f} ms", total));
+        // ADR-0133: what a settings file fixes on every preset, which the times above then include.
+        for (const std::string& fixed : m_app->PresetSettingsFromFiles()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "Fixed on every preset: %s", fixed.c_str());
+        }
     }
     if (ImGui::CollapsingHeader("Frame", ImGuiTreeNodeFlags_DefaultOpen)) {
         const renderer::FrameStats stats = renderer.Stats();
@@ -418,6 +451,16 @@ void DevTools::DrawStats() {
         TextLine(
             std::format("Draws: {} drawn of {}, {} triangles", stats.drawnDraws, stats.draws, Count(stats.triangles)));
         TextLine(std::format("Lights: {}, emissive triangles included; one shadow ray per pixel", stats.lights));
+        // ADR-0133: renderer.count_rays.
+        if (stats.raysCounted) {
+            const auto counts = [](const char* pass, const renderer::CacheCounts& counted) {
+                TextLine(std::format("Radiance cache, {}: {} lookups, {} anchor rays", pass, Count(counted.lookups),
+                                     Count(counted.anchorRays)));
+            };
+            counts("cache update", stats.cacheUpdate);
+            counts("indirect light", stats.indirectLight);
+            counts("reflections", stats.reflections);
+        }
         // ADR-0049: the size the scene is rendered at, before temporal antialiasing upscales it.
         TextLine(std::format("Rendered at {} x {}, {:.0f}% of the window", stats.renderWidth, stats.renderHeight,
                              stats.renderScale * 100.0f));

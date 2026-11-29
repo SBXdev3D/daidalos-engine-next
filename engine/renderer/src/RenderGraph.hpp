@@ -34,6 +34,14 @@ struct PassDesc {
 
 using PassRecorder = std::function<void(rhi::CommandList&)>;
 
+/// What the GPU times (ADR-0133): a pass, with its group, or a run of passes of one group, named by its group.
+/// A timestamp is written before the first of a list and after each, so entry i took the time between timestamps
+/// i and i + 1.
+struct TimedPass {
+    std::string_view group;
+    std::string_view name;
+};
+
 /// A pass ready to run: every use, the targets of its rendering included, one per resource.
 struct PlannedPass {
     std::vector<rhi::TextureUse> textures;
@@ -61,18 +69,22 @@ class RenderGraph {
 public:
     void AddPass(PassDesc desc, PassRecorder record);
 
+    /// Times each pass rather than each run of passes of a group (ADR-0133). A timestamp between two passes keeps
+    /// the second from overlapping the first on the GPU, so the frame takes a little longer.
+    void SetTimePasses(bool enabled) noexcept { m_timePasses = enabled; }
+
     /// The uses of each pass, in order. Uses of the same resource in one pass are merged: their
     /// accesses combine, and its content is dropped only if every use says so.
     [[nodiscard]] std::vector<PlannedPass> Plan() const;
 
     /// Records every pass in order, each after its barriers, and empties the graph. Writes a timestamp
-    /// before the first group and after each group. Returns the groups, in the order of their times.
-    std::vector<std::string_view> Execute(rhi::CommandList& commands);
-    /// The same, with async passes on the device's compute queue when it has one (ADR-0095). computeGroups
-    /// receives the compute queue's groups, in the order of its timestamps: one before its first group and
+    /// before the first pass and after each pass, or each group (SetTimePasses). Returns what was timed, in order.
+    std::vector<TimedPass> Execute(rhi::CommandList& commands);
+    /// The same, with async passes on the device's compute queue when it has one (ADR-0095). computePasses
+    /// receives the compute queue's passes, in the order of its timestamps: one before its first pass and
     /// one after each.
-    std::vector<std::string_view> Execute(rhi::CommandList& commands, rhi::Device& device,
-                                          std::vector<std::string_view>& computeGroups);
+    std::vector<TimedPass> Execute(rhi::CommandList& commands, rhi::Device& device,
+                                   std::vector<TimedPass>& computePasses);
 
     /// Fork at the first async pass. Join at the first graphics pass after it that writes what an async pass
     /// uses, uses what one writes, or uses a texture one uses (its layout is shared). Async passes from the
@@ -87,10 +99,13 @@ private:
         PassRecorder record;
     };
 
-    void Record(rhi::CommandList& commands, std::size_t index, const PlannedPass& step,
-                std::vector<std::string_view>& groups, std::string_view& group);
+    void Record(rhi::CommandList& commands, std::size_t index, const PlannedPass& step, std::vector<TimedPass>& passes,
+                std::string_view& group);
+
+    void CloseGroup(rhi::CommandList& commands, std::string_view& group) const;
 
     std::vector<Pass> m_passes;
+    bool m_timePasses = false;
 };
 
 } // namespace daidalos::renderer

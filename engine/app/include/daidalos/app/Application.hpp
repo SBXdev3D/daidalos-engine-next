@@ -203,6 +203,12 @@ public:
     /// Whether a setting the presets decide was set by a config file, the command line or the player:
     /// the menu then shows Custom.
     [[nodiscard]] bool QualityIsCustom() const;
+    /// The settings the presets decide that a config file set, as "name value (file)" (ADR-0133). The build
+    /// copies daidalos.cfg beside the executable once and never refreshes it, so an old copy can hold
+    /// settings from before the presets decided them. The player's own settings are not listed.
+    [[nodiscard]] const std::vector<std::string>& PresetSettingsFromFiles() const noexcept {
+        return m_presetSettingsFromFiles;
+    }
     /// Whether the first launch is still measuring which preset to choose.
     [[nodiscard]] bool ChoosingQuality() const;
     /// Chooses a preset as the options menu does: the settings it decides go back to it, among the
@@ -242,6 +248,7 @@ private:
     /// choice of preset.
     void AfterSceneFrame();
     void LogGpuTimes();
+    void NotePresetSettings(const std::filesystem::path& file);
 
     ApplicationConfig m_config;
     core::CVarRegistry m_cvars;
@@ -261,6 +268,8 @@ private:
     /// renderer.log_gpu_times: the passes' GPU times, summed over the frames logged.
     std::optional<core::CVar<std::int64_t>> m_logGpuTimes;
     std::map<std::string, double> m_gpuTimes;
+    // Per group, its passes' times (ADR-0133).
+    std::map<std::string, std::map<std::string, double>> m_gpuPassTimes;
     std::uint32_t m_gpuTimeFrames = 0;
     double m_soundMilliseconds = 0.0;
     bool m_gpuTimesLogged = false;
@@ -279,6 +288,9 @@ private:
     std::optional<core::CVar<double>> m_normalStrength;
     std::optional<core::CVar<bool>> m_indirectLight;
     std::optional<core::CVar<bool>> m_denoiser;
+    std::optional<core::CVar<bool>> m_countRays;
+    std::optional<core::CVar<bool>> m_passTimes;
+    std::vector<std::string> m_presetSettingsFromFiles;
     std::optional<core::CVar<bool>> m_lightGrid;
     std::optional<core::CVar<bool>> m_reflections;
     std::optional<core::CVar<double>> m_reflectionRoughness;

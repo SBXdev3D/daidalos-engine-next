@@ -136,7 +136,9 @@ sandbox.exe +window.fullscreen true +renderer.antialiasing off
 | `renderer.lens_dirt` | 0.5 | Smudges on the lens that bright light lights up |
 | `renderer.chromatic_aberration` | 0 | Red and blue split towards the edges |
 | `renderer.motion_blur` | 0 | Fraction of a frame the shutter is open; 0 for none |
-| `renderer.log_gpu_times` | 0 | Logs each pass group's GPU time, averaged over 100 frames from this frame of the level; 0 for none |
+| `renderer.log_gpu_times` | 0 | Logs each pass group's GPU time (and its passes' with `renderer.pass_times`), averaged over 100 frames from this frame of the level; 0 for none. `scripts/profile_gpu.py` runs it per preset and place (ADR-0133) |
+| `renderer.pass_times` | false | Times each pass, not only each group, in the developer tools and the GPU times' log; up to 1 ms slower on Ultra |
+| `renderer.count_rays` | false | Counts the radiance cache's lookups and anchor rays per pass, in the developer tools and the GPU times' log; slows those passes |
 | `renderer.fog_slices` | 64 | Slices of the volumetric fog in depth, from 16 to 256 |
 | `renderer.restir_spatial` | true | Pixels reuse the lights their neighbours chose, as well as their own past |
 | `renderer.restir_unbiased` | false | Test every reused light for shadows, to compare with the path tracer |

@@ -73,6 +73,22 @@ struct GlobalIlluminationInputs {
     /// Rougher surfaces trace no reflection: their indirect diffuse light stands in for it.
     float reflectionRoughness = 0.6f;
     GlobalIlluminationSettings settings;
+    /// Counts the cache's lookups and anchor rays of each pass (ADR-0133), for ReadCounts at the next frame
+    /// of this slot. Counting adds an atomic per lookup: it slows the passes it counts.
+    bool countRays = false;
+    std::uint32_t slot = 0;
+};
+
+/// What a pass asked of the radiance cache in one frame (ADR-0133): cells looked up, and rays traced to check
+/// that a point sees a cell's anchor.
+struct GiPassCounts {
+    std::uint32_t lookups = 0;
+    std::uint32_t anchorRays = 0;
+};
+struct GiCounts {
+    GiPassCounts cacheUpdate;
+    GiPassCounts indirect;
+    GiPassCounts reflections;
 };
 
 /// The engine's global illumination (ADR-0040, ADR-0042, ADR-0045): a radiance cache, a hash grid of world
@@ -111,6 +127,9 @@ public:
     /// Adds the cache's passes now, as async passes (ADR-0095), which the next AddTo then leaves out. The
     /// cache reads no G-buffer: it can run on the compute queue beside it.
     void AddCacheUpdate(RenderGraph& graph, const GlobalIlluminationInputs& inputs, Mode mode = Mode::Indirect);
+    /// The counts of the last frame added in this slot with GlobalIlluminationInputs::countRays, once the GPU has
+    /// finished it; nothing otherwise. Each frame's counts are read once.
+    [[nodiscard]] std::optional<GiCounts> ReadCounts(std::uint32_t slot);
 
     /// Output of the last frame added (kOutputFormat). Valid after Resize; its index does not change until
     /// the next Resize.
@@ -133,6 +152,7 @@ private:
     explicit GlobalIllumination(rhi::Device& device) : m_device(&device) {}
     [[nodiscard]] GiPushConstants PushConstants(const GlobalIlluminationInputs& inputs, Mode mode) const;
     void AddCache(RenderGraph& graph, const GlobalIlluminationInputs& inputs, Mode mode, bool async);
+    void AddLight(RenderGraph& graph, const GlobalIlluminationInputs& inputs, Mode mode);
 
     rhi::Device* m_device;
     rhi::PipelineHandle m_update;
@@ -162,6 +182,11 @@ private:
     std::optional<std::uint32_t> m_reflectionHistoryFrame;
     /// AddCacheUpdate added the cache's passes of the frame being built.
     bool m_cacheAdded = false;
+    /// The counts of the frame being built (ADR-0133), what clears them, and their copies per slot.
+    rhi::BufferHandle m_counters;
+    rhi::BufferHandle m_counterZeros;
+    std::array<rhi::BufferHandle, rhi::kFramesInFlight> m_counterReadback{};
+    std::array<bool, rhi::kFramesInFlight> m_countersWritten{};
 };
 
 } // namespace daidalos::renderer
