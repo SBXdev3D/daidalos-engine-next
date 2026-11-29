@@ -1,0 +1,520 @@
+{
+  "format": "daidalos-level",
+  "version": 1,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Floor",
+      "transform": {
+        "translation": [
+          0,
+          -0.2,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          10,
+          0.2,
+          12
+        ],
+        "color": [
+          0.45,
+          0.42,
+          0.38
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "Ceiling",
+      "transform": {
+        "translation": [
+          0,
+          3.2,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          10,
+          0.2,
+          12
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "name": "Wall south",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          6.1
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          10.4,
+          3.2,
+          0.2
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "name": "Wall west",
+      "transform": {
+        "translation": [
+          -5.1,
+          0,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.2,
+          3.2,
+          12
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "name": "Wall east",
+      "transform": {
+        "translation": [
+          5.1,
+          0,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.2,
+          3.2,
+          12
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "name": "Wall north left",
+      "transform": {
+        "translation": [
+          -3.0,
+          0,
+          -6.1
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          4.4,
+          3.2,
+          0.2
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "name": "Wall north right",
+      "transform": {
+        "translation": [
+          3.0,
+          0,
+          -6.1
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          4.4,
+          3.2,
+          0.2
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "name": "Wall north lintel",
+      "transform": {
+        "translation": [
+          0,
+          2.2,
+          -6.1
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.6,
+          1.0,
+          0.2
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "name": "Corridor floor",
+      "transform": {
+        "translation": [
+          0,
+          -0.2,
+          -10.2
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.6,
+          0.2,
+          8
+        ],
+        "color": [
+          0.45,
+          0.42,
+          0.38
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "name": "Corridor ceiling",
+      "transform": {
+        "translation": [
+          0,
+          2.6,
+          -10.2
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.6,
+          0.2,
+          8
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "name": "Corridor wall west",
+      "transform": {
+        "translation": [
+          -0.9,
+          0,
+          -10.2
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.2,
+          2.6,
+          8
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "name": "Corridor wall east",
+      "transform": {
+        "translation": [
+          0.9,
+          0,
+          -10.2
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.2,
+          2.6,
+          8
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "name": "Corridor end",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -14.3
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          2.0,
+          2.6,
+          0.2
+        ],
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "name": "Stairs",
+      "transform": {
+        "translation": [
+          -3.0,
+          0,
+          -2.5
+        ]
+      },
+      "block": {
+        "shape": "stairs",
+        "size": [
+          2.0,
+          1.2,
+          3.0
+        ],
+        "steps": 7,
+        "color": [
+          0.45,
+          0.42,
+          0.38
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "name": "Landing",
+      "transform": {
+        "translation": [
+          -3.0,
+          0,
+          -5.0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          2.0,
+          1.2,
+          2.0
+        ],
+        "color": [
+          0.45,
+          0.42,
+          0.38
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "name": "Ramp",
+      "transform": {
+        "translation": [
+          3.0,
+          0,
+          -2.0
+        ]
+      },
+      "block": {
+        "shape": "ramp",
+        "size": [
+          2.0,
+          0.6,
+          4.0
+        ],
+        "color": [
+          0.45,
+          0.42,
+          0.38
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "name": "Table",
+      "transform": {
+        "translation": [
+          1.5,
+          0,
+          2.5
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.6,
+          0.8,
+          0.9
+        ],
+        "color": [
+          0.35,
+          0.24,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "name": "Pillar",
+      "transform": {
+        "translation": [
+          -1.5,
+          0,
+          2.0
+        ]
+      },
+      "block": {
+        "shape": "cylinder",
+        "size": [
+          0.6,
+          3.2,
+          0.6
+        ],
+        "sides": 24,
+        "color": [
+          0.62,
+          0.6,
+          0.56
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "name": "Lamp 1",
+      "transform": {
+        "translation": [
+          -2.5,
+          2.6,
+          2.5
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.82,
+          0.6
+        ],
+        "intensity": 12.0,
+        "range": 12.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 20,
+      "name": "Lamp 2",
+      "transform": {
+        "translation": [
+          2.5,
+          2.6,
+          -2.5
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.82,
+          0.6
+        ],
+        "intensity": 12.0,
+        "range": 12.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 21,
+      "name": "Corridor lamp",
+      "transform": {
+        "translation": [
+          0,
+          2.3,
+          -11.0
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.8,
+          0.55
+        ],
+        "intensity": 4.0,
+        "range": 6.0,
+        "radius": 0.03
+      }
+    },
+    {
+      "id": 22,
+      "name": "Player start",
+      "transform": {
+        "translation": [
+          0,
+          0.1,
+          4.5
+        ]
+      },
+      "game": {
+        "kind": "player"
+      }
+    }
+  ]
+}

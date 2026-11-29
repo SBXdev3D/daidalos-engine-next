@@ -38,6 +38,7 @@ struct ImDrawList;
 #include "EffectPanel.hpp"
 #include "Game.hpp"
 #include "History.hpp"
+#include "Manor.hpp"
 #include "MapCheck.hpp"
 #include "MaterialPanel.hpp"
 #include "Organise.hpp"
@@ -565,7 +566,7 @@ private:
     bool m_simulating = false;
     /// Frames the scene runs while paused, one per F10.
     int m_stepFrames = 0;
-    std::unique_ptr<sandbox::Game> m_game;
+    std::unique_ptr<game::Shell> m_game;
     /// The editor's scene while the game plays its own.
     std::unique_ptr<daidalos::scene::Scene> m_stashedScene;
     bool m_stopGame = false;

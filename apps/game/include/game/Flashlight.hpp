@@ -6,7 +6,7 @@
 
 #include <glm/vec2.hpp>
 
-namespace sandbox {
+namespace game {
 
 /// The player's flashlight beyond its light (ADR-0058): how its beam lags behind the camera, its battery, and
 /// a failure that scripted scares set off.
@@ -41,4 +41,4 @@ void DrainFlashlight(FlashlightState& state, float seconds, float lifetime);
 /// Below this charge, the beam buzzes and dims.
 inline constexpr float kLowBattery = 0.15f;
 
-} // namespace sandbox
+} // namespace game

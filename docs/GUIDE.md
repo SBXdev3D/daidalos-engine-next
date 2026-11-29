@@ -94,7 +94,8 @@ The engine runs what every level needs: physics, particles, lights and their ani
 - **Input** goes through actions, so that players can rebind keys and pads (ADR-0076). The sandbox's `Controls.cpp` declares its actions and their default bindings.
 - **Saves** are `key = value` text (ADR-0072). The engine saves what it owns: level entities by id, and others by a `SaveKey` given when the level is made. The game adds its own keys.
 - **Text** goes through text tables in `assets/Text/<language>.json` (ADR-0075), for menus, subtitles and captions. `scripts/check_text_keys.py` checks that every key the game uses exists.
-- **The interface** is drawn with the engine's `ui::` widgets on a canvas, in a font baked into a distance field (ADR-0027). The sandbox's `Hud.cpp` and `Menus.cpp` are examples.
+- **The interface** is drawn with the engine's `ui::` widgets on a canvas, in a font baked into a distance field (ADR-0027). The sandbox's `Hud.cpp` and the shared `apps/game/src/Menus.cpp` are examples.
+- **A new game** is a `game::Rules` run by the shared `game::Shell` (ADR-0140), which brings the menus, options, loading screen, saves' keys, photo mode and captions. It names its settings' prefix, title, first level, text and saves in a `GameIdentity`. `apps/manor` is the smallest example: an identity and a `main`.
 
 ## 5. Content pipeline
 

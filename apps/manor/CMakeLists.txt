@@ -1,0 +1,29 @@
+# The Manor (docs/proposals/manor.md), a third-person survival horror demo, as rules of the shared game shell
+# (ADR-0140). The editor plays the manor's levels with them.
+add_library(manor_game STATIC
+    src/Manor.cpp
+    src/Manor.hpp)
+target_include_directories(manor_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+# Until its own player comes (steps 24.3 to 24.5), the manor walks its rooms with the factory's rules.
+target_link_libraries(manor_game PUBLIC game PRIVATE sandbox_game)
+set_target_properties(manor_game PROPERTIES FOLDER "apps")
+dai_configure_target(manor_game)
+
+dai_add_app(NAME manor
+    SOURCES
+        src/Main.cpp
+    DEPS
+        manor_game
+    CONFIG
+        manor.cfg)
+
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/assets/Manor" DESTINATION assets)
+
+# The manor's test room, played for a few seconds with the validation layers on, as the sandbox's scenes are
+# (ADR-0074). A logged error or a crash fails the test.
+add_test(NAME manor.smoke.test-room
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.test-room PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")

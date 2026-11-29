@@ -2,9 +2,9 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Menus.hpp"
-
 #include <daidalos/renderer/DisplayTransform.hpp>
+
+#include <game/Menus.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,7 +22,7 @@
 
 using namespace daidalos;
 
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -31,48 +31,7 @@ constexpr float kButtonHeight = 68.0f;
 constexpr float kRowWidth = 920.0f;
 constexpr float kRowHeight = 54.0f;
 constexpr float kGap = 12.0f;
-/// The red of the loading gear, brighter for text.
-constexpr glm::vec4 kTitleRed{0.85f, 0.12f, 0.1f, 1.0f};
 constexpr glm::vec4 kShadow{0.0f, 0.0f, 0.0f, 0.7f};
-
-void Darken(ui::Canvas& canvas, float alpha) {
-    canvas.FillRect({{0.0f, 0.0f}, canvas.Size()}, {0.0f, 0.0f, 0.0f, alpha});
-}
-
-void Title(ui::Canvas& canvas, const HudAssets& hud, std::string_view text, float y, float size,
-           const glm::vec4& color = kTitleRed) {
-    canvas.DrawText(*hud.boldFont, text, {canvas.Size().x * 0.5f, y},
-                    {.size = size,
-                     .color = color,
-                     .horizontal = ui::Align::Center,
-                     .vertical = ui::Align::Center,
-                     .shadowColor = kShadow,
-                     .shadowOffset = {4.0f, 4.0f}});
-}
-
-void Line(ui::Canvas& canvas, const HudAssets& hud, std::string_view text, float y) {
-    canvas.DrawText(*hud.font, text, {canvas.Size().x * 0.5f, y},
-                    {.size = 38.0f,
-                     .color = {0.9f, 0.9f, 0.9f, 1.0f},
-                     .horizontal = ui::Align::Center,
-                     .vertical = ui::Align::Center,
-                     .shadowColor = kShadow});
-}
-
-/// A column of buttons centered across the screen, from top. Returns the index of the one used.
-template <std::size_t Count>
-std::optional<std::size_t> Buttons(ui::Context& ui, const ui::Canvas& canvas, float top,
-                                   const std::array<std::string_view, Count>& labels) {
-    std::optional<std::size_t> used;
-    const float left = (canvas.Size().x - kButtonWidth) * 0.5f;
-    for (std::size_t index = 0; index < Count; ++index) {
-        const float y = top + (static_cast<float>(index) * (kButtonHeight + kGap));
-        if (ui.Button(labels[index], {{left, y}, {kButtonWidth, kButtonHeight}})) {
-            used = index;
-        }
-    }
-    return used;
-}
 
 const core::CVarValue* Setting(app::Application& app, std::string_view name) {
     const core::CVarEntry* entry = app.CVars().Find(name);
@@ -96,26 +55,64 @@ void Change(app::Application& app, std::string_view name, std::string_view value
     if (core::Result<void> result = app.ChangeSetting(name, value); result) {
         changed = true;
     } else {
-        DAI_LOG_WARNING("sandbox", "Cannot change {}: {}", name, core::Format(result.error()));
+        DAI_LOG_WARNING("game", "Cannot change {}: {}", name, core::Format(result.error()));
     }
 }
 
 } // namespace
 
-ui::WidgetStyle MenuStyle(const HudAssets& hud) {
+void DarkenScreen(ui::Canvas& canvas, float alpha) {
+    canvas.FillRect({{0.0f, 0.0f}, canvas.Size()}, {0.0f, 0.0f, 0.0f, alpha});
+}
+
+void DrawTitle(ui::Canvas& canvas, const InterfaceAssets& hud, std::string_view text, float y, float size,
+               const glm::vec4& color) {
+    canvas.DrawText(*hud.boldFont, text, {canvas.Size().x * 0.5f, y},
+                    {.size = size,
+                     .color = color,
+                     .horizontal = ui::Align::Center,
+                     .vertical = ui::Align::Center,
+                     .shadowColor = kShadow,
+                     .shadowOffset = {4.0f, 4.0f}});
+}
+
+void DrawLine(ui::Canvas& canvas, const InterfaceAssets& hud, std::string_view text, float y) {
+    canvas.DrawText(*hud.font, text, {canvas.Size().x * 0.5f, y},
+                    {.size = 38.0f,
+                     .color = {0.9f, 0.9f, 0.9f, 1.0f},
+                     .horizontal = ui::Align::Center,
+                     .vertical = ui::Align::Center,
+                     .shadowColor = kShadow});
+}
+
+std::optional<std::size_t> MenuButtons(ui::Context& ui, const ui::Canvas& canvas, float top,
+                                       std::span<const std::string_view> labels) {
+    std::optional<std::size_t> used;
+    const float left = (canvas.Size().x - kButtonWidth) * 0.5f;
+    for (std::size_t index = 0; index < labels.size(); ++index) {
+        const float y = top + (static_cast<float>(index) * (kButtonHeight + kGap));
+        if (ui.Button(labels[index], {{left, y}, {kButtonWidth, kButtonHeight}})) {
+            used = index;
+        }
+    }
+    return used;
+}
+
+ui::WidgetStyle MenuStyle(const InterfaceAssets& hud) {
     ui::WidgetStyle style;
     style.font = hud.font;
     return style;
 }
 
-MenuChoice DrawMainMenu(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, std::string_view notice) {
-    Darken(canvas, 0.45f);
-    Title(canvas, hud, T(hud, "menu.title"), 300.0f, 150.0f);
-    Line(canvas, hud, T(hud, "menu.tagline"), 410.0f);
+MenuChoice DrawMainMenu(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, std::string_view notice) {
+    DarkenScreen(canvas, 0.45f);
+    DrawTitle(canvas, hud, T(hud, "menu.title"), 300.0f, 150.0f, kTitleRed);
+    DrawLine(canvas, hud, T(hud, "menu.tagline"), 410.0f);
     if (!notice.empty()) {
-        Line(canvas, hud, notice, 900.0f);
+        DrawLine(canvas, hud, notice, 900.0f);
     }
-    switch (Buttons<3>(ui, canvas, 540.0f, {T(hud, "menu.new_game"), T(hud, "menu.options"), T(hud, "menu.quit")})
+    switch (MenuButtons(ui, canvas, 540.0f,
+                        std::array{T(hud, "menu.new_game"), T(hud, "menu.options"), T(hud, "menu.quit")})
                 .value_or(3)) {
     case 0:
         return MenuChoice::Play;
@@ -128,11 +125,12 @@ MenuChoice DrawMainMenu(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hu
     }
 }
 
-MenuChoice DrawPauseMenu(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud) {
-    Darken(canvas, 0.6f);
-    Title(canvas, hud, T(hud, "menu.paused"), 320.0f, 110.0f, glm::vec4(1.0f));
-    switch (Buttons<4>(ui, canvas, 450.0f,
-                       {T(hud, "menu.resume"), T(hud, "menu.restart"), T(hud, "menu.options"), T(hud, "menu.quit")})
+MenuChoice DrawPauseMenu(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud) {
+    DarkenScreen(canvas, 0.6f);
+    DrawTitle(canvas, hud, T(hud, "menu.paused"), 320.0f, 110.0f, glm::vec4(1.0f));
+    switch (MenuButtons(
+                ui, canvas, 450.0f,
+                std::array{T(hud, "menu.resume"), T(hud, "menu.restart"), T(hud, "menu.options"), T(hud, "menu.quit")})
                 .value_or(4)) {
     case 0:
         return MenuChoice::Resume;
@@ -147,49 +145,14 @@ MenuChoice DrawPauseMenu(ui::Context& ui, ui::Canvas& canvas, const HudAssets& h
     }
 }
 
-MenuChoice DrawDeathScreen(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, const Player& player) {
-    Darken(canvas, 0.5f);
-    Title(canvas, hud, T(hud, "menu.dead"), 330.0f, 130.0f);
-    Line(canvas, hud, Tf(hud, "menu.killed", player.kills, player.zombieCount), 450.0f);
-    switch (Buttons<2>(ui, canvas, 560.0f, {T(hud, "menu.try_again"), T(hud, "menu.quit")}).value_or(2)) {
-    case 0:
-        return MenuChoice::Restart;
-    case 1:
-        return MenuChoice::Quit;
-    default:
-        return MenuChoice::None;
-    }
-}
-
-MenuChoice DrawCompleteScreen(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, const Player& player,
-                              float seconds) {
-    Darken(canvas, 0.6f);
-    // Out by the exit, or every zombie dead; then what it took (ADR-0084).
-    const bool escaped = player.escaped && player.kills < player.zombieCount;
-    Title(canvas, hud, T(hud, escaped ? "menu.escaped" : "menu.cleared"), 300.0f, 120.0f, glm::vec4(1.0f));
-    const auto whole = static_cast<int>(std::max(seconds, 0.0f));
-    Line(canvas, hud, Tf(hud, "menu.summary_time", whole / 60, whole % 60), 420.0f);
-    Line(canvas, hud, Tf(hud, "menu.killed", player.kills, player.zombieCount), 470.0f);
-    Line(canvas, hud, Tf(hud, "menu.items", player.items, player.itemCount), 520.0f);
-    switch (Buttons<2>(ui, canvas, 620.0f, {T(hud, "menu.play_again"), T(hud, "menu.quit")}).value_or(2)) {
-    case 0:
-        return MenuChoice::Restart;
-    case 1:
-        return MenuChoice::Quit;
-    default:
-        return MenuChoice::None;
-    }
-}
-
 namespace {
 
 /// The controls (ADR-0076), in two columns of a name, its key or mouse button and its gamepad button. Using a
 /// button waits for the next press of its device, which binds it; Escape or Start leave it as it was. Returns
 /// where the rows end.
-float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, app::Application& app,
-                   OptionsState& state, bool& changed, float left, float top) {
+float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, app::Application& app,
+                   std::span<const Control> controls, OptionsState& state, bool& changed, float left, float top) {
     using input::Device;
-    const std::span<const Control> controls = Controls();
     const input::InputState& input = app.Input();
 
     // The press that binds, read before the widgets, which are held meanwhile.
@@ -203,7 +166,7 @@ float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, ap
         if (cancel) {
             state.capturing.reset();
         } else if (pressed.has_value() && !IsReserved(*pressed)) {
-            for (const auto& [name, value] : Rebind(app.CVars(), controls[*state.capturing], *pressed)) {
+            for (const auto& [name, value] : Rebind(app.CVars(), controls, controls[*state.capturing], *pressed)) {
                 Change(app, name, value, changed);
             }
             state.rebound = true;
@@ -281,11 +244,11 @@ float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, ap
 
 } // namespace
 
-MenuChoice DrawOptions(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, app::Application& app,
-                       OptionsState& state, bool& changed) {
+MenuChoice DrawOptions(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, app::Application& app,
+                       std::span<const Control> controls, OptionsState& state, bool& changed) {
     OptionsPage& page = state.page;
-    Darken(canvas, 0.75f);
-    Title(canvas, hud, T(hud, "options.title"), 90.0f, 90.0f, glm::vec4(1.0f));
+    DarkenScreen(canvas, 0.75f);
+    DrawTitle(canvas, hud, T(hud, "options.title"), 90.0f, 90.0f, glm::vec4(1.0f));
 
     const float left = (canvas.Size().x - kRowWidth) * 0.5f;
     // The pages, as a row of tabs; the current one is underlined.
@@ -410,7 +373,7 @@ MenuChoice DrawOptions(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud
             if (core::Result<void> chosen = app.ChooseQuality(app::kQualities[qualityIndex]); chosen) {
                 changed = true;
             } else {
-                DAI_LOG_WARNING("sandbox", "Cannot change the quality: {}", core::Format(chosen.error()));
+                DAI_LOG_WARNING("game", "Cannot change the quality: {}", core::Format(chosen.error()));
             }
         }
         // Stops of exposure compensation (ADR-0043): one more is twice as bright.
@@ -437,7 +400,7 @@ MenuChoice DrawOptions(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud
             [](float value) { return std::format("{:.2f}", value * 1000.0f); },
             [](float value) { return std::format("{:.5f}", value); }, 0.0025);
         slider("options.rumble", "input.rumble", 0.0f, 1.0f, 0.1f, percent, twoDecimals, 1.0);
-        y = DrawBindings(ui, canvas, hud, app, state, changed, left, y);
+        y = DrawBindings(ui, canvas, hud, app, controls, state, changed, left, y);
         break;
     case OptionsPage::Accessibility: {
         // The language, among those there is text for, by its name in itself (ADR-0075).
@@ -484,15 +447,15 @@ MenuChoice DrawOptions(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud
                : MenuChoice::None;
 }
 
-MenuChoice DrawCalibration(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, app::Application& app,
+MenuChoice DrawCalibration(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, app::Application& app,
                            bool& changed) {
     // A dark surface, as exposed light: about 1.5% of middle grey. At a Brightness of 0 on a display at its
     // usual settings, the display transform shows it at about 0.4% of white, sRGB 12 of 255.
     constexpr float kDarkSurface = 0.008f;
     constexpr float kSymbolSize = 300.0f;
     canvas.FillRect({{0.0f, 0.0f}, canvas.Size()}, {0.0f, 0.0f, 0.0f, 1.0f});
-    Title(canvas, hud, T(hud, "options.brightness"), 170.0f, 90.0f, glm::vec4(1.0f));
-    Line(canvas, hud, T(hud, "options.calibration"), 270.0f);
+    DrawTitle(canvas, hud, T(hud, "options.brightness"), 170.0f, 90.0f, glm::vec4(1.0f));
+    DrawLine(canvas, hud, T(hud, "options.calibration"), 270.0f);
 
     const auto stops = static_cast<float>(SettingOr(app, "renderer.exposure_compensation", 0.0));
     const renderer::ToneMapper toneMapper = SettingOr<std::string>(app, "renderer.tonemap", "agx") == "neutral"
@@ -514,4 +477,4 @@ MenuChoice DrawCalibration(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
                                                                                                     : MenuChoice::None;
 }
 
-} // namespace sandbox
+} // namespace game

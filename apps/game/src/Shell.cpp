@@ -1,0 +1,697 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include <daidalos/app/Application.hpp>
+
+#include <game/Shell.hpp>
+#if DAI_DEV_TOOLS
+#include <daidalos/app/DevTools.hpp>
+#endif
+#include <daidalos/ecs/Transform.hpp>
+#include <daidalos/platform/Platform.hpp>
+#include <daidalos/scene/ModelBatch.hpp>
+
+#include <glm/gtc/quaternion.hpp>
+#include <glm/vec3.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace game {
+
+using namespace daidalos;
+
+std::filesystem::path FindAssetRoot() {
+    constexpr const char* kName = "assets";
+    std::error_code error;
+    if (std::filesystem::is_directory(kName, error)) {
+        return kName;
+    }
+    std::filesystem::path directory = platform::ExecutableDirectory();
+    while (!directory.empty()) {
+        std::filesystem::path candidate = directory / kName;
+        if (std::filesystem::is_directory(candidate, error)) {
+            return candidate;
+        }
+        if (directory == directory.parent_path()) {
+            break;
+        }
+        directory = directory.parent_path();
+    }
+    return kName; // The load then reports what is missing.
+}
+
+std::filesystem::path SavePath(std::string_view directory, std::string_view name) {
+    return platform::ExecutableDirectory() / std::filesystem::path(directory) / std::filesystem::path(name);
+}
+
+struct Shell::State {
+    State(std::unique_ptr<Rules> gameRules, ShellOptions shellOptions)
+        : rules(std::move(gameRules)), options(std::move(shellOptions)), identity(rules->Identity()),
+          keys(rules->Actions()) {}
+
+    [[nodiscard]] std::string Setting(std::string_view name) const {
+        return std::format("{}.{}", identity.prefix, name);
+    }
+
+    core::Result<void> Start(app::Application& app) {
+        core::CVarRegistry& cvars = app.CVars();
+        frameLimit =
+            cvars.Obtain<std::int64_t>(Setting("frames"), 0, "Quit after this many frames; 0 runs until closed");
+        levelPath = cvars
+                        .Obtain<std::string>(Setting("scene"), identity.level,
+                                             "Level file or glTF model to load from the assets directory, or a level "
+                                             "the game builds in code")
+                        .Get();
+        opening = cvars
+                      .Obtain<std::string>(Setting("opening"), identity.opening,
+                                           "The sequence a new game opens with, under assets/; empty for none")
+                      .Get();
+        startSequence = cvars
+                            .Obtain<std::string>(Setting("sequence"), "",
+                                                 "A sequence under assets/ to play at the start instead of the menu "
+                                                 "(ADR-0122); any menu key skips its camera")
+                            .Get();
+        menuAtStart =
+            cvars.Obtain<bool>(Setting("menu"), true, "Show the main menu at the start; false plays at once").Get();
+        calibrated = cvars
+                         .Obtain<bool>(Setting("calibrated"), false,
+                                       "The brightness was calibrated; false shows its screen before the menu")
+                         .Get();
+        // Continue from the last checkpoint, if there is one (ADR-0072).
+        if (std::error_code missing;
+            cvars.Obtain<bool>(Setting("continue"), false, "Start from the last checkpoint instead of the beginning")
+                .Get() &&
+            std::filesystem::exists(SavePath(identity.saves, "checkpoint.save"), missing)) {
+            rules->SetLoadSave(SavePath(identity.saves, "checkpoint.save"));
+        }
+        // The controls, as the player bound them (ADR-0076).
+        RegisterControls(cvars, rules->Controls());
+        actions = rules->MakeActions(cvars);
+        assetRoot = FindAssetRoot();
+        DAI_LOG_INFO(identity.prefix, "Assets in '{}'", assetRoot.string());
+
+        // The interface outlives the levels, which come and go with their scenes.
+        interfaceAssets = std::make_unique<scene::AssetLibrary>(app.Renderer(), assetRoot);
+        if (core::Result<void> loaded = LoadInterface(*interfaceAssets, identity.gear, hud).and_then([&] {
+                return rules->Start(app, *interfaceAssets);
+            });
+            !loaded) {
+            interfaceAssets.reset();
+            return loaded;
+        }
+        // What the player reads and how (ADR-0075).
+        languageSetting = cvars.Obtain<std::string>(
+            "game.language", "en", "The language of the interface, subtitles and captions: a file of assets/Text");
+        subtitles = cvars.Obtain<bool>("game.subtitles", true, "Show what is said");
+        captions = cvars.Obtain<bool>("game.captions", false, "Show what sounds are heard, and from which side");
+        textSize = cvars.Obtain<double>("game.text_size", 1.0, "Size of subtitles and captions, 1 by default");
+        cameraShake = cvars.Obtain<double>("view.camera_shake", 1.0, "How much the camera shakes, from 0 to 1");
+        LoadText();
+        if (!options.embedded) {
+            AddDevTools(app);
+        }
+
+        // The first scene is current at once: the renderer's owner then releases it on any failure. Started inside
+        // the editor's loop, it becomes current at the next frame, so it is loaded through its own reference.
+        auto first = std::make_unique<scene::Scene>(app.Renderer(), assetRoot, app.Audio());
+        scene::Scene& target = *first;
+        app.SetScene(std::move(first));
+        LoadLevel(app, target);
+        app.MainWindow().SetMouseCaptured(true);
+        return {};
+    }
+
+    /// Records the sequence that starts, when record.directory says where (ADR-0123), without the developer
+    /// tools' frame summary.
+    void StartRecording(app::Application& app) {
+        if (!app.RecordingAvailable()) {
+            return;
+        }
+#if DAI_DEV_TOOLS
+        if (app::DevTools* tools = app.Tools()) {
+            tools->SetSummaryShown(false);
+        }
+#endif
+        if (const core::Result<void> started = app.StartRecording(); !started) {
+            DAI_LOG_WARNING(identity.prefix, "Cannot record: {}", core::Format(started.error()));
+            return;
+        }
+        recordingSequence = true;
+    }
+
+    void Update(app::Application& app, const core::FrameTime& time) {
+        const input::InputState& input = app.Input();
+        const auto delta = static_cast<float>(time.delta.count());
+        // A recorded sequence (ADR-0123) ends the recording when it ends, and the game once it is written: its last
+        // cue, and its camera's path.
+        const scene::Scene* playing = app.CurrentScene();
+        if (recordingSequence &&
+            (playing == nullptr || (playing->PlayingSequences() == 0 && !playing->InCinematic()))) {
+            recordingSequence = false;
+            quitAfterRecording = true;
+            app.StopRecording();
+        }
+        if (quitAfterRecording && !app.Recording()) {
+            app.RequestQuit();
+        }
+        // A menu closes in one frame and the game goes on in a later one, once the button that closed it
+        // is released: the guns fire for as long as it is held.
+        if (resumePending && !actions.IsDown(input, keys.hold)) {
+            resumePending = false;
+            if (app.CurrentScene() != nullptr) {
+                app.CurrentScene()->SetPaused(false);
+            }
+        }
+        if (languageSetting->Get() != language) {
+            LoadText();
+        }
+        if (app.CurrentScene() != nullptr) {
+            app.CurrentScene()->SetShakeScale(static_cast<float>(cameraShake->Get()));
+        }
+        rules->Update(app, delta);
+
+        if (loading) {
+            loadingSeconds += delta;
+        } else if (screen == Screen::None) {
+            scene::Scene* current = app.CurrentScene();
+            if (current != nullptr && current->InCinematic()) {
+                // A cinematic is skipped by the menu and the game's skip keys, not by a shot (ADR-0086).
+                if (actions.WasPressed(input, keys.menu) ||
+                    std::ranges::any_of(keys.skip, [&](input::Action key) { return actions.WasPressed(input, key); })) {
+                    current->StopCinematic();
+                    // The flight's muffled mix lifts with it, rather than at the end it would have had.
+                    current->Sounds().SetSnapshot({}, 1.0f);
+                }
+            } else if (actions.WasPressed(input, keys.menu)) {
+                OpenScreen(app, Screen::Pause);
+            } else {
+                if (actions.WasPressed(input, keys.toggleMouse)) {
+                    mouseCaptured = !mouseCaptured;
+                    app.MainWindow().SetMouseCaptured(mouseCaptured);
+                }
+                // Photo mode (ADR-0077): the game stops and the camera leaves the player.
+                if (actions.WasPressed(input, keys.photograph) && current != nullptr) {
+                    if (const std::optional<PhotoSubject> subject = rules->Photograph(*current)) {
+                        OpenScreen(app, Screen::Photo);
+                        photo.Enter(app, *current, *subject);
+                        mouseCaptured = true;
+                        app.MainWindow().SetMouseCaptured(true);
+                    }
+                }
+                if (actions.WasPressed(input, keys.restart)) {
+                    rules->SetLoadSave({});
+                    Restart(app);
+                }
+                // Saves (ADR-0072): one key saves where the player is, the other starts over as it was saved, or
+                // at the last checkpoint.
+                if (actions.WasPressed(input, keys.quickSave) && current != nullptr) {
+                    if (const core::Result<void> saved = rules->Save(*current, SavePath(identity.saves, "quick.save"));
+                        !saved) {
+                        DAI_LOG_WARNING(identity.prefix, "Save: {}", core::Format(saved.error()));
+                    }
+                }
+                if (actions.WasPressed(input, keys.quickLoad)) {
+                    std::error_code missing;
+                    const std::filesystem::path quick = SavePath(identity.saves, "quick.save");
+                    const std::filesystem::path save =
+                        std::filesystem::exists(quick, missing) ? quick : SavePath(identity.saves, "checkpoint.save");
+                    if (std::filesystem::exists(save, missing)) {
+                        rules->SetLoadSave(save);
+                        Restart(app);
+                    }
+                }
+                playSeconds += delta;
+                WatchTheEnd(app, delta);
+            }
+        } else if (screen == Screen::Photo) {
+            if (actions.WasPressed(input, keys.toggleMouse)) {
+                mouseCaptured = !mouseCaptured;
+                app.MainWindow().SetMouseCaptured(mouseCaptured);
+            }
+            if (actions.WasPressed(input, keys.menu) || actions.WasPressed(input, keys.photograph)) {
+                LeavePhotoMode(app);
+            } else if (app.CurrentScene() != nullptr) {
+                photo.Update(app, *app.CurrentScene(), actions, keys.camera, mouseCaptured, delta);
+            }
+        } else if ((actions.WasPressed(input, keys.menu) || actions.WasPressed(input, keys.menuBack)) &&
+                   !optionsState.capturing.has_value()) {
+            if (screen == Screen::Pause) {
+                OpenScreen(app, Screen::None);
+            } else if (screen == Screen::Options) {
+                CloseOptions(app);
+            } else if (screen == Screen::Calibration) {
+                CloseCalibration(app);
+            }
+        }
+        ++totalFrames;
+        if (frameLimit->Get() > 0 && totalFrames >= frameLimit->Get()) {
+            Quit(app);
+        }
+
+        ++frames;
+        elapsed += time.unclampedDelta;
+        if (elapsed >= core::Seconds{1.0}) {
+            const double fps = static_cast<double>(frames) / elapsed.count();
+            if (!options.embedded) {
+                app.MainWindow().SetTitle(std::format("{} - {:.0f} FPS", identity.title, fps));
+            }
+            frames = 0;
+            elapsed = core::Seconds::zero();
+        }
+        DrawInterface(app);
+    }
+
+    void Stop(app::Application& app) {
+        nextScene.reset();
+        interfaceAssets.reset();
+        DAI_LOG_INFO(identity.prefix, "Stopping after {} frames, {} presented", totalFrames,
+                     app.Renderer().Device().PresentedFrameCount());
+        rules->Stop(app.CurrentScene());
+    }
+
+    /// Quits the application, or, played inside the editor, ends the game (ADR-0110).
+    void Quit(app::Application& app) {
+        if (options.quit) {
+            options.quit();
+        } else {
+            app.RequestQuit();
+        }
+    }
+
+    void LoadLevel(app::Application& app, scene::Scene& target) {
+        loading = true;
+        loadingSeconds = 0.0f;
+        if (rules->BuiltIn(levelPath)) {
+            OnLevelLoaded(app, target, core::MakeError(core::ErrorCode::NotFound, identity.prefix, "Built in code"));
+            return;
+        }
+        // A level file (ADR-0054), or a bare glTF model as a level of one entity. Its models load on workers,
+        // behind the loading screen; the entities are made once they are all there.
+        const bool bareModel = !levelPath.ends_with(".level.json");
+        core::Result<scene::Level> level = bareModel
+                                               ? core::Result<scene::Level>(scene::LevelOfModel(levelPath))
+                                               : scene::LoadLevelFile(assetRoot / std::filesystem::path(levelPath));
+        if (!level) {
+            OnLevelLoaded(app, target, tl::unexpected(level.error()));
+            return;
+        }
+        const std::vector<std::string> models = scene::LevelModels(*level, levelPath);
+        if (models.empty()) {
+            OnLevelLoaded(app, target, std::move(level));
+            return;
+        }
+        auto loaded = std::make_shared<scene::Level>(std::move(*level));
+        batch = scene::ModelBatch::Start(target.Assets(), app.Workers(), models,
+                                         [this, &app, &target, loaded, bareModel](const scene::ModelBatch& done) {
+                                             // A level file's missing model is logged when its entity is made; a bare
+                                             // model is the level.
+                                             if (bareModel && !done.Failures().empty()) {
+                                                 OnLevelLoaded(app, target, tl::unexpected(done.Failures().front()));
+                                             } else {
+                                                 OnLevelLoaded(app, target, std::move(*loaded));
+                                             }
+                                         });
+    }
+
+    void OnLevelLoaded(app::Application& app, scene::Scene& target, const core::Result<scene::Level>& level) {
+        loading = false;
+        levelShown = true;
+        if (core::Result<void> built = rules->Build(app, target, level, levelPath, actions); !built) {
+            DAI_LOG_ERROR(identity.prefix, "{}", core::Format(built.error()));
+            failure = std::move(built.error());
+            Quit(app);
+            return;
+        }
+        playSeconds = 0.0f;
+        endSeconds = 0.0f;
+        if (nextScene) {
+            app.SetScene(std::move(nextScene));
+            OpenScreen(app, Screen::None);
+            return;
+        }
+        // The first level waits behind the main menu, and the first start begins with the brightness.
+        const Instead instead = rules->PlayInsteadOfMenu(app, target);
+        if (instead != Instead::Nothing) {
+            // It stands in for the menu and the opening, and ends at the player's eyes.
+            OpenScreen(app, Screen::None);
+            openingPlayed = true;
+            if (instead == Instead::Played) {
+                StartRecording(app);
+            }
+        } else if (!startSequence.empty()) {
+            // A sequence of its own instead of the menu and the opening (ADR-0122), filmed: without the developer
+            // tools' frame summary.
+            OpenScreen(app, Screen::None);
+#if DAI_DEV_TOOLS
+            if (app::DevTools* tools = app.Tools()) {
+                tools->SetSummaryShown(false);
+            }
+#endif
+            openingPlayed = true;
+            if (const core::Result<void> played = target.PlaySequenceFile(startSequence); !played) {
+                DAI_LOG_WARNING(identity.prefix, "{}: {}", Setting("sequence"), core::Format(played.error()));
+            } else {
+                StartRecording(app);
+            }
+        } else if (menuAtStart && !calibrated) {
+            screen = Screen::Main;
+            OpenScreen(app, Screen::Calibration);
+        } else {
+            OpenScreen(app, menuAtStart ? Screen::Main : Screen::None);
+        }
+    }
+
+    /// Starts the level over in a new scene, which replaces this one once it is built.
+    void Restart(app::Application& app) {
+        if (loading) {
+            return;
+        }
+        screen = Screen::None;
+        widgets.ResetFocus();
+        nextScene = std::make_unique<scene::Scene>(app.Renderer(), assetRoot, app.Audio());
+        LoadLevel(app, *nextScene);
+    }
+
+    /// Shows a screen, or none to play. The scene stops behind every screen, and the mouse is free to
+    /// point at buttons.
+    void OpenScreen(app::Application& app, Screen next) {
+        if (next == Screen::Options) {
+            optionsReturn = screen;
+            settingsChanged = false;
+            optionsState.capturing.reset();
+            widgets.Hold(false);
+        } else if (next == Screen::Calibration) {
+            calibrationReturn = screen;
+        }
+        screen = next;
+        widgets.ResetFocus();
+        const bool playing = next == Screen::None;
+        mouseCaptured = playing;
+        app.MainWindow().SetMouseCaptured(playing);
+        if (playing) {
+            resumePending = true;
+        } else {
+            // The pads go still with the game.
+            app.Rumble().Stop();
+            if (scene::Scene* current = app.CurrentScene()) {
+                current->SetPaused(true);
+            }
+        }
+    }
+
+    void LeavePhotoMode(app::Application& app) {
+        if (app.CurrentScene() != nullptr) {
+            photo.Leave(app, *app.CurrentScene());
+        }
+        OpenScreen(app, Screen::None);
+    }
+
+    void CloseOptions(app::Application& app) {
+        if (settingsChanged) {
+            if (core::Result<void> saved = app.SaveSettings(); !saved) {
+                DAI_LOG_ERROR(identity.prefix, "{}", core::Format(saved.error()));
+            }
+        }
+        OpenScreen(app, optionsReturn);
+    }
+
+    /// Saves the brightness, and that it was calibrated, before going back.
+    void CloseCalibration(app::Application& app) {
+        if (!calibrated) {
+            calibrated = true;
+            if (core::Result<void> marked = app.ChangeSetting(Setting("calibrated"), "true"); !marked) {
+                DAI_LOG_WARNING(identity.prefix, "{}", core::Format(marked.error()));
+            }
+            settingsChanged = true;
+        }
+        if (calibrationReturn == Screen::Options) {
+            // The options save what changed when they close.
+            screen = Screen::Options;
+            widgets.ResetFocus();
+            return;
+        }
+        if (settingsChanged) {
+            if (core::Result<void> saved = app.SaveSettings(); !saved) {
+                DAI_LOG_ERROR(identity.prefix, "{}", core::Format(saved.error()));
+            }
+            settingsChanged = false;
+        }
+        OpenScreen(app, calibrationReturn);
+    }
+
+    /// The end, death or victory, shows its screen after a moment, the time to see it happen.
+    void WatchTheEnd(app::Application& app, float delta) {
+        constexpr float kEndDelay = 2.0f;
+        scene::Scene* current = app.CurrentScene();
+        const Ending now = current != nullptr ? rules->CheckEnd(*current) : Ending::None;
+        if (now == Ending::None) {
+            endSeconds = 0.0f;
+            return;
+        }
+        endSeconds += delta;
+        if (endSeconds >= kEndDelay) {
+            ending = now;
+            OpenScreen(app, now == Ending::Dead ? Screen::Dead : Screen::Complete);
+        }
+    }
+
+    void HandleChoice(app::Application& app, MenuChoice choice) {
+        switch (choice) {
+        case MenuChoice::None:
+            break;
+        case MenuChoice::Play:
+            OpenScreen(app, Screen::None);
+            if (scene::Scene* current = app.CurrentScene();
+                current != nullptr && !opening.empty() && !std::exchange(openingPlayed, true)) {
+                if (const core::Result<void> played = current->PlaySequenceFile(opening); !played) {
+                    DAI_LOG_WARNING(identity.prefix, "The opening: {}", core::Format(played.error()));
+                }
+            }
+            break;
+        case MenuChoice::Resume:
+            OpenScreen(app, Screen::None);
+            break;
+        case MenuChoice::Restart:
+            Restart(app);
+            break;
+        case MenuChoice::Options:
+            OpenScreen(app, Screen::Options);
+            break;
+        case MenuChoice::Calibrate:
+            OpenScreen(app, Screen::Calibration);
+            break;
+        case MenuChoice::Back:
+            if (screen == Screen::Calibration) {
+                CloseCalibration(app);
+            } else {
+                CloseOptions(app);
+            }
+            break;
+        case MenuChoice::Quit:
+            Quit(app);
+            break;
+        }
+    }
+
+    /// Reads the text of the language the player chose, and the names of the others (ADR-0075).
+    void LoadText() {
+        language = languageSetting->Get();
+        text = game::LoadText(assetRoot, language, identity.textDirectory);
+        hud.text = &text;
+        hud.languages.clear();
+        for (const std::string& code : scene::TextTable::Languages(assetRoot)) {
+            const scene::TextTable table = scene::TextTable::Load(assetRoot, code);
+            hud.languages.emplace_back(code, std::string(table.Get("language.name")));
+        }
+        ui::WidgetStyle style = MenuStyle(hud);
+        style.onText = std::string(text.Get("options.on"));
+        style.offText = std::string(text.Get("options.off"));
+        widgets.SetStyle(style);
+        rules->SetInterface(hud);
+        DAI_LOG_INFO(identity.prefix, "Text in '{}': {} strings", language, text.Size());
+    }
+
+    /// The game's own interface, in every build.
+    void DrawInterface(app::Application& app) {
+        ui::Canvas& canvas = app.Canvas();
+        const platform::Extent window = app.MainWindow().Size();
+        widgets.Begin(canvas, app.Input(), {static_cast<float>(window.width), static_cast<float>(window.height)});
+        if (loading) {
+            DrawLoading(canvas, hud, !levelShown, loadingSeconds);
+            return;
+        }
+        scene::Scene* current = app.CurrentScene();
+        // A cinematic shows the scene alone, with its subtitles (ADR-0086).
+        const bool cinematic = current != nullptr && current->InCinematic();
+        if (current != nullptr && !cinematic && (screen == Screen::None || screen == Screen::Dead)) {
+            rules->DrawHud(canvas, *current);
+        }
+        // A fade cue covers the scene (ADR-0122), under the menus.
+        if (current != nullptr) {
+            if (const glm::vec4 fade = current->Fade(); fade.a > 0.0f) {
+                canvas.FillRect({{0.0f, 0.0f}, canvas.Size()}, fade);
+            }
+        }
+        if (current != nullptr && screen == Screen::None) {
+            const ecs::Entity camera = current->ActiveCamera();
+            const ecs::WorldTransform* eye =
+                current->World().IsAlive(camera) ? current->World().TryGet<ecs::WorldTransform>(camera) : nullptr;
+            if (eye != nullptr) {
+                const glm::vec3 position(eye->matrix[3]);
+                const glm::quat rotation = glm::quat_cast(glm::mat3(eye->matrix));
+                DrawCaptions(canvas, hud, current->Captions(), position, glm::normalize(rotation),
+                             {.subtitles = subtitles->Get(),
+                              .sounds = captions->Get(),
+                              .size = static_cast<float>(textSize->Get())});
+            }
+        }
+
+        MenuChoice choice = MenuChoice::None;
+        switch (screen) {
+        case Screen::None:
+            break;
+        case Screen::Main:
+            // After a crash, where its report is (ADR-0080), as long as the game has not started again.
+            choice = DrawMainMenu(widgets, canvas, hud,
+                                  app.CrashReports().empty() ? std::string{}
+                                                             : Tf(hud, "menu.crashed",
+                                                                  (app.CrashReports().back().parent_path().filename() /
+                                                                   app.CrashReports().back().filename())
+                                                                      .generic_string()));
+            break;
+        case Screen::Pause:
+            choice = DrawPauseMenu(widgets, canvas, hud);
+            break;
+        case Screen::Options:
+            choice = DrawOptions(widgets, canvas, hud, app, rules->Controls(), optionsState, settingsChanged);
+            if (std::exchange(optionsState.rebound, false)) {
+                actions = rules->MakeActions(app.CVars());
+            }
+            break;
+        case Screen::Calibration:
+            choice = DrawCalibration(widgets, canvas, hud, app, settingsChanged);
+            break;
+        case Screen::Photo:
+            if (current != nullptr && photo.Draw(widgets, canvas, hud, app, *current)) {
+                LeavePhotoMode(app);
+            }
+            break;
+        case Screen::Dead:
+        case Screen::Complete:
+            if (current != nullptr) {
+                choice = rules->DrawEnd(widgets, canvas, *current, ending, playSeconds);
+            }
+            break;
+        }
+        HandleChoice(app, choice);
+    }
+
+    /// The developer tools: a restart command, and the game's own windows.
+    void AddDevTools(app::Application& app) {
+#if DAI_DEV_TOOLS
+        app::DevTools* tools = app.Tools();
+        if (tools == nullptr) {
+            return;
+        }
+        tools->GetConsole().AddCommand(
+            "restart", "Starts the level over",
+            [this, &app](app::Console& /*console*/, std::span<const std::string> /*args*/) { Restart(app); });
+        rules->AddDevTools(app);
+#else
+        static_cast<void>(app);
+#endif
+    }
+
+    std::unique_ptr<Rules> rules;
+    ShellOptions options;
+    GameIdentity identity;
+    ShellActions keys;
+    input::ActionMap actions;
+    std::filesystem::path assetRoot;
+    std::string levelPath;
+    std::unique_ptr<scene::Scene> nextScene;
+    std::unique_ptr<scene::AssetLibrary> interfaceAssets;
+    InterfaceAssets hud;
+    /// The interface's text in the player's language, which hud points to (ADR-0075).
+    scene::TextTable text;
+    std::string language;
+    std::optional<core::CVar<std::string>> languageSetting;
+    std::optional<core::CVar<bool>> subtitles;
+    std::optional<core::CVar<bool>> captions;
+    std::optional<core::CVar<double>> textSize;
+    std::optional<core::CVar<double>> cameraShake;
+    /// The opening camera flight (ADR-0086), played once, when a new game starts from the main menu.
+    std::string opening;
+    bool openingPlayed = false;
+    // Recording the start sequence (ADR-0123), and quitting once it is written.
+    bool recordingSequence = false;
+    bool quitAfterRecording = false;
+    /// <prefix>.sequence: a sequence played at the start instead of the menu (ADR-0122).
+    std::string startSequence;
+    OptionsState optionsState;
+    PhotoMode photo;
+    ui::Context widgets;
+    Screen screen = Screen::None;
+    Ending ending = Ending::None;
+    /// Where the options go back to.
+    Screen optionsReturn = Screen::Main;
+    /// Where the brightness calibration goes back to.
+    Screen calibrationReturn = Screen::Main;
+    bool calibrated = false;
+    bool settingsChanged = false;
+    bool menuAtStart = true;
+    bool resumePending = false;
+    /// Seconds of play in this level, and since it ended, by death or victory.
+    float playSeconds = 0.0f;
+    float endSeconds = 0.0f;
+    float loadingSeconds = 0.0f;
+    bool loading = false;
+    /// The models of the level being loaded (ADR-0105).
+    std::shared_ptr<scene::ModelBatch> batch;
+    /// False until the first level is built: loading covers the screen until then.
+    bool levelShown = false;
+    bool mouseCaptured = true;
+    std::optional<core::Error> failure;
+    std::optional<core::CVar<std::int64_t>> frameLimit;
+    std::int64_t totalFrames = 0;
+    int frames = 0;
+    core::Seconds elapsed{};
+};
+
+Shell::Shell(std::unique_ptr<Rules> rules, ShellOptions options)
+    : m_state(std::make_unique<State>(std::move(rules), std::move(options))) {}
+
+Shell::~Shell() = default;
+
+core::Result<void> Shell::OnStart(app::Application& app) {
+    DAI_LOG_INFO(m_state->identity.prefix, "{} {} started", m_state->identity.title, DAI_VERSION);
+    return m_state->Start(app);
+}
+
+void Shell::OnUpdate(app::Application& app, const core::FrameTime& time) {
+    m_state->Update(app, time);
+}
+
+void Shell::OnStop(app::Application& app) {
+    m_state->Stop(app);
+}
+
+const std::optional<core::Error>& Shell::Failure() const {
+    return m_state->failure;
+}
+
+void Shell::Restart(app::Application& app) {
+    m_state->Restart(app);
+}
+
+} // namespace game

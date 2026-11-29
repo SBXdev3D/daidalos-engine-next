@@ -48,13 +48,14 @@ dai_add_app(NAME editor
         daidalos::scene
         imguizmo::imguizmo
         sandbox_game
+        manor_game
     CONFIG
         editor.cfg)
 
-# Play starts the sandbox on the level: beside the editor once installed, else where the build puts it.
-if(TARGET sandbox)
-    target_compile_definitions(editor PRIVATE DAI_SANDBOX_PATH="$<TARGET_FILE:sandbox>")
-    add_dependencies(editor sandbox)
+# Play starts the level's game, the sandbox or the manor (ADR-0140): beside the editor once installed, else where the build puts it.
+if(TARGET sandbox AND TARGET manor)
+    target_compile_definitions(editor PRIVATE DAI_SANDBOX_PATH="$<TARGET_FILE:sandbox>" DAI_MANOR_PATH="$<TARGET_FILE:manor>")
+    add_dependencies(editor sandbox manor)
 endif()
 
 # The editor started on the factory, an effect open, for a few seconds with the validation layers on: a start

@@ -21,7 +21,8 @@ import time
 import zipfile
 from pathlib import Path
 
-REQUIRED = ["assets/Factory/Factory.level.json", "assets/Text/en.json", "daidalos.cfg", "sandbox.cfg",
+REQUIRED = ["assets/Factory/Factory.level.json", "assets/Manor/TestRoom.level.json", "assets/Manor/Text/en.json",
+            "assets/Text/en.json", "daidalos.cfg", "sandbox.cfg", "manor.cfg",
             "LICENSE-MIT", "LICENSE-APACHE", "THIRD_PARTY_NOTICES", "README.txt"]
 FORBIDDEN_NAMES = {"editor", "editor.exe", "texture-tool", "texture-tool.exe", "crash-report", "crash-report.exe",
                    "level-viewer", "level-viewer.exe"}

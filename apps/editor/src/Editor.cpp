@@ -158,13 +158,25 @@ std::string LevelPathOf(std::string path, std::string_view extension = kLevelExt
     return path;
 }
 
-/// The sandbox, which plays levels: beside the editor once installed, else where the build put it.
-std::filesystem::path SandboxExecutable() {
-    const std::filesystem::path beside = platform::ExecutableDirectory() / platform::ExecutableFileName("sandbox");
-#ifdef DAI_SANDBOX_PATH
+/// The game that plays a level (ADR-0140): the manor's levels are under Manor/, and the factory plays the rest.
+/// Its settings start with its prefix.
+struct LevelGame {
+    std::string_view executable;
+    std::string_view prefix;
+};
+
+LevelGame GameOf(std::string_view levelPath) {
+    return levelPath.starts_with("Manor/") ? LevelGame{"manor", "manor"} : LevelGame{"sandbox", "sandbox"};
+}
+
+/// The game's executable, which plays levels: beside the editor once installed, else where the build put it.
+std::filesystem::path GameExecutable(const LevelGame& game) {
+    const std::filesystem::path beside =
+        platform::ExecutableDirectory() / platform::ExecutableFileName(std::string(game.executable));
+#if defined(DAI_SANDBOX_PATH) && defined(DAI_MANOR_PATH)
     std::error_code error;
     if (!std::filesystem::exists(beside, error)) {
-        return DAI_SANDBOX_PATH;
+        return game.executable == "manor" ? DAI_MANOR_PATH : DAI_SANDBOX_PATH;
     }
 #endif
     return beside;
@@ -1865,9 +1877,11 @@ void Editor::Play(bool fromCamera) {
         m_status = core::Format(saved.error());
         return;
     }
-    const std::filesystem::path sandbox = SandboxExecutable();
-    std::vector<std::string> arguments{sandbox.string(), "+sandbox.scene",      playPath, "+sandbox.menu",
-                                       "false",          "+sandbox.calibrated", "true"};
+    const LevelGame game = GameOf(m_levelPath);
+    const std::filesystem::path sandbox = GameExecutable(game);
+    std::vector<std::string> arguments{
+        sandbox.string(), std::format("+{}.scene", game.prefix),      playPath, std::format("+{}.menu", game.prefix),
+        "false",          std::format("+{}.calibrated", game.prefix), "true"};
     if (fromCamera) {
         arguments.emplace_back("+sandbox.start");
         arguments.push_back(std::format("{} {} {} {} {}", m_camera.position.x, m_camera.position.y, m_camera.position.z,
@@ -4192,10 +4206,11 @@ void Editor::StartPlaying(app::Application& app, bool fromCamera) {
     const auto set = [&app](std::string_view setting, std::string_view value) {
         static_cast<void>(app.CVars().Set(setting, value));
     };
-    set("sandbox.scene", playPath);
-    set("sandbox.menu", "false");
-    set("sandbox.calibrated", "true");
-    set("sandbox.continue", "false");
+    const LevelGame game = GameOf(m_levelPath);
+    set(std::format("{}.scene", game.prefix), playPath);
+    set(std::format("{}.menu", game.prefix), "false");
+    set(std::format("{}.calibrated", game.prefix), "true");
+    set(std::format("{}.continue", game.prefix), "false");
     set("sandbox.start",
         fromCamera ? std::format("{} {} {} {} {}", m_camera.position.x, m_camera.position.y, m_camera.position.z,
                                  glm::degrees(m_camera.yaw), glm::degrees(m_camera.pitch))
@@ -4206,7 +4221,9 @@ void Editor::StartPlaying(app::Application& app, bool fromCamera) {
         m_stashedScene->Sounds().SetPaused(true);
     }
     m_stopGame = false;
-    m_game = sandbox::Game::Create(sandbox::GameOptions{.embedded = true, .quit = [this] { m_stopGame = true; }});
+    const game::ShellOptions options{.embedded = true, .quit = [this] { m_stopGame = true; }};
+    m_game = std::make_unique<game::Shell>(game.prefix == "manor" ? manor::MakeRules() : sandbox::MakeFactoryRules(),
+                                           options);
     if (core::Result<void> started = m_game->OnStart(app); !started) {
         m_status = core::Format(started.error());
         DAI_LOG_ERROR(kModule, "{}", m_status);
