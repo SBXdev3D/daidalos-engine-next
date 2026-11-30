@@ -1,0 +1,15 @@
+# The manor's characters
+
+| Model | Made from | Terms |
+|---|---|---|
+| `investigator/` | Body, eyes, eyebrows, eyelashes, hair, clothes, shoes and skin: [MakeHuman](http://www.makehumancommunity.org/)'s system assets, assembled with [MPFB2](https://extensions.blender.org/add-ons/mpfb/) on its "game_engine" rig. Animations: Quaternius' [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) and [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html), root-motion versions | Model: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (MakeHuman's system assets, and MPFB2's output). Animations: CC0 1.0 |
+
+Changes from the originals:
+- the casual suit's T-shirt is dyed charcoal and its logo painted out;
+- the clips are carried onto the rig by bone, the travel across the ground on the root bone;
+- hair, eyebrows and eyelashes are alpha-tested;
+- she stands on the ground facing -Z, and the textures are KTX2 at 1024 texels.
+
+MPFB2 itself is GPL-3.0; it is a tool used in Blender, and none of its code is in this repository or the game.
+
+`daidalos-engine-next-scripts/make_investigator.py` makes her again from the two downloaded libraries (ADR-0143).
