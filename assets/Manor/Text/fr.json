@@ -14,5 +14,7 @@
   "subtitle.manor.escape": "Le lac. Je suis sortie.",
   "options.control.aim": "Viser",
   "options.control.swap_shoulder": "Changer d'épaule",
-  "options.control.quick_turn": "Demi-tour"
+  "options.control.quick_turn": "Demi-tour",
+  "caption.dog_snarl": "Un chien gronde",
+  "caption.dog_growl": "Grognements"
 }

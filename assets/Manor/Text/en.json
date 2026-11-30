@@ -14,5 +14,7 @@
   "subtitle.manor.escape": "The lake. I'm out.",
   "options.control.aim": "Aim",
   "options.control.swap_shoulder": "Swap shoulder",
-  "options.control.quick_turn": "Quick turn"
+  "options.control.quick_turn": "Quick turn",
+  "caption.dog_snarl": "A dog snarls",
+  "caption.dog_growl": "Growling"
 }

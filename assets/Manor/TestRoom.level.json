@@ -836,6 +836,138 @@
         "clip": "wait",
         "root_motion": "Root"
       }
+    },
+    {
+      "id": 37,
+      "name": "Dog wait",
+      "model": "Characters/dog/dog.gltf",
+      "transform": {
+        "translation": [
+          -3.6,
+          0.0,
+          2.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "wait"
+      }
+    },
+    {
+      "id": 38,
+      "name": "Dog walk",
+      "model": "Characters/dog/dog.gltf",
+      "transform": {
+        "translation": [
+          -2.15,
+          0.0,
+          2.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "walk"
+      }
+    },
+    {
+      "id": 39,
+      "name": "Dog run",
+      "model": "Characters/dog/dog.gltf",
+      "transform": {
+        "translation": [
+          -0.7,
+          0.0,
+          2.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "run"
+      }
+    },
+    {
+      "id": 40,
+      "name": "Dog leap",
+      "model": "Characters/dog/dog.gltf",
+      "transform": {
+        "translation": [
+          0.75,
+          0.0,
+          2.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "leap"
+      }
+    },
+    {
+      "id": 41,
+      "name": "Dog attack",
+      "model": "Characters/dog/dog.gltf",
+      "transform": {
+        "translation": [
+          2.2,
+          0.0,
+          2.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "attack"
+      }
+    },
+    {
+      "id": 42,
+      "name": "Dog eat",
+      "model": "Characters/dog/dog.gltf",
+      "transform": {
+        "translation": [
+          3.65,
+          0.0,
+          2.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "eat"
+      }
     }
   ]
 }
