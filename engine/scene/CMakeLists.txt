@@ -2,6 +2,7 @@
 dai_add_module(NAME scene
     SOURCES
         include/daidalos/animation/Animation.hpp
+        include/daidalos/animation/Pose.hpp
         include/daidalos/ecs/ComponentPool.hpp
         include/daidalos/ecs/Entity.hpp
         include/daidalos/ecs/Schedule.hpp
@@ -25,6 +26,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/Scene.hpp
         include/daidalos/scene/Systems.hpp
         src/Animation.cpp
+        src/Pose.cpp
         src/AssetLibrary.cpp
         src/Blocks.cpp
         src/Bodies.cpp

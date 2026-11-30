@@ -4,18 +4,24 @@
 
 #pragma once
 
+#include <daidalos/animation/Pose.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/resources/ModelData.hpp>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace daidalos::animation {
@@ -37,13 +43,19 @@ struct ClipSet {
     std::vector<Clip> clips;
     /// For each node of the model, its local transform.
     std::vector<math::Transform> restPose;
+    /// For each node, its parent, or kNoParent: parents come first (ADR-0142).
+    std::vector<std::int32_t> parents;
+    /// For each node, its name.
+    std::vector<std::string> names;
 
     [[nodiscard]] std::optional<std::size_t> Find(std::string_view name) const;
 };
 
-/// Builds the clips of a model. Channels that point outside the rest pose are dropped.
+/// Builds the clips of a model. Channels that point outside the rest pose are dropped. Without parents, every node is
+/// a root; without names, nodes have none.
 [[nodiscard]] ClipSet MakeClipSet(std::span<const resources::AnimationData> animations,
-                                  std::vector<math::Transform> restPose);
+                                  std::vector<math::Transform> restPose, std::vector<std::int32_t> parents = {},
+                                  std::vector<std::string> names = {});
 
 /// The value of a channel at a time, which is clamped to its keys. A rotation comes back normalized.
 [[nodiscard]] glm::vec4 SampleChannel(const resources::AnimationChannel& channel, float time);
@@ -66,53 +78,156 @@ struct PlayOptions {
     bool restart = false;
 };
 
-/// ECS component on the root of a model instance: plays its clips on the entities of its nodes, by
-/// writing their LocalTransform. One clip plays at a time, and the previous one fades out under it.
+/// A layer over the base one (ADR-0142): a clip or a blend space on some of the nodes, over what plays below.
+struct LayerOptions {
+    /// The nodes it plays on, by name, with every node below them; empty for all of them.
+    std::vector<std::string> roots;
+    /// Added onto what plays below, as its difference from its clip's first pose, rather than over it: a breath, a
+    /// flinch, a weapon's recoil.
+    bool additive = false;
+};
+
+/// How the root of the motion moved since it was last taken, in the model's space.
+struct RootMotion {
+    glm::vec3 translation{0.0f};
+};
+
+/// ECS component on the root of a model instance: plays its clips on the entities of its nodes, by writing their
+/// LocalTransform (ADR-0020, ADR-0142). The base layer plays a clip or a blend space, and the clip before it fades
+/// out under it; layers above play on parts of the body, over it or added onto it. Then two-bone IK and a look-at
+/// bend the pose towards targets in the world. Root motion and clip events are taken by the game.
 class Animator {
 public:
     /// targets holds the entity of each node of the model, in the order of the rest pose.
     Animator(std::shared_ptr<const ClipSet> clips, std::vector<ecs::Entity> targets);
 
-    /// Starts a clip. Does nothing if the clip is already playing, unless options.restart is set.
-    /// Returns false for an unknown clip, which leaves the animator as it was.
-    bool Play(std::string_view clip, const PlayOptions& options = {});
-    void SetSpeed(float speed);
+    /// Starts a clip on a layer, 0 for the base. Does nothing if the clip is already playing there, unless
+    /// options.restart is set. Returns false for an unknown clip or layer, which leaves the animator as it was.
+    bool Play(std::string_view clip, const PlayOptions& options = {}, std::size_t layer = 0);
+    /// Plays a blend space on a layer: its clips in step, each as much as the parameter says.
+    bool PlayBlend(std::shared_ptr<const BlendSpace> space, const PlayOptions& options = {}, std::size_t layer = 0);
+    /// The parameter of the blend space a layer plays: a speed, or a velocity across and forward.
+    void SetParameter(glm::vec2 value, std::size_t layer = 0);
+    void SetSpeed(float speed, std::size_t layer = 0);
+
+    /// Adds a layer above the others: its index.
+    std::size_t AddLayer(const LayerOptions& options);
+    /// Fades a layer to a weight over seconds: 0 lets what is below show through.
+    void SetLayerWeight(std::size_t layer, float weight, float seconds = 0.2f);
+    [[nodiscard]] std::size_t LayerCount() const { return m_layers.size(); }
+
+    /// The node whose motion across the ground moves the character (the hips): the base layer's clips then play
+    /// in place, and TakeRootMotion gives what they moved. False for an unknown node.
+    bool SetRootMotion(std::string_view node);
+    /// What the root moved since the last call, in the model's space.
+    [[nodiscard]] RootMotion TakeRootMotion();
+
+    /// Moments of a clip, which TakeEvents gives as the clip passes them on a layer of half its weight or more.
+    void SetEvents(std::string_view clip, std::vector<ClipEvent> events);
+    /// The events passed since the last call, in order.
+    [[nodiscard]] std::vector<std::string> TakeEvents();
+
+    /// A chain that two-bone IK bends, by its nodes' names: its index, or nothing for an unknown node.
+    std::optional<std::size_t> AddTwoBoneIk(std::string_view root, std::string_view middle, std::string_view end);
+    /// Where a chain's end reaches for, and the side its middle bends to, in the world; weight 0 leaves it be.
+    void SetIkTarget(std::size_t chain, const glm::vec3& target, const glm::vec3& pole, float weight);
+    /// The chain a look-at turns, from the spine to the head, with each joint's share, and the head's forward in its
+    /// own space. False for an unknown node.
+    bool SetLookChain(std::span<const std::pair<std::string, float>> joints, const glm::vec3& forward, float maxAngle);
+    /// What the head looks at, in the world; weight 0 looks ahead.
+    void SetLookTarget(const glm::vec3& target, float weight);
 
     [[nodiscard]] const ClipSet& Clips() const { return *m_clips; }
     [[nodiscard]] const std::shared_ptr<const ClipSet>& ClipsShared() const { return m_clips; }
     /// The entity of each node of the model, in the order of the rest pose.
     [[nodiscard]] const std::vector<ecs::Entity>& Targets() const { return m_targets; }
-    /// Null before the first Play.
+    /// The base layer's clip; null before the first Play, and while it plays a blend space.
     [[nodiscard]] const Clip* Current() const;
-    /// Seconds into the current clip.
-    [[nodiscard]] float Time() const { return m_current.time; }
-    /// Whether a clip that does not loop has reached its end. Its last pose stays.
+    /// Seconds into the base layer's clip.
+    [[nodiscard]] float Time() const { return m_layers.front().current.time; }
+    /// Whether the base layer's clip, if it does not loop, has reached its end. Its last pose stays.
     [[nodiscard]] bool Finished() const;
+    /// The pose last applied, in the model's space, one matrix per node.
+    [[nodiscard]] std::span<const glm::mat4> ModelPose() const { return m_model; }
 
-    /// Moves time forward, in seconds.
+    /// Moves time forward, in seconds: the root's motion and the events passed are kept for the game.
     void Advance(float delta);
-    /// Writes the pose into the targets that the clips move. Targets that are gone are skipped.
-    void Apply(ecs::World& world);
+    /// Writes the pose into the targets the layers, IK and look-at move. Targets that are gone are skipped.
+    /// modelToWorld places the model's space, for the targets of IK and look-at.
+    void Apply(ecs::World& world, const glm::mat4& modelToWorld = glm::mat4(1.0f));
 
 private:
-    struct Layer {
+    /// What a layer plays: a clip, or a blend space whose time is a phase from 0 to 1.
+    struct Track {
         std::optional<std::size_t> clip;
+        std::shared_ptr<const BlendSpace> space;
         float time = 0.0f;
         float speed = 1.0f;
         bool loop = true;
+        [[nodiscard]] bool Playing() const { return clip.has_value() || space != nullptr; }
+    };
+    struct Layer {
+        Track current;
+        Track previous;
+        float fade = 0.0f;
+        float fadeElapsed = 0.0f;
+        glm::vec2 parameter{0.0f};
+        /// One weight per node, or empty for all at 1.
+        std::vector<float> mask;
+        bool additive = false;
+        float weight = 1.0f;
+        float targetWeight = 1.0f;
+        float weightRate = 0.0f;
+    };
+    struct TwoBone {
+        std::uint32_t root = 0;
+        std::uint32_t middle = 0;
+        std::uint32_t end = 0;
+        glm::vec3 target{0.0f};
+        glm::vec3 pole{0.0f};
+        float weight = 0.0f;
     };
 
-    void AdvanceLayer(Layer& layer, float delta) const;
+    bool Start(Layer& layer, Track next, float fade, bool restart);
+    /// Seconds a track's cycle lasts: its clip's, or its space's weighted at the layer's parameter.
+    [[nodiscard]] float Duration(const Track& track, glm::vec2 parameter) const;
+    /// Moves a track's time; returns whether it wrapped.
+    bool AdvanceTrack(Track& track, glm::vec2 parameter, float delta) const;
+    /// Samples a track over the rest pose, marking the nodes it moves.
+    void SampleTrack(const Track& track, glm::vec2 parameter, std::span<math::Transform> pose,
+                     std::vector<std::uint8_t>& moved);
+    /// What the track's clips move the root by from one time to another, in the root's parent space.
+    [[nodiscard]] glm::vec3 RootTravel(const Track& track, glm::vec2 parameter, float from, float to,
+                                       bool wrapped) const;
+    void PassEvents(const Track& track, glm::vec2 parameter, float from, float to, bool wrapped);
+    [[nodiscard]] std::optional<std::uint32_t> NodeNamed(std::string_view name) const;
 
     std::shared_ptr<const ClipSet> m_clips;
     std::vector<ecs::Entity> m_targets;
-    Layer m_current;
-    Layer m_previous;
-    float m_fade = 0.0f;
-    float m_fadeElapsed = 0.0f;
+    std::vector<Layer> m_layers;
+    /// Each node's parent, from the clip set, or kNoParent for all when it has none.
+    std::vector<std::int32_t> m_parents;
+    std::optional<std::uint32_t> m_rootNode;
+    glm::vec3 m_rootTravel{0.0f};
+    std::vector<std::vector<ClipEvent>> m_events;
+    std::vector<std::string> m_passed;
+    std::vector<TwoBone> m_chains;
+    std::vector<LookJoint> m_lookChain;
+    glm::vec3 m_lookForward{0.0f, 0.0f, 1.0f};
+    float m_lookMaxAngle = 1.0f;
+    glm::vec3 m_lookTarget{0.0f};
+    float m_lookWeight = 0.0f;
     // Reused from frame to frame.
     std::vector<math::Transform> m_pose;
+    std::vector<math::Transform> m_layerPose;
     std::vector<math::Transform> m_fadingPose;
+    std::vector<math::Transform> m_scratch;
+    std::vector<math::Transform> m_reference;
+    std::vector<std::uint8_t> m_moved;
+    std::vector<std::uint8_t> m_layerMoved;
+    std::vector<std::uint8_t> m_fadingMoved;
+    std::vector<float> m_layerMask;
+    std::vector<glm::mat4> m_model;
 };
 
 /// Advances every Animator and applies its pose. Run it before the world transforms are computed.
