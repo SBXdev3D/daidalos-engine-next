@@ -350,7 +350,7 @@ float3 BouncedLight(FrameData frame, BouncePoint first, inout uint random) {
         }
         const float coneWidth = point.coneWidth + PixelSpread(frame) * hit.distance;
         const Surface surface =
-            ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, coneWidth);
+            ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, coneWidth, false);
         if (bounce + 1 == bounces) {
             light += throughput * CachedRadiance(frame, surface.position, surface.faceNormal);
             break;
@@ -382,8 +382,8 @@ float3 TraceBounce(FrameData frame, RayDesc ray, inout uint random) {
         point.normal = hitNormal;
         point.diffuseColor = float3(1.0, 1.0, 1.0);
     } else {
-        point = BouncePointOf(ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, coneWidth),
-                              coneWidth);
+        point = BouncePointOf(
+            ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, coneWidth, false), coneWidth);
     }
     return BouncedLight(frame, point, random);
 }
