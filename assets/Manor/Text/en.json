@@ -11,5 +11,8 @@
   "message.locked.serpent": "Locked. A serpent coils around the lock.",
   "message.locked.valve": "The door won't move. The boiler's valve has no handle.",
   "message.locked.boathouse": "Locked. The key must be somewhere in the house.",
-  "subtitle.manor.escape": "The lake. I'm out."
+  "subtitle.manor.escape": "The lake. I'm out.",
+  "options.control.aim": "Aim",
+  "options.control.swap_shoulder": "Swap shoulder",
+  "options.control.quick_turn": "Quick turn"
 }

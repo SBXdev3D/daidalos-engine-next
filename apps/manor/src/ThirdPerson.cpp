@@ -45,6 +45,17 @@ constexpr float kTurnRate = glm::radians(540.0f);
 constexpr float kTurning = 0.3f;    // Meters a second: slower than this, the body keeps its facing.
 constexpr float kFootReach = 0.45f; // Meters a foot may be set up or down a step.
 constexpr float kFootProbe = 0.6f;  // Meters above the foot its ray starts.
+// Aiming (ADR-0145): the arm comes in over the shoulder, she faces the view, and the reticle tightens held still.
+constexpr float kAimArm = 1.15f;
+constexpr float kAimShoulder = 0.55f;
+constexpr float kAimTurnRate = glm::radians(900.0f);
+constexpr float kQuickTurnRate = glm::radians(1080.0f);
+constexpr float kAimSlowdown = 0.4f;
+constexpr float kFocusTime = 1.2f; // Seconds held still to tighten fully.
+constexpr float kAimPitchRange = glm::radians(60.0f);
+constexpr float kAimReach = 200.0f;   // Meters the camera's centre looks for what it aims at.
+constexpr float kTightSpread = 0.12f; // Of the weapon's spread, steady.
+constexpr float kWideSpread = 2.5f;   // Moving or just raised.
 
 /// The player's body seen from behind, a component of the player's entity.
 struct Body {
@@ -65,6 +76,26 @@ struct Body {
     std::array<std::optional<std::size_t>, 2> legs;
     std::array<std::uint32_t, 2> feet{};
     std::array<std::uint32_t, 2> knees{};
+    // Aiming (ADR-0145).
+    const input::InputState* input = nullptr;
+    const input::ActionMap* actions = nullptr;
+    bool holdAim = false;
+    ecs::Entity pistol;
+    bool aiming = false;
+    float shoulder = 1.0f;
+    float armWanted = kArmLength;
+    float shoulderOffset = kShoulder;
+    /// From 0, just raised or moving, to 1, held still: the reticle tightens and the shots with it.
+    float focus = 0.0f;
+    float quickTurn = 0.0f;
+    float lastViewYaw = 0.0f;
+    float lastSinceShot = 0.0f;
+    bool reloading = false;
+    std::size_t upper = 0;
+    std::size_t recoil = 0;
+    std::shared_ptr<const animation::BlendSpace> aimSpace;
+    std::uint32_t hand = 0;
+    std::uint32_t forearm = 0;
 };
 
 /// Meters a second a clip's root travels across the ground, in the model's space (ADR-0143: the root carries it).
@@ -111,14 +142,53 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         body.started = true;
     }
 
-    // Facing where it goes, turning fast but not at once; speed from what the capsule moved.
+    // The manor's actions: aiming lets the gun fire and slows her; the shoulder swaps; the quick turn.
+    const input::InputState& input = *body.input;
+    const input::ActionMap& actions = *body.actions;
+    const bool free = !player.dead && !scene.InCinematic() && !player.held.IsValid();
+    body.aiming = free && (body.holdAim || actions.IsDown(input, Aim) || actions.Value(input, AimTrigger) > 0.5f);
+    if (actions.WasPressed(input, SwapShoulder)) {
+        body.shoulder = -body.shoulder;
+    }
+    if (free && actions.WasPressed(input, QuickTurn) && body.quickTurn <= 0.0f) {
+        player.yaw += glm::pi<float>();
+        body.quickTurn = 0.4f;
+    }
+    body.quickTurn = std::max(body.quickTurn - delta, 0.0f);
+    player.mayFire = body.aiming;
+    player.speedScale = body.aiming ? kAimSlowdown : 1.0f;
+    player.showCrosshair = false;
+
+    // Facing where it goes, turning fast but not at once, or the view while aiming and turning round; speed from what
+    // the capsule moved.
     const glm::vec3 moved = (feet - body.lastFeet) / delta;
     const float speed = glm::length(glm::vec2(moved.x, moved.z));
     body.speed = glm::mix(body.speed, speed, 1.0f - std::exp(-10.0f * delta));
-    if (speed > kTurning && !player.dead) {
+    if (body.quickTurn > 0.0f) {
+        body.yaw = TurnTowards(body.yaw, player.yaw, kQuickTurnRate * delta);
+    } else if (body.aiming) {
+        body.yaw = TurnTowards(body.yaw, player.yaw, kAimTurnRate * delta);
+    } else if (speed > kTurning && !player.dead) {
         body.yaw = TurnTowards(body.yaw, std::atan2(-moved.x, -moved.z), kTurnRate * delta);
     }
     body.lastFeet = feet;
+
+    // The reticle tightens while the aim is held still, opens as she moves or the view turns, and a shot opens it.
+    const float viewTurn = std::abs(std::remainder(player.yaw - body.lastViewYaw, glm::two_pi<float>())) / delta;
+    body.lastViewYaw = player.yaw;
+    if (!body.aiming) {
+        body.focus = 0.0f;
+    } else if (body.speed > 0.2f || viewTurn > 1.0f) {
+        body.focus = std::max(body.focus - (2.0f * delta), 0.0f);
+    } else {
+        body.focus = std::min(body.focus + (delta / kFocusTime), 1.0f);
+    }
+    const bool shot = player.sinceShot < body.lastSinceShot;
+    body.lastSinceShot = player.sinceShot;
+    if (shot) {
+        body.focus *= 0.3f;
+    }
+    player.spreadScale = glm::mix(kWideSpread, kTightSpread, body.focus);
 
     auto* animator = world.TryGet<animation::Animator>(body.model);
     if (animator != nullptr) {
@@ -130,6 +200,24 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             animator->PlayBlend(body.crouched ? body.crouching : body.walking, {.fade = 0.25f});
         }
         animator->SetParameter({body.speed, 0.0f});
+        // The upper body: the aim, up and down with the view, or the reload; nothing over the walk otherwise.
+        if (player.reloading) {
+            if (!body.reloading) {
+                animator->Play("pistol_reload", {.loop = false, .fade = 0.15f, .restart = true}, body.upper);
+            }
+            animator->SetLayerWeight(body.upper, 1.0f, 0.15f);
+        } else if (body.aiming) {
+            // Again after a reload; the same space already playing goes on.
+            animator->PlayBlend(body.aimSpace, {.fade = 0.15f}, body.upper);
+            animator->SetLayerWeight(body.upper, 1.0f, 0.15f);
+        } else {
+            animator->SetLayerWeight(body.upper, 0.0f, 0.25f);
+        }
+        body.reloading = player.reloading;
+        animator->SetParameter({std::clamp(player.pitch / kAimPitchRange, -1.0f, 1.0f), 0.0f}, body.upper);
+        if (shot) {
+            animator->Play("pistol_shoot", {.loop = false, .fade = 0.0f, .restart = true}, body.recoil);
+        }
         static_cast<void>(animator->TakeRootMotion()); // The capsule moves the body; the clips play in place.
     }
 
@@ -167,7 +255,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     auto& model = world.Get<ecs::LocalTransform>(body.model);
     model.translation = feet - (math::kUp * body.lowered);
     model.rotation = glm::angleAxis(body.yaw, math::kUp);
-    // The first-person weapons are not seen from behind (25.1 puts guns in her hands).
+    // The first-person weapons are not seen from behind: she holds her own.
     sandbox::HideWeapons(scene, playerEntity);
 
     if (scene.InCinematic()) {
@@ -175,15 +263,42 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     }
     // The spring arm, shortened by what stands between the head and where the camera would be.
     const glm::vec3 head = feet + (math::kUp * (player.crouching ? kCrouchingHead : kStandingHead));
-    const ArmPose wanted = PlaceArm(head, player.yaw, player.pitch, kArmLength, kShoulder, kArmLength * 2.0f, 0.0f);
+    const float blend = 1.0f - std::exp(-10.0f * delta);
+    body.armWanted = glm::mix(body.armWanted, body.aiming ? kAimArm : kArmLength, blend);
+    body.shoulderOffset =
+        glm::mix(body.shoulderOffset, body.shoulder * (body.aiming ? kAimShoulder : kShoulder), blend);
+    const ArmPose wanted =
+        PlaceArm(head, player.yaw, player.pitch, body.armWanted, body.shoulderOffset, body.armWanted * 4.0f, 0.0f);
     const glm::vec3 toward = wanted.camera - head;
     const float reach = glm::length(toward);
     const std::optional<physics::RayHit> wall = physics.CastRay(head, toward / reach, reach + kWallMargin, self);
-    const float free = wall.has_value() ? std::max(wall->distance - kWallMargin, 0.1f) : reach;
-    body.arm = std::min(free, body.arm + (kArmRegrow * delta));
+    const float open = wall.has_value() ? std::max(wall->distance - kWallMargin, 0.1f) : reach;
+    body.arm = std::min(open, body.arm + (kArmRegrow * delta));
     auto& camera = world.Get<ecs::LocalTransform>(body.camera);
     camera.translation = head + ((toward / reach) * body.arm);
     camera.rotation = math::FromYawPitchRoll(player.yaw, player.pitch, 0.0f);
+
+    // Shots go where the camera's centre sees, from her eyes (ADR-0145).
+    const glm::vec3 view = camera.rotation * math::kForward;
+    const std::optional<physics::RayHit> seen = physics.CastRay(camera.translation, view, kAimReach, self);
+    player.aimPoint = seen.has_value() ? seen->position : camera.translation + (view * kAimReach);
+
+    // The pistol in her right hand: along the forearm, or at what she aims at.
+    if (world.IsAlive(body.pistol) && animator != nullptr && placed != nullptr && !animator->ModelPose().empty()) {
+        const std::span<const glm::mat4> pose = animator->ModelPose();
+        const glm::vec3 hand = glm::vec3(placed->matrix * pose[body.hand][3]);
+        const glm::vec3 elbow = glm::vec3(placed->matrix * pose[body.forearm][3]);
+        glm::vec3 barrel = hand - elbow;
+        if (body.aiming) {
+            barrel = *player.aimPoint - hand;
+        }
+        if (glm::length(barrel) > 1e-4f) {
+            barrel = glm::normalize(barrel);
+            auto& gun = world.Get<ecs::LocalTransform>(body.pistol);
+            gun.rotation = glm::quatLookAtRH(barrel, std::abs(barrel.y) > 0.95f ? math::kForward : math::kUp);
+            gun.translation = hand + (barrel * 0.06f);
+        }
+    }
     // The player's eyes were the camera; photo mode's and cinematics' cameras are left alone.
     if (scene.ActiveCamera() == playerEntity) {
         scene.SetActiveCamera(body.camera);
@@ -212,7 +327,30 @@ float TurnTowards(float yaw, float target, float step) {
     return std::remainder(yaw + difference, glm::two_pi<float>());
 }
 
-core::Result<void> AddThirdPerson(scene::Scene& scene, std::string_view model) {
+float ReticleOpening(float focus) {
+    return 1.0f - std::clamp(focus, 0.0f, 1.0f);
+}
+
+void DrawReticle(ui::Canvas& canvas, scene::Scene& scene) {
+    const Body* body = nullptr;
+    scene.World().Each<Body>([&body](ecs::Entity /*entity*/, const Body& found) { body = &found; });
+    if (body == nullptr || !body->aiming || scene.InCinematic()) {
+        return;
+    }
+    const glm::vec2 center = canvas.Size() * 0.5f;
+    const float gap = 8.0f + (36.0f * ReticleOpening(body->focus));
+    const glm::vec4 color{1.0f, 1.0f, 1.0f, 0.85f};
+    canvas.FillRect({center - glm::vec2(1.5f), glm::vec2(3.0f)}, color);
+    for (const glm::vec2 direction :
+         {glm::vec2(1.0f, 0.0f), glm::vec2(-1.0f, 0.0f), glm::vec2(0.0f, 1.0f), glm::vec2(0.0f, -1.0f)}) {
+        // Each tick 12 units long, its near end gap units from the centre.
+        const glm::vec2 size = direction.x != 0.0f ? glm::vec2(12.0f, 2.0f) : glm::vec2(2.0f, 12.0f);
+        canvas.FillRect({center + (direction * (gap + 6.0f)) - (size * 0.5f), size}, color);
+    }
+}
+
+core::Result<void> AddThirdPerson(scene::Scene& scene, const ThirdPersonSetup& setup) {
+    const std::string_view model = setup.model;
     ecs::World& world = scene.World();
     ecs::Entity playerEntity;
     world.Each<sandbox::Player>([&playerEntity](ecs::Entity entity, const sandbox::Player&) { playerEntity = entity; });
@@ -224,6 +362,20 @@ core::Result<void> AddThirdPerson(scene::Scene& scene, std::string_view model) {
 
     Body body;
     body.model = root;
+    body.input = setup.input;
+    body.actions = setup.actions;
+    body.holdAim = setup.holdAim;
+    if (setup.input == nullptr || setup.actions == nullptr) {
+        return core::MakeError(core::ErrorCode::InvalidArgument, "manor", "The third person needs input and actions");
+    }
+    // Her pistol: a model of its own, placed at her hand each frame.
+    if (core::Result<const scene::Model*> pistol = scene.Assets().LoadModel(setup.pistol)) {
+        if (core::Result<ecs::Entity> held = scene::Instantiate(world, **pistol)) {
+            body.pistol = *held;
+        }
+    } else {
+        DAI_LOG_WARNING("manor", "No pistol to hold: {}", core::Format(pistol.error()));
+    }
     body.yaw = world.Get<sandbox::Player>(playerEntity).yaw;
     body.camera = world.Create();
     world.Add<ecs::LocalTransform>(body.camera);
@@ -258,6 +410,20 @@ core::Result<void> AddThirdPerson(scene::Scene& scene, std::string_view model) {
             animation::MakeBlendSpace({{*crouchIdle, {0.0f, 0.0f}}, {*crouchWalk, {crouchSpeed, 0.0f}}}));
         animator->SetRootMotion("Root");
         animator->PlayBlend(body.walking);
+        // The upper body's layer, from the middle of the spine, for the aim and the reload; and the recoil added on.
+        const auto aimDown = clip("pistol_aim_down");
+        const auto aimLevel = clip("pistol_aim");
+        const auto aimUp = clip("pistol_aim_up");
+        if (!aimDown || !aimLevel || !aimUp || !clip("pistol_shoot") || !clip("pistol_reload")) {
+            return core::MakeError(core::ErrorCode::NotFound, "manor", std::format("'{}' lacks a pistol clip", model));
+        }
+        body.aimSpace = std::make_shared<const animation::BlendSpace>(
+            animation::MakeBlendSpace({{*aimDown, {-1.0f, 0.0f}}, {*aimLevel, {0.0f, 0.0f}}, {*aimUp, {1.0f, 0.0f}}}));
+        body.upper = animator->AddLayer({.roots = {"spine_02"}});
+        animator->SetLayerWeight(body.upper, 0.0f, 0.0f);
+        body.recoil = animator->AddLayer({.roots = {"spine_02"}, .additive = true});
+        body.hand = NodeNamed(clips, "hand_r").value_or(0);
+        body.forearm = NodeNamed(clips, "lowerarm_r").value_or(0);
         // The legs, for feet on steps.
         const std::array<std::array<std::string_view, 3>, 2> legs{
             {{"thigh_l", "calf_l", "foot_l"}, {"thigh_r", "calf_r", "foot_r"}}};

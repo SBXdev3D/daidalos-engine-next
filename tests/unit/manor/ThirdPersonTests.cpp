@@ -35,3 +35,9 @@ TEST(ThirdPersonTest, TheBodyTurnsTheShortWayAndNoFasterThanItsStep) {
     EXPECT_NEAR(std::remainder(turned - from, glm::two_pi<float>()), 0.05f, 1e-4f);
     EXPECT_NEAR(manor::TurnTowards(0.0f, 0.3f, 1.0f), 0.3f, 1e-5f);
 }
+
+TEST(ThirdPersonTest, TheReticleClosesAsTheAimSteadies) {
+    EXPECT_FLOAT_EQ(manor::ReticleOpening(0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(manor::ReticleOpening(1.0f), 0.0f);
+    EXPECT_GT(manor::ReticleOpening(0.3f), manor::ReticleOpening(0.6f));
+}
