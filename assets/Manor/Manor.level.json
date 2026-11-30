@@ -13224,11 +13224,13 @@
           1.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/dog/dog.gltf",
       "game": {
         "kind": "zombie",
         "health": "30",
-        "stands_for": "dog"
+        "stands_for": "dog",
+        "creature": "dog",
+        "pack": "garden"
       }
     },
     {
@@ -13250,11 +13252,13 @@
           0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/dog/dog.gltf",
       "game": {
         "kind": "zombie",
         "health": "30",
-        "stands_for": "dog"
+        "stands_for": "dog",
+        "creature": "dog",
+        "pack": "garden"
       }
     },
     {
@@ -13276,11 +13280,13 @@
           -0.1736482
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/dog/dog.gltf",
       "game": {
         "kind": "zombie",
         "health": "30",
-        "stands_for": "dog"
+        "stands_for": "dog",
+        "creature": "dog",
+        "pack": "garden"
       }
     },
     {
@@ -13302,11 +13308,13 @@
           1.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/dog/dog.gltf",
       "game": {
         "kind": "zombie",
         "health": "30",
-        "stands_for": "dog"
+        "stands_for": "dog",
+        "creature": "dog",
+        "pack": "kennels"
       }
     },
     {
@@ -13328,11 +13336,13 @@
           -0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/dog/dog.gltf",
       "game": {
         "kind": "zombie",
         "health": "30",
-        "stands_for": "dog"
+        "stands_for": "dog",
+        "creature": "dog",
+        "pack": "kennels"
       }
     },
     {

@@ -25,12 +25,19 @@ namespace sandbox {
 /// in the level's directory. Missing models leave the weapons invisible, with a warning.
 void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, const std::string& directory);
 
+/// What a zombie is besides its model. ragdoll is the model's .ragdoll.json file under the asset root (ADR-0131):
+/// it falls as one when it dies, or plays its die clip without one. creature names its breed ("dog", or the dead:
+/// ADR-0149), and pack the others it calls when it sees the player.
+struct ZombieSetup {
+    std::string ragdoll;
+    std::string creature;
+    std::string pack;
+};
+
 /// Makes a zombie of a level node standing on the floor, with its model as a child. patrol is the
-/// legacy list of points to walk between, "x:y:z|x:y:z" in legacy units from where it stands. ragdoll is the
-/// model's .ragdoll.json file under the asset root (ADR-0131): it falls as one when it dies, or plays its die
-/// clip without one.
+/// legacy list of points to walk between, "x:y:z|x:y:z" in legacy units from where it stands.
 void AddZombie(daidalos::scene::Scene& scene, daidalos::ecs::Entity node, daidalos::ecs::Entity model,
-               std::string_view patrol, std::string ragdoll = {});
+               std::string_view patrol, ZombieSetup setup = {});
 
 /// Gives the player the rifle, loaded. A second one only brings its rounds.
 void GiveRifle(Player& player);

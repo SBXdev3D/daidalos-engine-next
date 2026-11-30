@@ -13,7 +13,8 @@
 
 namespace daidalos::scene {
 
-float Illuminance(ecs::World& world, const physics::PhysicsWorld* physics, const glm::vec3& point, ecs::Entity skip) {
+float Illuminance(ecs::World& world, const physics::PhysicsWorld* physics, const glm::vec3& point, ecs::Entity skip,
+                  physics::BodyId ignore) {
     float lux = 0.0f;
     world.Each<Light, ecs::WorldTransform>(
         [&](ecs::Entity entity, const Light& light, const ecs::WorldTransform& transform) {
@@ -55,7 +56,8 @@ float Illuminance(ecs::World& world, const physics::PhysicsWorld* physics, const
                 return;
             }
             // One shadow ray, stopping short of the lamp, whose own fixture would block it.
-            if (physics != nullptr && physics->CastRay(point, toLight, std::max(distance - 0.3f, 0.0f)).has_value()) {
+            if (physics != nullptr &&
+                physics->CastRay(point, toLight, std::max(distance - 0.3f, 0.0f), ignore).has_value()) {
                 return;
             }
             lux += arriving * factor;

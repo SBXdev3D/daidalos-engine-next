@@ -1236,7 +1236,10 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                     ragdoll.clear();
                 }
             }
-            AddZombie(scene, entity, placed->root, tags.Value("patrol"), std::move(ragdoll));
+            AddZombie(scene, entity, placed->root, tags.Value("patrol"),
+                      ZombieSetup{.ragdoll = std::move(ragdoll),
+                                  .creature = std::string(tags.Value("creature")),
+                                  .pack = std::string(tags.Value("pack"))});
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "mannequin" && placed != nullptr) {

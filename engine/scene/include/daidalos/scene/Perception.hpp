@@ -27,10 +27,11 @@ struct Noise {
 inline constexpr float kNoiseMemory = 0.25f;
 
 /// Lux at a point from the world's lights as they shine now (LightState), each shadowed by one ray against
-/// the physics world if one is given; skip is a light left out, as the flashlight in a player's own hand.
+/// the physics world if one is given; skip is a light left out, as the flashlight in a player's own hand, and
+/// ignore a body the rays leave out, as the player's own when the point is in it (ADR-0149).
 /// An estimate of what the renderer shows: no bounced light, no profiles or cookies.
 [[nodiscard]] float Illuminance(ecs::World& world, const physics::PhysicsWorld* physics, const glm::vec3& point,
-                                ecs::Entity skip = {});
+                                ecs::Entity skip = {}, physics::BodyId ignore = {});
 /// How visible lux make something, from 0 in the dark to 1 in plain light (100 lux and more).
 [[nodiscard]] float Exposure(float lux);
 

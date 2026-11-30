@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <daidalos/ecs/Transform.hpp>
+#include <daidalos/physics/PhysicsWorld.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Perception.hpp>
 
@@ -67,6 +68,18 @@ TEST(PerceptionTest, ADimmedOrSkippedLightGivesLess) {
     world.Add<scene::LightState>(lamp).factor = 0.5f;
     EXPECT_NEAR(scene::Illuminance(world, nullptr, glm::vec3(0.0f)), 12.5f, 0.1f);
     EXPECT_EQ(scene::Illuminance(world, nullptr, glm::vec3(0.0f), lamp), 0.0f);
+}
+
+TEST(PerceptionTest, ALitCharacterIsLitFromInsideItsOwnBody) {
+    // A point at a character's chest is inside its capsule: its own body must not shadow every lamp (ADR-0149).
+    ecs::World world;
+    physics::PhysicsWorld physics;
+    AddLight(world, {.intensity = 100.0f, .range = 100.0f}, {0.0f, 3.0f, 0.0f});
+    ecs::PropagateTransforms(world);
+    const physics::CharacterHandle character = physics.AddCharacter({}, glm::vec3(0.0f));
+    const glm::vec3 chest{0.0f, 1.0f, 0.0f};
+    EXPECT_EQ(scene::Illuminance(world, &physics, chest), 0.0f);
+    EXPECT_NEAR(scene::Illuminance(world, &physics, chest, {}, physics.CharacterBody(character)), 25.0f, 0.1f);
 }
 
 TEST(PerceptionTest, ExposureRisesWithLight) {

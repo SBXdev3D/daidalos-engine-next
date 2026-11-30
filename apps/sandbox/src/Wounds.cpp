@@ -21,12 +21,13 @@ BodyZone ZoneOfBone(std::string_view name) {
     if (has("head") || has("neck")) {
         return BodyZone::Head;
     }
-    constexpr std::array<std::string_view, 6> kLeg{"leg", "thigh", "calf", "foot", "toe", "ball"};
+    // A dog's ankles and paws are its legs' too (ADR-0149).
+    constexpr std::array<std::string_view, 7> kLeg{"leg", "thigh", "calf", "foot", "toe", "ball", "ankle"};
     if (std::ranges::any_of(kLeg, has)) {
         return BodyZone::Leg;
     }
-    constexpr std::array<std::string_view, 9> kArm{"arm",   "hand",   "shoulder", "clavicle", "thumb",
-                                                   "index", "middle", "ring",     "pinky"};
+    constexpr std::array<std::string_view, 11> kArm{"arm",    "hand", "shoulder", "clavicle", "thumb", "index",
+                                                    "middle", "ring", "pinky",    "wrist",    "finger"};
     if (std::ranges::any_of(kArm, has)) {
         return BodyZone::Arm;
     }
