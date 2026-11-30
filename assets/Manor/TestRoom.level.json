@@ -698,6 +698,144 @@
         "kind": "zombie",
         "health": "300"
       }
+    },
+    {
+      "id": 31,
+      "name": "Civilian cook",
+      "model": "Characters/cook/cook.gltf",
+      "transform": {
+        "translation": [
+          -4.0,
+          0.0,
+          5.4
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "walk",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 32,
+      "name": "Civilian groundskeeper",
+      "model": "Characters/groundskeeper/groundskeeper.gltf",
+      "transform": {
+        "translation": [
+          -2.6,
+          0.0,
+          5.4
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "wait",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 33,
+      "name": "Civilian butler",
+      "model": "Characters/butler/butler.gltf",
+      "transform": {
+        "translation": [
+          -1.2000000000000002,
+          0.0,
+          5.4
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "walk",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 34,
+      "name": "Civilian maid",
+      "model": "Characters/maid/maid.gltf",
+      "transform": {
+        "translation": [
+          0.1999999999999993,
+          0.0,
+          5.4
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "wait",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 35,
+      "name": "Civilian guest",
+      "model": "Characters/guest/guest.gltf",
+      "transform": {
+        "translation": [
+          1.5999999999999996,
+          0.0,
+          5.4
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "walk",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 36,
+      "name": "Civilian nurse",
+      "model": "Characters/nurse/nurse.gltf",
+      "transform": {
+        "translation": [
+          3.0,
+          0.0,
+          5.4
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "wait",
+        "root_motion": "Root"
+      }
     }
   ]
 }
