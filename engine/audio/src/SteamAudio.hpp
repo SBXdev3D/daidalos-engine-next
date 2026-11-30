@@ -119,6 +119,9 @@ public:
     [[nodiscard]] DirectParams Params();
     /// From the simulation's thread.
     void SetPath(const PathParams& path);
+    /// Sends the voice to another reverb (ADR-0154): its own room's, or the listener's. From any thread.
+    void SendTo(ReverbNode* reverb);
+    [[nodiscard]] ReverbNode* Sending() const { return m_sending.load(); }
 
 private:
     explicit SpatialNode(const Context& context) : m_context(&context) {}
@@ -133,6 +136,7 @@ private:
     const Context* m_context;
     NodeBase m_node{};
     bool m_nodeReady = false;
+    std::atomic<ReverbNode*> m_sending{nullptr};
     IPLDirectEffect m_direct = nullptr;
     IPLBinauralEffect m_binaural = nullptr;
     IPLPathEffect m_path = nullptr;
@@ -155,8 +159,8 @@ private:
     std::array<float, kFrameSize> m_pathRight{};
 };
 
-/// The world's reverb (ADR-0066): voices send to it, and it plays their sound through the reverb of the room
-/// the listener is in, to the effects bus.
+/// A reverb of the world (ADR-0066): voices send to it, and it plays their sound through the reverb traced around
+/// a point, to the effects bus: the listener's room, or the room of sounds behind its walls (ADR-0154).
 class ReverbNode {
 public:
     static std::unique_ptr<ReverbNode> Create(const Context& context, ma_engine* engine, ma_node* target);
@@ -166,6 +170,7 @@ public:
 
     [[nodiscard]] ma_node* Node() { return &m_node.base; }
     void SetParams(const ReverbParams& params);
+    [[nodiscard]] ReverbParams Params();
 
     /// The reverb's share of the sound, per unit of what voices send.
     static constexpr float kWet = 0.35f;
@@ -224,6 +229,13 @@ public:
 
     [[nodiscard]] ReverbNode* Reverb() const { return m_reverb.get(); }
 
+    /// The rooms' reverbs (ADR-0154): a sound mostly hidden from the listener, past this distance, rings in the
+    /// reverb traced where it is, shared by the sounds that close to it, as many rooms at once as there are.
+    static constexpr std::size_t kRoomReverbs = 3;
+    static constexpr float kHiddenBelow = 0.5f; // Of the direct path heard.
+    static constexpr float kNearListener = 2.0f;
+    static constexpr float kRoomReach = 4.0f;
+
     struct Listener {
         glm::vec3 position{0.0f};
         glm::vec3 forward{0.0f, 0.0f, -1.0f};
@@ -279,6 +291,17 @@ private:
     std::vector<glm::vec3> m_floors;
     std::unique_ptr<ReverbNode> m_reverb;
     IPLSource m_listenerSource = nullptr; // Reflections traced from the listener: the reverb.
+    /// The reverbs of the rooms of sounds behind walls (ADR-0154): each traced once at a point, its anchor, where its
+    /// sounds are, as if the listener stood there; free when none sends to it.
+    struct RoomReverb {
+        std::unique_ptr<ReverbNode> node;
+        glm::vec3 anchor{0.0f};
+        bool used = false;
+        bool traced = false;
+        ReverbParams params;
+    };
+    std::array<RoomReverb, kRoomReverbs> m_rooms;
+    IPLSource m_roomSource = nullptr; // Reflections traced at a room's anchor.
 
     // The simulator is changed (commits, sources added and removed) only while the worker does not run it.
     std::mutex m_simulation;

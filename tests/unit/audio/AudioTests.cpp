@@ -659,3 +659,34 @@ TEST_F(AudioTest, AHumDiesWithItsLight) {
     scene::SyncSoundEmitters(world, *m_sounds);
     EXPECT_FLOAT_EQ(m_sounds->Volume(voice), 0.0f);
 }
+
+TEST_F(AudioTest, ASoundInAnotherRoomRingsInThatRoom) {
+    // ADR-0154: a sound behind walls takes the reverb of the room it is in, not the listener's. The listener is in
+    // a small concrete room; a sound in a big hall beyond rings longer than a sound beside the listener.
+    if (!m_sounds->HearsGeometry()) {
+        GTEST_SKIP() << "Steam Audio did not start";
+    }
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    AddRoom(positions, indices, {-1.5f, -1.5f, -1.5f}, {1.5f, 1.5f, 1.5f});
+    AddRoom(positions, indices, {-12.0f, -5.0f, -42.0f}, {12.0f, 5.0f, -18.0f});
+    m_sounds->AddAcousticMesh(positions, indices, audio::AcousticMaterialOf("concrete"));
+    m_sounds->SetListener({0.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
+    const ClipHandle clip = Clip("long.wav");
+    const audio::VoiceHandle beside =
+        m_sounds->Play(clip, {.position = glm::vec3(0.5f, 0.0f, -0.5f), .loop = true, .maxDistance = 100.0f});
+    const audio::VoiceHandle hall =
+        m_sounds->Play(clip, {.position = glm::vec3(0.0f, 0.0f, -30.0f), .loop = true, .maxDistance = 100.0f});
+    float besideTime = 0.0f;
+    float hallTime = 0.0f;
+    for (int round = 0; round < 80 && (besideTime <= 0.0f || hallTime <= besideTime * 1.5f); ++round) {
+        m_sounds->Update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        besideTime = m_sounds->ReverbTime(beside);
+        hallTime = m_sounds->ReverbTime(hall);
+    }
+    RecordProperty("beside", std::to_string(besideTime));
+    RecordProperty("hall", std::to_string(hallTime));
+    EXPECT_GT(besideTime, 0.0f);
+    EXPECT_GT(hallTime, besideTime * 1.5f);
+}

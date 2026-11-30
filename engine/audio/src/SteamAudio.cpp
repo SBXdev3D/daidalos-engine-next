@@ -228,6 +228,7 @@ std::shared_ptr<SpatialNode> SpatialNode::Create(const Context& context, ma_engi
     ma_node_attach_output_bus(&node->m_node.base, 0, target, 0);
     if (reverb != nullptr) {
         ma_node_attach_output_bus(&node->m_node.base, 1, reverb->Node(), 0);
+        node->m_sending.store(reverb);
     }
     return node;
 }
@@ -244,6 +245,15 @@ SpatialNode::~SpatialNode() {
 DirectParams SpatialNode::Params() {
     const std::scoped_lock lock(m_paramsMutex);
     return m_params;
+}
+
+void SpatialNode::SendTo(ReverbNode* reverb) {
+    if (!m_nodeReady || reverb == nullptr || m_sending.load() == reverb) {
+        return;
+    }
+    // miniaudio moves an attachment safely while the audio thread runs.
+    ma_node_attach_output_bus(&m_node.base, 1, reverb->Node(), 0);
+    m_sending.store(reverb);
 }
 
 void SpatialNode::SetParams(const DirectParams& params) {
@@ -389,6 +399,11 @@ void ReverbNode::SetParams(const ReverbParams& params) {
     m_params = params;
 }
 
+ReverbParams ReverbNode::Params() {
+    const std::scoped_lock lock(m_paramsMutex);
+    return m_params;
+}
+
 void ReverbNode::Process(ma_node* node, const float** framesIn, ma_uint32* frameCountIn, float** framesOut,
                          ma_uint32* frameCountOut) {
     ReverbNode& self = *reinterpret_cast<NodeBase*>(node)->owner;
@@ -468,6 +483,13 @@ std::unique_ptr<Scene> Scene::Create(const Context& context, ma_engine* engine, 
     if (iplSourceCreate(scene->m_simulator, &listenerSource, &scene->m_listenerSource) == IPL_STATUS_SUCCESS) {
         iplSourceAdd(scene->m_listenerSource, scene->m_simulator);
     }
+    // The rooms' reverbs (ADR-0154), and the source their reflections are traced from.
+    for (RoomReverb& room : scene->m_rooms) {
+        room.node = ReverbNode::Create(context, engine, target);
+    }
+    if (iplSourceCreate(scene->m_simulator, &listenerSource, &scene->m_roomSource) == IPL_STATUS_SUCCESS) {
+        iplSourceAdd(scene->m_roomSource, scene->m_simulator);
+    }
     scene->m_worker = std::thread([raw = scene.get()] { raw->Work(); });
     return scene;
 }
@@ -499,6 +521,10 @@ Scene::~Scene() {
         iplSourceRemove(m_listenerSource, m_simulator);
         iplSourceRelease(&m_listenerSource);
     }
+    if (m_roomSource != nullptr) {
+        iplSourceRemove(m_roomSource, m_simulator);
+        iplSourceRelease(&m_roomSource);
+    }
     if (m_probes != nullptr) {
         iplSimulatorRemoveProbeBatch(m_simulator, m_probes);
         iplProbeBatchRelease(&m_probes);
@@ -516,6 +542,9 @@ Scene::~Scene() {
     iplSimulatorRelease(&m_simulator);
     iplSceneRelease(&m_scene);
     m_reverb.reset();
+    for (RoomReverb& room : m_rooms) {
+        room.node.reset();
+    }
 }
 
 IPLStaticMesh Scene::MakeMesh(IPLScene scene, std::span<const glm::vec3> positions,
@@ -976,6 +1005,77 @@ void Scene::Work() {
         reverb.source = PointSpace(listener.position);
         reverb.reverbScale[0] = reverb.reverbScale[1] = reverb.reverbScale[2] = 1.0f;
         iplSourceSetInputs(m_listenerSource, IPL_SIMULATIONFLAGS_REFLECTIONS, &reverb);
+        // The rooms of the sounds behind walls (ADR-0154): a sound mostly hidden from the listener rings in the
+        // reverb traced where it is, so that a zombie in the hall heard from a cupboard rings in the hall. A room
+        // keeps its anchor while sounds near it go on, and the rest go to free rooms, or to the listener's reverb.
+        std::vector<int> roomOf(voices.size(), -1);
+        std::array<bool, kRoomReverbs> taken{};
+        std::vector<std::size_t> hidden;
+        for (std::size_t index = 0; index < voices.size(); ++index) {
+            const Voice& voice = voices[index];
+            if (voice.node != nullptr && voice.node->Params().occlusion < kHiddenBelow &&
+                glm::distance(voice.position, listener.position) > kNearListener) {
+                hidden.push_back(index);
+            }
+        }
+        // First the rooms traced near a sound last round, so that a room keeps its anchor while its sounds go on.
+        for (const std::size_t index : hidden) {
+            for (std::size_t room = 0; room < kRoomReverbs; ++room) {
+                if (m_rooms[room].used && glm::distance(m_rooms[room].anchor, voices[index].position) < kRoomReach) {
+                    taken[room] = true;
+                    roomOf[index] = static_cast<int>(room);
+                    break;
+                }
+            }
+        }
+        // Then a room already taken near it, or a free one, anchored where it is.
+        for (const std::size_t index : hidden) {
+            if (roomOf[index] >= 0) {
+                continue;
+            }
+            for (std::size_t room = 0; room < kRoomReverbs && roomOf[index] < 0; ++room) {
+                if (taken[room] && glm::distance(m_rooms[room].anchor, voices[index].position) < kRoomReach) {
+                    roomOf[index] = static_cast<int>(room);
+                }
+            }
+            for (std::size_t room = 0; room < kRoomReverbs && roomOf[index] < 0; ++room) {
+                if (!taken[room]) {
+                    m_rooms[room].anchor = voices[index].position;
+                    m_rooms[room].traced = false;
+                    taken[room] = true;
+                    roomOf[index] = static_cast<int>(room);
+                }
+            }
+        }
+        // A room newly anchored is traced once, as if the listener stood at its anchor: the parametric reverb is the
+        // energy that reaches the listener, so traced from where the listener is, it would be the listener's room.
+        // Rooms do not move: it is kept while the room is used.
+        for (std::size_t room = 0; room < kRoomReverbs; ++room) {
+            RoomReverb& traced = m_rooms[room];
+            traced.used = taken[room];
+            if (!taken[room] || traced.traced || m_roomSource == nullptr) {
+                continue;
+            }
+            IPLSimulationSharedInputs there = shared;
+            there.listener = ListenerSpace({.position = traced.anchor});
+            iplSimulatorSetSharedInputs(m_simulator, IPL_SIMULATIONFLAGS_REFLECTIONS, &there);
+            IPLSimulationInputs inputs{};
+            inputs.flags = IPL_SIMULATIONFLAGS_REFLECTIONS;
+            inputs.source = PointSpace(traced.anchor);
+            inputs.reverbScale[0] = inputs.reverbScale[1] = inputs.reverbScale[2] = 1.0f;
+            iplSourceSetInputs(m_roomSource, IPL_SIMULATIONFLAGS_REFLECTIONS, &inputs);
+            iplSimulatorRunReflections(m_simulator);
+            IPLSimulationOutputs outputs{};
+            iplSourceGetOutputs(m_roomSource, IPL_SIMULATIONFLAGS_REFLECTIONS, &outputs);
+            traced.params.valid = true;
+            for (std::size_t band = 0; band < 3; ++band) {
+                traced.params.reverbTimes[band] = outputs.reflections.reverbTimes[band];
+            }
+            traced.traced = true;
+        }
+        iplSimulatorSetSharedInputs(
+            m_simulator, static_cast<IPLSimulationFlags>(IPL_SIMULATIONFLAGS_REFLECTIONS | IPL_SIMULATIONFLAGS_PATHING),
+            &shared);
         const bool pathing = m_pathing.load() == PathingState::Ready;
         std::vector<const Voice*> pathed;
         if (pathing) {
@@ -1010,6 +1110,19 @@ void Scene::Work() {
         }
         if (m_reverb != nullptr) {
             m_reverb->SetParams(params);
+        }
+        for (RoomReverb& room : m_rooms) {
+            if (room.node != nullptr) {
+                room.node->SetParams(room.used ? room.params : ReverbParams{});
+            }
+        }
+        for (std::size_t index = 0; index < voices.size(); ++index) {
+            if (voices[index].node == nullptr) {
+                continue;
+            }
+            ReverbNode* rings =
+                roomOf[index] >= 0 ? m_rooms[static_cast<std::size_t>(roomOf[index])].node.get() : m_reverb.get();
+            voices[index].node->SendTo(rings != nullptr ? rings : m_reverb.get());
         }
         for (const Voice* voice : pathed) {
             IPLSimulationOutputs voiceOutputs{};
