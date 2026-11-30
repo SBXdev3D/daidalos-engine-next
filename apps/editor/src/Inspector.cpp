@@ -577,6 +577,15 @@ bool InspectBlock(scene::LevelBlock& block) {
         }
     }
     changed |= ImGui::ColorEdit3("Color", &block.color.x);
+    // What it sounds like and what shots throw up (ADR-0153).
+    constexpr std::array<const char*, 10> kSurfaces{"concrete", "stone", "brick",  "plaster", "wood",
+                                                    "metal",    "tile",  "carpet", "glass",   "gravel"};
+    const auto current = std::ranges::find(kSurfaces, block.surface);
+    int surface = current == kSurfaces.end() ? 0 : static_cast<int>(current - kSurfaces.begin());
+    if (ImGui::Combo("Surface", &surface, kSurfaces.data(), static_cast<int>(kSurfaces.size()))) {
+        block.surface = kSurfaces[static_cast<std::size_t>(surface)];
+        changed = true;
+    }
     ImGui::TextDisabled("Stands on its origin; stairs and ramps rise towards -Z. The game walks on it.");
     return changed;
 }

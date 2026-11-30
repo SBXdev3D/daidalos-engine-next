@@ -20,6 +20,8 @@ add_library(sandbox_game STATIC
     src/Map.hpp
     src/MapScreen.cpp
     src/MapScreen.hpp
+    src/Puzzles.cpp
+    src/Puzzles.hpp
     src/TypewriterScreen.cpp
     src/TypewriterScreen.hpp
     src/Wounds.cpp

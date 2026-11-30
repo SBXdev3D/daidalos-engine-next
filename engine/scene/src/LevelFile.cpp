@@ -352,6 +352,7 @@ core::Result<LevelBlock> ReadBlock(Reader reader) {
     block.steps = static_cast<std::uint32_t>(std::clamp(steps, 1.0f, 64.0f));
     block.sides = static_cast<std::uint32_t>(std::clamp(sides, 3.0f, 128.0f));
     DAI_LEVEL_TRY(reader.Vector("color", block.color));
+    DAI_LEVEL_TRY(reader.Text("surface", block.surface));
     DAI_LEVEL_TRY(reader.Finish());
     return block;
 }
@@ -997,6 +998,9 @@ Json WriteEntity(const LevelEntity& entity) {
         Put(block, "steps", static_cast<float>(entity.block->steps), static_cast<float>(fallback.steps));
         Put(block, "sides", static_cast<float>(entity.block->sides), static_cast<float>(fallback.sides));
         Put(block, "color", entity.block->color, fallback.color);
+        if (entity.block->surface != fallback.surface) {
+            block.emplace("surface", Json{entity.block->surface});
+        }
         object.emplace("block", Json{std::move(block)});
     }
     if (entity.wet) {
