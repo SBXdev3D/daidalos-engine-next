@@ -16,6 +16,7 @@
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +24,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 #include "Controls.hpp"
 
@@ -158,6 +160,8 @@ struct Player {
     /// Seconds of smoke left in the barrel of the weapon in hand: each shot adds some, and it cools.
     float barrelHeat = 0.0f;
     bool hasRedCard = false;
+    /// The keys the player carries, by name (ADR-0141), which open the doors that name them.
+    std::vector<std::string> keys;
     /// Last thing that happened, and how long it stays on screen, in seconds.
     std::string message;
     float messageTime = 0.0f;
@@ -170,6 +174,11 @@ struct Player {
     /// Where the heartbeat the gamepad gives under tension is in its beat, from 0 to 1.
     float heartbeat = 0.0f;
 };
+
+/// Whether the player carries a key.
+[[nodiscard]] inline bool HasKey(const Player& player, std::string_view key) {
+    return std::ranges::find(player.keys, key) != player.keys.end();
+}
 
 /// Asks for a shake of the gamepad, unless a stronger one is asked for already this frame.
 void Kick(Player& player, float low, float high, float seconds);
@@ -212,12 +221,19 @@ void Teleport(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, const
 /// Creates the entities of a level file (ADR-0054), then the game's on its tagged entities: the player's
 /// start, the doors, the ladders, the pickups, the alarms, the zombies and the fans. The model nodes tagged
 /// "level" are what the player walks on. levelPath is the level file's path under the asset root, whose
-/// directory holds the weapons and the effects the game spawns, unless content names another directory for them, as
-/// the manor's grey rooms do (ADR-0140). Returns the player's entity.
+/// directory holds the weapons and the effects the game spawns, unless the options name another directory for them,
+/// as the manor's grey rooms do (ADR-0140). Returns the player's entity.
+struct BuildOptions {
+    /// Where the weapons and effects are, when not beside the level.
+    std::string_view content;
+    /// Keep the sound paths' bake beside the level, <name>.paths, and read it back while the level does not change
+    /// (ADR-0141).
+    bool cachePaths = false;
+};
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,
                                                                        std::string_view levelPath,
-                                                                       std::string_view content = {});
+                                                                       const BuildOptions& options = {});
 
 /// Puts the effects of mesh particles and ribbons in front of a place (ADR-0053), for sandbox.showcase: an
 /// electric arc, a laser, lightning, breaking glass, papers in the air and a wisp that circles. Their files

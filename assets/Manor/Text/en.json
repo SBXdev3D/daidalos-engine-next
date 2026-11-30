@@ -1,4 +1,15 @@
 {
   "menu.title": "THE MANOR",
-  "menu.tagline": "No one who went up to the house came back."
+  "menu.tagline": "No one who went up to the house came back.",
+  "message.key.raven": "Raven key",
+  "message.key.moth": "Moth key",
+  "message.key.serpent": "Serpent key",
+  "message.key.valve": "Valve handle",
+  "message.key.boathouse": "Boathouse key",
+  "message.locked.raven": "Locked. A raven is carved on the lock.",
+  "message.locked.moth": "Locked. A moth is engraved on the lock.",
+  "message.locked.serpent": "Locked. A serpent coils around the lock.",
+  "message.locked.valve": "The door won't move. The boiler's valve has no handle.",
+  "message.locked.boathouse": "Locked. The key must be somewhere in the house.",
+  "subtitle.manor.escape": "The lake. I'm out."
 }

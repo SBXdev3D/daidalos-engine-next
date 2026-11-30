@@ -20,6 +20,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <span>
@@ -212,8 +213,9 @@ public:
                            const AcousticMaterial& material, const glm::mat4& transform);
     void Move(std::size_t movable, const glm::mat4& transform);
     /// Places probes over the static geometry's floors, a spacing apart, and bakes the paths between them on
-    /// the worker thread; voices take paths once it is done.
-    void StartPathing(float spacing);
+    /// the worker thread; voices take paths once it is done. With a cache file, the bake is read from it when it
+    /// was made from the same geometry and spacing, and written to it otherwise (ADR-0141).
+    void StartPathing(float spacing, std::filesystem::path cache);
     [[nodiscard]] PathingState Pathing() const;
 
     /// A source the simulation follows, for a voice. Release it with RemoveSource.
@@ -256,6 +258,11 @@ private:
     void ApplyMoves();
     void Work();
     void Bake();
+    /// The probes and paths of the cache file, if it holds this geometry's; null otherwise.
+    [[nodiscard]] IPLProbeBatch LoadBake() const;
+    void SaveBake(IPLProbeBatch batch) const;
+    /// Adds a mesh's corners and triangles to the hash of the geometry that sound meets.
+    void HashGeometry(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices);
 
     struct Movable {
         IPLScene subScene = nullptr;
@@ -290,6 +297,11 @@ private:
     std::atomic<double> m_roundMilliseconds{0.0};
     float m_probeSpacing = 3.0f;
     IPLProbeBatch m_probes = nullptr;
+    /// Where the bake is kept between runs, and the hash of the geometry it is made from (FNV-1a).
+    std::filesystem::path m_bakeCache;
+    std::uint64_t m_geometryHash = 14695981039346656037ULL;
+    /// The geometry's hash when pathing started: what the worker's bake is made from.
+    std::uint64_t m_bakeGeometry = 0;
 
     std::mutex m_wakeMutex;
     std::condition_variable m_wake;
