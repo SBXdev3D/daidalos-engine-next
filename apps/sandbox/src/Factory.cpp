@@ -43,8 +43,6 @@ namespace sandbox {
 namespace {
 
 // The numbers of the original demo, whose units were 0.35 m.
-constexpr float kWalkSpeed = 3.5f; // Meters per second.
-constexpr float kRunFactor = 1.7f;
 constexpr float kCrouchFactor = 0.6f;
 constexpr float kGravity = 7.0f;   // Meters per second squared.
 constexpr float kJumpSpeed = 3.5f; // Meters per second.
@@ -742,7 +740,7 @@ void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, 
 
 /// What the player does on every fixed step: walking, jumping, crouching and climbing.
 void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState& input,
-                const input::ActionMap& actions, float step) {
+                const input::ActionMap& actions, float step, float walkSpeed, float runFactor) {
     ecs::World& world = scene.World();
     physics::PhysicsWorld& physics = scene.Physics();
     Player& player = world.Get<Player>(entity);
@@ -764,11 +762,11 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     if (const float length = glm::length(wish); length > 1.0f) {
         wish /= length;
     }
-    float speed = kWalkSpeed;
+    float speed = walkSpeed;
     if (player.crouching) {
         speed *= kCrouchFactor;
     } else if (actions.IsDown(input, Run)) {
-        speed *= kRunFactor;
+        speed *= runFactor;
     }
     glm::vec3 velocity = wish * speed;
 
@@ -1466,7 +1464,8 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
     ecs::Schedule& fixed = scene.FixedSystems();
     fixed.Add("Movement", [&, player](ecs::World& world, core::Seconds step) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity) && !scene.InCinematic()) {
-            MovePlayer(entity, scene, input, actions, static_cast<float>(step.count()));
+            MovePlayer(entity, scene, input, actions, static_cast<float>(step.count()), settings.walkSpeed,
+                       settings.runFactor);
         }
     });
     fixed.Add("Hands", [&scene, player](ecs::World& world, core::Seconds step) {

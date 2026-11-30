@@ -149,6 +149,11 @@ public:
     [[nodiscard]] bool Finished() const;
     /// The pose last applied, in the model's space, one matrix per node.
     [[nodiscard]] std::span<const glm::mat4> ModelPose() const { return m_model; }
+    /// The pose last applied before IK and look-at bent it, in the model's space: where the clips put the feet, from
+    /// which the game finds the ground under them without chasing its own IK.
+    [[nodiscard]] std::span<const glm::mat4> AnimatedModelPose() const {
+        return m_animated.empty() ? std::span<const glm::mat4>(m_model) : std::span<const glm::mat4>(m_animated);
+    }
 
     /// Moves time forward, in seconds: the root's motion and the events passed are kept for the game.
     void Advance(float delta);
@@ -228,6 +233,7 @@ private:
     std::vector<std::uint8_t> m_fadingMoved;
     std::vector<float> m_layerMask;
     std::vector<glm::mat4> m_model;
+    std::vector<glm::mat4> m_animated;
 };
 
 /// Advances every Animator and applies its pose. Run it before the world transforms are computed.

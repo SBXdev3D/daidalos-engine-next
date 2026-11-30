@@ -2,10 +2,12 @@
 # (ADR-0140). The editor plays the manor's levels with them.
 add_library(manor_game STATIC
     src/Manor.cpp
-    src/Manor.hpp)
+    src/Manor.hpp
+    src/ThirdPerson.cpp
+    src/ThirdPerson.hpp)
 target_include_directories(manor_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-# Until its own player comes (steps 24.3 to 24.5), the manor walks its rooms with the factory's rules.
-target_link_libraries(manor_game PUBLIC game PRIVATE sandbox_game)
+# The manor's rules still build on the factory's doors, keys, pickups and monsters (ADR-0144).
+target_link_libraries(manor_game PUBLIC game sandbox_game)
 set_target_properties(manor_game PROPERTIES FOLDER "apps")
 dai_configure_target(manor_game)
 

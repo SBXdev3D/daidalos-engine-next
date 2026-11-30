@@ -203,6 +203,10 @@ struct Settings {
     /// The player's camera's lens (ADR-0063): an f-number, 0 for everything sharp, and its focus in meters.
     float aperture = 0.0f;
     float focusDistance = 3.0f;
+    /// Meters a second at a walk: the factory's Doom pace, slower for the manor's third person (ADR-0144).
+    float walkSpeed = 3.5f;
+    /// How much faster running is.
+    float runFactor = 1.7f;
     /// The gamepads' motors (ADR-0076), or none for a game without them, as in tests.
     daidalos::input::RumbleMixer* rumble = nullptr;
 };
