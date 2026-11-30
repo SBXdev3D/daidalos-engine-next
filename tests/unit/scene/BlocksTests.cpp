@@ -58,10 +58,19 @@ TEST(BlocksTest, StairsHaveTheirStepsAndTheColorIsTheMaterials) {
     EXPECT_NE(scene::BlockKey(stairs), scene::BlockKey(LevelBlock{.shape = BlockShape::Stairs, .steps = 6}));
 }
 
+TEST(BlocksTest, ABlockIsMadeOfItsSurface) {
+    // ADR-0153: what a block is made of is its sound and what shots throw up; concrete unless said.
+    EXPECT_EQ(scene::MakeBlockModel(LevelBlock{}).materials[0].surface, "concrete");
+    const LevelBlock stone{.surface = "stone"};
+    EXPECT_EQ(scene::MakeBlockModel(stone).materials[0].surface, "stone");
+    EXPECT_NE(scene::BlockKey(stone), scene::BlockKey(LevelBlock{}));
+}
+
 TEST(BlocksTest, BlocksKeepTheirShapeInTheLevelFile) {
     scene::Level level;
     scene::LevelEntity entity{.id = 1, .name = "Ramp"};
-    entity.block = LevelBlock{.shape = BlockShape::Ramp, .size = {2.0f, 0.5f, 3.0f}, .color = {0.2f, 0.4f, 0.6f}};
+    entity.block = LevelBlock{
+        .shape = BlockShape::Ramp, .size = {2.0f, 0.5f, 3.0f}, .color = {0.2f, 0.4f, 0.6f}, .surface = "stone"};
     level.entities.push_back(entity);
     scene::LevelEntity cylinder{.id = 2, .name = "Pillar"};
     cylinder.block = LevelBlock{.shape = BlockShape::Cylinder, .sides = 24};

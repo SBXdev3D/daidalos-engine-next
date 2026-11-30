@@ -70,7 +70,7 @@ These carry over, and most of the factory's game code can be shared:
   - Creating a model's GPU objects happens on the main thread.
   - A detailed manor will be several times the factory's draw count.
 - **Blended transparency:** none, so no dirty windows, lace curtains, cobwebs or smoke sheets. It's the assessment's largest content gap.
-- **Sound:** Steam Audio already muffles sound behind walls and closed doors, and finds the way around them through open doors (ADR-0065, ADR-0066). Two things are missing. Every sound reverberates as if it were in the listener's room. And the paths are baked again at every load, which a house of 25 rooms will feel.
+- **Sound:** Steam Audio already muffles sound behind walls and closed doors, and finds the way around them through open doors (ADR-0065, ADR-0066). Two things are missing. Every sound reverberates as if it were in the listener's room. And the paths are baked again at every load, which a house of 25 rooms will feel. (The bake is kept since 24.2, ADR-0141, and the grey box's blocks got their materials in 26.4, ADR-0153.)
 - **Gore:** nothing cuts a body. Wounds are particles and decals on the world, not on the body hit.
 - **Survival systems:** the factory has pickups and keyed doors. It has no inventory grid, item box, 3D item inspection, map, save rooms or puzzles.
 - **Monsters:** no civilian zombies, no quadruped and no boss, and no player-and-zombie paired animations (a zombie's grab).
@@ -225,25 +225,26 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - The manor's save file, built on `SaveGame`.
 - **26.4 Puzzles and the sound of rooms** (ADR-0153).
   - **Puzzles:** the three puzzles as level components with sequence cues.
-  - **Reverb per room:** Steam Audio already muffles sound behind walls and closed doors and finds the way around them (ADR-0065, ADR-0066). But its reverb is the listener's room for every sound, so a zombie in the hall heard from a cupboard sounds like the cupboard. Each room gets its own reverb, and a sound takes the reverb of the room it is in.
+  - **Materials:** the house's blocks get their surfaces, stone, plaster, wood and gravel, so that walls muffle and rooms ring as they are made (done in 26.4, ADR-0153).
+- **26.5 Reverb per room** (ADR-0154), split from 26.4: Steam Audio already muffles sound behind walls and closed doors and finds the way around them (ADR-0065, ADR-0066). But its reverb is the listener's room for every sound, so a zombie in the hall heard from a cupboard sounds like the cupboard. Each room gets its own reverb, and a sound takes the reverb of the room it is in.
 
 ### Phase 27: The renderer for dense interiors
 
 - **27.0 The rest of Phase 23** (ADR-0136 to ADR-0139): lighter hits and the denoiser, long rays that stop at the cache, last frame's light for hits on screen, and the presets rebalanced with the time saved, as in `gpu-performance.md`. They are still measured in the factory, against its baseline.
-- **27.1 Skin, hair and eyes** (ADR-0154), moved from 24.3: they change how the characters look, not how they play.
+- **27.1 Skin, hair and eyes** (ADR-0155), moved from 24.3: they change how the characters look, not how they play.
   - **Skin:** a subsurface approximation, with light wrapped and blurred by a profile, kept within the ray-traced lighting.
   - **Hair:** alpha-tested cards with anisotropic highlights, dithered and smoothed by TAA.
   - **Eyes:** refraction and a wet highlight.
   - A test head beside the path tracer's.
-- **27.2 Culling for rays and skinned meshes, and loading** (ADR-0155).
+- **27.2 Culling for rays and skinned meshes, and loading** (ADR-0156).
   - Measured first in the grey box with the slice's expected draw count, so the step only does what the numbers ask for.
   - **Skinned meshes:** monsters in rooms that can't be seen and are far from the player aren't skinned every frame.
   - **The ray-tracing scene:** objects far from every visible room leave the TLAS. They have to stay in when they can cast light or shadows into a room that is seen.
   - **Loading:** GPU objects created off the main thread, and the house loaded per wing behind a door's opening if one load is too long.
-- **27.3 Blended transparency** (ADR-0156).
+- **27.3 Blended transparency** (ADR-0157).
   - A sorted forward pass for blended surfaces, lit by the same reservoirs.
   - **The house's uses:** dirty and rain-streaked windows, lace curtains, cobwebs, smoke sheets.
-- **27.4 Interior light** (ADR-0157).
+- **27.4 Interior light** (ADR-0158).
   - **Lights:** candles and oil lamps that flicker, shaded lamps with their light profiles, a fireplace, and moonlight through windows with shafts in the fog.
   - **Lightning:** flashes through the windows, as a directional light pulsed by a sequence cue, with thunder delayed by distance. The flash also lights the volumetric fog and the rain.
   - **Rain on the glass:** an animated normal map on window glass.
@@ -251,37 +252,37 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
 
 ### Phase 28: The vertical slice
 
-- **28.1 The kit** (ADR-0158).
+- **28.1 The kit** (ADR-0159).
   - The Blender scripts for the kit, and the trim sheets.
   - Materials from ambientCG, upgraded to KTX2.
   - A test room showing every part.
-- **28.2 Props** (ADR-0159).
+- **28.2 Props** (ADR-0160).
   - Poly Haven furniture imported and tuned.
   - Scripted props: books on shelves, frames with public-domain paintings, candles, papers.
   - Wear and dirt decals.
-- **28.3 The entrance hall, the west wing and the front court** to final quality (ADR-0160):
+- **28.3 The entrance hall, the west wing and the front court** to final quality (ADR-0161):
   - the light, dressing, sound, rain and fights;
   - about 10 minutes of play.
   - Recorded and sent to the owner for review. The rest waits for this.
 
 ### Phase 29: The whole house
 
-- **29.1 The east wing and the garden** (ADR-0161), with the dogs.
-- **29.2 The upper floor** (ADR-0162).
-- **29.3 The cellars and the chapel** (ADR-0163).
-- **29.4 The boss** (ADR-0164): a CC-BY monster, or one made from MPFB2 and sculpted shapes. It has three phases in the chapel, weak points to shoot, and a ragdoll death.
+- **29.1 The east wing and the garden** (ADR-0162), with the dogs.
+- **29.2 The upper floor** (ADR-0163).
+- **29.3 The cellars and the chapel** (ADR-0164).
+- **29.4 The boss** (ADR-0165): a CC-BY monster, or one made from MPFB2 and sculpted shapes. It has three phases in the chapel, weak points to shoot, and a ragdoll death.
 
 ### Phase 30: Story, balance and release
 
-- **30.1 The story** (ADR-0165).
+- **30.1 The story** (ADR-0166).
   - Notes and files in English and French.
   - Four short scenes: the arrival, the first zombie, the boss appearing, the escape. They are sequences with camera flights and captions.
   - The credits screen with every CC-BY author.
-- **30.2 Balance** (ADR-0166).
+- **30.2 Balance** (ADR-0167).
   - Ammunition and healing counts per room, and two difficulties.
   - Playthroughs scripted to check that the house can be finished with what it holds.
   - The owner's own playthroughs for the feel.
-- **30.3 Release** (ADR-0167).
+- **30.3 Release** (ADR-0168).
   - Performance at 1440p High on the RTX 3090, aiming for 60 fps with TAAU.
   - The release package with the factory, and a trailer recorded in the engine.
 

@@ -153,6 +153,9 @@ struct LevelBlock {
     std::uint32_t steps = 8;
     std::uint32_t sides = 16;
     glm::vec3 color{0.55f, 0.55f, 0.58f};
+    /// What it is made of (ADR-0153): its sound, as walls and floors muffle and ring (audio::AcousticMaterialOf),
+    /// and what shots throw up.
+    std::string surface = "concrete";
     [[nodiscard]] bool operator==(const LevelBlock&) const = default;
 };
 

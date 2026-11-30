@@ -38,6 +38,7 @@
 #include <vector>
 
 #include "Combat.hpp"
+#include "Puzzles.hpp"
 
 using namespace daidalos;
 
@@ -128,6 +129,7 @@ struct Pickup {
 struct ItemBox {};
 /// Where the typewriters are (ADR-0152): an entity tagged "typewriter", which saves on the interact key.
 struct Typewriter {};
+
 constexpr float kBoxReach = 1.8f;
 
 /// A sound that plays for as long as the level does, from where its entity is.
@@ -765,9 +767,23 @@ std::vector<MapDoor> MapDoors(scene::Scene& scene) {
 
 std::vector<glm::vec3> PickupPlaces(scene::Scene& scene) {
     std::vector<glm::vec3> places;
-    scene.World().Each<Pickup, ecs::LocalTransform>(
+    ecs::World& world = scene.World();
+    world.Each<Pickup, ecs::LocalTransform>(
         [&places](ecs::Entity /*entity*/, const Pickup& /*pickup*/, const ecs::LocalTransform& transform) {
             places.push_back(transform.translation);
+        });
+    // A puzzle not yet solved is something left in its room too (ADR-0153).
+    std::vector<std::string> unsolved;
+    world.Each<Puzzle>([&unsolved](ecs::Entity /*entity*/, const Puzzle& puzzle) {
+        if (!puzzle.solved) {
+            unsolved.push_back(puzzle.id);
+        }
+    });
+    world.Each<PuzzleDial, ecs::WorldTransform>(
+        [&](ecs::Entity /*entity*/, const PuzzleDial& dial, const ecs::WorldTransform& placed) {
+            if (std::ranges::find(unsolved, dial.puzzle) != unsolved.end()) {
+                places.emplace_back(placed.matrix[3]);
+            }
         });
     return places;
 }
@@ -850,6 +866,13 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
         data.Put(prefix + ".open", door.open);
         data.Put(prefix + ".rise", static_cast<double>(door.rise));
     });
+    // The puzzles (ADR-0153): each dial's position, and which are solved.
+    world.Each<PuzzleDial, scene::SaveKey>([&data](ecs::Entity, const PuzzleDial& dial, const scene::SaveKey& key) {
+        data.Put("dial." + key.value, static_cast<double>(dial.position));
+    });
+    world.Each<Puzzle, scene::SaveKey>([&data](ecs::Entity, const Puzzle& puzzle, const scene::SaveKey& key) {
+        data.Put("puzzle." + key.value, puzzle.solved);
+    });
     SaveZombies(scene, data);
     return scene::WriteSave(file, data);
 }
@@ -880,6 +903,14 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
         door.locked = data.Flag(prefix + ".locked").value_or(door.locked);
         door.open = data.Flag(prefix + ".open").value_or(door.open);
         door.rise = static_cast<float>(data.Number(prefix + ".rise").value_or(door.rise));
+    });
+    world.Each<PuzzleDial, scene::SaveKey>([&](ecs::Entity entity, PuzzleDial& dial, const scene::SaveKey& key) {
+        if (const std::optional<double> position = data.Number("dial." + key.value)) {
+            SetDial(world, entity, dial, static_cast<int>(*position));
+        }
+    });
+    world.Each<Puzzle, scene::SaveKey>([&data](ecs::Entity, Puzzle& puzzle, const scene::SaveKey& key) {
+        puzzle.solved = data.Flag("puzzle." + key.value).value_or(puzzle.solved);
     });
     LoadZombies(scene, data);
     Player& player = world.Get<Player>(playerEntity);
@@ -1186,6 +1217,60 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     }
 }
 
+namespace {
+
+constexpr float kDialReach = 1.6f;
+
+/// The interact key at a puzzle's dial or at something to examine, the nearest in reach (ADR-0153). True when it was
+/// one of them.
+bool UsePuzzles(scene::Scene& scene, Player& player, const glm::vec3& eye, const SoundBank* bank) {
+    ecs::World& world = scene.World();
+    ecs::Entity nearest;
+    float best = kDialReach + kEyeHeight * 0.5f;
+    const auto consider = [&](ecs::Entity entity) {
+        const float distance = glm::distance(glm::vec3(world.Get<ecs::WorldTransform>(entity).matrix[3]), eye);
+        if (distance < best) {
+            best = distance;
+            nearest = entity;
+        }
+    };
+    world.Each<PuzzleDial, ecs::WorldTransform>([&](ecs::Entity entity, const PuzzleDial& /*dial*/,
+                                                    const ecs::WorldTransform& /*placed*/) { consider(entity); });
+    world.Each<Examine, ecs::WorldTransform>([&](ecs::Entity entity, const Examine& /*examine*/,
+                                                 const ecs::WorldTransform& /*placed*/) { consider(entity); });
+    if (nearest.IsNull()) {
+        return false;
+    }
+    if (const Examine* examine = world.TryGet<Examine>(nearest)) {
+        Say(player, examine->text);
+        return true;
+    }
+    const DialTurn turn = TurnDial(world, player, nearest);
+    if (!turn.said.empty()) {
+        Say(player, turn.said);
+    }
+    if (turn.turned && bank != nullptr) {
+        scene.Sounds().Play(bank->doorStop,
+                            {.position = glm::vec3(world.Get<ecs::WorldTransform>(nearest).matrix[3]), .volume = 0.6f});
+    }
+    // What a solved puzzle does in the level: the doors its key names open, and its sequence plays.
+    if (!turn.unlocks.empty()) {
+        world.Each<Door>([&turn](ecs::Entity /*entity*/, Door& door) {
+            if (door.key == turn.unlocks) {
+                door.locked = false;
+            }
+        });
+    }
+    if (!turn.sequence.empty()) {
+        if (const core::Result<void> played = scene.PlaySequenceFile(turn.sequence); !played) {
+            DAI_LOG_WARNING("sandbox", "Puzzle sequence: {}", core::Format(played.error()));
+        }
+    }
+    return true;
+}
+
+} // namespace
+
 void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     ecs::World& world = scene.World();
     const SoundBank* bank = world.TryGet<SoundBank>(playerEntity);
@@ -1214,6 +1299,10 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                     interact = false;
                 }
             });
+    }
+    // A puzzle's dial, or something to examine (ADR-0153).
+    if (interact && UsePuzzles(scene, player, eye, bank)) {
+        interact = false;
     }
     if (interact) {
         world.Each<Typewriter, ecs::WorldTransform>(
@@ -1610,6 +1699,37 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             world.Add<ItemBox>(entity);
         } else if (tags.kind == "typewriter") {
             world.Add<Typewriter>(entity);
+        } else if (tags.kind == "puzzle") {
+            Puzzle puzzle{.id = std::string(tags.Value("id")),
+                          .gives = std::string(tags.Value("gives")),
+                          .unlocks = std::string(tags.Value("unlocks")),
+                          .sequence = std::string(tags.Value("sequence")),
+                          .message = std::string(tags.Value("message"))};
+            std::istringstream solution{std::string(tags.Value("solution"))};
+            for (int step = 0; solution >> step;) {
+                puzzle.solution.push_back(step);
+            }
+            world.Add<Puzzle>(entity, std::move(puzzle));
+            world.Add<scene::SaveKey>(entity, keyOf(entity));
+        } else if (tags.kind == "puzzle_dial") {
+            const std::string_view axis = tags.Value("axis");
+            PuzzleDial dial{.puzzle = std::string(tags.Value("puzzle")),
+                            .index = static_cast<std::size_t>(std::max(Number(tags, "index", 0), 0)),
+                            .positions = std::max(Number(tags, "positions", 4), 1),
+                            .axis = axis == "x"   ? glm::vec3(1.0f, 0.0f, 0.0f)
+                                    : axis == "z" ? glm::vec3(0.0f, 0.0f, 1.0f)
+                                                  : glm::vec3(0.0f, 1.0f, 0.0f),
+                            .rest = world.Get<ecs::LocalTransform>(entity).rotation,
+                            .needs = std::string(tags.Value("needs"))};
+            std::istringstream names{std::string(tags.Value("names"))};
+            for (std::string name; names >> name;) {
+                dial.names.push_back(name);
+            }
+            SetDial(world, entity, dial, Number(tags, "position", 0));
+            world.Add<PuzzleDial>(entity, std::move(dial));
+            world.Add<scene::SaveKey>(entity, keyOf(entity));
+        } else if (tags.kind == "examine") {
+            world.Add<Examine>(entity, Examine{std::string(tags.Value("text"))});
         } else if (tags.kind == "map_room") {
             // A box of the level: its entity's place and size, as a unit cube scaled (ADR-0151).
             const glm::mat4& matrix = world.Get<ecs::WorldTransform>(entity).matrix;

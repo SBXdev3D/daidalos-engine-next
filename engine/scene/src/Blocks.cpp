@@ -131,15 +131,16 @@ resources::ModelData MakeBlockModel(const LevelBlock& block) {
     material.baseColorFactor = glm::vec4(glm::clamp(block.color, glm::vec3(0.0f), glm::vec3(1.0f)), 1.0f);
     material.metallicFactor = 0.0f;
     material.roughnessFactor = 0.85f;
-    material.surface = "concrete";
+    material.surface = block.surface.empty() ? std::string("concrete") : block.surface;
     model.materials.push_back(material);
     model.nodes.push_back({.name = "level", .primitives = {0}});
     return model;
 }
 
 std::string BlockKey(const LevelBlock& block) {
-    return std::format("block:{}:{}x{}x{}:{}:{}:{},{},{}", static_cast<int>(block.shape), block.size.x, block.size.y,
-                       block.size.z, block.steps, block.sides, block.color.r, block.color.g, block.color.b);
+    return std::format("block:{}:{}x{}x{}:{}:{}:{},{},{}:{}", static_cast<int>(block.shape), block.size.x, block.size.y,
+                       block.size.z, block.steps, block.sides, block.color.r, block.color.g, block.color.b,
+                       block.surface);
 }
 
 } // namespace daidalos::scene
