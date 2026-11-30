@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <vector>
 
 #include "Wounds.hpp"
 
@@ -37,4 +38,26 @@ TEST(WoundsTest, TheNearestJointIsFound) {
     EXPECT_EQ(sandbox::NearestJoint(joints, {0.05f, 1.65f, 0.1f}), 0);
     EXPECT_EQ(sandbox::NearestJoint(joints, {0.2f, 0.6f, 0.0f}), 2);
     EXPECT_EQ(sandbox::NearestJoint({}, {0.0f, 0.0f, 0.0f}), -1);
+}
+
+TEST(WoundsTest, BonesBelongToThePartsTheCuttingScriptMakes) {
+    // ADR-0147: the same parts as make_character_in_blender.py's, for both rigs' names.
+    EXPECT_EQ(sandbox::PartOfBone("head"), sandbox::BodyPart::Head);
+    EXPECT_EQ(sandbox::PartOfBone("lowerarm_l"), sandbox::BodyPart::ForearmLeft);
+    EXPECT_EQ(sandbox::PartOfBone("index_02_r"), sandbox::BodyPart::ForearmRight);
+    EXPECT_EQ(sandbox::PartOfBone("upperarm_r"), sandbox::BodyPart::UpperArmRight);
+    EXPECT_EQ(sandbox::PartOfBone("thigh_l"), sandbox::BodyPart::ThighLeft);
+    EXPECT_EQ(sandbox::PartOfBone("calf_r"), sandbox::BodyPart::ShinRight);
+    EXPECT_EQ(sandbox::PartOfBone("mixamorig:LeftForeArm_08"), sandbox::BodyPart::ForearmLeft);
+    EXPECT_EQ(sandbox::PartOfBone("mixamorig:RightUpLeg_60"), sandbox::BodyPart::ThighRight);
+    EXPECT_FALSE(sandbox::PartOfBone("spine_02").has_value());
+    EXPECT_FALSE(sandbox::PartOfBone("clavicle_l").has_value());
+    EXPECT_EQ(sandbox::PartName(sandbox::BodyPart::ShinLeft), "shin_l");
+}
+
+TEST(WoundsTest, APartTakesWhatHangsFromIt) {
+    EXPECT_EQ(sandbox::PartsFrom(sandbox::BodyPart::UpperArmLeft),
+              (std::vector{sandbox::BodyPart::UpperArmLeft, sandbox::BodyPart::ForearmLeft}));
+    EXPECT_EQ(sandbox::PartsFrom(sandbox::BodyPart::ShinRight), std::vector{sandbox::BodyPart::ShinRight});
+    EXPECT_GT(sandbox::SeverDamage(sandbox::BodyPart::Head), sandbox::SeverDamage(sandbox::BodyPart::ForearmLeft));
 }

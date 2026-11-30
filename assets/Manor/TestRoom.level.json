@@ -680,7 +680,7 @@
     {
       "id": 30,
       "name": "Target zombie",
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/cook/cook.gltf",
       "transform": {
         "translation": [
           -0.5,

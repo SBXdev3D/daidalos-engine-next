@@ -74,4 +74,75 @@ std::int64_t NearestJoint(std::span<const glm::vec3> joints, const glm::vec3& po
     return nearest;
 }
 
+std::string_view PartName(BodyPart part) {
+    constexpr std::array<std::string_view, kBodyParts> kNames{
+        "head", "upperarm_l", "forearm_l", "upperarm_r", "forearm_r", "thigh_l", "shin_l", "thigh_r", "shin_r"};
+    return kNames[static_cast<std::size_t>(part)];
+}
+
+std::optional<BodyPart> PartOfBone(std::string_view bone) {
+    std::string lower(bone);
+    std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const auto has = [&lower](std::string_view part) { return lower.find(part) != std::string::npos; };
+    // The side: the mannequin's suffix, or Mixamo's prefix.
+    const bool left = lower.ends_with("_l") || has(":left") || lower.starts_with("left");
+    const bool right = lower.ends_with("_r") || has(":right") || lower.starts_with("right");
+    if (has("head") || has("neck")) {
+        return BodyPart::Head;
+    }
+    if (!left && !right) {
+        return std::nullopt;
+    }
+    const auto sided = [left](BodyPart leftPart, BodyPart rightPart) { return left ? leftPart : rightPart; };
+    if (has("forearm") || has("lowerarm") || has("hand") || has("thumb") || has("index") || has("middle") ||
+        has("ring") || has("pinky")) {
+        return sided(BodyPart::ForearmLeft, BodyPart::ForearmRight);
+    }
+    if (has("upperarm") || (has("arm") && !has("shoulder"))) {
+        return sided(BodyPart::UpperArmLeft, BodyPart::UpperArmRight);
+    }
+    if (has("upleg") || has("thigh")) {
+        return sided(BodyPart::ThighLeft, BodyPart::ThighRight);
+    }
+    if (has("calf") || has("leg") || has("foot") || has("toe") || has("ball")) {
+        return sided(BodyPart::ShinLeft, BodyPart::ShinRight);
+    }
+    return std::nullopt;
+}
+
+std::vector<BodyPart> PartsFrom(BodyPart part) {
+    switch (part) {
+    case BodyPart::UpperArmLeft:
+        return {BodyPart::UpperArmLeft, BodyPart::ForearmLeft};
+    case BodyPart::UpperArmRight:
+        return {BodyPart::UpperArmRight, BodyPart::ForearmRight};
+    case BodyPart::ThighLeft:
+        return {BodyPart::ThighLeft, BodyPart::ShinLeft};
+    case BodyPart::ThighRight:
+        return {BodyPart::ThighRight, BodyPart::ShinRight};
+    default:
+        return {part};
+    }
+}
+
+float SeverDamage(BodyPart part) {
+    switch (part) {
+    case BodyPart::Head:
+        return 45.0f;
+    case BodyPart::ForearmLeft:
+    case BodyPart::ForearmRight:
+        return 12.0f;
+    case BodyPart::UpperArmLeft:
+    case BodyPart::UpperArmRight:
+        return 15.0f;
+    case BodyPart::ShinLeft:
+    case BodyPart::ShinRight:
+        return 15.0f;
+    case BodyPart::ThighLeft:
+    case BodyPart::ThighRight:
+        return 20.0f;
+    }
+    return 20.0f;
+}
+
 } // namespace sandbox
