@@ -316,9 +316,37 @@ BsdfTerms LightTerms(Receiver receiver, LightContact contact) {
     return terms;
 }
 
-// What resampling weighs a light by: the luminance of the light the receiver would send, unshadowed.
+// What resampling weighs a light by: about the luminance of the light the receiver would send, unshadowed.
+// Any weight that is positive wherever the light is keeps the estimate unbiased, since shading uses the whole
+// BSDF; a closer one is less noisy. For a surface (ADR-0135), the base BSDF in luminance, with the implicit
+// visibility term and without the clear coat, the sheen or the relief: the candidates weigh eight lights and
+// the spatial reuse nine, and the whole BSDF was a third of the candidates' time.
 float TargetValue(Receiver receiver, LightContact contact) {
-    return contact.valid ? Luminance(contact.illuminance * Reflected(receiver, LightTerms(receiver, contact))) : 0.0;
+    if (!contact.valid) {
+        return 0.0;
+    }
+    if (receiver.response != kRespondBsdf) {
+        return Luminance(contact.illuminance * Reflected(receiver, LightTerms(receiver, contact)));
+    }
+    const float nDotL = dot(receiver.normal, contact.toLight);
+    if (nDotL <= 0.0 || dot(receiver.faceNormal, contact.toLight) <= 0.0) {
+        return 0.0;
+    }
+    const float3 halfway = normalize(receiver.view + contact.toLight);
+    const float nDotH = saturate(dot(receiver.normal, halfway));
+    const float vDotH = saturate(dot(receiver.view, halfway));
+    const float alpha = receiver.roughness * receiver.roughness;
+    const float alpha2 = alpha * alpha;
+    const float d = nDotH * nDotH * (alpha2 - 1.0) + 1.0;
+    const float f0 = Luminance(receiver.f0);
+    const float fresnel = f0 + (1.0 - f0) * pow(1.0 - vDotH, 5.0);
+    // GGX with Smith's visibility at its implicit 1/4, which needs no square roots.
+    float specular = alpha2 * 0.31830989 / (d * d) * 0.25 * fresnel;
+    if (contact.emissive && !receiver.emissiveSpecular) {
+        specular = 0.0;
+    }
+    const float diffuse = (1.0 - fresnel) * 0.31830989 * Luminance(receiver.diffuseColor);
+    return Luminance(contact.illuminance) * (diffuse + specular) * nDotL;
 }
 
 // Smoke has no surface to start its shadow rays off: they skip their first centimeters, so that a particle
