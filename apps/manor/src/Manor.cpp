@@ -4,7 +4,10 @@
 
 #include "Manor.hpp"
 
+#include <array>
+#include <span>
 #include <utility>
+#include <vector>
 
 #include "Game.hpp"
 #include "ThirdPerson.hpp"
@@ -15,8 +18,19 @@ namespace {
 
 using namespace daidalos;
 
-/// The player's model (ADR-0143).
+/// The player's model (ADR-0143), and her pistol (the factory's until the manor's arms, 28.2).
 constexpr std::string_view kInvestigator = "Manor/Characters/investigator/investigator.gltf";
+constexpr std::string_view kPistol = "Factory/Showcase/service_pistol/service_pistol.gltf";
+
+// The manor's controls, after the factory's (ADR-0145): aiming, the camera's shoulder and the quick turn. On a
+// gamepad the left shoulder aims, as in the genre, and running moves to the left stick's click.
+// clang-format off
+constexpr std::array kManorControls{
+    game::Control{"aim",           Aim,          game::ControlRole::Button, "MouseRight", "PadLeftShoulder"},
+    game::Control{"swap_shoulder", SwapShoulder, game::ControlRole::Button, "V",          ""},
+    game::Control{"quick_turn",    QuickTurn,    game::ControlRole::Button, "X",          "PadDpadDown"},
+};
+// clang-format on
 
 /// The manor's rules (ADR-0144): the factory's, which still bring its doors, keys, pickups, stand-in monsters and
 /// saves, with the player seen from behind. They give way part by part to the manor's own (Phases 25 and 26).
@@ -28,15 +42,32 @@ public:
                                                            // A walk, not the factory's Doom pace: 1.2 m/s, and
                                                            // 4.3 running, mostly the jog's clip (5.4 m/s).
                                                            .walkSpeed = 1.2f,
-                                                           .runFactor = 3.6f})) {}
+                                                           .runFactor = 3.6f})) {
+        const std::span<const game::Control> factory = m_factory->Controls();
+        m_controls.assign(factory.begin(), factory.end());
+        for (game::Control& control : m_controls) {
+            if (control.id == "run") {
+                control.pad = "PadLeftStick";
+            }
+        }
+        m_controls.insert(m_controls.end(), kManorControls.begin(), kManorControls.end());
+    }
 
     [[nodiscard]] game::GameIdentity Identity() const override { return manor::Identity(); }
-    [[nodiscard]] std::span<const game::Control> Controls() const override { return m_factory->Controls(); }
+    [[nodiscard]] std::span<const game::Control> Controls() const override { return m_controls; }
     [[nodiscard]] input::ActionMap MakeActions(const core::CVarRegistry& cvars) const override {
-        return m_factory->MakeActions(cvars);
+        // The factory's table binds its own; the manor's whole table binds over it, with its run and aim.
+        input::ActionMap actions = m_factory->MakeActions(cvars);
+        game::BindControls(actions, cvars, kManorControls);
+        actions.BindAxis(AimTrigger, platform::GamepadAxis::LeftTrigger);
+        return actions;
     }
     [[nodiscard]] game::ShellActions Actions() const override { return m_factory->Actions(); }
     core::Result<void> Start(app::Application& app, scene::AssetLibrary& interfaceAssets) override {
+        m_holdAim = app.CVars()
+                        .Obtain<bool>("manor.hold_aim", false,
+                                      "Aim as if the aim button were held, for captures and tests that send no input")
+                        .Get();
         return m_factory->Start(app, interfaceAssets);
     }
     void SetInterface(const game::InterfaceAssets& shared) override { m_factory->SetInterface(shared); }
@@ -45,7 +76,11 @@ public:
     core::Result<void> Build(app::Application& app, scene::Scene& scene, const core::Result<scene::Level>& level,
                              std::string_view levelPath, const input::ActionMap& actions) override {
         DAI_TRY(m_factory->Build(app, scene, level, levelPath, actions));
-        return AddThirdPerson(scene, kInvestigator);
+        return AddThirdPerson(scene, {.model = kInvestigator,
+                                      .pistol = kPistol,
+                                      .input = &app.Input(),
+                                      .actions = &actions,
+                                      .holdAim = m_holdAim});
     }
 
     [[nodiscard]] game::Instead PlayInsteadOfMenu(app::Application& app, scene::Scene& scene) override {
@@ -60,7 +95,10 @@ public:
     [[nodiscard]] std::optional<game::PhotoSubject> Photograph(scene::Scene& scene) override {
         return m_factory->Photograph(scene);
     }
-    void DrawHud(ui::Canvas& canvas, scene::Scene& scene) override { m_factory->DrawHud(canvas, scene); }
+    void DrawHud(ui::Canvas& canvas, scene::Scene& scene) override {
+        m_factory->DrawHud(canvas, scene);
+        DrawReticle(canvas, scene);
+    }
     [[nodiscard]] game::MenuChoice DrawEnd(ui::Context& ui, ui::Canvas& canvas, scene::Scene& scene,
                                            game::Ending ending, float playSeconds) override {
         return m_factory->DrawEnd(ui, canvas, scene, ending, playSeconds);
@@ -70,6 +108,8 @@ public:
 
 private:
     std::unique_ptr<game::Rules> m_factory;
+    std::vector<game::Control> m_controls;
+    bool m_holdAim = false;
 };
 
 } // namespace

@@ -112,7 +112,7 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player) {
             }
         }
     }
-    if (!player.dead) {
+    if (!player.dead && player.showCrosshair) {
         canvas.DrawImage(hud.crosshair, {center - (kCrosshairSize * 0.5f), glm::vec2(kCrosshairSize)},
                          {.color = {1.0f, 1.0f, 1.0f, 0.9f}});
     }

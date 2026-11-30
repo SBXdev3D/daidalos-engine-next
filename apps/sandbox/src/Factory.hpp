@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -160,6 +161,13 @@ struct Player {
     /// Seconds of smoke left in the barrel of the weapon in hand: each shot adds some, and it cools.
     float barrelHeat = 0.0f;
     bool hasRedCard = false;
+    /// What another game's view changes (ADR-0145): the manor's third person fires only while aiming, at the point its
+    /// camera's centre sees, with a spread its reticle sets, and walks slower while it aims. The factory leaves them.
+    bool mayFire = true;
+    std::optional<glm::vec3> aimPoint;
+    float spreadScale = 1.0f;
+    float speedScale = 1.0f;
+    bool showCrosshair = true;
     /// The keys the player carries, by name (ADR-0141), which open the doors that name them.
     std::vector<std::string> keys;
     /// Last thing that happened, and how long it stays on screen, in seconds.

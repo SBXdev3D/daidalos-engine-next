@@ -575,13 +575,17 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
     }
 
     const ecs::LocalTransform& eye = world.Get<ecs::LocalTransform>(playerEntity);
-    const glm::vec3 aim = eye.rotation * math::kForward;
+    // Along the view, or towards the point a third-person camera's centre sees (ADR-0145).
+    const glm::vec3 aim = player.aimPoint.has_value() && glm::distance(*player.aimPoint, eye.translation) > 0.5f
+                              ? glm::normalize(*player.aimPoint - eye.translation)
+                              : eye.rotation * math::kForward;
     const physics::BodyId self = physics.CharacterBody(player.character);
     std::vector<physics::RayHit> hits;
     for (int pellet = 0; pellet < spec.pellets; ++pellet) {
-        const glm::vec3 direction = glm::normalize(aim + glm::vec3(Random(random, -spec.spread, spec.spread),
-                                                                   Random(random, -spec.spread, spec.spread),
-                                                                   Random(random, -spec.spread, spec.spread)));
+        const float spread = spec.spread * player.spreadScale;
+        const glm::vec3 direction =
+            glm::normalize(aim + glm::vec3(Random(random, -spread, spread), Random(random, -spread, spread),
+                                           Random(random, -spread, spread)));
         if (const std::optional<physics::RayHit> hit =
                 physics.CastRay(eye.translation, direction, kWeaponRange, self)) {
             hits.push_back(*hit);
@@ -1137,7 +1141,7 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
             weapon.reserve -= moved;
             player.reloading = false;
         }
-        bool fire = actions.IsDown(input, Fire) || actions.Value(input, FireTrigger) > 0.5f;
+        bool fire = (actions.IsDown(input, Fire) || actions.Value(input, FireTrigger) > 0.5f) && player.mayFire;
         // Hands full: firing throws what they hold (ADR-0073), and the gun waits for the trigger to come up.
         if (player.held.IsValid() || player.throwPressed) {
             player.throwPressed = player.throwPressed || (fire && player.held.IsValid());

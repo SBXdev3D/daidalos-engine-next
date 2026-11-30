@@ -34,3 +34,10 @@ foreach(entry IN ITEMS "house=Manor/Manor.level.json" "test-room=Manor/TestRoom.
         LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
         FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 endforeach()
+# Aiming, which no input reaches in a test: the aim held by a setting (ADR-0145).
+add_test(NAME manor.smoke.aiming
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.aiming PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")

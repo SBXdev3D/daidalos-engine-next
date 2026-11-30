@@ -762,7 +762,7 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     if (const float length = glm::length(wish); length > 1.0f) {
         wish /= length;
     }
-    float speed = walkSpeed;
+    float speed = walkSpeed * player.speedScale;
     if (player.crouching) {
         speed *= kCrouchFactor;
     } else if (actions.IsDown(input, Run)) {
