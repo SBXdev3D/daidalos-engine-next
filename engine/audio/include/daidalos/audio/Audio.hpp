@@ -193,8 +193,9 @@ public:
     /// Once the static geometry is in: places probes over its floors, spacing meters apart, and bakes the
     /// paths between them on a worker thread (ADR-0066). Sounds then come around corners and through open
     /// doors, from where the way leads. Rooms also get their reverb either way, from reflections traced around
-    /// the listener.
-    void StartPathing(float spacing = 3.0f);
+    /// the listener. With a cache file, the bake is read from it when it was made from the same geometry and
+    /// spacing, and written to it after baking otherwise, so a large level bakes once (ADR-0141).
+    void StartPathing(float spacing = 3.0f, std::filesystem::path cache = {});
     [[nodiscard]] PathingState Pathing() const;
     /// Whether sounds are heard through the geometry and an HRTF.
     [[nodiscard]] bool HearsGeometry() const;

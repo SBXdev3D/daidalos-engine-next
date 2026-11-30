@@ -19,11 +19,16 @@ dai_add_app(NAME manor
 
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/assets/Manor" DESTINATION assets)
 
-# The manor's test room, played for a few seconds with the validation layers on, as the sandbox's scenes are
-# (ADR-0074). A logged error or a crash fails the test.
-add_test(NAME manor.smoke.test-room
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150
-         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
-set_tests_properties(manor.smoke.test-room PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
-    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# The grey-box house (ADR-0141) and the test room, each played for a few seconds with the validation layers on, as the
+# sandbox's scenes are (ADR-0074). A logged error or a crash fails the test.
+foreach(entry IN ITEMS "house=Manor/Manor.level.json" "test-room=Manor/TestRoom.level.json")
+    string(REPLACE "=" ";" pair "${entry}")
+    list(GET pair 0 name)
+    list(GET pair 1 scene)
+    add_test(NAME manor.smoke.${name}
+             COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.scene "${scene}"
+             WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+    set_tests_properties(manor.smoke.${name} PROPERTIES
+        LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+        FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+endforeach()

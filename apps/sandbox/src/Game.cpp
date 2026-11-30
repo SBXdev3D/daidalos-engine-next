@@ -71,8 +71,8 @@ constexpr std::string_view kTourSequence = "Factory/Sequences/tour.sequence.json
 // game shell (ADR-0140).
 class FactoryRules final : public game::Rules {
 public:
-    FactoryRules(game::GameIdentity identity, std::string content)
-        : m_identity(std::move(identity)), m_content(std::move(content)) {}
+    FactoryRules(game::GameIdentity identity, sandbox::FactoryOptions options)
+        : m_identity(std::move(identity)), m_options(std::move(options)) {}
 
     [[nodiscard]] game::GameIdentity Identity() const override { return m_identity; }
 
@@ -174,7 +174,8 @@ public:
             DAI_TRY(BuildTestRoom(app, target, corridor.parts, {}, 20.0f));
             m_settings.startWithFlashlight = true;
         } else if (level) {
-            core::Result<ecs::Entity> player = sandbox::BuildLevel(target, *level, levelPath, m_content);
+            core::Result<ecs::Entity> player = sandbox::BuildLevel(
+                target, *level, levelPath, {.content = m_options.content, .cachePaths = m_options.cachePaths});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -409,8 +410,7 @@ private:
     }
 
     game::GameIdentity m_identity;
-    /// Where the weapons and effects are, when not beside the level.
-    std::string m_content;
+    sandbox::FactoryOptions m_options;
     sandbox::Settings m_settings;
     sandbox::HudAssets m_hud;
     std::string m_levelPath;
@@ -446,8 +446,8 @@ game::GameIdentity sandbox::FactoryIdentity() {
             .opening = "Factory/Sequences/opening.sequence.json"};
 }
 
-std::unique_ptr<game::Rules> sandbox::MakeFactoryRules(game::GameIdentity identity, std::string content) {
-    return std::make_unique<FactoryRules>(std::move(identity), std::move(content));
+std::unique_ptr<game::Rules> sandbox::MakeFactoryRules(game::GameIdentity identity, FactoryOptions options) {
+    return std::make_unique<FactoryRules>(std::move(identity), std::move(options));
 }
 
 std::unique_ptr<sandbox::Game> sandbox::Game::Create(GameOptions options) {

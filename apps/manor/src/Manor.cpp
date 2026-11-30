@@ -11,7 +11,7 @@ namespace manor {
 game::GameIdentity Identity() {
     return {.prefix = "manor",
             .title = "The Manor",
-            .level = "Manor/TestRoom.level.json",
+            .level = "Manor/Manor.level.json",
             .opening = "",
             .gear = "Factory/gear.png",
             .textDirectory = "Manor",
@@ -20,7 +20,8 @@ game::GameIdentity Identity() {
 
 std::unique_ptr<game::Rules> MakeRules() {
     // The factory's weapons and effects, until the manor has its own (Phase 25).
-    return sandbox::MakeFactoryRules(Identity(), "Factory");
+    // The house's sound paths are baked once and kept beside its level (ADR-0141).
+    return sandbox::MakeFactoryRules(Identity(), {.content = "Factory", .cachePaths = true});
 }
 
 } // namespace manor

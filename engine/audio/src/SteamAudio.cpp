@@ -11,8 +11,12 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <set>
 #include <tuple>
 
@@ -552,6 +556,7 @@ void Scene::AddStatic(std::span<const glm::vec3> positions, std::span<const std:
     if (IPLStaticMesh mesh = MakeMesh(m_scene, positions, indices, material)) {
         iplStaticMeshAdd(mesh, m_scene);
         m_static.push_back(mesh);
+        HashGeometry(positions, indices);
         // Triangles that face up are floors, where probes for pathing go.
         for (std::size_t index = 0; index + 2 < indices.size(); index += 3) {
             const glm::vec3& a = positions[indices[index]];
@@ -569,6 +574,12 @@ void Scene::AddStatic(std::span<const glm::vec3> positions, std::span<const std:
 std::size_t Scene::AddMovable(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices,
                               const AcousticMaterial& material, const glm::mat4& transform) {
     const std::scoped_lock lock(m_simulation);
+    // Where a door stands when the level is made is part of what the bake was made from.
+    HashGeometry(positions, indices);
+    const std::array<float, 16> placed = std::bit_cast<std::array<float, 16>>(transform);
+    for (const float value : placed) {
+        m_geometryHash = (m_geometryHash ^ std::bit_cast<std::uint32_t>(value)) * 1099511628211ULL;
+    }
     Movable movable;
     IPLSceneSettings settings{};
     settings.type = IPL_SCENETYPE_DEFAULT;
@@ -618,12 +629,26 @@ void Scene::ApplyMoves() {
     }
 }
 
-void Scene::StartPathing(float spacing) {
+void Scene::HashGeometry(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices) {
+    const auto mix = [this](std::uint32_t value) { m_geometryHash = (m_geometryHash ^ value) * 1099511628211ULL; };
+    for (const glm::vec3& position : positions) {
+        mix(std::bit_cast<std::uint32_t>(position.x));
+        mix(std::bit_cast<std::uint32_t>(position.y));
+        mix(std::bit_cast<std::uint32_t>(position.z));
+    }
+    for (const std::uint32_t index : indices) {
+        mix(index);
+    }
+}
+
+void Scene::StartPathing(float spacing, std::filesystem::path cache) {
     PathingState expected = PathingState::None;
     if (m_floors.empty() || !m_pathing.compare_exchange_strong(expected, PathingState::Baking)) {
         return;
     }
     m_probeSpacing = std::max(spacing, 0.5f);
+    m_bakeCache = std::move(cache);
+    m_bakeGeometry = m_geometryHash;
     m_wake.notify_all();
 }
 
@@ -769,10 +794,107 @@ void Scene::Simulate(const Listener& listener, std::span<const Voice> voices) {
     }
 }
 
+namespace {
+
+/// A bake's file (ADR-0141): this tag, which changes with the bake's settings, the hash of the geometry and the
+/// probes' spacing, then Steam Audio's serialized probe batch.
+constexpr std::array<char, 8> kBakeTag{'D', 'A', 'I', 'P', 'A', 'T', 'H', '1'};
+
+struct BakeHeader {
+    std::array<char, 8> tag = kBakeTag;
+    std::uint64_t geometry = 0;
+    float spacing = 0.0f;
+    float visRange = kVisRange;
+    float pathRange = kPathRange;
+    float probeHeight = kProbeHeight;
+};
+
+} // namespace
+
+IPLProbeBatch Scene::LoadBake() const {
+    if (m_bakeCache.empty()) {
+        return nullptr;
+    }
+    std::ifstream file(m_bakeCache, std::ios::binary);
+    BakeHeader header;
+    if (!file.read(reinterpret_cast<char*>(&header), sizeof(header))) {
+        return nullptr;
+    }
+    const BakeHeader expected{.geometry = m_bakeGeometry, .spacing = m_probeSpacing};
+    if (header.tag != expected.tag || header.geometry != expected.geometry || header.spacing != expected.spacing ||
+        header.visRange != expected.visRange || header.pathRange != expected.pathRange ||
+        header.probeHeight != expected.probeHeight) {
+        DAI_LOG_INFO(kModule, "The paths in '{}' are of other geometry: baking them again",
+                     m_bakeCache.generic_string());
+        return nullptr;
+    }
+    std::vector<IPLbyte> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    if (data.empty()) {
+        return nullptr;
+    }
+    IPLSerializedObjectSettings settings{.data = data.data(), .size = data.size()};
+    IPLSerializedObject serialized = nullptr;
+    if (iplSerializedObjectCreate(m_context->Get(), &settings, &serialized) != IPL_STATUS_SUCCESS) {
+        return nullptr;
+    }
+    IPLProbeBatch batch = nullptr;
+    if (iplProbeBatchLoad(m_context->Get(), serialized, &batch) != IPL_STATUS_SUCCESS) {
+        batch = nullptr;
+    } else {
+        // A loaded batch finds its probes by a tree that only a commit builds.
+        iplProbeBatchCommit(batch);
+    }
+    iplSerializedObjectRelease(&serialized);
+    return batch;
+}
+
+void Scene::SaveBake(IPLProbeBatch batch) const {
+    if (m_bakeCache.empty()) {
+        return;
+    }
+    IPLSerializedObjectSettings settings{};
+    IPLSerializedObject serialized = nullptr;
+    if (iplSerializedObjectCreate(m_context->Get(), &settings, &serialized) != IPL_STATUS_SUCCESS) {
+        return;
+    }
+    iplProbeBatchSave(batch, serialized);
+    const BakeHeader header{.geometry = m_bakeGeometry, .spacing = m_probeSpacing};
+    // A new file replaces the old one only once it is complete.
+    std::filesystem::path temporary = m_bakeCache;
+    temporary += ".new";
+    bool written = false;
+    {
+        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
+        file.write(reinterpret_cast<const char*>(&header), sizeof(header));
+        file.write(reinterpret_cast<const char*>(iplSerializedObjectGetData(serialized)),
+                   static_cast<std::streamsize>(iplSerializedObjectGetSize(serialized)));
+        written = static_cast<bool>(file.flush());
+    }
+    iplSerializedObjectRelease(&serialized);
+    std::error_code error;
+    if (written) {
+        std::filesystem::rename(temporary, m_bakeCache, error);
+    }
+    if (!written || error) {
+        DAI_LOG_WARNING(kModule, "Cannot keep the paths in '{}'", m_bakeCache.generic_string());
+        std::filesystem::remove(temporary, error);
+    }
+}
+
 void Scene::Bake() {
     const auto start = std::chrono::steady_clock::now();
     const std::scoped_lock lock(m_simulation);
     iplSceneCommit(m_scene);
+    if (IPLProbeBatch saved = LoadBake()) {
+        iplSimulatorAddProbeBatch(m_simulator, saved);
+        iplSimulatorCommit(m_simulator);
+        m_probes = saved;
+        m_pathing = PathingState::Ready;
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        DAI_LOG_INFO(kModule, "Pathing read from '{}': {} probes, in {:.2f} s", m_bakeCache.filename().generic_string(),
+                     iplProbeBatchGetNumProbes(saved), seconds);
+        return;
+    }
     // Probes over every floor, at the height of a head: Steam Audio's own placement looks down from above the
     // whole level, and finds only its roofs.
     const std::vector<glm::vec3> centers = FloorProbes(m_floors, m_probeSpacing, kProbeHeight);
@@ -801,6 +923,7 @@ void Scene::Bake() {
     bake.numThreads = static_cast<IPLint32>(std::max(1U, std::thread::hardware_concurrency() / 2));
     // Steam Audio 4.8.1 crashes without a progress callback.
     iplPathBakerBake(m_context->Get(), &bake, [](IPLfloat32, void*) {}, nullptr);
+    SaveBake(batch);
     iplSimulatorAddProbeBatch(m_simulator, batch);
     iplSimulatorCommit(m_simulator);
     m_probes = batch;

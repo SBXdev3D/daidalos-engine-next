@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -522,6 +523,60 @@ TEST_F(AudioTest, SoundFindsTheWayAroundAWall) {
     RecordProperty("muffled", std::to_string(muffled));
     RecordProperty("around", std::to_string(around));
     EXPECT_GT(around, muffled * 2.0f);
+}
+
+TEST_F(AudioTest, AKeptBakeIsReadBackForTheSameGeometryAndRemadeForOther) {
+    // ADR-0141: the paths baked once are kept in a file, read back by a world of the same geometry, and baked again
+    // when the geometry changed. Read back, they still bring the sound around the wall.
+    if (!m_sounds->HearsGeometry()) {
+        GTEST_SKIP() << "Steam Audio did not start";
+    }
+    const std::filesystem::path cache = m_root / "room.paths";
+    const auto build = [&](audio::SoundWorld& sounds, float wallEnd) {
+        std::vector<glm::vec3> positions;
+        std::vector<std::uint32_t> indices;
+        AddQuad(positions, indices, {-10.0f, -1.5f, -10.0f}, {10.0f, -1.5f, -10.0f}, {10.0f, -1.5f, 10.0f},
+                {-10.0f, -1.5f, 10.0f});
+        AddQuad(positions, indices, {-10.0f, -1.5f, -3.0f}, {wallEnd, -1.5f, -3.0f}, {wallEnd, 3.0f, -3.0f},
+                {-10.0f, 3.0f, -3.0f});
+        sounds.AddAcousticMesh(positions, indices, audio::AcousticMaterialOf("concrete"));
+        sounds.SetListener({0.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
+        sounds.StartPathing(1.0f, cache);
+        for (int wait = 0; wait < 600 && sounds.Pathing() == audio::PathingState::Baking; ++wait) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        return sounds.Pathing();
+    };
+    const auto kept = [&] {
+        std::ifstream file(cache, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    };
+
+    ASSERT_EQ(build(*m_sounds, 2.0f), audio::PathingState::Ready);
+    const std::string first = kept();
+    ASSERT_FALSE(first.empty());
+    const auto written = std::filesystem::last_write_time(cache);
+
+    // The same room again, in a new world: read back, the file untouched, and the sound comes around the wall.
+    m_sounds.emplace(&*m_engine, m_root);
+    ASSERT_EQ(build(*m_sounds, 2.0f), audio::PathingState::Ready);
+    EXPECT_EQ(std::filesystem::last_write_time(cache), written);
+    const ClipHandle clip = Clip("long.wav");
+    const audio::VoiceHandle voice = m_sounds->Play(clip, {.position = glm::vec3(0.0f, 0.0f, -6.0f), .loop = true});
+    for (int round = 0; round < 8; ++round) {
+        m_sounds->Update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
+    Mix();
+    const float around = Mix().left;
+    m_sounds->Stop(voice);
+    RecordProperty("around", std::to_string(around));
+    EXPECT_GT(around, 0.0f);
+
+    // A longer wall is other geometry: baked again, and kept anew.
+    m_sounds.emplace(&*m_engine, m_root);
+    ASSERT_EQ(build(*m_sounds, 4.0f), audio::PathingState::Ready);
+    EXPECT_NE(kept().substr(0, 16), first.substr(0, 16));
 }
 
 TEST_F(AudioTest, ASnapshotMufflesTheWorldButNotTheMusic) {

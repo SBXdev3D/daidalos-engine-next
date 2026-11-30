@@ -640,9 +640,9 @@ std::size_t SoundWorld::AddMovableAcousticMesh(std::span<const glm::vec3> positi
     return 0;
 }
 
-void SoundWorld::StartPathing(float spacing) {
+void SoundWorld::StartPathing(float spacing, std::filesystem::path cache) {
     if (steam::Scene* scene = m_state->AcousticScene()) {
-        scene->StartPathing(spacing);
+        scene->StartPathing(spacing, std::move(cache));
     }
 }
 

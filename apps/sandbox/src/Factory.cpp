@@ -108,13 +108,15 @@ constexpr float kMusicVolume = 0.35f;
 // layers then add their danger to.
 constexpr float kClassicUnderScore = 0.1f;
 
-enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle };
-constexpr std::size_t kPickupKinds = 7;
+enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle, Key };
+constexpr std::size_t kPickupKinds = 8;
 
 struct Pickup {
     PickupKind kind;
     /// Meters above its origin where the flashlight's glint shows: the level's "glint" tag.
     float glint = 0.1f;
+    /// A key's name, which the doors it opens name too (ADR-0141): the level's "key" tag.
+    std::string key;
 };
 
 /// A sound that plays for as long as the level does, from where its entity is.
@@ -182,8 +184,11 @@ struct Door {
     bool closable = true;
     bool locked = false;
     bool open = false;
-    /// Meters above the closed position.
+    /// How far it has opened, from 0 to kDoorRise meters: up, or along travel.
     float rise = 0.0f;
+    /// Where it is when open, from where it stands closed: up by kDoorRise, or sideways into the wall for a door
+    /// that slides (ADR-0141), which a house of two floors needs.
+    glm::vec3 travel{0.0f, kDoorRise, 0.0f};
     float timeLeft = 0.0f;
     /// Opened for a cinematic camera (ADR-0120): it closes again after, even a door that stays open once the
     /// player opens it, and stays locked.
@@ -191,6 +196,8 @@ struct Door {
     /// A card reader opens it (its lamp is green): the only door a player opens by hand that a cinematic camera
     /// opens too. The others opened by hand have a red lamp, and stay shut for the camera.
     bool cardReader = false;
+    /// The key that opens it (ADR-0141), or none: the red card opens a locked door then.
+    std::string key;
     /// Its box in the navigation mesh (ADR-0069), and whether the mesh has it shut.
     std::optional<navigation::NavBox> navBox;
     bool navShut = true;
@@ -303,6 +310,9 @@ std::optional<PickupKind> PickupOf(std::string_view kind) {
     if (kind == "rifle") {
         return PickupKind::Rifle;
     }
+    if (kind == "key") {
+        return PickupKind::Key;
+    }
     return std::nullopt;
 }
 
@@ -323,6 +333,7 @@ SoundBank LoadSounds(scene::Scene& scene) {
     bank.pickups[static_cast<std::size_t>(PickupKind::Flashlight)] = LoadSound(scene, "flashlight_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::RedCard)] = LoadSound(scene, "misc_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Rifle)] = LoadSound(scene, "weapon_bonus.wav");
+    bank.pickups[static_cast<std::size_t>(PickupKind::Key)] = LoadSound(scene, "misc_bonus.wav");
     for (const char* surface : {"concrete", "metal", "wood", "tile", "water"}) {
         for (int n = 1; n <= 4; ++n) {
             bank.surfaceSteps[surface].push_back(LoadSound(scene, std::format("Surfaces/step_{}_{}.wav", surface, n)));
@@ -388,8 +399,8 @@ void StartLoopedSounds(scene::Scene& scene, ecs::Entity playerEntity, bool class
     }
 }
 
-void Collect(Player& player, PickupKind kind) {
-    switch (kind) {
+void Collect(Player& player, const Pickup& pickup) {
+    switch (pickup.kind) {
     case PickupKind::Health:
         player.health = std::min(player.health + kHealthBonus, kMaxHealth);
         Say(player, "message.health");
@@ -424,6 +435,13 @@ void Collect(Player& player, PickupKind kind) {
     case PickupKind::RedCard:
         player.hasRedCard = true;
         Say(player, "message.red_card");
+        break;
+    case PickupKind::Key:
+        // Named in the level's text: message.key.<name> (ADR-0141).
+        if (!HasKey(player, pickup.key)) {
+            player.keys.push_back(pickup.key);
+        }
+        Say(player, "message.key." + pickup.key);
         break;
     }
 }
@@ -537,6 +555,9 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     data.Put("player.battery", static_cast<double>(player.torch.battery));
     data.Put("player.kills", static_cast<double>(player.kills));
     data.Put("player.items", static_cast<double>(player.items));
+    for (std::size_t index = 0; index < player.keys.size(); ++index) {
+        data.Put(std::format("player.key.{}", index), player.keys[index]);
+    }
     // The pickups still there, and the doors as they are.
     data.Put("pickups.saved", true);
     world.Each<Pickup, scene::SaveKey>(
@@ -597,6 +618,14 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     player.torch.battery = static_cast<float>(data.Number("player.battery").value_or(player.torch.battery));
     player.kills = static_cast<int>(data.Number("player.kills").value_or(player.kills));
     player.items = static_cast<int>(data.Number("player.items").value_or(player.items));
+    player.keys.clear();
+    for (std::size_t index = 0;; ++index) {
+        const std::optional<std::string> key = data.Text(std::format("player.key.{}", index));
+        if (!key.has_value()) {
+            break;
+        }
+        player.keys.push_back(*key);
+    }
     if (const std::optional<glm::vec3> feet = data.Vector("player.feet")) {
         Teleport(scene, playerEntity, *feet + math::kUp * player.eyeHeight);
     }
@@ -819,7 +848,7 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                 }
             }
             if (glm::distance(transform.translation, eye) < kPickupRadius + kEyeHeight * 0.5f) {
-                Collect(player, pickup.kind);
+                Collect(player, pickup);
                 ++player.items;
                 if (bank != nullptr) {
                     scene.Sounds().Play(bank->pickups[static_cast<std::size_t>(pickup.kind)]);
@@ -856,8 +885,9 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         const float distance = glm::distance(door.closedPosition, eye);
         const bool byHand = door.radius < 0.0f;
         if (!door.open && (byHand ? interact && distance < kDoorRadius : distance < door.radius)) {
-            if (door.locked && !player.hasRedCard) {
-                Say(player, "message.locked");
+            if (door.locked && !(door.key.empty() ? player.hasRedCard : HasKey(player, door.key))) {
+                // A door with a key says which: message.locked.<key> (ADR-0141).
+                Say(player, door.key.empty() ? std::string("message.locked") : "message.locked." + door.key);
             } else {
                 door.locked = false;
                 door.open = true;
@@ -892,7 +922,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             playAt(&SoundBank::doorStop, door.closedPosition);
         }
         door.rise = rise;
-        transform.translation = door.closedPosition + math::kUp * door.rise;
+        transform.translation = door.closedPosition + door.travel * (door.rise / kDoorRise);
     });
 }
 
@@ -995,10 +1025,23 @@ std::string ContentDirectory(std::string_view levelPath, std::string_view conten
     return content.empty() ? std::filesystem::path(levelPath).parent_path().generic_string() : std::string(content);
 }
 
+/// Where a level's sound paths are kept (ADR-0141): <name>.paths beside it, the same file for the copy the editor
+/// plays (<name>.play.level.json).
+std::filesystem::path PathsCache(const scene::Scene& scene, std::string_view levelPath) {
+    std::string name(levelPath);
+    for (const std::string_view suffix : {std::string_view(".play.level.json"), std::string_view(".level.json")}) {
+        if (name.ends_with(suffix)) {
+            name.resize(name.size() - suffix.size());
+            break;
+        }
+    }
+    return scene.AssetRoot() / std::filesystem::path(name + ".paths");
+}
+
 } // namespace
 
 core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& level, std::string_view levelPath,
-                                     std::string_view content) {
+                                     const BuildOptions& options) {
     ecs::World& world = scene.World();
     scene::LevelInstance instance(scene, levelPath);
     instance.Build(level);
@@ -1022,6 +1065,17 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         instances.emplace_back(entity, &placed);
     });
     for (const auto& [owner, placed] : instances) {
+        // A level entity tagged as a door, such as a block (ADR-0141), is a door made of its model's geometry.
+        const scene::Tags* ownerTags = world.TryGet<scene::Tags>(owner);
+        if (ownerTags != nullptr && ownerTags->kind == "door") {
+            for (const scene::Model::Node& node : placed->model->nodes) {
+                if (!node.parts.empty()) {
+                    doorShapes[owner.Index()] = {placed->model, &node};
+                    break;
+                }
+            }
+            continue;
+        }
         for (const scene::Model::Node& node : placed->model->nodes) {
             const std::string kind = scene::ParseTags(node.name).kind;
             // A model whose import settings say so is walls and floors throughout (ADR-0117).
@@ -1087,8 +1141,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         }
     });
 
-    // Sound finds its way around the walls (ADR-0066): the paths bake on a worker thread while the game starts.
-    scene.Sounds().StartPathing(3.0f);
+    // Sound finds its way around the walls (ADR-0066): the paths bake on a worker thread while the game starts, or
+    // are read from beside the level when it was baked before (ADR-0141).
+    scene.Sounds().StartPathing(3.0f, options.cachePaths ? PathsCache(scene, levelPath) : std::filesystem::path{});
 
     ecs::Entity playerEntity = world.Create();
     glm::vec3 eye{0.0f, kEyeHeight, 3.0f};
@@ -1109,7 +1164,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                      .enabled = false});
     // The beam of a real torch: a hot spot, its ring and spill, through a lens (ADR-0058).
     {
-        const std::string levelDirectory = ContentDirectory(levelPath, content);
+        const std::string levelDirectory = ContentDirectory(levelPath, options.content);
         const std::string lights = levelDirectory.empty() ? "Lights/" : levelDirectory + "/Lights/";
         scene::LightTextures textures;
         if (core::Result<rhi::TextureHandle> profile = scene.Assets().LoadLightProfile(lights + "flashlight.ies")) {
@@ -1133,7 +1188,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     world.Get<Player>(playerEntity).character = physics.AddCharacter(body, eye - math::kUp * kEyeHeight);
     const SoundBank& bank = world.Add<SoundBank>(playerEntity, LoadSounds(scene));
     // The weapons and the effects the game spawns are found next to the level.
-    const std::string directory = ContentDirectory(levelPath, content);
+    const std::string directory = ContentDirectory(levelPath, options.content);
     const physics::BodyId playerBody = physics.CharacterBody(world.Get<Player>(playerEntity).character);
 
     std::vector<int> lockedDoors;
@@ -1200,7 +1255,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         } else if (tags.kind == "ladder") {
             world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
         } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind)) {
-            world.Add<Pickup>(entity, Pickup{*pickup, Number(tags, "glint", 0.1f)});
+            world.Add<Pickup>(entity, Pickup{*pickup, Number(tags, "glint", 0.1f), std::string(tags.Value("key"))});
             ++world.Get<Player>(playerEntity).itemCount;
             world.Add<scene::SaveKey>(entity, keyOf(entity));
         } else if (tags.kind == "door") {
@@ -1211,6 +1266,13 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             door.closable = tags.Value("closable") != "false";
             door.locked = std::ranges::find(lockedDoors, door.id) != lockedDoors.end();
             door.cardReader = door.locked;
+            // A door with a key is locked until the player has it, and one that slides goes into the wall on its
+            // left, along its own -X (ADR-0141).
+            door.key = std::string(tags.Value("key"));
+            door.locked = door.locked || !door.key.empty();
+            if (const float slide = Number(tags, "slide", 0.0f); slide > 0.0f) {
+                door.travel = world.Get<ecs::LocalTransform>(entity).rotation * (-math::kRight * slide);
+            }
             world.Add<Door>(entity, door);
             world.Add<scene::SaveKey>(entity, keyOf(entity));
 
@@ -1227,6 +1289,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                 if (low.x <= high.x) {
                     math::Transform transform;
                     transform.translation = door.closedPosition;
+                    transform.rotation = world.Get<ecs::LocalTransform>(entity).rotation;
                     const glm::vec3 halfExtents = glm::max((high - low) * 0.5f, glm::vec3(0.05f));
                     // The door's box where it stands closed, grown across its thickness to cover the doorway.
                     const glm::mat4& doorWorld = world.Get<ecs::WorldTransform>(entity).matrix;

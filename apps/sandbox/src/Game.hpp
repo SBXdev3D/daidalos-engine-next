@@ -30,10 +30,17 @@ public:
 /// The factory's own name and places in the shared game shell (ADR-0140).
 [[nodiscard]] game::GameIdentity FactoryIdentity();
 
+/// How another game plays its levels with the factory's rules.
+struct FactoryOptions {
+    /// The directory of the weapons and the effects, when they are not beside the level.
+    std::string content;
+    /// Keep the levels' sound paths baked beside them (ADR-0141).
+    bool cachePaths = false;
+};
+
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms
 /// with them, in first person, under its own name, text, settings and saves, until its own player comes (Phase 24).
-/// content is the directory of the weapons and the effects, when they are not beside the level.
 [[nodiscard]] std::unique_ptr<game::Rules> MakeFactoryRules(game::GameIdentity identity = FactoryIdentity(),
-                                                            std::string content = {});
+                                                            FactoryOptions options = {});
 
 } // namespace sandbox

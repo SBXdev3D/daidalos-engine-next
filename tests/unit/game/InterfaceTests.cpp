@@ -40,3 +40,16 @@ TEST(GameInterfaceTest, AGamesOwnTextGoesOverTheEnginesInEachLanguage) {
     EXPECT_EQ(game::LoadText(root, "fr", "").Get("menu.title"), "DAIDALOS");
     std::filesystem::remove_all(root);
 }
+
+TEST(GameInterfaceTest, TheManorsTextHasTheSameKeysInEveryLanguage) {
+    // ADR-0141: the manor's own text (its title, keys and locks) is in English and French alike.
+    const std::filesystem::path root = DAI_PROJECT_ASSET_DIR;
+    const scene::TextTable english = game::LoadText(root, "en", "Manor");
+    const scene::TextTable french = game::LoadText(root, "fr", "Manor");
+    for (const std::string_view key : {"menu.title", "message.key.raven", "message.locked.serpent", "message.key.valve",
+                                       "message.locked.boathouse", "subtitle.manor.escape"}) {
+        EXPECT_NE(english.Get(key), key) << key;
+        EXPECT_NE(french.Get(key), key) << key;
+        EXPECT_NE(french.Get(key), english.Get(key)) << key;
+    }
+}

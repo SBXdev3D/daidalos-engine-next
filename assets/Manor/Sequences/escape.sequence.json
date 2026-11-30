@@ -1,0 +1,17 @@
+{
+  "comment": "The boathouse: the way out of the grey-box manor. Written by make_manor_greybox.py (ADR-0141).",
+  "cues": [
+    {
+      "at": 0.0,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.escape",
+        "seconds": 2.5
+      }
+    },
+    {
+      "at": 2.5,
+      "event": "exit"
+    }
+  ]
+}
