@@ -194,6 +194,9 @@ struct Shell::State {
                 }
             } else if (actions.WasPressed(input, keys.menu)) {
                 OpenScreen(app, Screen::Pause);
+            } else if (current != nullptr && rules->WantsScreen(app, *current, actions)) {
+                // The game's own screen (ADR-0150).
+                OpenScreen(app, Screen::Game);
             } else {
                 if (actions.WasPressed(input, keys.toggleMouse)) {
                     mouseCaptured = !mouseCaptured;
@@ -242,6 +245,16 @@ struct Shell::State {
                 LeavePhotoMode(app);
             } else if (app.CurrentScene() != nullptr) {
                 photo.Update(app, *app.CurrentScene(), actions, keys.camera, mouseCaptured, delta);
+            }
+        } else if (screen == Screen::Game) {
+            scene::Scene* current = app.CurrentScene();
+            if (current == nullptr) {
+                OpenScreen(app, Screen::None);
+            } else if (actions.WasPressed(input, keys.menu) || actions.WasPressed(input, keys.menuBack)) {
+                rules->CloseScreen(app, *current);
+                OpenScreen(app, Screen::None);
+            } else {
+                rules->UpdateScreen(app, *current, delta);
             }
         } else if ((actions.WasPressed(input, keys.menu) || actions.WasPressed(input, keys.menuBack)) &&
                    !optionsState.capturing.has_value()) {
@@ -584,6 +597,12 @@ struct Shell::State {
         case Screen::Photo:
             if (current != nullptr && photo.Draw(widgets, canvas, hud, app, *current)) {
                 LeavePhotoMode(app);
+            }
+            break;
+        case Screen::Game:
+            if (current != nullptr && rules->DrawScreen(widgets, canvas, app, *current)) {
+                rules->CloseScreen(app, *current);
+                OpenScreen(app, Screen::None);
             }
             break;
         case Screen::Dead:

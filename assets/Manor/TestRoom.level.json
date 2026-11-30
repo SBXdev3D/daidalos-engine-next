@@ -968,6 +968,71 @@
         "kind": "mannequin",
         "clip": "eat"
       }
+    },
+    {
+      "id": 43,
+      "name": "Item box",
+      "transform": {
+        "translation": [
+          3.2,
+          0.0,
+          5.6
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.0,
+          0.6,
+          0.6
+        ],
+        "color": [
+          0.45,
+          0.3,
+          0.15
+        ]
+      },
+      "game": {
+        "kind": "item_box"
+      }
+    },
+    {
+      "id": 44,
+      "name": "Pouch",
+      "model": "../Factory/Props/armor.gltf",
+      "transform": {
+        "translation": [
+          3.0,
+          0.65,
+          5.6
+        ]
+      },
+      "game": {
+        "kind": "pouch",
+        "glint": "0.1"
+      }
+    },
+    {
+      "id": 45,
+      "name": "Old tin box",
+      "model": "../Factory/Showcase/metal_toolbox/metal_toolbox.gltf",
+      "transform": {
+        "translation": [
+          3.45,
+          0.6,
+          5.6
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "game": {
+        "kind": "item",
+        "item": "old_box",
+        "glint": "0.1"
+      }
     }
   ]
 }

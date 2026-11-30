@@ -135,6 +135,20 @@ public:
 
     /// The game's part of the developer tools, in development builds.
     virtual void AddDevTools(daidalos::app::Application& /*app*/) {}
+    /// The game's own screen (ADR-0150), as the manor's inventory: asked for on a frame of play, it stops the game
+    /// as the pause menu does. The shell asks WantsScreen on each frame of play, updates the screen on each of its
+    /// frames, draws it until DrawScreen says it closed, and closes it on the menu and back keys too.
+    [[nodiscard]] virtual bool WantsScreen(daidalos::app::Application& /*app*/, daidalos::scene::Scene& /*scene*/,
+                                           const daidalos::input::ActionMap& /*actions*/) {
+        return false;
+    }
+    virtual void UpdateScreen(daidalos::app::Application& /*app*/, daidalos::scene::Scene& /*scene*/, float /*delta*/) {
+    }
+    [[nodiscard]] virtual bool DrawScreen(daidalos::ui::Context& /*ui*/, daidalos::ui::Canvas& /*canvas*/,
+                                          daidalos::app::Application& /*app*/, daidalos::scene::Scene& /*scene*/) {
+        return true;
+    }
+    virtual void CloseScreen(daidalos::app::Application& /*app*/, daidalos::scene::Scene& /*scene*/) {}
     /// When the application stops, with the scene there is.
     virtual void Stop(daidalos::scene::Scene* /*scene*/) {}
 };

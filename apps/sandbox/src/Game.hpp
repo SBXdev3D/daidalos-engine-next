@@ -39,6 +39,8 @@ struct FactoryOptions {
     /// Meters a second at a walk (ADR-0144).
     float walkSpeed = 3.5f;
     float runFactor = 1.7f;
+    /// What the player picks up goes in an inventory, opened on its own screen, with item boxes (ADR-0150).
+    bool inventory = false;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms

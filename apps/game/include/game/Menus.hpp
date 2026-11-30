@@ -21,7 +21,7 @@
 namespace game {
 
 /// The screens drawn over the game. None is playing. Dead and Complete are the game's own (Rules::DrawEnd).
-enum class Screen : std::uint8_t { None, Main, Pause, Options, Calibration, Dead, Complete, Photo };
+enum class Screen : std::uint8_t { None, Main, Pause, Options, Calibration, Dead, Complete, Photo, Game };
 
 /// The pages of the options screen, as tabs.
 enum class OptionsPage : std::uint8_t { Video, Sound, Controls, Accessibility };
