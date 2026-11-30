@@ -7,8 +7,10 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
+#include <vector>
 
 namespace sandbox {
 
@@ -28,5 +30,32 @@ enum class BodyZone : std::uint8_t { Torso, Head, Arm, Leg };
 
 /// The joint nearest a point, among joints in the world: its index, or none when there are none.
 [[nodiscard]] std::int64_t NearestJoint(std::span<const glm::vec3> joints, const glm::vec3& point);
+
+/// The parts a shot can take off a body (ADR-0147), as the cutting script names its meshes: "<mesh>.<part>".
+enum class BodyPart : std::uint8_t {
+    Head,
+    UpperArmLeft,
+    ForearmLeft,
+    UpperArmRight,
+    ForearmRight,
+    ThighLeft,
+    ShinLeft,
+    ThighRight,
+    ShinRight,
+};
+inline constexpr std::size_t kBodyParts = 9;
+
+/// The part's name in the meshes' names: "head", "upperarm_l", "shin_r".
+[[nodiscard]] std::string_view PartName(BodyPart part);
+
+/// The part a bone belongs to, for both rigs' names; none for the torso's bones.
+[[nodiscard]] std::optional<BodyPart> PartOfBone(std::string_view bone);
+
+/// The part and those hanging from it, which come off with it: an upper arm takes its forearm.
+[[nodiscard]] std::vector<BodyPart> PartsFrom(BodyPart part);
+
+/// The damage, of what its shots dealt, that takes a part off: a few handgun shots for a forearm, more for a thigh,
+/// two head shots for the head.
+[[nodiscard]] float SeverDamage(BodyPart part);
 
 } // namespace sandbox

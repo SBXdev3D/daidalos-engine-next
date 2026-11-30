@@ -182,6 +182,9 @@ struct Zombie {
     float limp = 0.0f;
     /// Wounds shown on its body, at most kMostWounds.
     int wounds = 0;
+    /// Damage each part has taken, and the parts it has lost (ADR-0147).
+    std::array<float, kBodyParts> partDamage{};
+    std::array<bool, kBodyParts> severed{};
     /// The way to where it goes (ADR-0069): the corners left, where it leads, and when to look again.
     std::vector<glm::vec3> path;
     glm::vec3 pathGoal{0.0f};
@@ -532,6 +535,20 @@ struct Strike {
     ecs::Entity bone;
 };
 
+/// The part of the body a bone entity of a zombie's model belongs to, by the bone's name.
+std::optional<BodyPart> PartOfBoneEntity(ecs::World& world, const Zombie& zombie, ecs::Entity bone) {
+    const auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    if (animator == nullptr) {
+        return std::nullopt;
+    }
+    const auto& targets = animator->Targets();
+    const auto found = std::ranges::find(targets, bone);
+    if (found == targets.end()) {
+        return std::nullopt;
+    }
+    return PartOfBone(animator->Clips().names[static_cast<std::size_t>(found - targets.begin())]);
+}
+
 /// What a point on a zombie struck: its nearest bone, among those its clips move, in the pose last drawn.
 Strike StrikeOf(ecs::World& world, const Zombie& zombie, const glm::vec3& point) {
     const auto* animator = world.TryGet<animation::Animator>(zombie.model);
@@ -559,6 +576,153 @@ Strike StrikeOf(ecs::World& world, const Zombie& zombie, const glm::vec3& point)
     }
     const std::uint32_t node = bones[static_cast<std::size_t>(nearest)];
     return {.zone = ZoneOfBone(clips.names[node]), .bone = animator->Targets()[node]};
+}
+
+/// A part taken off a body (ADR-0147): a copy of the model showing only that part, posed as the body was, carried by
+/// a falling box.
+struct SeveredPiece {
+    physics::BodyId body;
+    /// Where the copy's root stands in the box's frame.
+    glm::mat4 offset{1.0f};
+    std::uint64_t order = 0;
+};
+
+constexpr std::size_t kMostPieces = 24;
+constexpr float kPieceThrow = 4.0f;      // Meters a second, along the shot.
+constexpr float kPieceLift = 1.5f;       // Meters a second, up.
+constexpr std::uint32_t kGoreSpurt = 40; // Blood particles where a part comes off.
+
+/// The mesh entities of a model instance that show a part: the nodes named "<mesh>.<part>", and what holds their
+/// other primitives under them.
+std::vector<ecs::Entity> PartEntities(ecs::World& world, ecs::Entity root, std::string_view part) {
+    std::vector<ecs::Entity> nodes;
+    const std::string suffix = "." + std::string(part);
+    world.Each<scene::NodeName>([&](ecs::Entity entity, const scene::NodeName& name) {
+        if (name.value.ends_with(suffix) && world.IsDescendantOf(entity, root)) {
+            nodes.push_back(entity);
+        }
+    });
+    std::vector<ecs::Entity> shown;
+    world.Each<scene::SkinnedMeshRenderer>([&](ecs::Entity entity, const scene::SkinnedMeshRenderer&) {
+        if (std::ranges::any_of(
+                nodes, [&](ecs::Entity node) { return entity == node || world.IsDescendantOf(entity, node); })) {
+            shown.push_back(entity);
+        }
+    });
+    return shown;
+}
+
+/// Matrix to the transform of an entity without a parent; no shear.
+ecs::LocalTransform TransformOf(const glm::mat4& matrix) {
+    ecs::LocalTransform transform;
+    const glm::vec3 scale{glm::length(glm::vec3(matrix[0])), glm::length(glm::vec3(matrix[1])),
+                          glm::length(glm::vec3(matrix[2]))};
+    transform.translation = glm::vec3(matrix[3]);
+    transform.rotation = glm::normalize(glm::quat_cast(
+        glm::mat3(glm::vec3(matrix[0]) / scale.x, glm::vec3(matrix[1]) / scale.y, glm::vec3(matrix[2]) / scale.z)));
+    transform.scale = scale;
+    return transform;
+}
+
+/// Takes a part, and what hangs from it, off a zombie whose model is cut into parts (ADR-0147): hidden on the body,
+/// thrown as a piece along the shot, with a spurt of blood. False when the model has no such part (the hazmat
+/// zombie is not cut).
+bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::RayHit& hit, const glm::vec3& along,
+           const ParticleEffects* effects) {
+    ecs::World& world = scene.World();
+    const auto* placed = world.TryGet<ecs::WorldTransform>(zombie.model);
+    const auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    const scene::Model* model = nullptr;
+    world.Each<scene::ModelInstance>([&](ecs::Entity, const scene::ModelInstance& instance) {
+        if (instance.root == zombie.model) {
+            model = instance.model;
+        }
+    });
+    if (placed == nullptr || animator == nullptr || model == nullptr) {
+        return false;
+    }
+    std::vector<BodyPart> parts;
+    for (const BodyPart below : PartsFrom(part)) {
+        if (!zombie.severed[static_cast<std::size_t>(below)]) {
+            parts.push_back(below);
+        }
+    }
+    std::vector<ecs::Entity> hidden;
+    for (const BodyPart below : parts) {
+        const std::vector<ecs::Entity> shown = PartEntities(world, zombie.model, PartName(below));
+        hidden.insert(hidden.end(), shown.begin(), shown.end());
+    }
+    if (hidden.empty()) {
+        return false;
+    }
+    for (const BodyPart below : parts) {
+        zombie.severed[static_cast<std::size_t>(below)] = true;
+    }
+    for (const ecs::Entity entity : hidden) {
+        world.Remove<scene::SkinnedMeshRenderer>(entity);
+    }
+
+    // The piece: the same model, posed as the body is, showing only what came off.
+    core::Result<ecs::Entity> copy = scene::Instantiate(world, *model);
+    if (copy) {
+        const ecs::Entity root = *copy;
+        if (auto* pieceAnimator = world.TryGet<animation::Animator>(root)) {
+            const std::vector<ecs::Entity> targets = pieceAnimator->Targets();
+            const std::vector<ecs::Entity>& source = animator->Targets();
+            for (std::size_t node = 0; node < targets.size() && node < source.size(); ++node) {
+                const auto* from = world.TryGet<ecs::LocalTransform>(source[node]);
+                auto* to = world.TryGet<ecs::LocalTransform>(targets[node]);
+                if (from != nullptr && to != nullptr) {
+                    *to = *from;
+                }
+            }
+            world.Remove<animation::Animator>(root);
+        }
+        std::vector<ecs::Entity> kept;
+        for (const BodyPart below : parts) {
+            const std::vector<ecs::Entity> shown = PartEntities(world, root, PartName(below));
+            kept.insert(kept.end(), shown.begin(), shown.end());
+        }
+        std::vector<ecs::Entity> drop;
+        world.Each<scene::SkinnedMeshRenderer>([&](ecs::Entity entity, const scene::SkinnedMeshRenderer&) {
+            if (world.IsDescendantOf(entity, root) && std::ranges::find(kept, entity) == kept.end()) {
+                drop.push_back(entity);
+            }
+        });
+        for (const ecs::Entity entity : drop) {
+            world.Remove<scene::SkinnedMeshRenderer>(entity);
+        }
+        world.Get<ecs::LocalTransform>(root) = TransformOf(placed->matrix);
+        // A box where the shot struck, the piece's root kept where it is in the box's frame.
+        const bool head = part == BodyPart::Head;
+        const glm::vec3 half = head ? glm::vec3(0.1f, 0.12f, 0.1f) : glm::vec3(0.07f, 0.16f, 0.07f);
+        physics::PhysicsWorld& physics = scene.Physics();
+        if (core::Result<physics::BodyId> body =
+                physics.AddDynamicBox(half, head ? 5.0f : 3.0f, math::Transform{.translation = hit.position})) {
+            physics.SetBodyVelocity(*body, (along * kPieceThrow) + (math::kUp * kPieceLift),
+                                    glm::cross(math::kUp, along) * 6.0f);
+            static std::uint64_t order = 0;
+            world.Add<SeveredPiece>(
+                root,
+                SeveredPiece{.body = *body,
+                             .offset = glm::inverse(glm::translate(glm::mat4(1.0f), hit.position)) * placed->matrix,
+                             .order = ++order});
+        }
+        // The oldest pieces go, beyond the most kept.
+        std::vector<std::pair<std::uint64_t, ecs::Entity>> pieces;
+        world.Each<SeveredPiece>(
+            [&pieces](ecs::Entity entity, const SeveredPiece& piece) { pieces.emplace_back(piece.order, entity); });
+        std::ranges::sort(pieces, {}, &std::pair<std::uint64_t, ecs::Entity>::first);
+        for (std::size_t index = 0; index + kMostPieces < pieces.size(); ++index) {
+            physics.RemoveBody(world.Get<SeveredPiece>(pieces[index].second).body);
+            world.Destroy(pieces[index].second);
+        }
+    }
+    if (effects != nullptr) {
+        scene.SpawnParticles(effects->blood, hit.position, math::kUp, kGoreSpurt);
+    }
+    DAI_LOG_INFO("sandbox", "A zombie lost its {} ({} meshes)", PartName(part), hidden.size());
+    return true;
 }
 
 /// A wound where a shot went in: blood on the body, under the bone it struck, so that it moves with it, and falls
@@ -626,6 +790,20 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
             flinch = std::max(flinch, ZoneFlinch(strike.zone));
             if (strike.zone == BodyZone::Leg) {
                 zombie.limp = std::min(zombie.limp + (dealt * kLimpPerDamage), 1.0f);
+            }
+            // Enough on one part takes it off (ADR-0147): the head kills, a leg leaves it slowest.
+            if (const std::optional<BodyPart> part = PartOfBoneEntity(world, zombie, strike.bone)) {
+                float& taken = zombie.partDamage[static_cast<std::size_t>(*part)];
+                taken += dealt;
+                if (taken >= SeverDamage(*part) && !zombie.severed[static_cast<std::size_t>(*part)] &&
+                    Sever(scene, zombie, *part, hit, glm::normalize(hit.position - from), effects)) {
+                    if (*part == BodyPart::Head) {
+                        damage += static_cast<float>(zombie.health);
+                    } else if (*part == BodyPart::ThighLeft || *part == BodyPart::ThighRight ||
+                               *part == BodyPart::ShinLeft || *part == BodyPart::ShinRight) {
+                        zombie.limp = 1.0f;
+                    }
+                }
             }
             if (effects != nullptr) {
                 AddWound(world, zombie, strike, hit, effects->bloodSplatter);
@@ -1408,7 +1586,19 @@ void HideWeapons(scene::Scene& scene, ecs::Entity playerEntity) {
     ecs::PropagateTransforms(world);
 }
 
+void PlacePieces(scene::Scene& scene) {
+    ecs::World& world = scene.World();
+    const physics::PhysicsWorld& physics = scene.Physics();
+    world.Each<SeveredPiece, ecs::LocalTransform>(
+        [&physics](ecs::Entity, const SeveredPiece& piece, ecs::LocalTransform& transform) {
+            const glm::mat4 box = glm::translate(glm::mat4(1.0f), physics.BodyPosition(piece.body)) *
+                                  glm::mat4_cast(physics.BodyRotation(piece.body));
+            transform = TransformOf(box * piece.offset);
+        });
+}
+
 void PlaceZombies(scene::Scene& scene) {
+    PlacePieces(scene);
     const float alpha = scene.FixedAlpha();
     scene.World().Each<Zombie, ecs::LocalTransform>(
         [alpha](ecs::Entity /*entity*/, const Zombie& zombie, ecs::LocalTransform& transform) {
