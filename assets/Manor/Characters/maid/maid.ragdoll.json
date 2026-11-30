@@ -1,0 +1,316 @@
+{
+  "mass": 75.0,
+  "friction": 0.8,
+  "restitution": 0.0,
+  "linearDamping": 0.1,
+  "angularDamping": 0.6,
+  "parts": [
+    {
+      "bone": "pelvis",
+      "shape": "box",
+      "mass": 0.14,
+      "size": [
+        0.313,
+        0.295,
+        0.252
+      ],
+      "center": [
+        0.0,
+        -0.04,
+        -0.018
+      ]
+    },
+    {
+      "bone": "spine_01",
+      "shape": "capsule",
+      "mass": 0.12,
+      "size": [
+        0.273,
+        0.273,
+        0.273
+      ],
+      "center": [
+        0.003,
+        0.097,
+        0.035
+      ],
+      "swing": [
+        25,
+        20
+      ],
+      "limits": [
+        -20,
+        20
+      ],
+      "friction": 25
+    },
+    {
+      "bone": "spine_03",
+      "shape": "box",
+      "mass": 0.2,
+      "size": [
+        0.268,
+        0.29,
+        0.206
+      ],
+      "center": [
+        0.001,
+        0.182,
+        0.031
+      ],
+      "swing": [
+        20,
+        15
+      ],
+      "limits": [
+        -20,
+        20
+      ],
+      "friction": 25
+    },
+    {
+      "bone": "head",
+      "shape": "capsule",
+      "mass": 0.08,
+      "size": [
+        0.184,
+        0.184,
+        0.184
+      ],
+      "center": [
+        0.003,
+        0.071,
+        0.038
+      ],
+      "swing": [
+        45,
+        35
+      ],
+      "limits": [
+        -60,
+        60
+      ],
+      "friction": 6
+    },
+    {
+      "bone": "upperarm_l",
+      "shape": "capsule",
+      "mass": 0.03,
+      "size": [
+        0.094,
+        0.211,
+        0.094
+      ],
+      "center": [
+        -0.002,
+        0.106,
+        0.0
+      ],
+      "swing": [
+        95,
+        95
+      ],
+      "limits": [
+        -60,
+        60
+      ],
+      "friction": 4
+    },
+    {
+      "bone": "lowerarm_l",
+      "shape": "capsule",
+      "mass": 0.025,
+      "size": [
+        0.084,
+        0.274,
+        0.084
+      ],
+      "center": [
+        0.021,
+        0.222,
+        0.006
+      ],
+      "joint": "hinge",
+      "axis": [
+        0.9954,
+        0.0,
+        -0.0956
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        145
+      ],
+      "friction": 2
+    },
+    {
+      "bone": "upperarm_r",
+      "shape": "capsule",
+      "mass": 0.03,
+      "size": [
+        0.093,
+        0.213,
+        0.093
+      ],
+      "center": [
+        0.002,
+        0.106,
+        0.001
+      ],
+      "swing": [
+        95,
+        95
+      ],
+      "limits": [
+        -60,
+        60
+      ],
+      "friction": 4
+    },
+    {
+      "bone": "lowerarm_r",
+      "shape": "capsule",
+      "mass": 0.025,
+      "size": [
+        0.084,
+        0.265,
+        0.084
+      ],
+      "center": [
+        -0.021,
+        0.227,
+        0.007
+      ],
+      "joint": "hinge",
+      "axis": [
+        0.9954,
+        0.0,
+        0.0956
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        145
+      ],
+      "friction": 2
+    },
+    {
+      "bone": "thigh_l",
+      "shape": "capsule",
+      "mass": 0.1,
+      "size": [
+        0.164,
+        0.36,
+        0.164
+      ],
+      "center": [
+        -0.006,
+        0.203,
+        -0.003
+      ],
+      "swing": [
+        70,
+        35
+      ],
+      "limits": [
+        -30,
+        30
+      ],
+      "friction": 10
+    },
+    {
+      "bone": "calf_l",
+      "shape": "capsule",
+      "mass": 0.06,
+      "size": [
+        0.165,
+        0.407,
+        0.165
+      ],
+      "center": [
+        0.004,
+        0.24,
+        -0.038
+      ],
+      "joint": "hinge",
+      "axis": [
+        0.9999,
+        0.0,
+        -0.0119
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        140
+      ],
+      "friction": 5
+    },
+    {
+      "bone": "thigh_r",
+      "shape": "capsule",
+      "mass": 0.1,
+      "size": [
+        0.164,
+        0.362,
+        0.164
+      ],
+      "center": [
+        0.006,
+        0.204,
+        -0.003
+      ],
+      "swing": [
+        70,
+        35
+      ],
+      "limits": [
+        -30,
+        30
+      ],
+      "friction": 10
+    },
+    {
+      "bone": "calf_r",
+      "shape": "capsule",
+      "mass": 0.06,
+      "size": [
+        0.165,
+        0.407,
+        0.165
+      ],
+      "center": [
+        -0.004,
+        0.24,
+        -0.038
+      ],
+      "joint": "hinge",
+      "axis": [
+        0.9999,
+        0.0,
+        0.0119
+      ],
+      "across": [
+        0,
+        1,
+        0
+      ],
+      "limits": [
+        0,
+        140
+      ],
+      "friction": 5
+    }
+  ]
+}

@@ -12886,7 +12886,7 @@
           0.9659258
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/cook/cook.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -12912,7 +12912,7 @@
           0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/groundskeeper/groundskeeper.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -12938,7 +12938,7 @@
           -0.1736482
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/butler/butler.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -12964,7 +12964,7 @@
           -0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/maid/maid.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -12990,7 +12990,7 @@
           0.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/guest/guest.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13016,7 +13016,7 @@
           0.5
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/nurse/nurse.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13042,7 +13042,7 @@
           1.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/cook/cook.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13068,7 +13068,7 @@
           -0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/groundskeeper/groundskeeper.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13094,7 +13094,7 @@
           0.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/butler/butler.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13120,7 +13120,7 @@
           0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/maid/maid.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13146,7 +13146,7 @@
           1.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/guest/guest.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13172,7 +13172,7 @@
           0.9238795
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/nurse/nurse.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13198,7 +13198,7 @@
           -0.8660254
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/cook/cook.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13354,7 +13354,7 @@
           0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/groundskeeper/groundskeeper.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13380,7 +13380,7 @@
           1.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/butler/butler.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13406,7 +13406,7 @@
           0.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/maid/maid.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13432,7 +13432,7 @@
           1.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/guest/guest.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13458,7 +13458,7 @@
           -0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/nurse/nurse.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13484,7 +13484,7 @@
           0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/cook/cook.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13510,7 +13510,7 @@
           1.0
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/groundskeeper/groundskeeper.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13536,7 +13536,7 @@
           -0.8660254
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/butler/butler.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -13562,7 +13562,7 @@
           0.7071068
         ]
       },
-      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "model": "Characters/maid/maid.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",

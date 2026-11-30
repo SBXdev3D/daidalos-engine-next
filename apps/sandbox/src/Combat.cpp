@@ -1172,6 +1172,12 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
         transform.translation = floor->position;
     }
 
+    // A model whose root bone carries the travel across the ground (the manor's people, ADR-0148) plays in place:
+    // the capsule moves it, as the hazmat zombie's clips, made in place, are.
+    if (auto* animator = world.TryGet<animation::Animator>(model)) {
+        static_cast<void>(animator->SetRootMotion("Root"));
+    }
+
     Zombie zombie;
     zombie.model = model;
     zombie.ragdoll = std::move(ragdoll);
