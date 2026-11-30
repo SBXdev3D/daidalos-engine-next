@@ -192,6 +192,9 @@ core::Result<Model> AssetLibrary::BuildModel(DecodedModel& decoded, const std::s
     model.nodes.reserve(data.nodes.size());
     std::vector<math::Transform> restPose;
     restPose.reserve(data.nodes.size());
+    // The hierarchy, for masks and IK (ADR-0142): parents come before their children.
+    std::vector<std::int32_t> parents;
+    std::vector<std::string> names;
     for (const resources::ModelNode& node : data.nodes) {
         Model::Node& added = model.nodes.emplace_back();
         added.name = node.name;
@@ -212,14 +215,16 @@ core::Result<Model> AssetLibrary::BuildModel(DecodedModel& decoded, const std::s
                                 .outerAngle = source.outerConeAngle};
         }
         restPose.push_back(node.local);
+        parents.push_back(node.parent.has_value() ? static_cast<std::int32_t>(*node.parent) : animation::kNoParent);
+        names.push_back(node.name);
     }
     model.skins.reserve(data.skins.size());
     for (const resources::SkinData& skin : data.skins) {
         model.skins.push_back({skin.joints, std::make_shared<const std::vector<glm::mat4>>(skin.inverseBindMatrices)});
     }
     if (!data.animations.empty()) {
-        model.clips =
-            std::make_shared<const animation::ClipSet>(animation::MakeClipSet(data.animations, std::move(restPose)));
+        model.clips = std::make_shared<const animation::ClipSet>(
+            animation::MakeClipSet(data.animations, std::move(restPose), std::move(parents), std::move(names)));
     }
     return model;
 }
