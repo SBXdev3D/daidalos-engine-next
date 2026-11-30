@@ -21,6 +21,9 @@ struct MapRoom {
     std::vector<int> floors;
     glm::vec3 low{0.0f};
     glm::vec3 high{0.0f};
+    /// A save room (ADR-0152): nothing hunts in it, and its music plays instead of the score.
+    bool safe = false;
+    std::string music;
 };
 
 /// How a room shows: not at all, known from the floor's map but not entered, entered with items still in it, or

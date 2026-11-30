@@ -103,5 +103,16 @@
   "room.cellar_workshop": "Cellar workshop",
   "room.chapel": "Chapel",
   "room.tunnel": "Tunnel",
-  "room.boathouse": "Boathouse"
+  "room.boathouse": "Boathouse",
+  "typewriter.title": "Typewriter",
+  "typewriter.free": "Save your progress?",
+  "typewriter.ribbons": "Use an ink ribbon to save? You have {}.",
+  "typewriter.slot": "{}.  {}  -  {}",
+  "typewriter.empty": "{}.  -",
+  "typewriter.no_ribbon": "You need an ink ribbon.",
+  "typewriter.saved": "Saved.",
+  "typewriter.failed": "The game could not be saved.",
+  "typewriter.leave": "Leave",
+  "item.ink_ribbon": "Ink ribbon",
+  "message.took.ink_ribbon": "Ink ribbon"
 }

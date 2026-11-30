@@ -77,3 +77,19 @@ TEST(PlayerItemsTest, WhatDoesNotFitIsSaid) {
     Player factory;
     EXPECT_EQ(sandbox::GiveItems(factory, "first_aid"), "first_aid");
 }
+
+TEST(PlayerItemsTest, ASaveRoomIsSafeAndNoOtherRoom) {
+    // ADR-0152: the rooms tagged safe shelter the player from the zombies.
+    Player player = Carrying();
+    player.mapRooms = {
+        {.id = "office", .floors = {0}, .low = {0.0f, 0.0f, 0.0f}, .high = {4.0f, 3.0f, 4.0f}, .safe = true},
+        {.id = "hall", .floors = {0}, .low = {4.0f, 0.0f, 0.0f}, .high = {10.0f, 3.0f, 4.0f}},
+    };
+    EXPECT_TRUE(sandbox::InSafeRoom(player, {2.0f, 0.5f, 2.0f}));
+    EXPECT_FALSE(sandbox::InSafeRoom(player, {6.0f, 0.5f, 2.0f}));
+    EXPECT_FALSE(sandbox::InSafeRoom(player, {20.0f, 0.5f, 2.0f}));
+}
+
+TEST(PlayerItemsTest, AMissingSaveHasNoSummary) {
+    EXPECT_FALSE(sandbox::ReadSaveSummary("no/such/slot.save").has_value());
+}

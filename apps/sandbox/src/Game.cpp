@@ -26,6 +26,7 @@
 #include "Hud.hpp"
 #include "InventoryScreen.hpp"
 #include "MapScreen.hpp"
+#include "TypewriterScreen.hpp"
 
 #if DAI_DEV_TOOLS
 #include <imgui.h>
@@ -123,6 +124,15 @@ public:
                                                    "Seconds a full flashlight battery lasts; 0 never runs down")
                                    .Get());
         m_settings.checkpointSave = game::SavePath(Identity().saves, "checkpoint.save");
+        // A game with an inventory has the difficulties (ADR-0152): on hard, saves take ink ribbons.
+        if (m_options.inventory) {
+            m_hard = cvars
+                         .Obtain<std::string>(m_identity.prefix + ".difficulty", "normal",
+                                              "\"normal\", or \"hard\": saves at a typewriter take an ink ribbon, "
+                                              "and the ribbons are found in the house")
+                         .Get() == "hard";
+            m_settings.savesTakeRibbons = m_hard;
+        }
         m_settings.classicMusic =
             cvars
                 .Obtain<bool>(
@@ -178,9 +188,11 @@ public:
             DAI_TRY(BuildTestRoom(app, target, corridor.parts, {}, 20.0f));
             m_settings.startWithFlashlight = true;
         } else if (level) {
-            core::Result<ecs::Entity> player = sandbox::BuildLevel(
-                target, *level, levelPath,
-                {.content = m_options.content, .cachePaths = m_options.cachePaths, .inventory = m_options.inventory});
+            core::Result<ecs::Entity> player = sandbox::BuildLevel(target, *level, levelPath,
+                                                                   {.content = m_options.content,
+                                                                    .cachePaths = m_options.cachePaths,
+                                                                    .inventory = m_options.inventory,
+                                                                    .hard = m_hard});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -271,9 +283,16 @@ public:
         if (player == nullptr || !player->inventory.has_value() || player->dead) {
             return false;
         }
+        // A typewriter (ADR-0152), sat down at.
+        if (std::exchange(player->atTypewriter, false)) {
+            m_screen = Screen::Typewriter;
+            m_typewriter.Open(game::SavePath(m_identity.saves, ""), m_settings.checkpointSave,
+                              m_settings.savesTakeRibbons);
+            return true;
+        }
         // The map (ADR-0151), asked for by its key or from the inventory.
         if (std::exchange(player->wantsMap, false)) {
-            m_showingMap = true;
+            m_screen = Screen::Map;
             m_map.Open(scene);
             return true;
         }
@@ -282,25 +301,28 @@ public:
         if (!box && !asked) {
             return false;
         }
-        m_showingMap = false;
+        m_screen = Screen::Inventory;
         m_inventory.Open(box, std::exchange(player->inspectSlot, std::nullopt));
         return true;
     }
     void UpdateScreen(app::Application& app, scene::Scene& scene, float delta) override {
-        if (!m_showingMap) {
+        if (m_screen == Screen::Inventory) {
             m_inventory.Update(app, scene, delta);
         }
     }
     [[nodiscard]] bool DrawScreen(ui::Context& ui, ui::Canvas& canvas, app::Application& /*app*/,
                                   scene::Scene& scene) override {
-        if (m_showingMap) {
+        if (m_screen == Screen::Map) {
             return m_map.Draw(ui, canvas, m_hud, scene);
+        }
+        if (m_screen == Screen::Typewriter) {
+            return m_typewriter.Draw(ui, canvas, m_hud, scene);
         }
         // The inventory's map button closes it for the map, which opens on the next frame of play.
         return m_inventory.Draw(ui, canvas, m_hud, scene);
     }
     void CloseScreen(app::Application& /*app*/, scene::Scene& scene) override {
-        if (!m_showingMap) {
+        if (m_screen == Screen::Inventory) {
             m_inventory.Close(scene);
         }
     }
@@ -459,9 +481,13 @@ private:
     sandbox::FactoryOptions m_options;
     sandbox::Settings m_settings;
     sandbox::HudAssets m_hud;
+    bool m_hard = false;
     sandbox::InventoryScreen m_inventory;
     sandbox::MapScreen m_map;
-    bool m_showingMap = false;
+    sandbox::TypewriterScreen m_typewriter;
+    /// The game's own screen showing (ADR-0150..0152).
+    enum class Screen : std::uint8_t { Inventory, Map, Typewriter };
+    Screen m_screen = Screen::Inventory;
     std::string m_levelPath;
     std::string m_start;
     bool m_tour = false;

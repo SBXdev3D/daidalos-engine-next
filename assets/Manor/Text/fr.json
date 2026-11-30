@@ -103,5 +103,16 @@
   "room.cellar_workshop": "Atelier",
   "room.chapel": "Chapelle",
   "room.tunnel": "Tunnel",
-  "room.boathouse": "Hangar à bateaux"
+  "room.boathouse": "Hangar à bateaux",
+  "typewriter.title": "Machine à écrire",
+  "typewriter.free": "Sauvegarder votre progression ?",
+  "typewriter.ribbons": "Utiliser un ruban encreur pour sauvegarder ? Vous en avez {}.",
+  "typewriter.slot": "{}.  {}  -  {}",
+  "typewriter.empty": "{}.  -",
+  "typewriter.no_ribbon": "Il vous faut un ruban encreur.",
+  "typewriter.saved": "Sauvegardé.",
+  "typewriter.failed": "La partie n'a pas pu être sauvegardée.",
+  "typewriter.leave": "Partir",
+  "item.ink_ribbon": "Ruban encreur",
+  "message.took.ink_ribbon": "Ruban encreur"
 }
