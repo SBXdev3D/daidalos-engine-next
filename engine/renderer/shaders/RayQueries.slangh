@@ -40,24 +40,26 @@ struct Vertex {
     float2 uv;
 };
 
-Vertex LoadVertex(InstanceData instance, uint index) {
+// withTangent: false leaves the tangent unread (ADR-0136): shading without normal maps needs none.
+Vertex LoadVertex(InstanceData instance, uint index, bool withTangent = true) {
     const uint first = (instance.firstVertex + index) * kVertexFloats;
     const uint buffer = instance.vertexBuffer;
     Vertex vertex;
     vertex.position = float3(g_vertexFloats[buffer][first], g_vertexFloats[buffer][first + 1], g_vertexFloats[buffer][first + 2]);
     vertex.normal = float3(g_vertexFloats[buffer][first + 3], g_vertexFloats[buffer][first + 4], g_vertexFloats[buffer][first + 5]);
-    vertex.tangent = float4(g_vertexFloats[buffer][first + 6], g_vertexFloats[buffer][first + 7], g_vertexFloats[buffer][first + 8],
-                            g_vertexFloats[buffer][first + 9]);
+    vertex.tangent = withTangent ? float4(g_vertexFloats[buffer][first + 6], g_vertexFloats[buffer][first + 7],
+                                          g_vertexFloats[buffer][first + 8], g_vertexFloats[buffer][first + 9])
+                                 : float4(0.0, 0.0, 0.0, 1.0);
     vertex.uv = float2(g_vertexFloats[buffer][first + 10], g_vertexFloats[buffer][first + 11]);
     return vertex;
 }
 
 // The three vertices of a triangle, blended by the barycentric coordinates of a hit.
-Vertex Interpolate(InstanceData instance, uint primitive, float2 barycentrics) {
+Vertex Interpolate(InstanceData instance, uint primitive, float2 barycentrics, bool withTangent = true) {
     const uint first = primitive * 3;
-    const Vertex a = LoadVertex(instance, g_indices[instance.indexBuffer][first]);
-    const Vertex b = LoadVertex(instance, g_indices[instance.indexBuffer][first + 1]);
-    const Vertex c = LoadVertex(instance, g_indices[instance.indexBuffer][first + 2]);
+    const Vertex a = LoadVertex(instance, g_indices[instance.indexBuffer][first], withTangent);
+    const Vertex b = LoadVertex(instance, g_indices[instance.indexBuffer][first + 1], withTangent);
+    const Vertex c = LoadVertex(instance, g_indices[instance.indexBuffer][first + 2], withTangent);
     const float3 w = float3(1.0 - barycentrics.x - barycentrics.y, barycentrics.x, barycentrics.y);
     Vertex result;
     result.position = a.position * w.x + b.position * w.y + c.position * w.z;
@@ -357,15 +359,17 @@ Surface ParticleSurface(Hit hit, float3 rayDirection, FrameData frame) {
     return surface;
 }
 
-// coneWidth: the width of the ray's cone where it hits, in meters (ADR-0101), or 0 for full detail.
+// coneWidth: the width of the ray's cone where it hits, in meters (ADR-0101), or 0 for full detail. normalMaps:
+// false shades with the vertices' normals (ADR-0136), for bounced light, a blurred average of many hits where a
+// normal map does not show; reflections, glass and the path tracer keep them.
 Surface ShadeHit(Hit hit, float3 rayDirection, FrameData frame, uint instanceBuffer, uint materialBuffer,
-                 float coneWidth = 0.0) {
+                 float coneWidth = 0.0, bool normalMaps = true) {
     if (hit.particle) {
         return ParticleSurface(hit, rayDirection, frame);
     }
     const InstanceData instance = g_instances[instanceBuffer][hit.instance];
     const MaterialData material = g_materials[materialBuffer][instance.material];
-    const Vertex vertex = Interpolate(instance, hit.primitive, hit.barycentrics);
+    const Vertex vertex = Interpolate(instance, hit.primitive, hit.barycentrics, normalMaps);
     const float level = ConeLevel(instance, hit.primitive, rayDirection, coneWidth);
 
     Surface surface;
@@ -379,7 +383,7 @@ Surface ShadeHit(Hit hit, float3 rayDirection, FrameData frame, uint instanceBuf
         normal = -normal;
         tangent.w = -tangent.w;
     }
-    if (material.normalTexture != kNoTexture && dot(tangent.xyz, tangent.xyz) > 0.0) {
+    if (normalMaps && material.normalTexture != kNoTexture && dot(tangent.xyz, tangent.xyz) > 0.0) {
         const float3 t = normalize(tangent.xyz - normal * dot(normal, tangent.xyz));
         const float3 b = cross(normal, t) * (tangent.w < 0.0 ? -1.0 : 1.0);
         float2 xy = SampleCone(material.normalTexture, vertex.uv, level, float4(0.5, 0.5, 1.0, 1.0)).rg * 2.0 - 1.0;

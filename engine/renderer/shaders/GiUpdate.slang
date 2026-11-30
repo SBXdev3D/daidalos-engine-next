@@ -52,7 +52,7 @@ void CSMain(uint3 id : SV_DispatchThreadID) {
         }
         travelled += hit.distance;
         const Surface surface =
-            ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, spread * travelled);
+            ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, spread * travelled, false);
         if (bounce == kVertices) {
             tail = CachedRadiance(frame, surface.position, surface.faceNormal);
             break;

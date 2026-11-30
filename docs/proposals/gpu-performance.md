@@ -1,6 +1,6 @@
 # Proposal: a faster GPU frame, Phase 23
 
-*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Approved on 2026-11-29. Step 23.1 done (ADR-0133), 23.2 done (ADR-0134), 23.3 done (ADR-0135). On 2026-11-30 the manor started: 23.4 to 23.7 run as the manor's step 27.0, before its renderer work. Savings are estimates from reading the code, not measurements.*
+*First written 2026-11-19 after Phase 19, set aside. Measured again on main and made a phase on 2026-11-29: Phase 23, before the manor (`manor.md`, whose phases move to 24 to 30). Approved on 2026-11-29. Step 23.1 done (ADR-0133), 23.2 done (ADR-0134), 23.3 done (ADR-0135), 23.4 done differently (ADR-0136). On 2026-11-30 the manor started: 23.4 to 23.7 run as the manor's step 27.0, before its renderer work. Savings are estimates from reading the code, not measurements.*
 
 ## Where the time is now
 
@@ -66,6 +66,8 @@ The largest group on High, and it costs about the same on every preset at full s
 - Estimate: 0.4 to 0.8 ms on High and Ultra. 23.1's timers say which pass to start with.
 
 ### 23.4 Lighter hits and the denoiser (ADR-0136)
+
+*Done differently: the denoiser's tile and the packed vertex stream were measured against main in interleaved rounds and gained nothing on High; bounced light now shades its hits without normal maps, 0.2 to 0.6 ms off indirect light. High on the loading floor: 11.16 ms (main 12.31 in the same rounds).*
 
 - **A smaller vertex stream for shading hits:** 48 bytes of fp32 per vertex become about 16, with an octahedral normal and tangent and half-precision UVs. Positions come from the acceleration structure with `VK_KHR_ray_tracing_position_fetch`, which the RTX 3090's driver 621.01 exposes. A fallback keeps the current stream for drivers without it. The alpha test reads at the cone's mip instead of mip 0. Estimate: 0.2 to 0.5 ms.
 - **A shared-memory tile for the denoiser's 1-pixel pass**, deferred in ADR-0097. Estimate: 0.2 to 0.3 ms, out of a flat 1.6 ms.
