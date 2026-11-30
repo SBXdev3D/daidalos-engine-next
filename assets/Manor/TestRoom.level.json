@@ -676,6 +676,28 @@
         "clip": "crouch_walk",
         "root_motion": "Root"
       }
+    },
+    {
+      "id": 30,
+      "name": "Target zombie",
+      "model": "../Factory/Monsters/zombie_hazmat/zombie_hazmat.gltf",
+      "transform": {
+        "translation": [
+          -0.5,
+          0.0,
+          -3.5
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "zombie",
+        "health": "300"
+      }
     }
   ]
 }
