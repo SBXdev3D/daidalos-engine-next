@@ -515,6 +515,167 @@
       "game": {
         "kind": "player"
       }
+    },
+    {
+      "id": 23,
+      "name": "Investigator idle",
+      "model": "Characters/investigator/investigator.gltf",
+      "transform": {
+        "translation": [
+          -4.2,
+          0.0,
+          0.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "idle",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 24,
+      "name": "Investigator walk",
+      "model": "Characters/investigator/investigator.gltf",
+      "transform": {
+        "translation": [
+          -3.0,
+          0.0,
+          0.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "walk",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 25,
+      "name": "Investigator run",
+      "model": "Characters/investigator/investigator.gltf",
+      "transform": {
+        "translation": [
+          -1.8000000000000003,
+          0.0,
+          0.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "run",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 26,
+      "name": "Investigator pistol_aim",
+      "model": "Characters/investigator/investigator.gltf",
+      "transform": {
+        "translation": [
+          -0.6000000000000005,
+          0.0,
+          0.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "pistol_aim",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 27,
+      "name": "Investigator pistol_reload",
+      "model": "Characters/investigator/investigator.gltf",
+      "transform": {
+        "translation": [
+          0.5999999999999996,
+          0.0,
+          0.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "pistol_reload",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 28,
+      "name": "Investigator torch_idle",
+      "model": "Characters/investigator/investigator.gltf",
+      "transform": {
+        "translation": [
+          1.7999999999999998,
+          0.0,
+          0.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "torch_idle",
+        "root_motion": "Root"
+      }
+    },
+    {
+      "id": 29,
+      "name": "Investigator crouch_walk",
+      "model": "Characters/investigator/investigator.gltf",
+      "transform": {
+        "translation": [
+          2.999999999999999,
+          0.0,
+          0.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "mannequin",
+        "clip": "crouch_walk",
+        "root_motion": "Root"
+      }
     }
   ]
 }

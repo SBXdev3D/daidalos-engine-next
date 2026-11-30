@@ -1241,6 +1241,18 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             AddZombie(scene, entity, placed->root, tags.Value("patrol"), std::move(ragdoll));
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
+        } else if (tags.kind == "mannequin" && placed != nullptr) {
+            // A character that loops one clip where it stands (ADR-0143): its root's travel is kept in place.
+            if (auto* animator = world.TryGet<animation::Animator>(placed->root)) {
+                if (const std::string_view root = tags.Value("root_motion"); !root.empty()) {
+                    animator->SetRootMotion(root);
+                }
+                if (!animator->Play(tags.Value("clip"), {.speed = Number(tags, "speed", 1.0f)})) {
+                    DAI_LOG_WARNING("sandbox", "No clip '{}' for the mannequin '{}'", tags.Value("clip"),
+                                    world.Has<scene::NodeName>(entity) ? world.Get<scene::NodeName>(entity).value
+                                                                       : std::string());
+                }
+            }
         } else if (tags.kind == "fan" && placed != nullptr) {
             PlayForever(world, placed->root, random);
             world.Add<LoopedSound>(entity, bank.fan, 0.7f, 1.0f, 20.0f);
