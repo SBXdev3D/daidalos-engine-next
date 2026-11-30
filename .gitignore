@@ -18,6 +18,7 @@ sandbox.log
 !/assets/Factory/
 !/assets/Fonts/
 !/assets/Text/
+!/assets/Manor/
 
 # vcpkg
 /vcpkg_installed/
@@ -44,3 +45,4 @@ assets/Factory/Props/Source/
 assets/Factory/Sequences/effects_preview.sequence.json
 # The physics gallery preview (scripts/make_physics_gallery.py --only), not a file to keep.
 assets/Factory/Sequences/physics_preview.sequence.json
+assets/Manor/*.play.level.json

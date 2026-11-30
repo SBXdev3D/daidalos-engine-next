@@ -6,18 +6,12 @@ add_library(sandbox_game STATIC
     src/Controls.hpp
     src/Factory.cpp
     src/Factory.hpp
-    src/Flashlight.cpp
-    src/Flashlight.hpp
     src/Game.cpp
     src/Game.hpp
     src/Hud.cpp
-    src/Hud.hpp
-    src/Menus.cpp
-    src/Menus.hpp
-    src/PhotoMode.cpp
-    src/PhotoMode.hpp)
+    src/Hud.hpp)
 target_include_directories(sandbox_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(sandbox_game PUBLIC daidalos::app daidalos::scene)
+target_link_libraries(sandbox_game PUBLIC game)
 target_compile_definitions(sandbox_game PRIVATE DAI_VERSION="${PROJECT_VERSION}")
 set_target_properties(sandbox_game PROPERTIES FOLDER "apps")
 dai_configure_target(sandbox_game)

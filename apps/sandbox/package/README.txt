@@ -50,6 +50,13 @@ dumps to crashdumps/, in the working directory. After a crash, the next start wr
 the dump (crashdumps/<name>.dmp.txt) and the menu says so. Nothing is sent anywhere: attach the report to a bug
 report if you wish.
 
+The Manor
+---------
+
+manor (manor.exe on Windows) is the second demo, a third-person survival horror game in an old house, in
+progress: for now a grey test room walked with the sandbox's controls. Its settings are manor.cfg and
+manor.user.cfg, its saves are in saves/manor/, its log is manor.log and its crash dumps go to crashdumps/manor/.
+
 Licences
 --------
 

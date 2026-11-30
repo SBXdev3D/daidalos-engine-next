@@ -2,14 +2,13 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "PhotoMode.hpp"
-
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/scene/Components.hpp>
 
+#include <game/PhotoMode.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -20,11 +19,7 @@
 #include <string_view>
 #include <variant>
 
-#include "Combat.hpp"
-#include "Controls.hpp"
-#include "Factory.hpp"
-
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -72,21 +67,16 @@ void PhotoMode::Override(app::Application& app, std::string_view name, std::stri
     }
 }
 
-void PhotoMode::Enter(app::Application& app, scene::Scene& scene, ecs::Entity player) {
+void PhotoMode::Enter(app::Application& app, scene::Scene& scene, const PhotoSubject& subject) {
     ecs::World& world = scene.World();
     m_playerCamera = scene.ActiveCamera();
     const ecs::WorldTransform* eye =
         world.IsAlive(m_playerCamera) ? world.TryGet<ecs::WorldTransform>(m_playerCamera) : nullptr;
     m_origin = eye != nullptr ? glm::vec3(eye->matrix[3]) : glm::vec3(0.0f);
     m_position = m_origin;
-    m_yaw = 0.0f;
-    m_pitch = 0.0f;
-    if (const Player* state = world.IsAlive(player) ? world.TryGet<Player>(player) : nullptr) {
-        m_yaw = state->yaw;
-        m_pitch = state->pitch;
-        m_playerBody = scene.Physics().CharacterBody(state->character);
-        HideWeapons(scene, player);
-    }
+    m_yaw = subject.yaw;
+    m_pitch = subject.pitch;
+    m_playerBody = subject.body;
     m_roll = 0.0f;
     m_camera = world.Create();
     world.Add<ecs::LocalTransform>(m_camera);
@@ -146,8 +136,8 @@ void PhotoMode::FocusAtCentre(scene::Scene& scene) {
     }
 }
 
-void PhotoMode::Update(app::Application& app, scene::Scene& scene, const input::ActionMap& actions, bool mouseCaptured,
-                       float seconds) {
+void PhotoMode::Update(app::Application& app, scene::Scene& scene, const input::ActionMap& actions,
+                       const FreeCameraActions& keys, bool mouseCaptured, float seconds) {
     if (!m_active) {
         return;
     }
@@ -171,15 +161,15 @@ void PhotoMode::Update(app::Application& app, scene::Scene& scene, const input::
     }
     m_pitch = std::clamp(m_pitch, -kMaxPitch, kMaxPitch);
 
-    rise += (actions.IsDown(input, Jump) ? 1.0f : 0.0f) - (actions.IsDown(input, Crouch) ? 1.0f : 0.0f);
+    rise += (actions.IsDown(input, keys.up) ? 1.0f : 0.0f) - (actions.IsDown(input, keys.down) ? 1.0f : 0.0f);
     const glm::quat facing = math::FromYawPitchRoll(m_yaw, m_pitch, 0.0f);
-    glm::vec3 move = (facing * math::kForward) * actions.Value(input, MoveForward) +
-                     (facing * math::kRight) * actions.Value(input, MoveRight) +
+    glm::vec3 move = (facing * math::kForward) * actions.Value(input, keys.forward) +
+                     (facing * math::kRight) * actions.Value(input, keys.right) +
                      math::kUp * std::clamp(rise, -1.0f, 1.0f);
     if (glm::length(move) > 1.0f) {
         move = glm::normalize(move);
     }
-    const float speed = actions.IsDown(input, Run) ? kFastSpeed : kSpeed;
+    const float speed = actions.IsDown(input, keys.fast) ? kFastSpeed : kSpeed;
     glm::vec3 target = m_position + move * speed * seconds;
     // Within reach of the player's eyes.
     if (const glm::vec3 away = target - m_origin; glm::length(away) > kReach) {
@@ -203,7 +193,7 @@ void PhotoMode::Update(app::Application& app, scene::Scene& scene, const input::
     PlaceCamera(scene);
 }
 
-bool PhotoMode::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, app::Application& app,
+bool PhotoMode::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, app::Application& app,
                      scene::Scene& scene) {
     if (!m_active) {
         return false;
@@ -283,4 +273,4 @@ bool PhotoMode::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, 
     return leave;
 }
 
-} // namespace sandbox
+} // namespace game

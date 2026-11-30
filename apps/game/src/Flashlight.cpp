@@ -2,10 +2,9 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Flashlight.hpp"
-
 #include <daidalos/scene/LightAnimation.hpp>
 
+#include <game/Flashlight.hpp>
 #include <glm/common.hpp>
 
 #include <algorithm>
@@ -13,7 +12,7 @@
 
 using namespace daidalos;
 
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -78,4 +77,4 @@ float FlashlightBrightness(const FlashlightState& state, double time) {
     return std::clamp(brightness, 0.0f, 1.0f);
 }
 
-} // namespace sandbox
+} // namespace game

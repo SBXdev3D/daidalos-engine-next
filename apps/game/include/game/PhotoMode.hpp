@@ -11,6 +11,7 @@
 #include <daidalos/ui/Canvas.hpp>
 #include <daidalos/ui/Context.hpp>
 
+#include <game/Interface.hpp>
 #include <glm/vec3.hpp>
 
 #include <cstddef>
@@ -19,9 +20,23 @@
 #include <utility>
 #include <vector>
 
-#include "Hud.hpp"
+namespace game {
 
-namespace sandbox {
+/// Where photo mode starts: the way the player looks, and the body the camera goes through, the player's own.
+struct PhotoSubject {
+    float yaw = 0.0f;
+    float pitch = 0.0f;
+    daidalos::physics::BodyId body;
+};
+
+/// The game's actions that move the free camera: along the view, sideways, up and down, and faster.
+struct FreeCameraActions {
+    daidalos::input::Action forward = 0;
+    daidalos::input::Action right = 0;
+    daidalos::input::Action up = 0;
+    daidalos::input::Action down = 0;
+    daidalos::input::Action fast = 0;
+};
 
 /// The game's photo mode (ADR-0077): the game stops, a free camera leaves the player's eyes, within reach of
 /// them and not through walls, and a panel sets the lens, the exposure and the film, lets the path tracer
@@ -34,16 +49,17 @@ public:
 
     [[nodiscard]] bool Active() const { return m_active; }
 
-    /// Starts at the player's eyes, looking where they look. The scene must be paused already.
-    void Enter(daidalos::app::Application& app, daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
+    /// Starts at the active camera, looking as the subject says. The scene must be paused already.
+    void Enter(daidalos::app::Application& app, daidalos::scene::Scene& scene, const PhotoSubject& subject);
     /// Gives the view back to the player, and the settings photo mode changed back to what they were.
     void Leave(daidalos::app::Application& app, daidalos::scene::Scene& scene);
 
     /// Moves and turns the camera. The mouse turns it while captured; H hides the panel.
     void Update(daidalos::app::Application& app, daidalos::scene::Scene& scene,
-                const daidalos::input::ActionMap& actions, bool mouseCaptured, float seconds);
+                const daidalos::input::ActionMap& actions, const FreeCameraActions& keys, bool mouseCaptured,
+                float seconds);
     /// The panel, unless hidden. True when the player asks to go back to the game.
-    [[nodiscard]] bool Draw(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const HudAssets& hud,
+    [[nodiscard]] bool Draw(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const InterfaceAssets& hud,
                             daidalos::app::Application& app, daidalos::scene::Scene& scene);
 
 private:
@@ -76,4 +92,4 @@ private:
     float m_statusSeconds = 0.0f;
 };
 
-} // namespace sandbox
+} // namespace game

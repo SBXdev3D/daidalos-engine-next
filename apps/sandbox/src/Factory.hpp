@@ -12,6 +12,7 @@
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/Scene.hpp>
 
+#include <game/Flashlight.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
@@ -24,9 +25,16 @@
 #include <unordered_map>
 
 #include "Controls.hpp"
-#include "Flashlight.hpp"
 
 namespace sandbox {
+
+// The flashlight's beam is the shared game library's (ADR-0140).
+using game::DrainFlashlight;
+using game::FlashlightAim;
+using game::FlashlightBrightness;
+using game::FlashlightState;
+using game::kLowBattery;
+using game::SwayFlashlight;
 
 // The demo game, on the level of the original Daidalos demo (docs/DEMO.md). What is here belongs to
 // this game, not to the engine.
@@ -204,9 +212,12 @@ void Teleport(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, const
 /// Creates the entities of a level file (ADR-0054), then the game's on its tagged entities: the player's
 /// start, the doors, the ladders, the pickups, the alarms, the zombies and the fans. The model nodes tagged
 /// "level" are what the player walks on. levelPath is the level file's path under the asset root, whose
-/// directory holds the weapons and the effects the game spawns. Returns the player's entity.
-[[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity>
-BuildLevel(daidalos::scene::Scene& scene, const daidalos::scene::Level& level, std::string_view levelPath);
+/// directory holds the weapons and the effects the game spawns, unless content names another directory for them, as
+/// the manor's grey rooms do (ADR-0140). Returns the player's entity.
+[[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
+                                                                       const daidalos::scene::Level& level,
+                                                                       std::string_view levelPath,
+                                                                       std::string_view content = {});
 
 /// Puts the effects of mesh particles and ribbons in front of a place (ADR-0053), for sandbox.showcase: an
 /// electric arc, a laser, lightning, breaking glass, papers in the air and a wisp that circles. Their files

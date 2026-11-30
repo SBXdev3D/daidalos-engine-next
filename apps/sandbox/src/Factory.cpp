@@ -987,7 +987,18 @@ void Teleport(scene::Scene& scene, ecs::Entity entity, const glm::vec3& eye) {
     scene.CutView();
 }
 
-core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& level, std::string_view levelPath) {
+namespace {
+
+/// Where the game's things are: the weapons, the effects it spawns and the flashlight's beam. Beside the level, unless
+/// a game gives its own directory (ADR-0140).
+std::string ContentDirectory(std::string_view levelPath, std::string_view content) {
+    return content.empty() ? std::filesystem::path(levelPath).parent_path().generic_string() : std::string(content);
+}
+
+} // namespace
+
+core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& level, std::string_view levelPath,
+                                     std::string_view content) {
     ecs::World& world = scene.World();
     scene::LevelInstance instance(scene, levelPath);
     instance.Build(level);
@@ -1098,7 +1109,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                      .enabled = false});
     // The beam of a real torch: a hot spot, its ring and spill, through a lens (ADR-0058).
     {
-        const std::string levelDirectory = std::filesystem::path(levelPath).parent_path().generic_string();
+        const std::string levelDirectory = ContentDirectory(levelPath, content);
         const std::string lights = levelDirectory.empty() ? "Lights/" : levelDirectory + "/Lights/";
         scene::LightTextures textures;
         if (core::Result<rhi::TextureHandle> profile = scene.Assets().LoadLightProfile(lights + "flashlight.ies")) {
@@ -1122,7 +1133,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     world.Get<Player>(playerEntity).character = physics.AddCharacter(body, eye - math::kUp * kEyeHeight);
     const SoundBank& bank = world.Add<SoundBank>(playerEntity, LoadSounds(scene));
     // The weapons and the effects the game spawns are found next to the level.
-    const std::string directory = std::filesystem::path(levelPath).parent_path().generic_string();
+    const std::string directory = ContentDirectory(levelPath, content);
     const physics::BodyId playerBody = physics.CharacterBody(world.Get<Player>(playerEntity).character);
 
     std::vector<int> lockedDoors;

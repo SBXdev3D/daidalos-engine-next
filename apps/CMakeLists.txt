@@ -1,4 +1,6 @@
+add_subdirectory(game)
 add_subdirectory(sandbox)
+add_subdirectory(manor)
 if(DAI_ENABLE_DEV_TOOLS)
     add_subdirectory(editor)
 endif()
