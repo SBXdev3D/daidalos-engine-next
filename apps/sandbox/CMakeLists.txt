@@ -16,6 +16,10 @@ add_library(sandbox_game STATIC
     src/Inventory.hpp
     src/InventoryScreen.cpp
     src/InventoryScreen.hpp
+    src/Map.cpp
+    src/Map.hpp
+    src/MapScreen.cpp
+    src/MapScreen.hpp
     src/Wounds.cpp
     src/Wounds.hpp)
 target_include_directories(sandbox_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")

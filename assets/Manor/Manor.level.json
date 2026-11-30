@@ -9460,7 +9460,12 @@
           21.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "front_court",
+        "floors": "0"
+      }
     },
     {
       "id": 343,
@@ -9480,7 +9485,12 @@
           15.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "entrance_hall",
+        "floors": "0 1"
+      }
     },
     {
       "id": 344,
@@ -9500,7 +9510,12 @@
           8.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "dining_room",
+        "floors": "0"
+      }
     },
     {
       "id": 345,
@@ -9520,7 +9535,12 @@
           1.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "servants_corridor",
+        "floors": "0"
+      }
     },
     {
       "id": 346,
@@ -9540,7 +9560,12 @@
           11.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "kitchen",
+        "floors": "0"
+      }
     },
     {
       "id": 347,
@@ -9560,7 +9585,12 @@
           4.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "pantry",
+        "floors": "0"
+      }
     },
     {
       "id": 348,
@@ -9580,7 +9610,12 @@
           6.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "groundskeepers_office",
+        "floors": "0"
+      }
     },
     {
       "id": 349,
@@ -9600,7 +9635,12 @@
           8.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "drawing_room",
+        "floors": "0"
+      }
     },
     {
       "id": 350,
@@ -9620,7 +9660,12 @@
           1.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "east_corridor",
+        "floors": "0"
+      }
     },
     {
       "id": 351,
@@ -9640,7 +9685,12 @@
           13.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "library",
+        "floors": "0"
+      }
     },
     {
       "id": 352,
@@ -9660,7 +9710,12 @@
           5.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "study",
+        "floors": "0"
+      }
     },
     {
       "id": 353,
@@ -9680,7 +9735,12 @@
           7.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "conservatory",
+        "floors": "0"
+      }
     },
     {
       "id": 354,
@@ -9700,7 +9760,12 @@
           17.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "garden",
+        "floors": "0"
+      }
     },
     {
       "id": 355,
@@ -9720,7 +9785,12 @@
           7.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "kennels",
+        "floors": "0"
+      }
     },
     {
       "id": 356,
@@ -9740,7 +9810,12 @@
           4.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "portrait_gallery",
+        "floors": "1"
+      }
     },
     {
       "id": 357,
@@ -9760,7 +9835,12 @@
           1.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "upper_corridor",
+        "floors": "1"
+      }
     },
     {
       "id": 358,
@@ -9780,7 +9860,12 @@
           8.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "master_bedroom",
+        "floors": "1"
+      }
     },
     {
       "id": 359,
@@ -9800,7 +9885,12 @@
           8.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "bathroom",
+        "floors": "1"
+      }
     },
     {
       "id": 360,
@@ -9820,7 +9910,12 @@
           11.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "nursery",
+        "floors": "1"
+      }
     },
     {
       "id": 361,
@@ -9840,7 +9935,12 @@
           6.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "linen_room",
+        "floors": "1"
+      }
     },
     {
       "id": 362,
@@ -9860,7 +9960,12 @@
           11.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "attic",
+        "floors": "2"
+      }
     },
     {
       "id": 363,
@@ -9880,7 +9985,12 @@
           11.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "cellar_stairs",
+        "floors": "-1 0"
+      }
     },
     {
       "id": 364,
@@ -9900,7 +10010,12 @@
           11.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "garden_stairs",
+        "floors": "-1 0"
+      }
     },
     {
       "id": 365,
@@ -9920,7 +10035,12 @@
           3.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "cellar_corridor",
+        "floors": "-1"
+      }
     },
     {
       "id": 366,
@@ -9940,7 +10060,12 @@
           11.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "wine_cellar",
+        "floors": "-1"
+      }
     },
     {
       "id": 367,
@@ -9960,7 +10085,12 @@
           7.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "boiler_room",
+        "floors": "-1"
+      }
     },
     {
       "id": 368,
@@ -9980,7 +10110,12 @@
           7.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "cellar_workshop",
+        "floors": "-1"
+      }
     },
     {
       "id": 369,
@@ -10000,7 +10135,12 @@
           15.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "chapel",
+        "floors": "-1"
+      }
     },
     {
       "id": 370,
@@ -10020,7 +10160,12 @@
           19.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "tunnel",
+        "floors": "-1"
+      }
     },
     {
       "id": 371,
@@ -10040,7 +10185,12 @@
           11.6
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "boathouse",
+        "floors": "-1"
+      }
     },
     {
       "id": 372,
@@ -12788,6 +12938,147 @@
     },
     {
       "id": 491,
+      "name": "Stand map Entrance hall",
+      "editor": {
+        "folder": "Rooms/Entrance hall"
+      },
+      "transform": {
+        "translation": [
+          5.5,
+          0.0,
+          -14.5
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.6,
+          0.8,
+          0.6
+        ],
+        "color": [
+          0.36,
+          0.24,
+          0.15
+        ]
+      }
+    },
+    {
+      "id": 492,
+      "name": "Map Entrance hall",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          5.5,
+          0.85,
+          -14.5
+        ]
+      },
+      "model": "../Factory/Props/sign.gltf",
+      "game": {
+        "kind": "map",
+        "glint": "0.1",
+        "floor": "0"
+      }
+    },
+    {
+      "id": 493,
+      "name": "Stand map Portrait gallery",
+      "editor": {
+        "folder": "Rooms/Portrait gallery"
+      },
+      "transform": {
+        "translation": [
+          -10.3,
+          4.0,
+          -12.2
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.6,
+          0.8,
+          0.6
+        ],
+        "color": [
+          0.36,
+          0.24,
+          0.15
+        ]
+      }
+    },
+    {
+      "id": 494,
+      "name": "Map Portrait gallery",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -10.3,
+          4.85,
+          -12.2
+        ]
+      },
+      "model": "../Factory/Props/sign.gltf",
+      "game": {
+        "kind": "map",
+        "glint": "0.1",
+        "floor": "1"
+      }
+    },
+    {
+      "id": 495,
+      "name": "Stand map Cellar corridor",
+      "editor": {
+        "folder": "Rooms/Cellar corridor"
+      },
+      "transform": {
+        "translation": [
+          -5.0,
+          -4.5,
+          -23.6
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.6,
+          0.8,
+          0.6
+        ],
+        "color": [
+          0.36,
+          0.24,
+          0.15
+        ]
+      }
+    },
+    {
+      "id": 496,
+      "name": "Map Cellar corridor",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -5.0,
+          -3.65,
+          -23.6
+        ]
+      },
+      "model": "../Factory/Props/sign.gltf",
+      "game": {
+        "kind": "map",
+        "glint": "0.1",
+        "floor": "-1"
+      }
+    },
+    {
+      "id": 497,
       "name": "Typewriter table Groundskeeper's office",
       "editor": {
         "folder": "Rooms/Groundskeeper's office"
@@ -12814,7 +13105,7 @@
       }
     },
     {
-      "id": 492,
+      "id": 498,
       "name": "Item box Groundskeeper's office",
       "editor": {
         "folder": "Rooms/Groundskeeper's office"
@@ -12844,7 +13135,7 @@
       }
     },
     {
-      "id": 493,
+      "id": 499,
       "name": "Typewriter table Linen room",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -12871,7 +13162,7 @@
       }
     },
     {
-      "id": 494,
+      "id": 500,
       "name": "Item box Linen room",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -12901,7 +13192,7 @@
       }
     },
     {
-      "id": 495,
+      "id": 501,
       "name": "Typewriter table Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -12928,7 +13219,7 @@
       }
     },
     {
-      "id": 496,
+      "id": 502,
       "name": "Item box Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -12958,7 +13249,7 @@
       }
     },
     {
-      "id": 497,
+      "id": 503,
       "name": "Stand pouch Pantry",
       "editor": {
         "folder": "Rooms/Pantry"
@@ -12985,7 +13276,7 @@
       }
     },
     {
-      "id": 498,
+      "id": 504,
       "name": "Pouch Pantry",
       "editor": {
         "folder": "Pickups"
@@ -13004,7 +13295,7 @@
       }
     },
     {
-      "id": 499,
+      "id": 505,
       "name": "Stand pouch Nursery",
       "editor": {
         "folder": "Rooms/Nursery"
@@ -13031,7 +13322,7 @@
       }
     },
     {
-      "id": 500,
+      "id": 506,
       "name": "Pouch Nursery",
       "editor": {
         "folder": "Pickups"
@@ -13050,7 +13341,7 @@
       }
     },
     {
-      "id": 501,
+      "id": 507,
       "name": "Zombie 1 (Entrance hall)",
       "editor": {
         "folder": "Monsters"
@@ -13076,7 +13367,7 @@
       }
     },
     {
-      "id": 502,
+      "id": 508,
       "name": "Zombie 2 (Dining room)",
       "editor": {
         "folder": "Monsters"
@@ -13102,7 +13393,7 @@
       }
     },
     {
-      "id": 503,
+      "id": 509,
       "name": "Zombie 3 (Dining room)",
       "editor": {
         "folder": "Monsters"
@@ -13128,7 +13419,7 @@
       }
     },
     {
-      "id": 504,
+      "id": 510,
       "name": "Zombie 4 (Servants' corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13154,7 +13445,7 @@
       }
     },
     {
-      "id": 505,
+      "id": 511,
       "name": "Zombie 5 (Kitchen)",
       "editor": {
         "folder": "Monsters"
@@ -13180,7 +13471,7 @@
       }
     },
     {
-      "id": 506,
+      "id": 512,
       "name": "Zombie 6 (Kitchen)",
       "editor": {
         "folder": "Monsters"
@@ -13206,7 +13497,7 @@
       }
     },
     {
-      "id": 507,
+      "id": 513,
       "name": "Zombie 7 (Pantry)",
       "editor": {
         "folder": "Monsters"
@@ -13232,7 +13523,7 @@
       }
     },
     {
-      "id": 508,
+      "id": 514,
       "name": "Zombie 8 (Drawing room)",
       "editor": {
         "folder": "Monsters"
@@ -13258,7 +13549,7 @@
       }
     },
     {
-      "id": 509,
+      "id": 515,
       "name": "Zombie 9 (Drawing room)",
       "editor": {
         "folder": "Monsters"
@@ -13284,7 +13575,7 @@
       }
     },
     {
-      "id": 510,
+      "id": 516,
       "name": "Zombie 10 (East corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13310,7 +13601,7 @@
       }
     },
     {
-      "id": 511,
+      "id": 517,
       "name": "Zombie 11 (Library)",
       "editor": {
         "folder": "Monsters"
@@ -13336,7 +13627,7 @@
       }
     },
     {
-      "id": 512,
+      "id": 518,
       "name": "Zombie 12 (Library)",
       "editor": {
         "folder": "Monsters"
@@ -13362,7 +13653,7 @@
       }
     },
     {
-      "id": 513,
+      "id": 519,
       "name": "Zombie 13 (Conservatory)",
       "editor": {
         "folder": "Monsters"
@@ -13388,7 +13679,7 @@
       }
     },
     {
-      "id": 514,
+      "id": 520,
       "name": "Dog 14 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -13416,7 +13707,7 @@
       }
     },
     {
-      "id": 515,
+      "id": 521,
       "name": "Dog 15 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -13444,7 +13735,7 @@
       }
     },
     {
-      "id": 516,
+      "id": 522,
       "name": "Dog 16 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -13472,7 +13763,7 @@
       }
     },
     {
-      "id": 517,
+      "id": 523,
       "name": "Dog 17 (Kennels)",
       "editor": {
         "folder": "Monsters"
@@ -13500,7 +13791,7 @@
       }
     },
     {
-      "id": 518,
+      "id": 524,
       "name": "Dog 18 (Kennels)",
       "editor": {
         "folder": "Monsters"
@@ -13528,7 +13819,7 @@
       }
     },
     {
-      "id": 519,
+      "id": 525,
       "name": "Zombie 19 (Upper corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13554,7 +13845,7 @@
       }
     },
     {
-      "id": 520,
+      "id": 526,
       "name": "Zombie 20 (Master bedroom)",
       "editor": {
         "folder": "Monsters"
@@ -13580,7 +13871,7 @@
       }
     },
     {
-      "id": 521,
+      "id": 527,
       "name": "Zombie 21 (Nursery)",
       "editor": {
         "folder": "Monsters"
@@ -13606,7 +13897,7 @@
       }
     },
     {
-      "id": 522,
+      "id": 528,
       "name": "Zombie 22 (Attic)",
       "editor": {
         "folder": "Monsters"
@@ -13632,7 +13923,7 @@
       }
     },
     {
-      "id": 523,
+      "id": 529,
       "name": "Zombie 23 (Cellar corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13658,7 +13949,7 @@
       }
     },
     {
-      "id": 524,
+      "id": 530,
       "name": "Zombie 24 (Cellar corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13684,7 +13975,7 @@
       }
     },
     {
-      "id": 525,
+      "id": 531,
       "name": "Zombie 25 (Wine cellar)",
       "editor": {
         "folder": "Monsters"
@@ -13710,7 +14001,7 @@
       }
     },
     {
-      "id": 526,
+      "id": 532,
       "name": "Zombie 26 (Wine cellar)",
       "editor": {
         "folder": "Monsters"
@@ -13736,7 +14027,7 @@
       }
     },
     {
-      "id": 527,
+      "id": 533,
       "name": "Zombie 27 (Boiler room)",
       "editor": {
         "folder": "Monsters"
@@ -13762,7 +14053,7 @@
       }
     },
     {
-      "id": 528,
+      "id": 534,
       "name": "Boss 28 (Chapel)",
       "editor": {
         "folder": "Monsters"
@@ -13788,7 +14079,7 @@
       }
     },
     {
-      "id": 529,
+      "id": 535,
       "name": "Trigger escape",
       "editor": {
         "folder": "Gameplay"

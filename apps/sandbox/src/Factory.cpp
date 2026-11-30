@@ -108,8 +108,8 @@ constexpr float kMusicVolume = 0.35f;
 // layers then add their danger to.
 constexpr float kClassicUnderScore = 0.1f;
 
-enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle, Key, Pouch, Item };
-constexpr std::size_t kPickupKinds = 10;
+enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle, Key, Pouch, Item, Map };
+constexpr std::size_t kPickupKinds = 11;
 
 struct Pickup {
     PickupKind kind;
@@ -119,6 +119,8 @@ struct Pickup {
     std::string key;
     /// An item's id, for an "item" (ADR-0150): the level's "item" tag.
     std::string item;
+    /// The floor a "map" shows (ADR-0151): the level's "floor" tag.
+    int floor = 0;
 };
 
 /// Where the item boxes are (ADR-0150): an entity tagged "item_box", opened with the interact key.
@@ -325,6 +327,9 @@ std::optional<PickupKind> PickupOf(std::string_view kind) {
     if (kind == "item") {
         return PickupKind::Item;
     }
+    if (kind == "map") {
+        return PickupKind::Map;
+    }
     return std::nullopt;
 }
 
@@ -348,6 +353,7 @@ SoundBank LoadSounds(scene::Scene& scene) {
     bank.pickups[static_cast<std::size_t>(PickupKind::Key)] = LoadSound(scene, "misc_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Pouch)] = LoadSound(scene, "armor_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Item)] = LoadSound(scene, "misc_bonus.wav");
+    bank.pickups[static_cast<std::size_t>(PickupKind::Map)] = LoadSound(scene, "misc_bonus.wav");
     for (const char* surface : {"concrete", "metal", "wood", "tile", "water"}) {
         for (int n = 1; n <= 4; ++n) {
             bank.surfaceSteps[surface].push_back(LoadSound(scene, std::format("Surfaces/step_{}_{}.wav", surface, n)));
@@ -462,6 +468,14 @@ bool Carry(Player& player, const Pickup& pickup) {
 
 /// Takes what a pickup gives; false when it is left where it is.
 bool Collect(Player& player, const Pickup& pickup) {
+    // A floor's map is known, not carried (ADR-0151).
+    if (pickup.kind == PickupKind::Map) {
+        if (std::ranges::find(player.maps, pickup.floor) == player.maps.end()) {
+            player.maps.push_back(pickup.floor);
+        }
+        Say(player, "message.took.map");
+        return true;
+    }
     // The flashlight and armour are used as they are taken; the rest is carried, with an inventory.
     if (player.inventory.has_value() && pickup.kind != PickupKind::Flashlight && pickup.kind != PickupKind::Armor &&
         pickup.kind != PickupKind::RedCard) {
@@ -512,6 +526,7 @@ bool Collect(Player& player, const Pickup& pickup) {
         break;
     case PickupKind::Pouch:
     case PickupKind::Item:
+    case PickupKind::Map:
         // Nothing to carry them in.
         break;
     }
@@ -614,6 +629,15 @@ std::string GiveItems(Player& player, std::string_view list) {
     while (words >> word) {
         const std::size_t colon = word.find(':');
         const std::string id = word.substr(0, colon);
+        // A floor's map, and a room been in, for the map's captures (ADR-0151).
+        if (id.starts_with("map.")) {
+            player.maps.push_back(std::atoi(id.c_str() + 4));
+            continue;
+        }
+        if (id.starts_with("room.")) {
+            player.visitedRooms.push_back(id.substr(5));
+            continue;
+        }
         const int count = colon == std::string::npos ? 1 : std::max(std::atoi(word.c_str() + colon + 1), 1);
         if (player.inventory->Add(id, count) > 0) {
             left += (left.empty() ? "" : " ") + id;
@@ -707,6 +731,23 @@ std::string_view GroundSurface(scene::Scene& scene, ecs::Entity entity, const Pl
 
 } // namespace
 
+std::vector<MapDoor> MapDoors(scene::Scene& scene) {
+    std::vector<MapDoor> doors;
+    scene.World().Each<Door>([&doors](ecs::Entity /*entity*/, const Door& door) {
+        doors.push_back({.position = door.closedPosition, .locked = door.locked, .key = door.key});
+    });
+    return doors;
+}
+
+std::vector<glm::vec3> PickupPlaces(scene::Scene& scene) {
+    std::vector<glm::vec3> places;
+    scene.World().Each<Pickup, ecs::LocalTransform>(
+        [&places](ecs::Entity /*entity*/, const Pickup& /*pickup*/, const ecs::LocalTransform& transform) {
+            places.push_back(transform.translation);
+        });
+    return places;
+}
+
 core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& file) {
     ecs::World& world = scene.World();
     ecs::Entity playerEntity;
@@ -736,6 +777,13 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     data.Put("player.items", static_cast<double>(player.items));
     for (std::size_t index = 0; index < player.keys.size(); ++index) {
         data.Put(std::format("player.key.{}", index), player.keys[index]);
+    }
+    // The rooms been in, and the floors' maps found (ADR-0151).
+    for (std::size_t index = 0; index < player.visitedRooms.size(); ++index) {
+        data.Put(std::format("player.room.{}", index), player.visitedRooms[index]);
+    }
+    for (std::size_t index = 0; index < player.maps.size(); ++index) {
+        data.Put(std::format("player.map.{}", index), static_cast<double>(player.maps[index]));
     }
     // The inventory and the item box (ADR-0150), slot by slot: "id*count".
     if (player.inventory.has_value()) {
@@ -818,6 +866,22 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
             break;
         }
         player.keys.push_back(*key);
+    }
+    player.visitedRooms.clear();
+    for (std::size_t index = 0;; ++index) {
+        const std::optional<std::string> room = data.Text(std::format("player.room.{}", index));
+        if (!room.has_value()) {
+            break;
+        }
+        player.visitedRooms.push_back(*room);
+    }
+    player.maps.clear();
+    for (std::size_t index = 0;; ++index) {
+        const std::optional<double> floor = data.Number(std::format("player.map.{}", index));
+        if (!floor.has_value()) {
+            break;
+        }
+        player.maps.push_back(static_cast<int>(*floor));
     }
     if (player.inventory.has_value() && data.Has("player.inventory.slots")) {
         const auto read = [&data](std::string_view prefix, std::size_t least) {
@@ -1024,6 +1088,11 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     Player& player = world.Get<Player>(playerEntity);
     // What a reload took leaves the inventory (ADR-0150).
     SyncInventory(player);
+    // The room the player is in is on the map from now on (ADR-0151).
+    if (const MapRoom* room = RoomAt(player.mapRooms, player.feet + (math::kUp * 0.5f));
+        room != nullptr && std::ranges::find(player.visitedRooms, room->id) == player.visitedRooms.end()) {
+        player.visitedRooms.push_back(room->id);
+    }
     const glm::vec3 eye = world.Get<ecs::LocalTransform>(playerEntity).translation;
 
     // The flashlight's beam, while it shines: where it starts and where it points.
@@ -1489,6 +1558,21 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "item_box") {
             world.Add<ItemBox>(entity);
+        } else if (tags.kind == "map_room") {
+            // A box of the level: its entity's place and size, as a unit cube scaled (ADR-0151).
+            const glm::mat4& matrix = world.Get<ecs::WorldTransform>(entity).matrix;
+            const glm::vec3 half = glm::vec3(glm::length(glm::vec3(matrix[0])), glm::length(glm::vec3(matrix[1])),
+                                             glm::length(glm::vec3(matrix[2]))) *
+                                   0.5f;
+            MapRoom room{.id = std::string(tags.Value("room")), .low = position - half, .high = position + half};
+            std::istringstream floors{std::string(tags.Value("floors"))};
+            for (int floor = 0; floors >> floor;) {
+                room.floors.push_back(floor);
+            }
+            if (room.floors.empty()) {
+                room.floors.push_back(0);
+            }
+            world.Get<Player>(playerEntity).mapRooms.push_back(std::move(room));
         } else if (tags.kind == "mannequin" && placed != nullptr) {
             // A character that loops one clip where it stands (ADR-0143): its root's travel is kept in place.
             if (auto* animator = world.TryGet<animation::Animator>(placed->root)) {
@@ -1515,8 +1599,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         } else if (tags.kind == "ladder") {
             world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
         } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind)) {
-            world.Add<Pickup>(entity, Pickup{*pickup, Number(tags, "glint", 0.1f), std::string(tags.Value("key")),
-                                             std::string(tags.Value("item"))});
+            world.Add<Pickup>(entity,
+                              Pickup{*pickup, Number(tags, "glint", 0.1f), std::string(tags.Value("key")),
+                                     std::string(tags.Value("item")), static_cast<int>(Number(tags, "floor", 0.0f))});
             ++world.Get<Player>(playerEntity).itemCount;
             world.Add<scene::SaveKey>(entity, keyOf(entity));
         } else if (tags.kind == "door") {
