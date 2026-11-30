@@ -9614,7 +9614,9 @@
       "game": {
         "kind": "map_room",
         "room": "groundskeepers_office",
-        "floors": "0"
+        "floors": "0",
+        "safe": "1",
+        "music": "Manor/Sounds/Music/save_room.wav"
       }
     },
     {
@@ -9939,7 +9941,9 @@
       "game": {
         "kind": "map_room",
         "room": "linen_room",
-        "floors": "1"
+        "floors": "1",
+        "safe": "1",
+        "music": "Manor/Sounds/Music/save_room.wav"
       }
     },
     {
@@ -10114,7 +10118,9 @@
       "game": {
         "kind": "map_room",
         "room": "cellar_workshop",
-        "floors": "-1"
+        "floors": "-1",
+        "safe": "1",
+        "music": "Manor/Sounds/Music/save_room.wav"
       }
     },
     {
@@ -13102,10 +13108,65 @@
           0.5,
           0.35
         ]
+      },
+      "game": {
+        "kind": "typewriter"
       }
     },
     {
       "id": 498,
+      "name": "Ink ribbon Groundskeeper's office -0.35",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -8.35,
+          0.8,
+          -17.8
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "model": "../Factory/Props/handgun_ammo_2.gltf",
+      "game": {
+        "kind": "item",
+        "item": "ink_ribbon",
+        "difficulty": "hard",
+        "glint": "0.05"
+      }
+    },
+    {
+      "id": 499,
+      "name": "Ink ribbon Groundskeeper's office +0.35",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -7.65,
+          0.8,
+          -17.8
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "model": "../Factory/Props/handgun_ammo_2.gltf",
+      "game": {
+        "kind": "item",
+        "item": "ink_ribbon",
+        "difficulty": "hard",
+        "glint": "0.05"
+      }
+    },
+    {
+      "id": 500,
       "name": "Item box Groundskeeper's office",
       "editor": {
         "folder": "Rooms/Groundskeeper's office"
@@ -13135,7 +13196,7 @@
       }
     },
     {
-      "id": 499,
+      "id": 501,
       "name": "Typewriter table Linen room",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -13159,10 +13220,65 @@
           0.5,
           0.35
         ]
+      },
+      "game": {
+        "kind": "typewriter"
       }
     },
     {
-      "id": 500,
+      "id": 502,
+      "name": "Ink ribbon Linen room -0.35",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -8.35,
+          4.8,
+          -17.8
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "model": "../Factory/Props/handgun_ammo_2.gltf",
+      "game": {
+        "kind": "item",
+        "item": "ink_ribbon",
+        "difficulty": "hard",
+        "glint": "0.05"
+      }
+    },
+    {
+      "id": 503,
+      "name": "Ink ribbon Linen room +0.35",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -7.65,
+          4.8,
+          -17.8
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "model": "../Factory/Props/handgun_ammo_2.gltf",
+      "game": {
+        "kind": "item",
+        "item": "ink_ribbon",
+        "difficulty": "hard",
+        "glint": "0.05"
+      }
+    },
+    {
+      "id": 504,
       "name": "Item box Linen room",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -13192,7 +13308,7 @@
       }
     },
     {
-      "id": 501,
+      "id": 505,
       "name": "Typewriter table Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -13216,10 +13332,65 @@
           0.5,
           0.35
         ]
+      },
+      "game": {
+        "kind": "typewriter"
       }
     },
     {
-      "id": 502,
+      "id": 506,
+      "name": "Ink ribbon Cellar workshop -0.35",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          6.65,
+          -3.7,
+          -28.8
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "model": "../Factory/Props/handgun_ammo_2.gltf",
+      "game": {
+        "kind": "item",
+        "item": "ink_ribbon",
+        "difficulty": "hard",
+        "glint": "0.05"
+      }
+    },
+    {
+      "id": 507,
+      "name": "Ink ribbon Cellar workshop +0.35",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          7.35,
+          -3.7,
+          -28.8
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "model": "../Factory/Props/handgun_ammo_2.gltf",
+      "game": {
+        "kind": "item",
+        "item": "ink_ribbon",
+        "difficulty": "hard",
+        "glint": "0.05"
+      }
+    },
+    {
+      "id": 508,
       "name": "Item box Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -13249,7 +13420,7 @@
       }
     },
     {
-      "id": 503,
+      "id": 509,
       "name": "Stand pouch Pantry",
       "editor": {
         "folder": "Rooms/Pantry"
@@ -13276,7 +13447,7 @@
       }
     },
     {
-      "id": 504,
+      "id": 510,
       "name": "Pouch Pantry",
       "editor": {
         "folder": "Pickups"
@@ -13295,7 +13466,7 @@
       }
     },
     {
-      "id": 505,
+      "id": 511,
       "name": "Stand pouch Nursery",
       "editor": {
         "folder": "Rooms/Nursery"
@@ -13322,7 +13493,7 @@
       }
     },
     {
-      "id": 506,
+      "id": 512,
       "name": "Pouch Nursery",
       "editor": {
         "folder": "Pickups"
@@ -13341,7 +13512,7 @@
       }
     },
     {
-      "id": 507,
+      "id": 513,
       "name": "Zombie 1 (Entrance hall)",
       "editor": {
         "folder": "Monsters"
@@ -13367,7 +13538,7 @@
       }
     },
     {
-      "id": 508,
+      "id": 514,
       "name": "Zombie 2 (Dining room)",
       "editor": {
         "folder": "Monsters"
@@ -13393,7 +13564,7 @@
       }
     },
     {
-      "id": 509,
+      "id": 515,
       "name": "Zombie 3 (Dining room)",
       "editor": {
         "folder": "Monsters"
@@ -13419,7 +13590,7 @@
       }
     },
     {
-      "id": 510,
+      "id": 516,
       "name": "Zombie 4 (Servants' corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13445,7 +13616,7 @@
       }
     },
     {
-      "id": 511,
+      "id": 517,
       "name": "Zombie 5 (Kitchen)",
       "editor": {
         "folder": "Monsters"
@@ -13471,7 +13642,7 @@
       }
     },
     {
-      "id": 512,
+      "id": 518,
       "name": "Zombie 6 (Kitchen)",
       "editor": {
         "folder": "Monsters"
@@ -13497,7 +13668,7 @@
       }
     },
     {
-      "id": 513,
+      "id": 519,
       "name": "Zombie 7 (Pantry)",
       "editor": {
         "folder": "Monsters"
@@ -13523,7 +13694,7 @@
       }
     },
     {
-      "id": 514,
+      "id": 520,
       "name": "Zombie 8 (Drawing room)",
       "editor": {
         "folder": "Monsters"
@@ -13549,7 +13720,7 @@
       }
     },
     {
-      "id": 515,
+      "id": 521,
       "name": "Zombie 9 (Drawing room)",
       "editor": {
         "folder": "Monsters"
@@ -13575,7 +13746,7 @@
       }
     },
     {
-      "id": 516,
+      "id": 522,
       "name": "Zombie 10 (East corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13601,7 +13772,7 @@
       }
     },
     {
-      "id": 517,
+      "id": 523,
       "name": "Zombie 11 (Library)",
       "editor": {
         "folder": "Monsters"
@@ -13627,7 +13798,7 @@
       }
     },
     {
-      "id": 518,
+      "id": 524,
       "name": "Zombie 12 (Library)",
       "editor": {
         "folder": "Monsters"
@@ -13653,7 +13824,7 @@
       }
     },
     {
-      "id": 519,
+      "id": 525,
       "name": "Zombie 13 (Conservatory)",
       "editor": {
         "folder": "Monsters"
@@ -13679,7 +13850,7 @@
       }
     },
     {
-      "id": 520,
+      "id": 526,
       "name": "Dog 14 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -13707,7 +13878,7 @@
       }
     },
     {
-      "id": 521,
+      "id": 527,
       "name": "Dog 15 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -13735,7 +13906,7 @@
       }
     },
     {
-      "id": 522,
+      "id": 528,
       "name": "Dog 16 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -13763,7 +13934,7 @@
       }
     },
     {
-      "id": 523,
+      "id": 529,
       "name": "Dog 17 (Kennels)",
       "editor": {
         "folder": "Monsters"
@@ -13791,7 +13962,7 @@
       }
     },
     {
-      "id": 524,
+      "id": 530,
       "name": "Dog 18 (Kennels)",
       "editor": {
         "folder": "Monsters"
@@ -13819,7 +13990,7 @@
       }
     },
     {
-      "id": 525,
+      "id": 531,
       "name": "Zombie 19 (Upper corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13845,7 +14016,7 @@
       }
     },
     {
-      "id": 526,
+      "id": 532,
       "name": "Zombie 20 (Master bedroom)",
       "editor": {
         "folder": "Monsters"
@@ -13871,7 +14042,7 @@
       }
     },
     {
-      "id": 527,
+      "id": 533,
       "name": "Zombie 21 (Nursery)",
       "editor": {
         "folder": "Monsters"
@@ -13897,7 +14068,7 @@
       }
     },
     {
-      "id": 528,
+      "id": 534,
       "name": "Zombie 22 (Attic)",
       "editor": {
         "folder": "Monsters"
@@ -13923,7 +14094,7 @@
       }
     },
     {
-      "id": 529,
+      "id": 535,
       "name": "Zombie 23 (Cellar corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13949,7 +14120,7 @@
       }
     },
     {
-      "id": 530,
+      "id": 536,
       "name": "Zombie 24 (Cellar corridor)",
       "editor": {
         "folder": "Monsters"
@@ -13975,7 +14146,7 @@
       }
     },
     {
-      "id": 531,
+      "id": 537,
       "name": "Zombie 25 (Wine cellar)",
       "editor": {
         "folder": "Monsters"
@@ -14001,7 +14172,7 @@
       }
     },
     {
-      "id": 532,
+      "id": 538,
       "name": "Zombie 26 (Wine cellar)",
       "editor": {
         "folder": "Monsters"
@@ -14027,7 +14198,7 @@
       }
     },
     {
-      "id": 533,
+      "id": 539,
       "name": "Zombie 27 (Boiler room)",
       "editor": {
         "folder": "Monsters"
@@ -14053,7 +14224,7 @@
       }
     },
     {
-      "id": 534,
+      "id": 540,
       "name": "Boss 28 (Chapel)",
       "editor": {
         "folder": "Monsters"
@@ -14079,7 +14250,7 @@
       }
     },
     {
-      "id": 535,
+      "id": 541,
       "name": "Trigger escape",
       "editor": {
         "folder": "Gameplay"

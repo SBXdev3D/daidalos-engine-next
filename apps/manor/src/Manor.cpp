@@ -84,12 +84,12 @@ public:
                                      "Items put in the inventory at the start, \"id\" or \"id:count\" separated by "
                                      "commas, for captures and tests (ADR-0150)")
                 .Get();
-        m_openScreen =
-            app.CVars()
-                .Obtain<std::string>("manor.open_screen", "",
-                                     "\"inventory\", \"box\", \"map\" or \"inspect:<slot>\": opens it at the "
-                                     "start, for captures and tests that send no input (ADR-0150)")
-                .Get();
+        m_openScreen = app.CVars()
+                           .Obtain<std::string>(
+                               "manor.open_screen", "",
+                               "\"inventory\", \"box\", \"map\", \"typewriter\" or \"inspect:<slot>\": opens it at the "
+                               "start, for captures and tests that send no input (ADR-0150)")
+                           .Get();
         return m_factory->Start(app, interfaceAssets);
     }
     void SetInterface(const game::InterfaceAssets& shared) override { m_factory->SetInterface(shared); }
@@ -137,6 +137,10 @@ public:
         // The inventory's key, or the setting that opens a screen once, as soon as the game plays.
         const std::string open = std::exchange(m_openScreen, {});
         const bool inspect = open.starts_with("inspect:");
+        if (open == "typewriter") {
+            scene.World().Each<sandbox::Player>(
+                [](ecs::Entity /*entity*/, sandbox::Player& player) { player.atTypewriter = true; });
+        }
         if (actions.WasPressed(app.Input(), OpenMap) || open == "map") {
             scene.World().Each<sandbox::Player>(
                 [](ecs::Entity /*entity*/, sandbox::Player& player) { player.wantsMap = true; });

@@ -1049,8 +1049,10 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
     Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity);
 
     const glm::vec3 playerEye = player.feet + math::kUp * player.eyeHeight;
-    const bool sees =
-        !player.dead && Sees(physics, zombie, playerEye, physics.CharacterBody(player.character), exposure);
+    // Nothing hunts in a save room (ADR-0152): a player in one is neither seen nor heard.
+    const bool sheltered = InSafeRoom(player, player.feet + (math::kUp * 0.5f));
+    const bool sees = !player.dead && !sheltered &&
+                      Sees(physics, zombie, playerEye, physics.CharacterBody(player.character), exposure);
     const float distance = glm::length(Flat(player.feet - zombie.feet));
     const Breed& breed = *zombie.breed;
     std::optional<glm::vec3> target;
@@ -1074,7 +1076,8 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
         zombie.memory = std::max(zombie.memory - step, 0.0f);
     }
     for (const scene::Noise& noise : scene.Noises()) {
-        if (noise.maker == playerEntity && scene::Hears(scene.Navigation(), zombie.feet, noise)) {
+        if (noise.maker == playerEntity && !InSafeRoom(player, noise.position) &&
+            scene::Hears(scene.Navigation(), zombie.feet, noise)) {
             zombie.heard = noise.position;
         }
     }
@@ -1244,6 +1247,10 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
         }
     }
 
+    // It does not go into a save room (ADR-0152): it stops at the door.
+    if (target.has_value() && InSafeRoom(player, *target + (math::kUp * 0.5f))) {
+        target.reset();
+    }
     // It goes the way the navigation mesh finds (ADR-0069), corner by corner; straight without one.
     if (target.has_value()) {
         if (const navigation::NavMesh* mesh = scene.Navigation()) {

@@ -192,6 +192,8 @@ struct Player {
     std::vector<std::string> visitedRooms;
     std::vector<int> maps;
     bool wantsMap = false;
+    /// The player sat down at a typewriter on the last step (ADR-0152).
+    bool atTypewriter = false;
     /// Last thing that happened, and how long it stays on screen, in seconds.
     std::string message;
     float messageTime = 0.0f;
@@ -268,7 +270,19 @@ struct Settings {
     float runFactor = 1.7f;
     /// The gamepads' motors (ADR-0076), or none for a game without them, as in tests.
     daidalos::input::RumbleMixer* rumble = nullptr;
+    /// Each save at a typewriter takes an ink ribbon, on the hard difficulty (ADR-0152).
+    bool savesTakeRibbons = false;
 };
+
+/// Whether a point is in a save room (ADR-0152).
+[[nodiscard]] bool InSafeRoom(const Player& player, const glm::vec3& point);
+
+/// What a saved game says of itself, for a list of saves: the room it was made in, and when.
+struct SaveSummary {
+    std::string room;
+    std::string when;
+};
+[[nodiscard]] std::optional<SaveSummary> ReadSaveSummary(const std::filesystem::path& file);
 
 /// Makes the flashlight fail for this long: it stutters and dies at random, as scripted scares want.
 void FailFlashlight(Player& player, float seconds);
@@ -294,6 +308,8 @@ struct BuildOptions {
     bool cachePaths = false;
     /// The player carries what they pick up in an inventory, and uses it from there (ADR-0150).
     bool inventory = false;
+    /// The hard difficulty: the pickups tagged "difficulty": "hard" are only there then (ADR-0152).
+    bool hard = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,

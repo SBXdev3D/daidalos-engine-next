@@ -19,7 +19,7 @@ namespace {
 constexpr std::string_view kKeyPrefix = "key.";
 
 // The manor's items (ADR-0150). Models are the factory's props until the art pass (28.2).
-const std::array<ItemDef, 7> kItems{{
+const std::array<ItemDef, 8> kItems{{
     {.id = "handgun",
      .name = "item.handgun",
      .use = ItemUse::Weapon,
@@ -56,6 +56,12 @@ const std::array<ItemDef, 7> kItems{{
      .reveal =
          Reveal{.side = {0.0f, -1.0f, 0.0f}, .within = 30.0f, .becomes = "crest", .message = "message.revealed.crest"}},
     {.id = "crest", .name = "item.crest", .model = "Factory/Props/card.gltf", .size = 0.15f},
+    // What a save at a typewriter takes on the hard difficulty (ADR-0152).
+    {.id = "ink_ribbon",
+     .name = "item.ink_ribbon",
+     .stack = 10,
+     .model = "Factory/Props/handgun_ammo_2.gltf",
+     .size = 0.12f},
 }};
 
 const ItemDef kKey{

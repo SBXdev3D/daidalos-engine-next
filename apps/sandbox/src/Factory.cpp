@@ -23,6 +23,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <format>
 #include <limits>
@@ -125,6 +126,8 @@ struct Pickup {
 
 /// Where the item boxes are (ADR-0150): an entity tagged "item_box", opened with the interact key.
 struct ItemBox {};
+/// Where the typewriters are (ADR-0152): an entity tagged "typewriter", which saves on the interact key.
+struct Typewriter {};
 constexpr float kBoxReach = 1.8f;
 
 /// A sound that plays for as long as the level does, from where its entity is.
@@ -160,6 +163,10 @@ struct SoundBank {
     /// towards kClassicUnderScore since the tour handed over, from 1 to 0.
     audio::VoiceHandle tourMusic;
     float tourMusicLevel = 1.0f;
+    /// A save room's music (ADR-0152), the file it plays, and how far it has faded in.
+    audio::VoiceHandle calm;
+    std::string calmFile;
+    float calmLevel = 0.0f;
     /// The score in layers and its stingers (ADR-0068): daidalos-engine-next-scripts/make_music.py.
     std::vector<audio::ClipHandle> tension;
     std::vector<audio::ClipHandle> stingers;
@@ -731,6 +738,23 @@ std::string_view GroundSurface(scene::Scene& scene, ecs::Entity entity, const Pl
 
 } // namespace
 
+bool InSafeRoom(const Player& player, const glm::vec3& point) {
+    const MapRoom* room = RoomAt(player.mapRooms, point);
+    return room != nullptr && room->safe;
+}
+
+std::optional<SaveSummary> ReadSaveSummary(const std::filesystem::path& file) {
+    std::error_code missing;
+    if (!std::filesystem::exists(file, missing)) {
+        return std::nullopt;
+    }
+    core::Result<scene::SaveData> data = scene::ReadSave(file);
+    if (!data) {
+        return std::nullopt;
+    }
+    return SaveSummary{.room = data->Text("save.room").value_or(""), .when = data->Text("save.when").value_or("")};
+}
+
 std::vector<MapDoor> MapDoors(scene::Scene& scene) {
     std::vector<MapDoor> doors;
     scene.World().Each<Door>([&doors](ecs::Entity /*entity*/, const Door& door) {
@@ -758,6 +782,23 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     scene::SaveData data;
     scene::SaveScene(scene, data);
     const Player& player = world.Get<Player>(playerEntity);
+    // What the save says of itself, for the typewriter's list (ADR-0152): where, and when.
+    if (const MapRoom* room = RoomAt(player.mapRooms, player.feet + (math::kUp * 0.5f))) {
+        data.Put("save.room", room->id);
+    }
+    {
+        const std::time_t now = std::time(nullptr);
+        std::tm local{};
+#if defined(_WIN32)
+        localtime_s(&local, &now);
+#else
+        localtime_r(&now, &local);
+#endif
+        std::array<char, 32> text{};
+        if (std::strftime(text.data(), text.size(), "%Y-%m-%d %H:%M", &local) > 0) {
+            data.Put("save.when", std::string(text.data()));
+        }
+    }
     data.Put("player.feet", player.feet);
     data.Put("player.yaw", static_cast<double>(player.yaw));
     data.Put("player.pitch", static_cast<double>(player.pitch));
@@ -1164,12 +1205,21 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     bool interact = player.interactPressed;
     player.interactPressed = false;
     const std::optional<glm::vec3> camera = scene.CinematicPosition();
-    // An item box in reach opens on the interact key (ADR-0150), before any door.
+    // An item box in reach opens on the interact key (ADR-0150), and a typewriter saves (ADR-0152), before any door.
     if (interact && player.inventory.has_value()) {
         world.Each<ItemBox, ecs::WorldTransform>(
             [&](ecs::Entity /*entity*/, const ItemBox& /*box*/, const ecs::WorldTransform& transform) {
                 if (glm::distance(glm::vec3(transform.matrix[3]), eye) < kBoxReach + kEyeHeight * 0.5f) {
                     player.atBox = true;
+                    interact = false;
+                }
+            });
+    }
+    if (interact) {
+        world.Each<Typewriter, ecs::WorldTransform>(
+            [&](ecs::Entity /*entity*/, const Typewriter& /*typewriter*/, const ecs::WorldTransform& transform) {
+                if (interact && glm::distance(glm::vec3(transform.matrix[3]), eye) < kBoxReach + kEyeHeight * 0.5f) {
+                    player.atTypewriter = true;
                     interact = false;
                 }
             });
@@ -1558,13 +1608,19 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "item_box") {
             world.Add<ItemBox>(entity);
+        } else if (tags.kind == "typewriter") {
+            world.Add<Typewriter>(entity);
         } else if (tags.kind == "map_room") {
             // A box of the level: its entity's place and size, as a unit cube scaled (ADR-0151).
             const glm::mat4& matrix = world.Get<ecs::WorldTransform>(entity).matrix;
             const glm::vec3 half = glm::vec3(glm::length(glm::vec3(matrix[0])), glm::length(glm::vec3(matrix[1])),
                                              glm::length(glm::vec3(matrix[2]))) *
                                    0.5f;
-            MapRoom room{.id = std::string(tags.Value("room")), .low = position - half, .high = position + half};
+            MapRoom room{.id = std::string(tags.Value("room")),
+                         .low = position - half,
+                         .high = position + half,
+                         .safe = tags.Value("safe") == "1",
+                         .music = std::string(tags.Value("music"))};
             std::istringstream floors{std::string(tags.Value("floors"))};
             for (int floor = 0; floors >> floor;) {
                 room.floors.push_back(floor);
@@ -1598,7 +1654,11 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             world.Add<Alarm>(entity, Number(tags, "rotation_speed", kAlarmSpeed));
         } else if (tags.kind == "ladder") {
             world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
-        } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind)) {
+        } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind);
+                   pickup.has_value() && tags.Value("difficulty") == "hard" && !options.hard) {
+            // Only on the hard difficulty (ADR-0152).
+            world.Destroy(entity);
+        } else if (pickup.has_value()) {
             world.Add<Pickup>(entity,
                               Pickup{*pickup, Number(tags, "glint", 0.1f), std::string(tags.Value("key")),
                                      std::string(tags.Value("item")), static_cast<int>(Number(tags, "floor", 0.0f))});
@@ -1952,7 +2012,25 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             }
         }
         const Threat threat = ZombieThreat(scene, state.feet);
-        scene.Sounds().SetTension(state.dead ? 0.0f : threat.tension);
+        // In a save room (ADR-0152), the score falls silent and the room's music comes in, over two seconds.
+        const MapRoom* here = RoomAt(state.mapRooms, state.feet + (math::kUp * 0.5f));
+        const bool sheltered = here != nullptr && here->safe && !state.dead;
+        if (sheltered && !here->music.empty() && here->music != bank->calmFile) {
+            scene.Sounds().Stop(bank->calm);
+            bank->calm = {};
+            bank->calmFile = here->music;
+            if (core::Result<audio::ClipHandle> clip = scene.Sounds().Load(here->music)) {
+                bank->calm = scene.Sounds().Play(*clip, {.volume = 0.0f, .loop = true, .bus = audio::Bus::Music});
+            } else {
+                DAI_LOG_WARNING("sandbox", "{}", core::Format(clip.error()));
+            }
+        }
+        const float fade = static_cast<float>(delta.count()) / 2.0f;
+        bank->calmLevel = std::clamp(bank->calmLevel + (sheltered ? fade : -fade), 0.0f, 1.0f);
+        if (!bank->calm.IsNull()) {
+            scene.Sounds().SetVolume(bank->calm, kMusicVolume * bank->calmLevel);
+        }
+        scene.Sounds().SetTension(state.dead || sheltered ? 0.0f : threat.tension);
         // The gamepad (ADR-0076): the shots and wounds asked for, over a heartbeat that comes with the danger
         // or a low health, faster and harder as it grows.
         if (Player& felt = world.Get<Player>(entity); settings.rumble != nullptr) {
