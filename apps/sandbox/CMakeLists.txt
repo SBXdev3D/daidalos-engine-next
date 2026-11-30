@@ -9,7 +9,9 @@ add_library(sandbox_game STATIC
     src/Game.cpp
     src/Game.hpp
     src/Hud.cpp
-    src/Hud.hpp)
+    src/Hud.hpp
+    src/Wounds.cpp
+    src/Wounds.hpp)
 target_include_directories(sandbox_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(sandbox_game PUBLIC game)
 target_compile_definitions(sandbox_game PRIVATE DAI_VERSION="${PROJECT_VERSION}")

@@ -17,6 +17,7 @@
 #include <glm/ext/quaternion_trigonometric.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -32,6 +33,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include "Wounds.hpp"
 
 using namespace daidalos;
 
@@ -175,6 +178,10 @@ struct Zombie {
     float stuck = 0.0f;
     /// Seconds left of the stagger of a wound, when it does not walk (ADR-0085).
     float flinch = 0.0f;
+    /// From 0 to 1: how much wounds in its legs slow it (ADR-0146).
+    float limp = 0.0f;
+    /// Wounds shown on its body, at most kMostWounds.
+    int wounds = 0;
     /// The way to where it goes (ADR-0069): the corners left, where it leads, and when to look again.
     std::vector<glm::vec3> path;
     glm::vec3 pathGoal{0.0f};
@@ -201,6 +208,15 @@ constexpr float kZombieMemory = 12.0f;
 constexpr float kAmbushTime = 10.0f;
 // Below this health it hides.
 constexpr int kHideHealth = 15;
+
+// The limp each point of damage to the legs adds, and the most a limp slows a zombie.
+constexpr float kLimpPerDamage = 0.02f;
+constexpr float kSlowestLimp = 0.45f;
+
+/// How fast its legs still carry it, from its limp (ADR-0146).
+[[nodiscard]] float Limping(const Zombie& zombie) {
+    return 1.0f - ((1.0f - kSlowestLimp) * zombie.limp);
+}
 
 [[nodiscard]] bool Hunting(ZombieState state) {
     return state == ZombieState::Chasing || state == ZombieState::Attacking || state == ZombieState::Stalking;
@@ -506,24 +522,120 @@ struct Wounds {
     int kills = 0;
 };
 
+// Where shots land on bodies (ADR-0146).
+constexpr int kMostWounds = 10;
+constexpr float kWoundSize = 0.16f;
+constexpr float kWoundDepth = 0.14f;
+
+struct Strike {
+    BodyZone zone = BodyZone::Torso;
+    ecs::Entity bone;
+};
+
+/// What a point on a zombie struck: its nearest bone, among those its clips move, in the pose last drawn.
+Strike StrikeOf(ecs::World& world, const Zombie& zombie, const glm::vec3& point) {
+    const auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    const auto* placed = world.TryGet<ecs::WorldTransform>(zombie.model);
+    if (animator == nullptr || placed == nullptr || animator->ModelPose().empty()) {
+        return {};
+    }
+    const animation::ClipSet& clips = animator->Clips();
+    std::vector<std::uint32_t> bones;
+    for (const animation::Clip& clip : clips.clips) {
+        for (const std::uint32_t target : clip.targets) {
+            if (std::ranges::find(bones, target) == bones.end()) {
+                bones.push_back(target);
+            }
+        }
+    }
+    std::vector<glm::vec3> joints;
+    joints.reserve(bones.size());
+    for (const std::uint32_t bone : bones) {
+        joints.emplace_back(placed->matrix * animator->ModelPose()[bone][3]);
+    }
+    const std::int64_t nearest = NearestJoint(joints, point);
+    if (nearest < 0) {
+        return {};
+    }
+    const std::uint32_t node = bones[static_cast<std::size_t>(nearest)];
+    return {.zone = ZoneOfBone(clips.names[node]), .bone = animator->Targets()[node]};
+}
+
+/// A wound where a shot went in: blood on the body, under the bone it struck, so that it moves with it, and falls
+/// with it (ADR-0146).
+void AddWound(ecs::World& world, Zombie& zombie, const Strike& strike, const physics::RayHit& hit,
+              rhi::TextureHandle blood) {
+    const auto* bone = world.IsAlive(strike.bone) ? world.TryGet<ecs::WorldTransform>(strike.bone) : nullptr;
+    if (bone == nullptr || blood.IsNull() || zombie.wounds >= kMostWounds) {
+        return;
+    }
+    ++zombie.wounds;
+    // The decal's box looks into the body along the wound, its -Z the way the shot came.
+    const glm::vec3 into = -hit.normal;
+    const glm::quat facing = glm::quatLookAtRH(into, std::abs(into.y) > 0.95f ? math::kForward : math::kUp);
+    const glm::mat4 placed = glm::translate(glm::mat4(1.0f), hit.position) * glm::mat4_cast(facing) *
+                             glm::scale(glm::mat4(1.0f), glm::vec3(kWoundSize, kWoundSize, kWoundDepth));
+    const glm::mat4 local = glm::inverse(bone->matrix) * placed;
+    // A bone's transform has no shear: translation, then each axis's length and direction.
+    const glm::vec3 scale{glm::length(glm::vec3(local[0])), glm::length(glm::vec3(local[1])),
+                          glm::length(glm::vec3(local[2]))};
+    if (scale.x <= 1e-6f || scale.y <= 1e-6f || scale.z <= 1e-6f) {
+        return;
+    }
+    const ecs::Entity wound = world.Create();
+    ecs::LocalTransform transform;
+    transform.translation = glm::vec3(local[3]);
+    transform.rotation = glm::normalize(glm::quat_cast(
+        glm::mat3(glm::vec3(local[0]) / scale.x, glm::vec3(local[1]) / scale.y, glm::vec3(local[2]) / scale.z)));
+    transform.scale = scale;
+    world.Add<ecs::LocalTransform>(wound, transform);
+    world.Add<ecs::WorldTransform>(wound, ecs::WorldTransform{placed});
+    if (!world.SetParent(wound, strike.bone)) {
+        world.Destroy(wound);
+        return;
+    }
+    world.Add<scene::Decal>(
+        wound,
+        scene::Decal{.color = glm::vec3(0.55f, 0.08f, 0.06f), .opacity = 0.95f, .roughness = 0.25f, .angleFade = 0.1f});
+    world.Add<scene::DecalTextures>(wound, scene::DecalTextures{.albedo = blood});
+}
+
 // What a shot fired from `from` does to the zombies it hits: wounds stagger them and bring them to where the
 // shooter stands; a killing shot throws the body (ADR-0131). The player's shots and the sequences' (ADR-0129).
 Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3& from,
                     const std::vector<physics::RayHit>& hits, const glm::vec3& shooter, Arsenal* arsenal) {
     Wounds wounds;
-    scene.World().Each<Zombie>([&](ecs::Entity /*entity*/, Zombie& zombie) {
+    ecs::World& world = scene.World();
+    // The blood of wounds is the effects' (ADR-0146), which the player holds.
+    const ParticleEffects* effects = nullptr;
+    world.Each<ParticleEffects>([&effects](ecs::Entity, const ParticleEffects& found) { effects = &found; });
+    world.Each<Zombie>([&](ecs::Entity /*entity*/, Zombie& zombie) {
         if (zombie.state == ZombieState::Dying) {
             return;
         }
-        int damage = 0;
+        // Each hit by where it landed (ADR-0146): the head takes three times, the limbs less, and the legs limp.
+        float damage = 0.0f;
+        float flinch = 0.0f;
         for (const physics::RayHit& hit : hits) {
-            damage += hit.body == zombie.body ? spec.damage : 0;
+            if (hit.body != zombie.body) {
+                continue;
+            }
+            const Strike strike = StrikeOf(world, zombie, hit.position);
+            const float dealt = static_cast<float>(spec.damage) * ZoneDamage(strike.zone);
+            damage += dealt;
+            flinch = std::max(flinch, ZoneFlinch(strike.zone));
+            if (strike.zone == BodyZone::Leg) {
+                zombie.limp = std::min(zombie.limp + (dealt * kLimpPerDamage), 1.0f);
+            }
+            if (effects != nullptr) {
+                AddWound(world, zombie, strike, hit, effects->bloodSplatter);
+            }
         }
-        if (damage <= 0) {
+        if (damage <= 0.0f) {
             return;
         }
         wounds.hit = true;
-        zombie.health -= damage;
+        zombie.health -= static_cast<int>(std::lround(damage));
         if (zombie.health <= 0) {
             const physics::BodyId body = zombie.body;
             Kill(scene, zombie, arsenal);
@@ -537,8 +649,8 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
             ++wounds.kills;
             return;
         }
-        // A wound staggers it: it stops for a moment, and comes for whoever shot it (ADR-0070).
-        zombie.flinch = kZombieFlinch;
+        // A wound staggers it, a head shot longest: it stops for a moment, and comes for whoever shot it (ADR-0070).
+        zombie.flinch = std::max(kZombieFlinch, flinch);
         Alert(zombie, shooter);
     });
     return wounds;
@@ -956,7 +1068,8 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
     const bool walking = target.has_value() && std::abs(turn) < glm::radians(45.0f) && zombie.flinch <= 0.0f;
     glm::vec3 velocity{0.0f};
     if (walking) {
-        velocity = glm::vec3(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw)) * kZombieSpeed * speed;
+        velocity =
+            glm::vec3(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw)) * kZombieSpeed * speed * Limping(zombie);
     }
     if (physics.IsOnGround(zombie.character) && zombie.verticalSpeed <= 0.0f) {
         zombie.verticalSpeed = 0.0f;
@@ -989,7 +1102,8 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
 
     if (zombie.state != ZombieState::Attacking) {
         if (walking) {
-            Play(world, zombie.model, "walk", {.speed = kZombieSpeed / kZombieWalkClipSpeed, .fade = kZombieFade});
+            Play(world, zombie.model, "walk",
+                 {.speed = kZombieSpeed * Limping(zombie) / kZombieWalkClipSpeed, .fade = kZombieFade});
         } else {
             Play(world, zombie.model, "wait", {.fade = kZombieFade});
         }
