@@ -4,11 +4,17 @@
 
 #include "Manor.hpp"
 
+#include <daidalos/logging/Log.hpp>
+
+#include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
+#include "Factory.hpp"
 #include "Game.hpp"
 #include "ThirdPerson.hpp"
 
@@ -29,6 +35,7 @@ constexpr std::array kManorControls{
     game::Control{"aim",           Aim,          game::ControlRole::Button, "MouseRight", "PadLeftShoulder"},
     game::Control{"swap_shoulder", SwapShoulder, game::ControlRole::Button, "V",          ""},
     game::Control{"quick_turn",    QuickTurn,    game::ControlRole::Button, "X",          "PadDpadDown"},
+    game::Control{"inventory",     OpenInventory, game::ControlRole::Button, "Tab",       "PadBack"},
 };
 // clang-format on
 
@@ -42,7 +49,9 @@ public:
                                                            // A walk, not the factory's Doom pace: 1.2 m/s, and
                                                            // 4.3 running, mostly the jog's clip (5.4 m/s).
                                                            .walkSpeed = 1.2f,
-                                                           .runFactor = 3.6f})) {
+                                                           .runFactor = 3.6f,
+                                                           // What she finds, she carries (ADR-0150).
+                                                           .inventory = true})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         for (game::Control& control : m_controls) {
@@ -68,6 +77,17 @@ public:
                         .Obtain<bool>("manor.hold_aim", false,
                                       "Aim as if the aim button were held, for captures and tests that send no input")
                         .Get();
+        m_give =
+            app.CVars()
+                .Obtain<std::string>("manor.give", "",
+                                     "Items put in the inventory at the start, \"id\" or \"id:count\" separated by "
+                                     "commas, for captures and tests (ADR-0150)")
+                .Get();
+        m_openScreen = app.CVars()
+                           .Obtain<std::string>("manor.open_screen", "",
+                                                "\"inventory\", \"box\" or \"inspect:<slot>\": opens it at the "
+                                                "start, for captures and tests that send no input (ADR-0150)")
+                           .Get();
         return m_factory->Start(app, interfaceAssets);
     }
     void SetInterface(const game::InterfaceAssets& shared) override { m_factory->SetInterface(shared); }
@@ -76,6 +96,13 @@ public:
     core::Result<void> Build(app::Application& app, scene::Scene& scene, const core::Result<scene::Level>& level,
                              std::string_view levelPath, const input::ActionMap& actions) override {
         DAI_TRY(m_factory->Build(app, scene, level, levelPath, actions));
+        if (!m_give.empty()) {
+            scene.World().Each<sandbox::Player>([this](ecs::Entity /*entity*/, sandbox::Player& player) {
+                if (const std::string left = sandbox::GiveItems(player, m_give); !left.empty()) {
+                    DAI_LOG_WARNING("manor", "No room for: {}", left);
+                }
+            });
+        }
         return AddThirdPerson(scene, {.model = kInvestigator,
                                       .pistol = kPistol,
                                       .input = &app.Input(),
@@ -103,6 +130,31 @@ public:
                                            game::Ending ending, float playSeconds) override {
         return m_factory->DrawEnd(ui, canvas, scene, ending, playSeconds);
     }
+    [[nodiscard]] bool WantsScreen(app::Application& app, scene::Scene& scene,
+                                   const input::ActionMap& actions) override {
+        // The inventory's key, or the setting that opens a screen once, as soon as the game plays.
+        const std::string open = std::exchange(m_openScreen, {});
+        const bool inspect = open.starts_with("inspect:");
+        const bool asked = actions.WasPressed(app.Input(), OpenInventory) || open == "inventory" || inspect;
+        if (asked || open == "box") {
+            scene.World().Each<sandbox::Player>([&](ecs::Entity /*entity*/, sandbox::Player& player) {
+                player.wantsInventory = asked;
+                player.atBox = open == "box";
+                if (inspect) {
+                    player.inspectSlot = static_cast<std::size_t>(std::max(std::atoi(open.c_str() + 8), 0));
+                }
+            });
+        }
+        return m_factory->WantsScreen(app, scene, actions);
+    }
+    void UpdateScreen(app::Application& app, scene::Scene& scene, float delta) override {
+        m_factory->UpdateScreen(app, scene, delta);
+    }
+    [[nodiscard]] bool DrawScreen(ui::Context& ui, ui::Canvas& canvas, app::Application& app,
+                                  scene::Scene& scene) override {
+        return m_factory->DrawScreen(ui, canvas, app, scene);
+    }
+    void CloseScreen(app::Application& app, scene::Scene& scene) override { m_factory->CloseScreen(app, scene); }
     void AddDevTools(app::Application& app) override { m_factory->AddDevTools(app); }
     void Stop(scene::Scene* scene) override { m_factory->Stop(scene); }
 
@@ -110,6 +162,8 @@ private:
     std::unique_ptr<game::Rules> m_factory;
     std::vector<game::Control> m_controls;
     bool m_holdAim = false;
+    std::string m_give;
+    std::string m_openScreen;
 };
 
 } // namespace

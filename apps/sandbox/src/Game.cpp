@@ -24,6 +24,7 @@
 #include "Controls.hpp"
 #include "Factory.hpp"
 #include "Hud.hpp"
+#include "InventoryScreen.hpp"
 
 #if DAI_DEV_TOOLS
 #include <imgui.h>
@@ -177,7 +178,8 @@ public:
             m_settings.startWithFlashlight = true;
         } else if (level) {
             core::Result<ecs::Entity> player = sandbox::BuildLevel(
-                target, *level, levelPath, {.content = m_options.content, .cachePaths = m_options.cachePaths});
+                target, *level, levelPath,
+                {.content = m_options.content, .cachePaths = m_options.cachePaths, .inventory = m_options.inventory});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -260,6 +262,30 @@ public:
         return game::PhotoSubject{
             .yaw = player->yaw, .pitch = player->pitch, .body = scene.Physics().CharacterBody(player->character)};
     }
+
+    /// The inventory (ADR-0150), asked for or at an item box.
+    [[nodiscard]] bool WantsScreen(app::Application& /*app*/, scene::Scene& scene,
+                                   const input::ActionMap& /*actions*/) override {
+        sandbox::Player* player = FindPlayer(scene);
+        if (player == nullptr || !player->inventory.has_value() || player->dead) {
+            return false;
+        }
+        const bool box = std::exchange(player->atBox, false);
+        const bool asked = std::exchange(player->wantsInventory, false);
+        if (!box && !asked) {
+            return false;
+        }
+        m_inventory.Open(box, std::exchange(player->inspectSlot, std::nullopt));
+        return true;
+    }
+    void UpdateScreen(app::Application& app, scene::Scene& scene, float delta) override {
+        m_inventory.Update(app, scene, delta);
+    }
+    [[nodiscard]] bool DrawScreen(ui::Context& ui, ui::Canvas& canvas, app::Application& /*app*/,
+                                  scene::Scene& scene) override {
+        return m_inventory.Draw(ui, canvas, m_hud, scene);
+    }
+    void CloseScreen(app::Application& /*app*/, scene::Scene& scene) override { m_inventory.Close(scene); }
 
     void DrawHud(ui::Canvas& canvas, scene::Scene& scene) override {
         if (const sandbox::Player* player = FindPlayer(scene)) {
@@ -415,6 +441,7 @@ private:
     sandbox::FactoryOptions m_options;
     sandbox::Settings m_settings;
     sandbox::HudAssets m_hud;
+    sandbox::InventoryScreen m_inventory;
     std::string m_levelPath;
     std::string m_start;
     bool m_tour = false;

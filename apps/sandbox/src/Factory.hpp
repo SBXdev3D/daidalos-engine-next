@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "Controls.hpp"
+#include "Inventory.hpp"
 
 namespace sandbox {
 
@@ -99,6 +100,9 @@ struct BodySurfaces {
 };
 
 /// The player's state, as a component of the camera entity.
+/// Slots of the item box (ADR-0150).
+inline constexpr std::size_t kBoxSlots = 48;
+
 struct Player {
     daidalos::physics::CharacterHandle character;
     /// Where the feet were after the last two fixed steps: the camera draws in between.
@@ -168,8 +172,19 @@ struct Player {
     float spreadScale = 1.0f;
     float speedScale = 1.0f;
     bool showCrosshair = true;
-    /// The keys the player carries, by name (ADR-0141), which open the doors that name them.
+    /// The keys the player carries, by name (ADR-0141), which open the doors that name them. With an inventory, they
+    /// are its keys.
     std::vector<std::string> keys;
+    /// The manor's inventory (ADR-0150), or none in the factory, whose pickups are used as they are taken. The
+    /// weapons it holds are the ones owned, its rounds their reserves.
+    std::optional<Inventory> inventory;
+    /// What the item boxes hold: one store, whichever box of the house opens it.
+    Inventory box{kBoxSlots};
+    /// The player opened an item box on the last step, or asked for the inventory: the game's screen shows it.
+    bool atBox = false;
+    bool wantsInventory = false;
+    /// The slot to inspect as the inventory opens, for captures that send no input.
+    std::optional<std::size_t> inspectSlot;
     /// Last thing that happened, and how long it stays on screen, in seconds.
     std::string message;
     float messageTime = 0.0f;
@@ -187,6 +202,24 @@ struct Player {
 [[nodiscard]] inline bool HasKey(const Player& player, std::string_view key) {
     return std::ranges::find(player.keys, key) != player.keys.end();
 }
+
+/// The inventory's sizes (ADR-0150): its slots at first, those each hip pouch adds, the most it grows to, and the
+/// item box's.
+inline constexpr std::size_t kStartSlots = 6;
+inline constexpr std::size_t kPouchSlots = 2;
+inline constexpr std::size_t kMostSlots = 12;
+
+/// Keeps the player's weapons and keys to what the inventory holds (ADR-0150): the rounds a reload took from a
+/// weapon's reserve leave the inventory, a weapon is owned while it is carried, and the keys are its keys. Nothing
+/// without an inventory.
+void SyncInventory(Player& player);
+/// After the inventory changed by hand, on its screen: the reserves become the rounds carried.
+void ReadInventory(Player& player);
+/// Uses the item in a slot: heals, or takes up a weapon. False when it does nothing.
+bool UseItem(Player& player, std::size_t slot);
+/// Puts items in the inventory from a list, "id" or "id:count" separated by spaces or commas, as the manor.give setting
+/// does for tests; returns what did not fit.
+std::string GiveItems(Player& player, std::string_view list);
 
 /// Asks for a shake of the gamepad, unless a stronger one is asked for already this frame.
 void Kick(Player& player, float low, float high, float seconds);
@@ -241,6 +274,8 @@ struct BuildOptions {
     /// Keep the sound paths' bake beside the level, <name>.paths, and read it back while the level does not change
     /// (ADR-0141).
     bool cachePaths = false;
+    /// The player carries what they pick up in an inventory, and uses it from there (ADR-0150).
+    bool inventory = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,

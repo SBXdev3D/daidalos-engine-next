@@ -22,6 +22,7 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <limits>
@@ -29,6 +30,7 @@
 #include <optional>
 #include <random>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -106,8 +108,8 @@ constexpr float kMusicVolume = 0.35f;
 // layers then add their danger to.
 constexpr float kClassicUnderScore = 0.1f;
 
-enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle, Key };
-constexpr std::size_t kPickupKinds = 8;
+enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle, Key, Pouch, Item };
+constexpr std::size_t kPickupKinds = 10;
 
 struct Pickup {
     PickupKind kind;
@@ -115,7 +117,13 @@ struct Pickup {
     float glint = 0.1f;
     /// A key's name, which the doors it opens name too (ADR-0141): the level's "key" tag.
     std::string key;
+    /// An item's id, for an "item" (ADR-0150): the level's "item" tag.
+    std::string item;
 };
+
+/// Where the item boxes are (ADR-0150): an entity tagged "item_box", opened with the interact key.
+struct ItemBox {};
+constexpr float kBoxReach = 1.8f;
 
 /// A sound that plays for as long as the level does, from where its entity is.
 struct LoopedSound {
@@ -311,6 +319,12 @@ std::optional<PickupKind> PickupOf(std::string_view kind) {
     if (kind == "key") {
         return PickupKind::Key;
     }
+    if (kind == "pouch") {
+        return PickupKind::Pouch;
+    }
+    if (kind == "item") {
+        return PickupKind::Item;
+    }
     return std::nullopt;
 }
 
@@ -332,6 +346,8 @@ SoundBank LoadSounds(scene::Scene& scene) {
     bank.pickups[static_cast<std::size_t>(PickupKind::RedCard)] = LoadSound(scene, "misc_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Rifle)] = LoadSound(scene, "weapon_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Key)] = LoadSound(scene, "misc_bonus.wav");
+    bank.pickups[static_cast<std::size_t>(PickupKind::Pouch)] = LoadSound(scene, "armor_bonus.wav");
+    bank.pickups[static_cast<std::size_t>(PickupKind::Item)] = LoadSound(scene, "misc_bonus.wav");
     for (const char* surface : {"concrete", "metal", "wood", "tile", "water"}) {
         for (int n = 1; n <= 4; ++n) {
             bank.surfaceSteps[surface].push_back(LoadSound(scene, std::format("Surfaces/step_{}_{}.wav", surface, n)));
@@ -397,7 +413,60 @@ void StartLoopedSounds(scene::Scene& scene, ecs::Entity playerEntity, bool class
     }
 }
 
-void Collect(Player& player, const Pickup& pickup) {
+/// The item a pickup is in an inventory, and how many (ADR-0150); none for what is used at once.
+std::optional<ItemStack> ItemOf(const Pickup& pickup) {
+    switch (pickup.kind) {
+    case PickupKind::Health:
+        return ItemStack{.id = "first_aid", .count = 1};
+    case PickupKind::HandgunAmmo:
+        return ItemStack{.id = "handgun_ammo", .count = kHandgunAmmoBonus};
+    case PickupKind::RifleAmmo:
+        return ItemStack{.id = "rifle_ammo", .count = kRifleAmmoBonus};
+    case PickupKind::Rifle:
+        return ItemStack{.id = "rifle", .count = 1};
+    case PickupKind::Key:
+        return ItemStack{.id = "key." + pickup.key, .count = 1};
+    case PickupKind::Item:
+        return ItemStack{.id = pickup.item, .count = 1};
+    default:
+        return std::nullopt;
+    }
+}
+
+/// Takes a pickup into the inventory (ADR-0150). False, and it stays where it is, when there is no room.
+bool Carry(Player& player, const Pickup& pickup) {
+    Inventory& bag = *player.inventory;
+    if (pickup.kind == PickupKind::Pouch) {
+        if (bag.Capacity() >= kMostSlots) {
+            Say(player, "message.no_more_pouches");
+            return false;
+        }
+        bag.Grow(kPouchSlots);
+        Say(player, "message.pouch");
+        return true;
+    }
+    const std::optional<ItemStack> item = ItemOf(pickup);
+    if (!item.has_value()) {
+        return false;
+    }
+    if (bag.Room(item->id) < item->count) {
+        Say(player, "message.no_room");
+        return false;
+    }
+    static_cast<void>(bag.Add(item->id, item->count));
+    // The rounds are the weapon's reserve as soon as they are carried.
+    ReadInventory(player);
+    Say(player, pickup.kind == PickupKind::Key ? "message.key." + pickup.key : "message.took." + item->id);
+    return true;
+}
+
+/// Takes what a pickup gives; false when it is left where it is.
+bool Collect(Player& player, const Pickup& pickup) {
+    // The flashlight and armour are used as they are taken; the rest is carried, with an inventory.
+    if (player.inventory.has_value() && pickup.kind != PickupKind::Flashlight && pickup.kind != PickupKind::Armor &&
+        pickup.kind != PickupKind::RedCard) {
+        return Carry(player, pickup);
+    }
     switch (pickup.kind) {
     case PickupKind::Health:
         player.health = std::min(player.health + kHealthBonus, kMaxHealth);
@@ -441,8 +510,120 @@ void Collect(Player& player, const Pickup& pickup) {
         }
         Say(player, "message.key." + pickup.key);
         break;
+    case PickupKind::Pouch:
+    case PickupKind::Item:
+        // Nothing to carry them in.
+        break;
+    }
+    return true;
+}
+
+} // namespace
+
+namespace {
+
+/// The inventory's ids of a weapon and of its rounds (ADR-0150).
+struct WeaponItems {
+    std::string_view weapon;
+    std::string_view rounds;
+};
+constexpr std::array<WeaponItems, kWeaponKinds> kWeaponItems{{{"handgun", "handgun_ammo"}, {"rifle", "rifle_ammo"}}};
+
+} // namespace
+
+void SyncInventory(Player& player) {
+    if (!player.inventory.has_value()) {
+        return;
+    }
+    Inventory& bag = *player.inventory;
+    for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
+        WeaponState& weapon = player.weapons[kind];
+        const int carried = bag.Count(kWeaponItems[kind].rounds);
+        if (weapon.reserve < carried) {
+            // A reload took them.
+            static_cast<void>(bag.Take(kWeaponItems[kind].rounds, carried - weapon.reserve));
+        } else if (weapon.reserve > carried) {
+            // Given another way, as by the developer tools: carried, as far as there is room.
+            weapon.reserve -= bag.Add(kWeaponItems[kind].rounds, weapon.reserve - carried);
+        }
+        weapon.owned = bag.Has(kWeaponItems[kind].weapon);
+    }
+    player.keys = bag.Keys();
+    // A weapon put away is not in hand.
+    if (!player.weapons[static_cast<std::size_t>(player.weapon)].owned) {
+        for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
+            if (player.weapons[kind].owned) {
+                player.weapon = static_cast<WeaponKind>(kind);
+                break;
+            }
+        }
     }
 }
+
+void ReadInventory(Player& player) {
+    if (!player.inventory.has_value()) {
+        return;
+    }
+    for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
+        player.weapons[kind].reserve = player.inventory->Count(kWeaponItems[kind].rounds);
+    }
+    SyncInventory(player);
+}
+
+bool UseItem(Player& player, std::size_t slot) {
+    if (!player.inventory.has_value() || slot >= player.inventory->Capacity()) {
+        return false;
+    }
+    const ItemStack stack = player.inventory->Slots()[slot];
+    const ItemDef* item = stack.Empty() ? nullptr : FindItem(stack.id);
+    if (item == nullptr) {
+        return false;
+    }
+    switch (item->use) {
+    case ItemUse::Heal:
+        if (player.health >= kMaxHealth) {
+            Say(player, "message.healthy");
+            return false;
+        }
+        player.health = std::min(player.health + item->amount, kMaxHealth);
+        static_cast<void>(player.inventory->Take(stack.id, 1));
+        Say(player, "message.health");
+        return true;
+    case ItemUse::Weapon:
+        for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
+            if (kWeaponItems[kind].weapon == stack.id) {
+                player.weapon = static_cast<WeaponKind>(kind);
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+std::string GiveItems(Player& player, std::string_view list) {
+    if (!player.inventory.has_value()) {
+        return std::string(list);
+    }
+    std::string left;
+    std::string text(list);
+    std::ranges::replace(text, ',', ' ');
+    std::istringstream words{text};
+    std::string word;
+    while (words >> word) {
+        const std::size_t colon = word.find(':');
+        const std::string id = word.substr(0, colon);
+        const int count = colon == std::string::npos ? 1 : std::max(std::atoi(word.c_str() + colon + 1), 1);
+        if (player.inventory->Add(id, count) > 0) {
+            left += (left.empty() ? "" : " ") + id;
+        }
+    }
+    ReadInventory(player);
+    return left;
+}
+
+namespace {
 
 /// What the player does every frame: looking around, and what must not miss a press.
 void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState& input,
@@ -556,6 +737,20 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     for (std::size_t index = 0; index < player.keys.size(); ++index) {
         data.Put(std::format("player.key.{}", index), player.keys[index]);
     }
+    // The inventory and the item box (ADR-0150), slot by slot: "id*count".
+    if (player.inventory.has_value()) {
+        const auto put = [&data](std::string_view prefix, const Inventory& inventory) {
+            data.Put(std::format("{}.slots", prefix), static_cast<double>(inventory.Capacity()));
+            for (std::size_t slot = 0; slot < inventory.Capacity(); ++slot) {
+                const ItemStack& stack = inventory.Slots()[slot];
+                if (!stack.Empty()) {
+                    data.Put(std::format("{}.slot.{}", prefix, slot), std::format("{}*{}", stack.id, stack.count));
+                }
+            }
+        };
+        put("player.inventory", *player.inventory);
+        put("player.box", player.box);
+    }
     // The pickups still there, and the doors as they are.
     data.Put("pickups.saved", true);
     world.Each<Pickup, scene::SaveKey>(
@@ -623,6 +818,24 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
             break;
         }
         player.keys.push_back(*key);
+    }
+    if (player.inventory.has_value() && data.Has("player.inventory.slots")) {
+        const auto read = [&data](std::string_view prefix, std::size_t least) {
+            Inventory inventory(
+                std::max(static_cast<std::size_t>(data.Number(std::format("{}.slots", prefix)).value_or(0.0)), least));
+            for (std::size_t slot = 0; slot < inventory.Capacity(); ++slot) {
+                const std::optional<std::string> text = data.Text(std::format("{}.slot.{}", prefix, slot));
+                const std::size_t star = text.has_value() ? text->rfind('*') : std::string::npos;
+                if (star != std::string::npos) {
+                    inventory.Set(
+                        slot, {.id = text->substr(0, star), .count = std::max(std::atoi(text->c_str() + star + 1), 1)});
+                }
+            }
+            return inventory;
+        };
+        player.inventory = read("player.inventory", kStartSlots);
+        player.box = read("player.box", kBoxSlots);
+        ReadInventory(player);
     }
     if (const std::optional<glm::vec3> feet = data.Vector("player.feet")) {
         Teleport(scene, playerEntity, *feet + math::kUp * player.eyeHeight);
@@ -809,6 +1022,8 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     ecs::World& world = scene.World();
     const SoundBank* bank = world.TryGet<SoundBank>(playerEntity);
     Player& player = world.Get<Player>(playerEntity);
+    // What a reload took leaves the inventory (ADR-0150).
+    SyncInventory(player);
     const glm::vec3 eye = world.Get<ecs::LocalTransform>(playerEntity).translation;
 
     // The flashlight's beam, while it shines: where it starts and where it points.
@@ -846,7 +1061,9 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                 }
             }
             if (glm::distance(transform.translation, eye) < kPickupRadius + kEyeHeight * 0.5f) {
-                Collect(player, pickup);
+                if (!Collect(player, pickup)) {
+                    return;
+                }
                 ++player.items;
                 if (bank != nullptr) {
                     scene.Sounds().Play(bank->pickups[static_cast<std::size_t>(pickup.kind)]);
@@ -875,9 +1092,26 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     };
     Player& player = world.Get<Player>(playerEntity);
     const glm::vec3 eye = world.Get<ecs::LocalTransform>(playerEntity).translation;
-    const bool interact = player.interactPressed;
+    bool interact = player.interactPressed;
     player.interactPressed = false;
     const std::optional<glm::vec3> camera = scene.CinematicPosition();
+    // An item box in reach opens on the interact key (ADR-0150), before any door.
+    if (interact && player.inventory.has_value()) {
+        world.Each<ItemBox, ecs::WorldTransform>(
+            [&](ecs::Entity /*entity*/, const ItemBox& /*box*/, const ecs::WorldTransform& transform) {
+                if (glm::distance(glm::vec3(transform.matrix[3]), eye) < kBoxReach + kEyeHeight * 0.5f) {
+                    player.atBox = true;
+                    interact = false;
+                }
+            });
+    }
+    // Keys the doors still locked name: a key none names is thrown away once it opened its last (ADR-0150).
+    std::vector<std::string> stillLocked;
+    world.Each<Door>([&stillLocked](ecs::Entity /*entity*/, const Door& door) {
+        if (door.locked && !door.key.empty()) {
+            stillLocked.push_back(door.key);
+        }
+    });
 
     world.Each<Door, ecs::LocalTransform>([&](ecs::Entity /*entity*/, Door& door, ecs::LocalTransform& transform) {
         const float distance = glm::distance(door.closedPosition, eye);
@@ -887,6 +1121,12 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                 // A door with a key says which: message.locked.<key> (ADR-0141).
                 Say(player, door.key.empty() ? std::string("message.locked") : "message.locked." + door.key);
             } else {
+                if (door.locked && !door.key.empty() && player.inventory.has_value() &&
+                    std::ranges::count(stillLocked, door.key) <= 1) {
+                    static_cast<void>(player.inventory->Take("key." + door.key, 1));
+                    player.keys = player.inventory->Keys();
+                    Say(player, "message.key_discarded." + door.key);
+                }
                 door.locked = false;
                 door.open = true;
                 door.openedForCamera = false;
@@ -1146,6 +1386,11 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     ecs::Entity playerEntity = world.Create();
     glm::vec3 eye{0.0f, kEyeHeight, 3.0f};
     Player& newPlayer = world.Add<Player>(playerEntity);
+    // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
+    if (options.inventory) {
+        newPlayer.inventory.emplace(kStartSlots);
+        static_cast<void>(newPlayer.inventory->Add("handgun", 1));
+    }
     world.Add<scene::Camera>(playerEntity);
     // The player sets off the level's triggers (ADR-0071).
     world.Add<scene::TriggerActivator>(playerEntity);
@@ -1242,6 +1487,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                   .pack = std::string(tags.Value("pack"))});
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
+        } else if (tags.kind == "item_box") {
+            world.Add<ItemBox>(entity);
         } else if (tags.kind == "mannequin" && placed != nullptr) {
             // A character that loops one clip where it stands (ADR-0143): its root's travel is kept in place.
             if (auto* animator = world.TryGet<animation::Animator>(placed->root)) {
@@ -1268,7 +1515,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         } else if (tags.kind == "ladder") {
             world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
         } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind)) {
-            world.Add<Pickup>(entity, Pickup{*pickup, Number(tags, "glint", 0.1f), std::string(tags.Value("key"))});
+            world.Add<Pickup>(entity, Pickup{*pickup, Number(tags, "glint", 0.1f), std::string(tags.Value("key")),
+                                             std::string(tags.Value("item"))});
             ++world.Get<Player>(playerEntity).itemCount;
             world.Add<scene::SaveKey>(entity, keyOf(entity));
         } else if (tags.kind == "door") {

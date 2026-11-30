@@ -1,0 +1,196 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include "Inventory.hpp"
+
+#include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/trigonometric.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace sandbox {
+
+namespace {
+
+constexpr std::string_view kKeyPrefix = "key.";
+
+// The manor's items (ADR-0150). Models are the factory's props until the art pass (28.2).
+const std::array<ItemDef, 7> kItems{{
+    {.id = "handgun",
+     .name = "item.handgun",
+     .use = ItemUse::Weapon,
+     .model = "Factory/Showcase/service_pistol/service_pistol.gltf",
+     .size = 0.25f},
+    {.id = "rifle",
+     .name = "item.rifle",
+     .use = ItemUse::Weapon,
+     .model = "Factory/Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
+     .size = 0.6f},
+    {.id = "handgun_ammo",
+     .name = "item.handgun_ammo",
+     .stack = 60,
+     .use = ItemUse::Ammo,
+     .model = "Factory/Showcase/ammo_box/ammo_box.gltf",
+     .size = 0.2f},
+    {.id = "rifle_ammo",
+     .name = "item.rifle_ammo",
+     .stack = 20,
+     .use = ItemUse::Ammo,
+     .model = "Factory/Props/shotgun_ammo.gltf",
+     .size = 0.2f},
+    {.id = "first_aid",
+     .name = "item.first_aid",
+     .use = ItemUse::Heal,
+     .amount = 50,
+     .model = "Factory/Showcase/medical_box/medical_box.gltf",
+     .size = 0.3f},
+    // A box with something under it: the test room's, to show a reveal (ADR-0150); the puzzles' items come in 26.5.
+    {.id = "old_box",
+     .name = "item.old_box",
+     .model = "Factory/Showcase/metal_toolbox/metal_toolbox.gltf",
+     .size = 0.3f,
+     .reveal =
+         Reveal{.side = {0.0f, -1.0f, 0.0f}, .within = 30.0f, .becomes = "crest", .message = "message.revealed.crest"}},
+    {.id = "crest", .name = "item.crest", .model = "Factory/Props/card.gltf", .size = 0.15f},
+}};
+
+const ItemDef kKey{
+    .id = "key", .name = "item.key", .use = ItemUse::Key, .model = "Factory/Props/card.gltf", .size = 0.15f};
+
+} // namespace
+
+const ItemDef* FindItem(std::string_view id) {
+    if (!KeyName(id).empty()) {
+        return &kKey;
+    }
+    const auto found = std::ranges::find(kItems, id, &ItemDef::id);
+    return found != kItems.end() ? &*found : nullptr;
+}
+
+std::string ItemName(std::string_view id) {
+    if (const std::string_view key = KeyName(id); !key.empty()) {
+        return "item.key." + std::string(key);
+    }
+    const ItemDef* item = FindItem(id);
+    return item != nullptr ? std::string(item->name) : std::string(id);
+}
+
+std::string_view KeyName(std::string_view id) {
+    return id.starts_with(kKeyPrefix) ? id.substr(kKeyPrefix.size()) : std::string_view{};
+}
+
+namespace {
+
+int StackOf(std::string_view id) {
+    const ItemDef* item = FindItem(id);
+    return item != nullptr ? std::max(item->stack, 1) : 1;
+}
+
+} // namespace
+
+bool Inventory::Full() const {
+    return std::ranges::none_of(m_slots, &ItemStack::Empty);
+}
+
+int Inventory::Room(std::string_view id) const {
+    const int stack = StackOf(id);
+    int room = 0;
+    for (const ItemStack& slot : m_slots) {
+        if (slot.Empty()) {
+            room += stack;
+        } else if (slot.id == id) {
+            room += std::max(stack - slot.count, 0);
+        }
+    }
+    return room;
+}
+
+int Inventory::Add(std::string_view id, int count) {
+    const int stack = StackOf(id);
+    // The slots that hold it first, then empty ones.
+    for (ItemStack& slot : m_slots) {
+        if (count > 0 && !slot.Empty() && slot.id == id && slot.count < stack) {
+            const int moved = std::min(stack - slot.count, count);
+            slot.count += moved;
+            count -= moved;
+        }
+    }
+    for (ItemStack& slot : m_slots) {
+        if (count > 0 && slot.Empty()) {
+            const int moved = std::min(stack, count);
+            slot = ItemStack{.id = std::string(id), .count = moved};
+            count -= moved;
+        }
+    }
+    return count;
+}
+
+int Inventory::Count(std::string_view id) const {
+    int count = 0;
+    for (const ItemStack& slot : m_slots) {
+        if (!slot.Empty() && slot.id == id) {
+            count += slot.count;
+        }
+    }
+    return count;
+}
+
+int Inventory::Take(std::string_view id, int count) {
+    // The least full slots first, so that what is left stays in as few slots as it can.
+    std::vector<std::size_t> holding;
+    for (std::size_t index = 0; index < m_slots.size(); ++index) {
+        if (!m_slots[index].Empty() && m_slots[index].id == id) {
+            holding.push_back(index);
+        }
+    }
+    std::ranges::stable_sort(holding, {}, [this](std::size_t index) { return m_slots[index].count; });
+    int taken = 0;
+    for (const std::size_t index : holding) {
+        ItemStack& slot = m_slots[index];
+        const int moved = std::min(slot.count, count - taken);
+        slot.count -= moved;
+        taken += moved;
+        if (slot.count <= 0) {
+            slot = {};
+        }
+    }
+    return taken;
+}
+
+ItemStack Inventory::TakeSlot(std::size_t slot) {
+    if (slot >= m_slots.size()) {
+        return {};
+    }
+    return std::exchange(m_slots[slot], ItemStack{});
+}
+
+void Inventory::Set(std::size_t slot, ItemStack stack) {
+    if (slot < m_slots.size()) {
+        m_slots[slot] = std::move(stack);
+    }
+}
+
+std::vector<std::string> Inventory::Keys() const {
+    std::vector<std::string> keys;
+    for (const ItemStack& slot : m_slots) {
+        if (!slot.Empty() && !KeyName(slot.id).empty()) {
+            keys.emplace_back(KeyName(slot.id));
+        }
+    }
+    return keys;
+}
+
+bool Revealed(const ItemDef& item, const glm::quat& turn) {
+    if (!item.reveal.has_value()) {
+        return false;
+    }
+    // The eye looks along -Z: a side shows when it points along +Z.
+    const glm::vec3 side = glm::normalize(turn * glm::normalize(item.reveal->side));
+    return side.z >= std::cos(glm::radians(item.reveal->within));
+}
+
+} // namespace sandbox
