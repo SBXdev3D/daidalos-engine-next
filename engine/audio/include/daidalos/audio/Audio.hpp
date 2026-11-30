@@ -216,6 +216,9 @@ public:
     [[nodiscard]] double LastSimulationMilliseconds() const;
     /// Milliseconds the last round of the worker thread took, every 50 ms: the reverb and the paths.
     [[nodiscard]] double WorkerMilliseconds() const;
+    /// Seconds of the reverb a voice rings in, its middle band: the listener's room's, or, for a sound behind walls,
+    /// its own room's (ADR-0154). 0 without one, or before the worker traced it.
+    [[nodiscard]] float ReverbTime(VoiceHandle voice) const;
 
 private:
     struct State;

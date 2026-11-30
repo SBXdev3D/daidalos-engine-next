@@ -5,6 +5,7 @@
 #include <game/Flashlight.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 
 using game::FlashlightState;

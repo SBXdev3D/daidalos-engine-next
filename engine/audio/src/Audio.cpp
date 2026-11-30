@@ -620,6 +620,16 @@ double SoundWorld::WorkerMilliseconds() const {
     return m_state->scene != nullptr ? m_state->scene->RoundMilliseconds() : 0.0;
 }
 
+float SoundWorld::ReverbTime(VoiceHandle voice) const {
+    const State::Voice* found = m_state->voices.TryGet(voice);
+    steam::ReverbNode* reverb = found != nullptr && found->node != nullptr ? found->node->Sending() : nullptr;
+    if (reverb == nullptr) {
+        return 0.0f;
+    }
+    const steam::ReverbParams params = reverb->Params();
+    return params.valid ? params.reverbTimes[1] : 0.0f;
+}
+
 bool SoundWorld::HearsGeometry() const {
     return m_state->Steam() != nullptr;
 }
