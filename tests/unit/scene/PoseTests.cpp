@@ -321,3 +321,19 @@ TEST_F(LayeredAnimatorTest, TwoBoneIkReachesATargetInTheWorld) {
     const glm::vec3 hand = glm::vec3(placed * m_animator->ModelPose()[2][3]);
     EXPECT_NEAR(glm::distance(hand, target), 0.0f, kTolerance);
 }
+
+TEST_F(LayeredAnimatorTest, TheAnimatedPoseIsWhereTheClipsPutTheNodesBeforeIk) {
+    // ADR-0144: a game that aims IK from the bent pose chases its own result; the pose before IK stays put.
+    m_animator->Play("breathe", {.speed = 0.0f});
+    const std::optional<std::size_t> chain = m_animator->AddTwoBoneIk("hips", "spine", "arm");
+    ASSERT_TRUE(chain.has_value());
+    m_animator->SetIkTarget(*chain, {0.3f, 1.8f, 0.3f}, {0.0f, 1.5f, 2.0f}, 1.0f);
+    for (int frame = 0; frame < 3; ++frame) {
+        m_animator->Advance(0.0f);
+        m_animator->Apply(m_world);
+        EXPECT_NEAR(glm::distance(glm::vec3(m_animator->AnimatedModelPose()[2][3]), glm::vec3(0.5f, 1.5f, 0.0f)), 0.0f,
+                    kTolerance);
+        EXPECT_NEAR(glm::distance(glm::vec3(m_animator->ModelPose()[2][3]), glm::vec3(0.3f, 1.8f, 0.3f)), 0.0f,
+                    kTolerance);
+    }
+}

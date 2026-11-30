@@ -548,6 +548,8 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld) {
                          (!m_lookChain.empty() && m_lookWeight > 0.0f);
     const std::span<const std::int32_t> parents = m_parents;
     if (bending) {
+        m_animated.resize(nodes);
+        ModelSpace(m_pose, parents, m_animated);
         const glm::mat4 worldToModel = glm::inverse(modelToWorld);
         const auto inModel = [&worldToModel](const glm::vec3& point) {
             return glm::vec3(worldToModel * glm::vec4(point, 1.0f));
@@ -566,6 +568,9 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld) {
                 m_moved[joint.node] = 1;
             }
         }
+    }
+    if (!bending) {
+        m_animated.clear();
     }
     m_model.resize(nodes);
     ModelSpace(m_pose, parents, m_model);

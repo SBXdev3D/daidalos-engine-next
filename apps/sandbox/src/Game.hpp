@@ -36,6 +36,9 @@ struct FactoryOptions {
     std::string content;
     /// Keep the levels' sound paths baked beside them (ADR-0141).
     bool cachePaths = false;
+    /// Meters a second at a walk (ADR-0144).
+    float walkSpeed = 3.5f;
+    float runFactor = 1.7f;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms

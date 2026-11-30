@@ -147,6 +147,8 @@ public:
                                        "Put the effects of mesh particles and ribbons in front of the start")
                          .Get();
         m_settings.rumble = &app.Rumble();
+        m_settings.walkSpeed = m_options.walkSpeed;
+        m_settings.runFactor = m_options.runFactor;
         DAI_TRY_ASSIGN(m_hud, sandbox::LoadHud(interfaceAssets));
         return {};
     }
