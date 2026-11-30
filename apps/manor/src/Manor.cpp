@@ -36,6 +36,7 @@ constexpr std::array kManorControls{
     game::Control{"swap_shoulder", SwapShoulder, game::ControlRole::Button, "V",          ""},
     game::Control{"quick_turn",    QuickTurn,    game::ControlRole::Button, "X",          "PadDpadDown"},
     game::Control{"inventory",     OpenInventory, game::ControlRole::Button, "Tab",       "PadBack"},
+    game::Control{"map",           OpenMap,      game::ControlRole::Button, "M",          ""},
 };
 // clang-format on
 
@@ -83,11 +84,12 @@ public:
                                      "Items put in the inventory at the start, \"id\" or \"id:count\" separated by "
                                      "commas, for captures and tests (ADR-0150)")
                 .Get();
-        m_openScreen = app.CVars()
-                           .Obtain<std::string>("manor.open_screen", "",
-                                                "\"inventory\", \"box\" or \"inspect:<slot>\": opens it at the "
-                                                "start, for captures and tests that send no input (ADR-0150)")
-                           .Get();
+        m_openScreen =
+            app.CVars()
+                .Obtain<std::string>("manor.open_screen", "",
+                                     "\"inventory\", \"box\", \"map\" or \"inspect:<slot>\": opens it at the "
+                                     "start, for captures and tests that send no input (ADR-0150)")
+                .Get();
         return m_factory->Start(app, interfaceAssets);
     }
     void SetInterface(const game::InterfaceAssets& shared) override { m_factory->SetInterface(shared); }
@@ -135,6 +137,10 @@ public:
         // The inventory's key, or the setting that opens a screen once, as soon as the game plays.
         const std::string open = std::exchange(m_openScreen, {});
         const bool inspect = open.starts_with("inspect:");
+        if (actions.WasPressed(app.Input(), OpenMap) || open == "map") {
+            scene.World().Each<sandbox::Player>(
+                [](ecs::Entity /*entity*/, sandbox::Player& player) { player.wantsMap = true; });
+        }
         const bool asked = actions.WasPressed(app.Input(), OpenInventory) || open == "inventory" || inspect;
         if (asked || open == "box") {
             scene.World().Each<sandbox::Player>([&](ecs::Entity /*entity*/, sandbox::Player& player) {

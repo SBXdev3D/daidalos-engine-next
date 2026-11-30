@@ -393,8 +393,18 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
     }
     const float bottom = kTop + (static_cast<float>(row) * (kRowHeight + kRowGap)) + 20.0f;
     note(bottom + 30.0f);
+    // The map, from here too (ADR-0151): the gamepad has no button of its own for it.
+    float buttons = bottom + 70.0f;
+    if (!m_box && !player->mapRooms.empty()) {
+        if (ui.Button(T(hud, "inventory.map"),
+                      {{(size.x - kColumnWidth) * 0.5f, buttons}, {kColumnWidth, kRowHeight}})) {
+            player->wantsMap = true;
+            return true;
+        }
+        buttons += kRowHeight + kRowGap;
+    }
     return ui.Button(T(hud, "inventory.close"),
-                     {{(size.x - kColumnWidth) * 0.5f, bottom + 70.0f}, {kColumnWidth, kRowHeight}});
+                     {{(size.x - kColumnWidth) * 0.5f, buttons}, {kColumnWidth, kRowHeight}});
 }
 
 void InventoryScreen::Close(scene::Scene& scene) {

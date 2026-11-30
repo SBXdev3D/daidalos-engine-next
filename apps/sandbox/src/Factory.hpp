@@ -29,6 +29,7 @@
 
 #include "Controls.hpp"
 #include "Inventory.hpp"
+#include "Map.hpp"
 
 namespace sandbox {
 
@@ -185,6 +186,12 @@ struct Player {
     bool wantsInventory = false;
     /// The slot to inspect as the inventory opens, for captures that send no input.
     std::optional<std::size_t> inspectSlot;
+    /// The map (ADR-0151): the level's rooms, those the player has been in, and the floors whose map they found. The
+    /// player asked for it on the last step.
+    std::vector<MapRoom> mapRooms;
+    std::vector<std::string> visitedRooms;
+    std::vector<int> maps;
+    bool wantsMap = false;
     /// Last thing that happened, and how long it stays on screen, in seconds.
     std::string message;
     float messageTime = 0.0f;
@@ -218,8 +225,19 @@ void ReadInventory(Player& player);
 /// Uses the item in a slot: heals, or takes up a weapon. False when it does nothing.
 bool UseItem(Player& player, std::size_t slot);
 /// Puts items in the inventory from a list, "id" or "id:count" separated by spaces or commas, as the manor.give setting
-/// does for tests; returns what did not fit.
+/// does for tests; returns what did not fit. "map.<floor>" gives a floor's map, and "room.<id>" a room been in
+/// (ADR-0151).
 std::string GiveItems(Player& player, std::string_view list);
+
+/// A door as the map shows it (ADR-0151): where it is, and the key that still locks it, if any.
+struct MapDoor {
+    glm::vec3 position{0.0f};
+    bool locked = false;
+    std::string key;
+};
+/// The level's doors, and where its pickups still are, for the map.
+[[nodiscard]] std::vector<MapDoor> MapDoors(daidalos::scene::Scene& scene);
+[[nodiscard]] std::vector<glm::vec3> PickupPlaces(daidalos::scene::Scene& scene);
 
 /// Asks for a shake of the gamepad, unless a stronger one is asked for already this frame.
 void Kick(Player& player, float low, float high, float seconds);

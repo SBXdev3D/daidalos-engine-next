@@ -23,8 +23,9 @@ enum ManorAction : daidalos::input::Action {
     SwapShoulder,
     QuickTurn,
     AimTrigger,
-    /// The inventory's screen (ADR-0150).
+    /// The inventory's screen (ADR-0150), and the map's (ADR-0151).
     OpenInventory,
+    OpenMap,
 };
 
 /// The spring arm's place behind the shoulder (ADR-0144), from the pivot at the head and the way the camera looks.

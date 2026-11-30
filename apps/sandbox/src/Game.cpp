@@ -25,6 +25,7 @@
 #include "Factory.hpp"
 #include "Hud.hpp"
 #include "InventoryScreen.hpp"
+#include "MapScreen.hpp"
 
 #if DAI_DEV_TOOLS
 #include <imgui.h>
@@ -270,22 +271,39 @@ public:
         if (player == nullptr || !player->inventory.has_value() || player->dead) {
             return false;
         }
+        // The map (ADR-0151), asked for by its key or from the inventory.
+        if (std::exchange(player->wantsMap, false)) {
+            m_showingMap = true;
+            m_map.Open(scene);
+            return true;
+        }
         const bool box = std::exchange(player->atBox, false);
         const bool asked = std::exchange(player->wantsInventory, false);
         if (!box && !asked) {
             return false;
         }
+        m_showingMap = false;
         m_inventory.Open(box, std::exchange(player->inspectSlot, std::nullopt));
         return true;
     }
     void UpdateScreen(app::Application& app, scene::Scene& scene, float delta) override {
-        m_inventory.Update(app, scene, delta);
+        if (!m_showingMap) {
+            m_inventory.Update(app, scene, delta);
+        }
     }
     [[nodiscard]] bool DrawScreen(ui::Context& ui, ui::Canvas& canvas, app::Application& /*app*/,
                                   scene::Scene& scene) override {
+        if (m_showingMap) {
+            return m_map.Draw(ui, canvas, m_hud, scene);
+        }
+        // The inventory's map button closes it for the map, which opens on the next frame of play.
         return m_inventory.Draw(ui, canvas, m_hud, scene);
     }
-    void CloseScreen(app::Application& /*app*/, scene::Scene& scene) override { m_inventory.Close(scene); }
+    void CloseScreen(app::Application& /*app*/, scene::Scene& scene) override {
+        if (!m_showingMap) {
+            m_inventory.Close(scene);
+        }
+    }
 
     void DrawHud(ui::Canvas& canvas, scene::Scene& scene) override {
         if (const sandbox::Player* player = FindPlayer(scene)) {
@@ -442,6 +460,8 @@ private:
     sandbox::Settings m_settings;
     sandbox::HudAssets m_hud;
     sandbox::InventoryScreen m_inventory;
+    sandbox::MapScreen m_map;
+    bool m_showingMap = false;
     std::string m_levelPath;
     std::string m_start;
     bool m_tour = false;
