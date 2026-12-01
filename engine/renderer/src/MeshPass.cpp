@@ -415,6 +415,10 @@ constexpr float kMovedDistance = 0.001f;
 constexpr float kMovedCosine = 0.99999f;
 /// Or whose brightness changed by more than this fraction.
 constexpr float kMovedBrightness = 0.01f;
+/// Skinned draws out of view and farther than this, in meters, refit their structure once in so many frames
+/// (ADR-0156).
+constexpr float kSkinnedNear = 10.0f;
+constexpr std::uint64_t kSkinnedRefitEvery = 8;
 /// A light that moved farther than this in a frame, in meters, jumped: where it was is dynamic for a while
 /// (ADR-0137), under its key changed by kJumpKey.
 constexpr float kJumpDistance = 1.0f;
@@ -1488,8 +1492,12 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
                                               inView(center, bounds.w * scale * 1.02f)));
         const bool glass = m_materials.Get(material).glass;
         // Glass casts no shadow: light goes through it (ADR-0042).
+        // A pose can reach past the bind pose's bounds: a skinned draw is tested with a wider sphere.
+        const bool inSight =
+            draw.seenByCamera &&
+            inView(center, draw.firstJoint != kNoJoints ? (bounds.w * scale * 1.5f) + 0.5f : bounds.w * scale * 1.02f);
         m_sorted.push_back({(doubleSided << 32U) | draw.mesh.Index(), draw.mesh, material, index,
-                            draw.castsShadows && !glass, visible, kNotSkinned, glass});
+                            draw.castsShadows && !glass, visible, kNotSkinned, glass, inSight});
     }
     std::ranges::sort(m_sorted, {}, &SortedDraw::key);
 
@@ -1556,6 +1564,13 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
                                                       (draw.seenInReflections ? kMaskReflection : 0) |
                                                       (draw.seenByIndirect ? kMaskIndirect : 0));
         if (skinned) {
+            // Skinned draws the camera does not see, away from it, refit their structure once in
+            // kSkinnedRefitEvery frames, each in its turn (ADR-0156): they show only in shadows, reflections and
+            // bounced light, which a pose a few frames old does not betray, and refits were most of the cost of
+            // the house's acceleration structures.
+            const glm::vec3 offset = glm::vec3(draw.world[3]) - cameraPosition;
+            const bool near = glm::dot(offset, offset) < kSkinnedNear * kSkinnedNear;
+            traced.refit = sorted.inView || near || (m_preparedFrames + draw.id) % kSkinnedRefitEvery == 0;
             traced.skinned = {.vertices = m_skinned,
                               .vertexOffset = std::uint64_t{sorted.firstSkinnedVertex} * sizeof(resources::Vertex),
                               .vertexStride = sizeof(resources::Vertex),
@@ -1579,6 +1594,7 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
                 .lights = static_cast<std::uint32_t>(view.lights.size()) + frameLights.emissiveTriangleCount};
     m_hasGlass = false;
     m_hasSkin = false;
+    ++m_preparedFrames;
     for (const SortedDraw& sorted : m_sorted) {
         m_hasGlass = m_hasGlass || (sorted.visible && sorted.glass);
         m_hasSkin = m_hasSkin || (sorted.visible && m_materials.Get(sorted.material).skin);

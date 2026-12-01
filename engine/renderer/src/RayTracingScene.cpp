@@ -108,6 +108,7 @@ core::Result<void> RayTracingScene::Prepare(std::span<const TracedDraw> draws, c
                 m_skinned.emplace_back();
             }
             SkinnedStructure& skinned = m_skinned[m_skinnedCount];
+            skinned.refit = draw.refit;
             if (!skinned.structure || skinned.geometry != draw.skinned) {
                 DAI_TRY_ASSIGN(rhi::AccelerationStructureHandle created,
                                m_device->CreateAccelerationStructure({.level = rhi::AccelerationStructureLevel::Bottom,
@@ -115,7 +116,7 @@ core::Result<void> RayTracingScene::Prepare(std::span<const TracedDraw> draws, c
                                                                       .refit = true,
                                                                       .name = "Skinned draw"}));
                 m_device->DestroyAccelerationStructure(skinned.structure);
-                skinned = {draw.skinned, created};
+                skinned = {.geometry = draw.skinned, .structure = created, .refit = true};
             }
             structure = skinned.structure;
             ++m_skinnedCount;
@@ -156,10 +157,15 @@ core::Result<void> RayTracingScene::Prepare(std::span<const TracedDraw> draws, c
 
 void RayTracingScene::AddBuild(RenderGraph& graph) {
     const Slot& slot = m_slots[m_slot];
-    if (m_skinnedCount > 0) {
+    const bool anyRefit = std::ranges::any_of(m_skinned.begin(), m_skinned.begin() + m_skinnedCount,
+                                              [](const SkinnedStructure& skinned) { return skinned.refit; });
+    if (anyRefit) {
         PassDesc desc{.name = "Skinned structures", .group = "Acceleration structures"};
         for (std::uint32_t index = 0; index < m_skinnedCount; ++index) {
             const SkinnedStructure& skinned = m_skinned[index];
+            if (!skinned.refit) {
+                continue;
+            }
             desc.buffers.push_back({skinned.geometry.vertices, rhi::Access::AccelerationStructureRead});
             desc.buffers.push_back({skinned.geometry.indices, rhi::Access::AccelerationStructureRead});
             desc.structures.push_back({skinned.structure, rhi::Access::AccelerationStructureWrite});
@@ -168,7 +174,9 @@ void RayTracingScene::AddBuild(RenderGraph& graph) {
         graph.AddPass(std::move(desc), [this](rhi::CommandList& commands) {
             m_skinnedHandles.clear();
             for (std::uint32_t index = 0; index < m_skinnedCount; ++index) {
-                m_skinnedHandles.push_back(m_skinned[index].structure);
+                if (m_skinned[index].refit) {
+                    m_skinnedHandles.push_back(m_skinned[index].structure);
+                }
             }
             commands.BuildAccelerationStructures(m_skinnedHandles);
         });

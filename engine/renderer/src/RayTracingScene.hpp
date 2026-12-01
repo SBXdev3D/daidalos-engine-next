@@ -90,6 +90,8 @@ private:
     struct SkinnedStructure {
         rhi::TriangleGeometry geometry;
         rhi::AccelerationStructureHandle structure;
+        /// Refitted this frame (TracedDraw::refit), or new.
+        bool refit = true;
     };
 
     explicit RayTracingScene(rhi::Device& device);
