@@ -1,0 +1,424 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_props.py",
+  "copyright": "The project's (MIT OR Apache-2.0); kit textures: ambientCG, CC0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "bottles_0",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "bottles_0",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TANGENT": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 10,
+      "NORMAL": 11,
+      "TANGENT": 12,
+      "TEXCOORD_0": 13
+     },
+     "indices": 14,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 15,
+      "NORMAL": 16,
+      "TANGENT": 17,
+      "TEXCOORD_0": 18
+     },
+     "indices": 19,
+     "material": 3
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "bottle",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.08,
+     0.16,
+     0.08,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.08
+   },
+   "extras": {
+    "surface": "glass"
+   }
+  },
+  {
+   "name": "label",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.8,
+     0.75,
+     0.6,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.9
+   },
+   "extras": {
+    "surface": "cloth"
+   }
+  },
+  {
+   "name": "cork",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.55,
+     0.42,
+     0.28,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.8
+   },
+   "extras": {
+    "surface": "wood"
+   }
+  },
+  {
+   "name": "brown",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.22,
+     0.12,
+     0.04,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.08
+   },
+   "extras": {
+    "surface": "glass"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2352,
+   "type": "VEC3",
+   "min": [
+    0.04,
+    0.0,
+    -0.03607233275072748
+   ],
+   "max": [
+    0.8844752796971396,
+    0.3,
+    0.03607233275072747
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2352,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2352,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 2352,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 2352,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 1260,
+   "type": "VEC3",
+   "min": [
+    0.039,
+    0.07,
+    -0.0370472606629093
+   ],
+   "max": [
+    0.8854752796971396,
+    0.15000000000000002,
+    0.037047260662909295
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 1260,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 1260,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 1260,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5125,
+   "count": 1260,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 720,
+   "type": "VEC3",
+   "min": [
+    0.0645,
+    0.3,
+    -0.0125
+   ],
+   "max": [
+    0.8599752796971395,
+    0.32,
+    0.0125
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 720,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 720,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 720,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5125,
+   "count": 720,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "count": 588,
+   "type": "VEC3",
+   "min": [
+    0.2083672823864779,
+    0.0,
+    -0.03607233275072748
+   ],
+   "max": [
+    0.7951200495297427,
+    0.3,
+    0.03607233275072747
+   ]
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 588,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 588,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "count": 588,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5125,
+   "count": 588,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 28224,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28224,
+   "byteLength": 28224,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 56448,
+   "byteLength": 37632,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 94080,
+   "byteLength": 18816,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 112896,
+   "byteLength": 9408,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 122304,
+   "byteLength": 15120,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 137424,
+   "byteLength": 15120,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 152544,
+   "byteLength": 20160,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 172704,
+   "byteLength": 10080,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 182784,
+   "byteLength": 5040,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 187824,
+   "byteLength": 8640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 196464,
+   "byteLength": 8640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 205104,
+   "byteLength": 11520,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 216624,
+   "byteLength": 5760,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 222384,
+   "byteLength": 2880,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 225264,
+   "byteLength": 7056,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 232320,
+   "byteLength": 7056,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 239376,
+   "byteLength": 9408,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 248784,
+   "byteLength": 4704,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 253488,
+   "byteLength": 2352,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "bottles_0.bin",
+   "byteLength": 255840
+  }
+ ]
+}

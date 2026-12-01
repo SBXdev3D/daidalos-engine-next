@@ -1,5 +1,5 @@
 {
-  "comment": "Written by daidalos-engine-next-scripts/fetch_props.py.",
-  "level_collision": true,
+  "comment": "Written by daidalos-engine-next-scripts/fetch_props.py: the levels give it a box to collide with (prop_boxes.py).",
+  "level_collision": false,
   "scale": 1.0
 }
