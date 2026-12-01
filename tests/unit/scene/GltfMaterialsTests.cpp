@@ -71,6 +71,31 @@ TEST(GltfMaterialsTest, EditedValuesLoadBack) {
     EXPECT_FLOAT_EQ(read.alphaCutoff, 0.4f);
 }
 
+TEST(GltfMaterialsTest, ShadingLoadsBack) {
+    // How light behaves under a surface (ADR-0155) lives in the extras, with what each kind needs.
+    resources::MaterialData skin;
+    skin.shading = "skin";
+    skin.scatterDistance = 0.006f;
+    const resources::MaterialData readSkin = RoundTrip("quad.gltf", skin);
+    EXPECT_EQ(readSkin.shading, "skin");
+    EXPECT_FLOAT_EQ(readSkin.scatterDistance, 0.006f);
+
+    resources::MaterialData eye;
+    eye.shading = "eye";
+    eye.irises = {0.7f, 0.3f, 0.3f, 0.7f};
+    eye.irisRadius = 0.12f;
+    eye.irisDepth = 0.05f;
+    const resources::MaterialData readEye = RoundTrip("quad.gltf", eye);
+    EXPECT_EQ(readEye.shading, "eye");
+    EXPECT_EQ(readEye.irises, eye.irises);
+    EXPECT_FLOAT_EQ(readEye.irisRadius, 0.12f);
+    EXPECT_FLOAT_EQ(readEye.irisDepth, 0.05f);
+
+    const resources::MaterialData standard = RoundTrip("quad.gltf", resources::MaterialData{});
+    EXPECT_TRUE(standard.shading.empty());
+    EXPECT_FLOAT_EQ(standard.irisRadius, 0.0f);
+}
+
 TEST(GltfMaterialsTest, GlassTurnedOpaqueLosesItsExtensions) {
     resources::MaterialData values;
     values.transmission = 0.0f;

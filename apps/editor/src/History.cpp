@@ -21,7 +21,9 @@ bool SameValues(const resources::MaterialData& a, const resources::MaterialData&
            a.porosity == b.porosity && a.heightScale == b.heightScale && a.clearcoat == b.clearcoat &&
            a.clearcoatRoughness == b.clearcoatRoughness && a.sheenColor == b.sheenColor &&
            a.sheenRoughness == b.sheenRoughness && a.thickness == b.thickness &&
-           a.attenuationColor == b.attenuationColor && distance(a.attenuationDistance, b.attenuationDistance);
+           a.attenuationColor == b.attenuationColor && distance(a.attenuationDistance, b.attenuationDistance) &&
+           a.shading == b.shading && a.scatterDistance == b.scatterDistance && a.irises == b.irises &&
+           a.irisRadius == b.irisRadius && a.irisDepth == b.irisDepth;
 }
 
 bool Document::operator==(const Document& other) const {

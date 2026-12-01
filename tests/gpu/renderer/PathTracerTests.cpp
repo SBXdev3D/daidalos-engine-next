@@ -22,6 +22,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <format>
 #include <functional>
 #include <map>
 #include <optional>
@@ -39,6 +40,7 @@
 #include "PathTracerPass.hpp"
 #include "RayTracingScene.hpp"
 #include "RenderGraph.hpp"
+#include "SkinScattering.hpp"
 #include "TemporalResolvePass.hpp"
 #include "VolumetricFog.hpp"
 
@@ -261,10 +263,14 @@ protected:
         }
         const rhi::TextureHandle fogTexture = fog.has_value() ? fog->Output() : rhi::TextureHandle{};
         std::optional<renderer::Denoiser> denoiser;
+        std::optional<renderer::SkinScattering> skin;
         if (denoise) {
             core::Result<renderer::Denoiser> made = renderer::Denoiser::Create(Device());
             EXPECT_TRUE(made.has_value() && made->Resize(extent).has_value());
             denoiser.emplace(std::move(*made));
+            core::Result<renderer::SkinScattering> scattering = renderer::SkinScattering::Create(Device());
+            EXPECT_TRUE(scattering.has_value() && scattering->Resize(extent).has_value());
+            skin.emplace(std::move(*scattering));
         }
         Image image(std::size_t{extent.width} * extent.height, glm::vec4(0.0f));
         for (std::uint32_t drawn = 0; drawn < options.warmup + frames; ++drawn) {
@@ -410,10 +416,20 @@ protected:
                                  .motion = motion,
                                  .reflections = options.reprojectReflections ? reflections : rhi::TextureHandle{}});
                         }
+                        // As the renderer does: skin scatters its denoised light (ADR-0155).
+                        rhi::TextureHandle diffuse = denoiser.has_value() ? denoiser->Diffuse() : shading->diffuse;
+                        if (skin.has_value() && m_pass->HasSkin()) {
+                            skin->AddTo(graph, {.extent = renderExtent,
+                                                .frameBuffer = m_pass->FrameDataIndex(),
+                                                .diffuse = diffuse,
+                                                .depth = depth,
+                                                .layers = shading->layers});
+                            diffuse = skin->Output();
+                        }
                         m_pass->AddComposite(
                             graph, color,
                             {.shading = &*shading,
-                             .diffuse = denoiser.has_value() ? denoiser->Diffuse() : shading->diffuse,
+                             .diffuse = diffuse,
                              .specular = denoiser.has_value() ? denoiser->Specular() : shading->specular,
                              .depth = depth,
                              .fog = fogTexture});
@@ -3121,5 +3137,185 @@ TEST_F(PathTracerTest, ReliefShadowsGrazingLight) {
     RecordProperty("ridged", std::to_string(ridged));
     EXPECT_LT(ridged, flat * 0.85f);
     EXPECT_GT(ridged, flat * 0.1f);
+    Device().DestroyTexture(*texture);
+}
+
+namespace {
+
+// Where the red pixels of an image are, on average, along x; -1 without any.
+float RedCentroid(const Image& image, rhi::Extent extent) {
+    double sum = 0.0;
+    double count = 0.0;
+    for (std::uint32_t y = 0; y < extent.height; ++y) {
+        for (std::uint32_t x = 0; x < extent.width; ++x) {
+            const glm::vec4& pixel = image[(std::size_t{y} * extent.width) + x];
+            if (pixel.r > 0.0f && pixel.r > 3.0f * pixel.g) {
+                sum += x;
+                count += 1.0;
+            }
+        }
+    }
+    return count > 0.0 ? static_cast<float>(sum / count) : -1.0f;
+}
+
+} // namespace
+
+TEST_F(PathTracerTest, SkinScattersLightPastItsTerminator) {
+    // A ball the size of a head, lit from its side (ADR-0155): as skin, its diffuse light blurs by a skin's
+    // profile, so the terminator softens, red reaching past it farther than green, and the light is kept.
+    const core::Result<renderer::MeshHandle> sphere = m_pass->CreateMesh(renderer::MakeSphere(), "Sphere");
+    ASSERT_TRUE(sphere.has_value());
+    constexpr rhi::Extent kExtent{128, 128};
+    const auto render = [&](renderer::Shading shading) {
+        MaterialDesc desc;
+        desc.baseColorFactor = glm::vec4(0.8f, 0.8f, 0.8f, 1.0f);
+        desc.metallicFactor = 0.0f;
+        desc.roughnessFactor = 0.7f;
+        desc.shading = shading;
+        // Far wider than a face's, so that the profile spans many pixels here.
+        desc.scatterDistance = 0.03f;
+        SceneView view;
+        view.atmosphere = Dark();
+        view.draws.push_back(
+            {.mesh = *sphere, .world = glm::scale(glm::mat4(1.0f), glm::vec3(0.2f)), .material = Material(desc)});
+        view.lights.push_back({.position = {1.0f, 0.0f, 0.15f}, .color = glm::vec3(20.0f), .range = 10.0f});
+        view.camera = LookAt({0.0f, 0.0f, 0.35f}, {0.0f, 0.0f, 0.0f}, glm::radians(40.0f));
+        return Rasterize(view, kExtent, {.frames = 1, .denoise = true, .warmup = 24});
+    };
+    const Image standard = render(renderer::Shading::Standard);
+    const Image skin = render(renderer::Shading::Skin);
+    // Past the terminator, where the standard surface is dark: the red light found there, which scatters
+    // farthest, and the color of skin's.
+    float brightest = 0.0f;
+    for (const glm::vec4& pixel : standard) {
+        brightest = std::max(brightest, Luminance(pixel));
+    }
+    double standardPast = 0.0;
+    double skinPast = 0.0;
+    double red = 0.0;
+    double green = 0.0;
+    double standardSum = 0.0;
+    double skinSum = 0.0;
+    for (std::size_t index = 0; index < skin.size(); ++index) {
+        standardSum += Luminance(standard[index]);
+        skinSum += Luminance(skin[index]);
+        if (Luminance(standard[index]) < 0.05f * brightest && Luminance(standard[index]) > 0.0f) {
+            standardPast += standard[index].r;
+            skinPast += skin[index].r;
+            red += skin[index].r;
+            green += skin[index].g;
+        }
+    }
+    RecordProperty("past", std::to_string(skinPast / std::max(standardPast, 1e-9)));
+    RecordProperty("redOverGreen", std::to_string(red / std::max(green, 1e-9)));
+    RecordProperty("kept", std::to_string(skinSum / standardSum));
+    std::printf("past the terminator %.2f times the red light, red / green %.2f; light kept %.3f\n",
+                skinPast / std::max(standardPast, 1e-9), red / std::max(green, 1e-9), skinSum / standardSum);
+    EXPECT_GT(skinPast, 1.2 * standardPast);
+    EXPECT_GT(red, 1.3 * green);
+    EXPECT_NEAR(skinSum / standardSum, 1.0, 0.05);
+}
+
+TEST_F(PathTracerTest, HairStretchesItsHighlightAcrossTheStrands) {
+    // A dark card of hair facing the camera, with the lamp beside the camera (ADR-0155): its strands run along
+    // the card's v, up the image, and its highlight stretches across them, along x. A standard surface of the
+    // same roughness has a round highlight.
+    constexpr rhi::Extent kExtent{96, 96};
+    const auto render = [&](renderer::Shading shading) {
+        MaterialDesc desc;
+        desc.baseColorFactor = glm::vec4(0.02f, 0.015f, 0.01f, 1.0f);
+        desc.metallicFactor = 0.0f;
+        desc.roughnessFactor = 0.35f;
+        desc.shading = shading;
+        SceneView view;
+        view.atmosphere = Dark();
+        view.draws.push_back({.mesh = m_cube,
+                              .world = glm::scale(glm::mat4(1.0f), glm::vec3(0.6f, 0.6f, 0.01f)),
+                              .material = Material(desc)});
+        view.lights.push_back({.position = {0.0f, 0.0f, 0.5f}, .color = glm::vec3(20.0f), .range = 10.0f});
+        view.camera = LookAt({0.0f, 0.0f, 0.8f}, {0.0f, 0.0f, 0.0f}, glm::radians(45.0f));
+        return Rasterize(view, kExtent, {.frames = 1, .denoise = true, .warmup = 16});
+    };
+    // The highlight: pixels above half the brightest, how far it spreads across and down.
+    const auto spread = [&](const Image& image) {
+        float brightest = 0.0f;
+        for (const glm::vec4& pixel : image) {
+            brightest = std::max(brightest, Luminance(pixel));
+        }
+        std::uint32_t left = kExtent.width;
+        std::uint32_t right = 0;
+        std::uint32_t top = kExtent.height;
+        std::uint32_t bottom = 0;
+        for (std::uint32_t y = 0; y < kExtent.height; ++y) {
+            for (std::uint32_t x = 0; x < kExtent.width; ++x) {
+                if (Luminance(image[(std::size_t{y} * kExtent.width) + x]) > 0.5f * brightest) {
+                    left = std::min(left, x);
+                    right = std::max(right, x);
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+            }
+        }
+        return glm::vec2(static_cast<float>(right - left + 1), static_cast<float>(bottom - top + 1));
+    };
+    const glm::vec2 standard = spread(render(renderer::Shading::Standard));
+    const glm::vec2 hair = spread(render(renderer::Shading::Hair));
+    RecordProperty("standard", std::format("{} x {}", standard.x, standard.y));
+    RecordProperty("hair", std::format("{} x {}", hair.x, hair.y));
+    std::printf("highlight %.0f x %.0f px as standard, %.0f x %.0f as hair\n", standard.x, standard.y, hair.x, hair.y);
+    EXPECT_LT(standard.x, 1.4f * standard.y);
+    EXPECT_GT(hair.x, 2.0f * hair.y);
+}
+
+TEST_F(PathTracerTest, AnEyesIrisShiftsWithTheView) {
+    // A white card with a red iris at its middle, seen from 45 degrees to the side (ADR-0155): as an eye, the
+    // iris sits under the cornea and the view bends towards it, so it shows away from where the flat texture
+    // has it. Head on, both agree.
+    constexpr std::uint32_t kSize = 64;
+    resources::ImageData image{.width = kSize, .height = kSize, .format = resources::PixelFormat::Rgba8Srgb};
+    for (std::uint32_t y = 0; y < kSize; ++y) {
+        for (std::uint32_t x = 0; x < kSize; ++x) {
+            const float u = (static_cast<float>(x) + 0.5f) / kSize - 0.5f;
+            const float v = (static_cast<float>(y) + 0.5f) / kSize - 0.5f;
+            const bool iris = u * u + v * v < 0.12f * 0.12f;
+            const auto other = static_cast<std::byte>(iris ? 0U : 255U);
+            image.pixels.insert(image.pixels.end(), {std::byte{255}, other, other, std::byte{255}});
+        }
+    }
+    const core::Result<rhi::TextureHandle> texture = renderer::CreateTexture(Device(), image, "Iris");
+    ASSERT_TRUE(texture.has_value());
+    constexpr rhi::Extent kExtent{128, 128};
+    const auto render = [&](renderer::Shading shading, float degrees) {
+        MaterialDesc desc;
+        desc.baseColorTexture = *texture;
+        desc.metallicFactor = 0.0f;
+        desc.roughnessFactor = 0.5f;
+        desc.shading = shading;
+        desc.irises = glm::vec4(0.5f, 0.5f, 5.0f, 5.0f);
+        desc.irisRadius = 0.25f;
+        desc.irisDepth = 0.1f;
+        SceneView view;
+        view.atmosphere = Dark();
+        view.draws.push_back({.mesh = m_cube,
+                              .world = glm::scale(glm::mat4(1.0f), glm::vec3(0.4f, 0.4f, 0.01f)),
+                              .material = Material(desc)});
+        const float angle = glm::radians(degrees);
+        const glm::vec3 eye(0.7f * std::sin(angle), 0.0f, 0.7f * std::cos(angle));
+        view.lights.push_back(
+            {.position = eye + glm::vec3(0.0f, 0.3f, 0.0f), .color = glm::vec3(20.0f), .range = 10.0f});
+        view.camera = LookAt(eye, {0.0f, 0.0f, 0.0f}, glm::radians(40.0f));
+        return RedCentroid(Rasterize(view, kExtent, {.frames = 4, .warmup = 4}), kExtent);
+    };
+    const float flatSide = render(renderer::Shading::Standard, 45.0f);
+    const float eyeSide = render(renderer::Shading::Eye, 45.0f);
+    const float flatFront = render(renderer::Shading::Standard, 0.0f);
+    const float eyeFront = render(renderer::Shading::Eye, 0.0f);
+    RecordProperty("shiftSide", std::to_string(eyeSide - flatSide));
+    RecordProperty("shiftFront", std::to_string(eyeFront - flatFront));
+    std::printf("iris shifted %.1f px seen from the side, %.1f head on\n", eyeSide - flatSide, eyeFront - flatFront);
+    ASSERT_GE(flatSide, 0.0f);
+    ASSERT_GE(eyeSide, 0.0f);
+    EXPECT_GT(std::abs(eyeSide - flatSide), 2.0f);
+    EXPECT_LT(std::abs(eyeFront - flatFront), 0.75f);
     Device().DestroyTexture(*texture);
 }

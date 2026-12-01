@@ -16603,6 +16603,10 @@
     },
     "metallicFactor": 0,
     "roughnessFactor": 0.699999988079071
+   },
+   "extras": {
+    "shading": "skin",
+    "scatter": 0.004
    }
   },
   {
@@ -16630,7 +16634,10 @@
     "metallicFactor": 0,
     "roughnessFactor": 0.699999988079071
    },
-   "alphaCutoff": 0.5
+   "alphaCutoff": 0.5,
+   "extras": {
+    "shading": "hair"
+   }
   },
   {
    "alphaMode": "MASK",
@@ -16643,7 +16650,10 @@
     "metallicFactor": 0,
     "roughnessFactor": 0.699999988079071
    },
-   "alphaCutoff": 0.5
+   "alphaCutoff": 0.5,
+   "extras": {
+    "shading": "hair"
+   }
   },
   {
    "doubleSided": true,
@@ -16668,6 +16678,11 @@
     },
     "metallicFactor": 0,
     "roughnessFactor": 0.699999988079071
+   },
+   "alphaMode": "MASK",
+   "alphaCutoff": 0.5,
+   "extras": {
+    "shading": "hair"
    }
   },
   {
@@ -16679,6 +16694,17 @@
     },
     "metallicFactor": 0,
     "roughnessFactor": 0.699999988079071
+   },
+   "extras": {
+    "shading": "eye",
+    "irises": [
+     0.705,
+     0.295,
+     0.29,
+     0.71
+    ],
+    "irisRadius": 0.115,
+    "irisDepth": 0.05
    }
   },
   {

@@ -22,9 +22,11 @@ struct GBufferTextures {
 
 [[vk::binding(0, 0)]] Texture2D<uint4> g_layerTextures[];
 
-// The layers PackLayers wrote.
-Layers UnpackLayers(uint2 packed) {
+// The layers PackGBufferLayers wrote, with the shading word (PackShading, ADR-0155).
+Layers UnpackLayers(uint2 packed, uint shading) {
     Layers layers;
+    layers.shading = ShadingKind(shading);
+    layers.strand = layers.shading == kShadingHair ? ShadingStrand(shading) : float3(0.0, 0.0, 0.0);
     layers.coat = float(packed.x & 0xFF) / 255.0;
     layers.coatRoughness = float((packed.x >> 8) & 0xFF) / 255.0;
     layers.sheenRoughness = float((packed.x >> 16) & 0xFF) / 255.0;
@@ -123,7 +125,7 @@ GBufferSurface ReadGBuffer(FrameData frame, GBufferTextures textures, int2 pixel
     surface.layers = NoLayers();
     if (textures.layers != kNoTexture) {
         const uint4 packed = g_layerTextures[textures.layers].Load(int3(pixel, 0));
-        surface.layers = UnpackLayers(packed.xy);
+        surface.layers = UnpackLayers(packed.xy, packed.w);
         surface.relief = packed.z;
     }
     if (all) {

@@ -271,6 +271,8 @@ public:
     void RecordGlass(rhi::CommandList& commands);
     /// The prepared frame has glass to draw.
     [[nodiscard]] bool HasGlass() const { return m_prepared != nullptr && m_hasGlass; }
+    /// The prepared frame shows skin (ADR-0155), whose light SkinScattering blurs.
+    [[nodiscard]] bool HasSkin() const { return m_prepared != nullptr && m_hasSkin; }
     /// Adds the pass that puts the shading targets back together into target, with the fog and the sky, as
     /// "Composite" (ADR-0039). target has the pass's color format; the prepared frame's corner of it is
     /// written whole.
@@ -320,6 +322,8 @@ private:
         bool glass = false;
         /// Its emission lights the scene (MaterialDesc::emissiveLight), and it has some.
         bool emissive = false;
+        /// Shading::Skin (ADR-0155).
+        bool skin = false;
     };
     /// What the passes need to know of a material to choose its pipeline and pass.
     [[nodiscard]] static Material Flags(const MaterialDesc& desc);
@@ -541,6 +545,7 @@ private:
     rhi::Extent m_renderExtent;
     rhi::Extent m_previousRenderExtent;
     bool m_hasGlass = false;
+    bool m_hasSkin = false;
 };
 
 } // namespace daidalos::renderer

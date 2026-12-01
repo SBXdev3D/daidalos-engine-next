@@ -42,6 +42,16 @@ struct Extras {
     // Materials whose extras say how much water they soak up: {"porosity": 0.8} (ADR-0061).
     std::map<std::size_t, float> porosities;
     std::map<std::size_t, float> heights;
+    // How light behaves under them (ADR-0155): {"shading": "skin", "scatter": 0.004}, {"shading": "eye",
+    // "irises": [u, v, u, v], "irisRadius": 0.115, "irisDepth": 0.04}.
+    struct Shading {
+        std::string kind;
+        std::optional<float> scatter;
+        std::optional<glm::vec4> irises;
+        std::optional<float> irisRadius;
+        std::optional<float> irisDepth;
+    };
+    std::map<std::size_t, Shading> shadings;
 };
 
 // How much water a surface of a kind soaks up, when its material does not say (ADR-0061).
@@ -81,6 +91,35 @@ void ReadExtras(simdjson::dom::object* extras, std::size_t objectIndex, fastgltf
     double height = 0.0;
     if ((*extras)["height"].get_double().get(height) == simdjson::SUCCESS) {
         static_cast<Extras*>(userPointer)->heights[objectIndex] = static_cast<float>(height);
+    }
+    std::string_view shading;
+    if ((*extras)["shading"].get_string().get(shading) == simdjson::SUCCESS) {
+        Extras::Shading& entry = static_cast<Extras*>(userPointer)->shadings[objectIndex];
+        entry.kind = std::string(shading);
+        double number = 0.0;
+        if ((*extras)["scatter"].get_double().get(number) == simdjson::SUCCESS) {
+            entry.scatter = static_cast<float>(number);
+        }
+        if ((*extras)["irisRadius"].get_double().get(number) == simdjson::SUCCESS) {
+            entry.irisRadius = static_cast<float>(number);
+        }
+        if ((*extras)["irisDepth"].get_double().get(number) == simdjson::SUCCESS) {
+            entry.irisDepth = static_cast<float>(number);
+        }
+        simdjson::dom::array irises;
+        if ((*extras)["irises"].get_array().get(irises) == simdjson::SUCCESS && irises.size() == 4) {
+            glm::vec4 centers{0.0f};
+            int index = 0;
+            bool valid = true;
+            for (simdjson::dom::element value : irises) {
+                double coordinate = 0.0;
+                valid = valid && value.get_double().get(coordinate) == simdjson::SUCCESS;
+                centers[index++] = static_cast<float>(coordinate);
+            }
+            if (valid) {
+                entry.irises = centers;
+            }
+        }
     }
 }
 
@@ -190,6 +229,13 @@ core::Result<void> ModelBuilder::AddMaterials() {
         data.porosity = porosity != m_extras.porosities.end() ? porosity->second : PorosityOf(data.surface);
         if (const auto height = m_extras.heights.find(index); height != m_extras.heights.end()) {
             data.heightScale = height->second;
+        }
+        if (const auto shading = m_extras.shadings.find(index); shading != m_extras.shadings.end()) {
+            data.shading = shading->second.kind;
+            data.scatterDistance = shading->second.scatter.value_or(data.scatterDistance);
+            data.irises = shading->second.irises.value_or(data.irises);
+            data.irisRadius = shading->second.irisRadius.value_or(data.irisRadius);
+            data.irisDepth = shading->second.irisDepth.value_or(data.irisDepth);
         }
         const auto& pbr = material.pbrData;
         data.baseColorFactor = {pbr.baseColorFactor[0], pbr.baseColorFactor[1], pbr.baseColorFactor[2],

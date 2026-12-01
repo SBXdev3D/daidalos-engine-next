@@ -356,8 +356,14 @@ struct GpuMaterial {
     float porosity; // How much it darkens when wet (ADR-0061).
     glm::vec3 sheenColor;
     float heightScale; // Meters of relief across the metallic-roughness texture's alpha (ADR-0064).
+    // ADR-0155: Shading, as a number; skin's scatter distance; the irises' radius, depth and centers.
+    std::uint32_t shading;
+    float scatterDistance;
+    float irisRadius;
+    float irisDepth;
+    glm::vec4 irises;
 };
-static_assert(sizeof(GpuMaterial) == 128);
+static_assert(sizeof(GpuMaterial) == 160);
 
 /// The absorption coefficient of glass that gives white light this color after this distance.
 glm::vec3 Absorption(const glm::vec3& color, float distance) {
@@ -804,6 +810,11 @@ void MeshPass::WriteMaterial(std::uint32_t slot, const MaterialDesc& desc) {
         .porosity = std::clamp(desc.porosity, 0.0f, 1.0f),
         .sheenColor = glm::clamp(desc.sheenColor, glm::vec3(0.0f), glm::vec3(1.0f)),
         .heightScale = desc.metallicRoughnessTexture ? std::max(desc.heightScale, 0.0f) : 0.0f,
+        .shading = static_cast<std::uint32_t>(desc.shading),
+        .scatterDistance = std::max(desc.scatterDistance, 0.0f),
+        .irisRadius = std::max(desc.irisRadius, 0.0f),
+        .irisDepth = std::max(desc.irisDepth, 0.0f),
+        .irises = desc.irises,
     };
     // A slot may still be read by a frame in flight: that frame shows the new values, and nothing worse.
     std::memcpy(m_device->Mapped(m_materialTable).data() + std::size_t{slot} * sizeof(GpuMaterial), &data,
@@ -823,7 +834,8 @@ core::Result<MaterialHandle> MeshPass::CreateMaterial(const MaterialDesc& desc) 
 MeshPass::Material MeshPass::Flags(const MaterialDesc& desc) {
     const bool glass = desc.transmission > 0.0f;
     return {desc.doubleSided, desc.alphaCutoff > 0.0f, glass,
-            desc.emissiveLight && !glass && glm::any(glm::greaterThan(desc.emissiveFactor, glm::vec3(0.0f)))};
+            desc.emissiveLight && !glass && glm::any(glm::greaterThan(desc.emissiveFactor, glm::vec3(0.0f))),
+            desc.shading == Shading::Skin};
 }
 
 bool MeshPass::UpdateMaterial(MaterialHandle material, const MaterialDesc& desc) {
@@ -1566,8 +1578,10 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
     m_counts = {.draws = static_cast<std::uint32_t>(view.draws.size()),
                 .lights = static_cast<std::uint32_t>(view.lights.size()) + frameLights.emissiveTriangleCount};
     m_hasGlass = false;
+    m_hasSkin = false;
     for (const SortedDraw& sorted : m_sorted) {
         m_hasGlass = m_hasGlass || (sorted.visible && sorted.glass);
+        m_hasSkin = m_hasSkin || (sorted.visible && m_materials.Get(sorted.material).skin);
         if (sorted.visible) {
             ++m_counts.drawnDraws;
             m_counts.triangles += m_meshes.Get(sorted.mesh).indexCount / 3;

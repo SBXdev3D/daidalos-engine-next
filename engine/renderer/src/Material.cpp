@@ -10,6 +10,19 @@
 
 namespace daidalos::renderer {
 
+Shading ShadingNamed(std::string_view name) {
+    if (name == "skin") {
+        return Shading::Skin;
+    }
+    if (name == "hair") {
+        return Shading::Hair;
+    }
+    if (name == "eye") {
+        return Shading::Eye;
+    }
+    return Shading::Standard;
+}
+
 namespace {
 
 rhi::Format ToRhiFormat(resources::PixelFormat format) {

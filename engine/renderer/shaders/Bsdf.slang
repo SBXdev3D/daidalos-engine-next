@@ -193,9 +193,17 @@ public BsdfSample SampleBsdf(float3 normal, float3 view, float3 diffuseColor, fl
 public struct Layers {
     public float coat;          // 0 to 1: how much of the clear coat there is.
     public float coatRoughness; // Perceptual, as the base's.
-    public float3 sheen;        // The sheen's color; black for none.
+    public float3 sheen;        // The sheen's color; black for none. Hair: the tint of its second highlight.
     public float sheenRoughness;
+    public uint shading;        // ADR-0155: kShadingStandard, Skin, Hair or Eye.
+    public float3 strand;       // Hair: the direction of its strands.
 }
+
+// How light behaves under a surface (ADR-0155), as MaterialData::shading and the G-buffer hold it.
+public static const uint kShadingStandard = 0;
+public static const uint kShadingSkin = 1;
+public static const uint kShadingHair = 2;
+public static const uint kShadingEye = 3;
 
 public Layers NoLayers() {
     Layers layers;
@@ -203,11 +211,47 @@ public Layers NoLayers() {
     layers.coatRoughness = 0.0;
     layers.sheen = float3(0.0, 0.0, 0.0);
     layers.sheenRoughness = 0.0;
+    layers.shading = kShadingStandard;
+    layers.strand = float3(0.0, 0.0, 0.0);
     return layers;
 }
 
 public bool HasLayers(Layers layers) {
-    return layers.coat > 0.0 || any(layers.sheen > 0.0);
+    return layers.coat > 0.0 || any(layers.sheen > 0.0) || layers.shading == kShadingHair;
+}
+
+// Hair (ADR-0155), after Kajiya and Kay as Scheuermann shifted it: strands reflect light into a cone around
+// them, so a highlight stretches across the strands. Two lobes: the first, white and sharp, reflects off the
+// strands' surface, shifted towards their tips; the second, broader and tinted by the hair's color, has gone
+// through a strand and back, shifted towards the roots. Each lobe is normalized as a Phong lobe of its
+// exponent would be. The diffuse light is Lambert's, from the cards' normal.
+static const float kHairPrimaryShift = 0.08;
+static const float kHairSecondaryShift = -0.08;
+static const float kHairPrimaryWeight = 0.046; // A dielectric of index 1.55 seen head on.
+static const float kHairSecondaryWeight = 0.25;
+
+float HairLobe(float3 strand, float3 normal, float shift, float3 halfway, float exponent) {
+    const float3 shifted = normalize(strand + normal * shift);
+    const float along = dot(shifted, halfway);
+    const float sine = sqrt(max(1.0 - along * along, 0.0));
+    return (exponent + 2.0) / 6.28318531 * pow(sine, exponent);
+}
+
+BsdfTerms HairTerms(float3 normal, float3 view, float3 toLight, float roughness, Layers layers) {
+    BsdfTerms terms;
+    const float nDotL = saturate(dot(normal, toLight));
+    terms.diffuse = nDotL * 0.31830989 * (1.0 - kHairPrimaryWeight);
+    terms.specular = float3(0.0, 0.0, 0.0);
+    if (nDotL <= 0.0 || dot(normal, view) <= 0.0) {
+        return terms;
+    }
+    const float3 halfway = normalize(view + toLight);
+    const float alpha = max(roughness * roughness, 0.01);
+    const float exponent = min(2.0 / (alpha * alpha) - 2.0, 2048.0);
+    const float primary = HairLobe(layers.strand, normal, kHairPrimaryShift, halfway, exponent);
+    const float secondary = HairLobe(layers.strand, normal, kHairSecondaryShift, halfway, exponent * 0.25);
+    terms.specular = (kHairPrimaryWeight * primary + kHairSecondaryWeight * secondary * layers.sheen) * nDotL;
+    return terms;
 }
 
 // The coat's Fresnel at a cosine: a dielectric of index 1.5, whose f0 is 0.04.
@@ -246,6 +290,9 @@ float3 SheenLobe(float3 sheen, float nDotL, float nDotV, float nDotH, float roug
 // the layers' reflections added to the specular part.
 public BsdfTerms EvaluateLayeredTerms(float3 normal, float3 view, float3 toLight, float3 f0, float roughness,
                                       Layers layers) {
+    if (layers.shading == kShadingHair) {
+        return HairTerms(normal, view, toLight, roughness, layers);
+    }
     BsdfTerms terms = EvaluateBsdfTerms(normal, view, toLight, f0, roughness);
     if (!HasLayers(layers)) {
         return terms;

@@ -60,7 +60,8 @@ protected:
         std::vector<platform::Event> events;
         for (int frame = 0; frame < frames; ++frame) {
             m_platform->PollEvents(events);
-            ASSERT_TRUE(target.Render(view).has_value());
+            const core::Result<void> rendered = target.Render(view);
+            ASSERT_TRUE(rendered.has_value()) << core::Format(rendered.error());
         }
     }
 

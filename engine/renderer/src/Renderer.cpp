@@ -43,6 +43,7 @@
 #include "RayTracingScene.hpp"
 #include "RenderGraph.hpp"
 #include "ShaderCompiler.hpp"
+#include "SkinScattering.hpp"
 #include "TemporalResolvePass.hpp"
 #include "UiPass.hpp"
 #include "VolumetricFog.hpp"
@@ -137,6 +138,7 @@ struct Renderer::Impl {
         temporalResolve.reset();
         fsr3.reset();
         denoiser.reset();
+        skin.reset();
         directLighting.reset();
         if (meshPass.has_value()) {
             meshPass->DestroyShadingTargets(shading);
@@ -224,6 +226,8 @@ struct Renderer::Impl {
     float ev100Max = 0.0f;
     bool rangeWarned = false;
     std::optional<Denoiser> denoiser;
+    /// Light that scatters under skin (ADR-0155).
+    std::optional<SkinScattering> skin;
     std::optional<DirectLighting> directLighting;
     /// Volumetric fog (ADR-0051), its froxel grid, and whether the last frame had it: its history follows.
     std::optional<VolumetricFog> volumetricFog;
@@ -533,6 +537,8 @@ core::Result<Renderer> Renderer::Create(platform::Window& window, const Renderer
     impl->cameraEffects.emplace(std::move(cameraEffects));
     DAI_TRY_ASSIGN(Denoiser denoiser, Denoiser::Create(impl->device));
     impl->denoiser.emplace(std::move(denoiser));
+    DAI_TRY_ASSIGN(SkinScattering skin, SkinScattering::Create(impl->device));
+    impl->skin.emplace(std::move(skin));
     DAI_TRY_ASSIGN(DirectLighting directLighting, DirectLighting::Create(impl->device));
     impl->directLighting.emplace(std::move(directLighting));
     DAI_TRY_ASSIGN(VolumetricFog volumetricFog, VolumetricFog::Create(impl->device));
@@ -1112,10 +1118,23 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
                                      .specularRepeats = illuminate ? impl.indirect.reflectionPixelsPerRay : 1U});
     }
     impl.denoised = denoise;
+    // Skin's diffuse light scatters under it (ADR-0155), once it is denoised: the noise would spread too.
+    rhi::TextureHandle diffuse = denoise ? impl.denoiser->Diffuse() : impl.shading.diffuse;
+    if (status && hasFrame && denoise && impl.meshPass->HasSkin()) {
+        // Its targets come with the first frame that shows skin: storage images are few, and a viewport
+        // dragged every frame would use up more of them while the old ones wait to be freed.
+        DAI_TRY(impl.skin->Resize(impl.targetExtent));
+        impl.skin->AddTo(graph, {.extent = renderExtent,
+                                 .frameBuffer = impl.meshPass->FrameDataIndex(),
+                                 .diffuse = diffuse,
+                                 .depth = impl.depth,
+                                 .layers = impl.shading.layers});
+        diffuse = impl.skin->Output();
+    }
     if (status && hasFrame) {
         impl.meshPass->AddComposite(graph, impl.hdr,
                                     {.shading = &impl.shading,
-                                     .diffuse = denoise ? impl.denoiser->Diffuse() : impl.shading.diffuse,
+                                     .diffuse = diffuse,
                                      .specular = denoise ? impl.denoiser->Specular() : impl.shading.specular,
                                      .depth = impl.depth,
                                      .fog = fogTexture,
