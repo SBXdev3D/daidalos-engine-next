@@ -1,0 +1,575 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_kit.py",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: ambientCG, CC0."
+ },
+ "extensionsUsed": [
+  "KHR_materials_transmission",
+  "KHR_texture_basisu"
+ ],
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "wall_doorway_ochre",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "wall_doorway_ochre",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TANGENT": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 10,
+      "NORMAL": 11,
+      "TANGENT": 12,
+      "TEXCOORD_0": 13
+     },
+     "indices": 14,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 15,
+      "NORMAL": 16,
+      "TANGENT": 17,
+      "TEXCOORD_0": 18
+     },
+     "indices": 19,
+     "material": 3
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "plaster",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.85,
+     0.83,
+     0.8,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "plaster",
+    "height": 0.002
+   },
+   "normalTexture": {
+    "index": 2
+   },
+   "occlusionTexture": {
+    "index": 1
+   }
+  },
+  {
+   "name": "dark_wood",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.45,
+     0.32,
+     0.24,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 3
+    },
+    "metallicRoughnessTexture": {
+     "index": 4
+    }
+   },
+   "extras": {
+    "surface": "wood"
+   },
+   "normalTexture": {
+    "index": 5
+   }
+  },
+  {
+   "name": "wallpaper",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.66,
+     0.54,
+     0.34,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 6
+    },
+    "metallicRoughnessTexture": {
+     "index": 7
+    }
+   },
+   "extras": {
+    "surface": "plaster"
+   },
+   "normalTexture": {
+    "index": 8
+   }
+  },
+  {
+   "name": "cornice",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.92,
+     0.9,
+     0.86,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "plaster",
+    "height": 0.002
+   },
+   "normalTexture": {
+    "index": 2
+   },
+   "occlusionTexture": {
+    "index": 1
+   }
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 1
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 2
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 3
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 4
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 5
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 6
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 7
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 8
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Materials/plaster_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/plaster_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/plaster_n.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/dark_wood_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/dark_wood_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/dark_wood_n.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/wallpaper_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/wallpaper_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "Materials/wallpaper_n.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 32,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    0.0,
+    -0.2
+   ],
+   "max": [
+    1.0,
+    3.6,
+    0.0
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 32,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 32,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 32,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 48,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 140,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "max": [
+    1.0,
+    2.5,
+    0.045
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 140,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 140,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 140,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5125,
+   "count": 210,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 12,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    1.05,
+    0.002
+   ],
+   "max": [
+    1.0,
+    3.38,
+    0.002
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 12,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 12,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 12,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5125,
+   "count": 18,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    3.38,
+    0.0
+   ],
+   "max": [
+    1.0,
+    3.6,
+    0.09
+   ]
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5125,
+   "count": 72,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 384,
+   "byteLength": 384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 768,
+   "byteLength": 512,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1280,
+   "byteLength": 256,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1536,
+   "byteLength": 192,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1728,
+   "byteLength": 1680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3408,
+   "byteLength": 1680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5088,
+   "byteLength": 2240,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7328,
+   "byteLength": 1120,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8448,
+   "byteLength": 840,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9288,
+   "byteLength": 144,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9432,
+   "byteLength": 144,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9576,
+   "byteLength": 192,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9768,
+   "byteLength": 96,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9864,
+   "byteLength": 72,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9936,
+   "byteLength": 576,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10512,
+   "byteLength": 576,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11088,
+   "byteLength": 768,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11856,
+   "byteLength": 384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12240,
+   "byteLength": 288,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "wall_doorway_ochre.bin",
+   "byteLength": 12528
+  }
+ ]
+}

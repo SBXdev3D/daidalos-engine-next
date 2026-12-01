@@ -240,7 +240,31 @@ core::Result<const Model*> AssetLibrary::AddModel(std::string key, resources::Mo
     if (const Model* found = m_models.Find(key)) {
         return found;
     }
-    return Build(std::move(key), DecodedModel{std::move(data), {}});
+    DecodedModel decoded{std::move(data), {}};
+    decoded.images.reserve(decoded.data.images.size());
+    for (std::uint32_t index = 0; index < decoded.data.images.size(); ++index) {
+        const resources::ImageSource& source = decoded.data.images[index];
+        if (source.file.empty()) {
+            std::string identity = std::format("{}#{}", key, index);
+            std::string textureKey = std::format("{}|{}", identity, ToString(source.use));
+            core::Result<resources::ImageData> image = resources::DecodeImage(source.embedded, source.use, identity);
+            decoded.images.push_back({std::move(identity), std::move(textureKey), std::move(image)});
+            continue;
+        }
+        // A file under the root (ADR-0159), as a file model's images are: many blocks share one set of textures,
+        // read once.
+        DAI_TRY_ASSIGN(std::string normalized,
+                       resources::NormalizeAssetPath(resources::ToUtf8(source.file.lexically_relative(m_root))));
+        std::string textureKey = std::format("{}|{}", normalized, ToString(source.use));
+        if (m_textures.Find(textureKey) != nullptr) {
+            decoded.images.push_back({std::move(normalized), std::move(textureKey), resources::ImageData{}});
+            continue;
+        }
+        DAI_TRY_ASSIGN(std::filesystem::path resolved, resources::ResolveAssetPath(m_root, normalized));
+        decoded.images.push_back(
+            {std::move(normalized), std::move(textureKey), resources::LoadImageFile(resolved, source.use)});
+    }
+    return Build(std::move(key), std::move(decoded));
 }
 
 core::Result<const Model*> AssetLibrary::Build(std::string key, core::Result<DecodedModel> decoded) {

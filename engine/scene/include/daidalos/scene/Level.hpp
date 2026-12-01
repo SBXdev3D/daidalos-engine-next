@@ -156,6 +156,15 @@ struct LevelBlock {
     /// What it is made of (ADR-0153): its sound, as walls and floors muffle and ring (audio::AcousticMaterialOf),
     /// and what shots throw up.
     std::string surface = "concrete";
+    /// A set of textures it is covered with (ADR-0159), from the level's directory, without its ending:
+    /// "Kit/Materials/wood_floor" reads wood_floor_d.ktx2 (color), _n.ktx2 (normals) and _mr.ktx2 (metalness and
+    /// roughness, and a height in alpha when relief is above 0). Its color then tints the textures. Empty: the
+    /// color alone.
+    std::string material;
+    /// Meters the textures span before they repeat.
+    float tile = 1.0f;
+    /// Meters from the lowest to the highest point of the set's height (ADR-0064); 0 for none.
+    float relief = 0.0f;
     [[nodiscard]] bool operator==(const LevelBlock&) const = default;
 };
 

@@ -257,6 +257,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
 ### Phase 28: The vertical slice
 
 - **28.1 The kit** (ADR-0159).
+  - *Done: nine CC0 sets that blocks take; wall, window, doorway and filler pieces in three colourways, written by Python (no Blender), mouldings modelled rather than trim sheets; KitRoom.level.json shows them.*
   - The Blender scripts for the kit, and the trim sheets.
   - Materials from ambientCG, upgraded to KTX2.
   - A test room showing every part.

@@ -113,8 +113,11 @@ public:
     /// tries again.
     [[nodiscard]] core::Result<const Model*> LoadModel(std::string_view path);
     /// A model made in code, such as a block (ADR-0115), kept by key as files are: the second call with a key gives
-    /// back the first one's. Its images, if any, must be embedded.
+    /// back the first one's. Its images are embedded, or files under Root() (ADR-0159), read now unless another
+    /// model made a texture of them already.
     [[nodiscard]] core::Result<const Model*> AddModel(std::string key, resources::ModelData data);
+    /// The directory asset paths are relative to.
+    [[nodiscard]] const std::filesystem::path& Root() const { return m_root; }
 
     /// Creates a particle effect that the library owns and releases with its other assets.
     [[nodiscard]] core::Result<renderer::ParticleEffectHandle>

@@ -586,6 +586,15 @@ bool InspectBlock(scene::LevelBlock& block) {
         block.surface = kSurfaces[static_cast<std::size_t>(surface)];
         changed = true;
     }
+    // A set of textures over it (ADR-0159), its color then a tint.
+    changed |= InputString("Material", block.material);
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("A texture set from the level's folder, without its ending: Kit/Materials/wood_floor");
+    }
+    if (!block.material.empty()) {
+        changed |= ImGui::DragFloat("Tile (m)", &block.tile, 0.05f, 0.1f, 20.0f, "%.2f");
+        changed |= ImGui::DragFloat("Relief (m)", &block.relief, 0.0005f, 0.0f, 0.05f, "%.4f");
+    }
     ImGui::TextDisabled("Stands on its origin; stairs and ramps rise towards -Z. The game walks on it.");
     return changed;
 }

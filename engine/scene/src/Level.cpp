@@ -375,7 +375,8 @@ void LevelInstance::Make(const LevelEntity& entity) {
     }
     if (entity.block) {
         // Its own geometry, made once for each shape, size and color (ADR-0115).
-        core::Result<const Model*> model = assets.AddModel(BlockKey(*entity.block), MakeBlockModel(*entity.block));
+        core::Result<const Model*> model =
+            assets.AddModel(BlockKey(*entity.block), MakeBlockModel(*entity.block, assets.Root() / m_directory));
         if (model) {
             if (core::Result<ecs::Entity> root = Instantiate(world, **model)) {
                 [[maybe_unused]] const core::Result<void> attached = world.SetParent(*root, created);
