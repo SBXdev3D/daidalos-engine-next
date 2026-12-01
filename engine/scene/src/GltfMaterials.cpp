@@ -153,6 +153,7 @@ void Write(JsonObject& material, const resources::MaterialData& values) {
     extra("surface", !values.surface.empty(), Json{values.surface});
     extra("porosity", true, Number(values.porosity));
     extra("height", values.heightScale > 0.0f, Number(values.heightScale));
+    extra("rain", values.rain > 0.0f, Number(values.rain)); // ADR-0158.
     // ADR-0155.
     const bool eye = values.shading == "eye";
     extra("shading", !values.shading.empty(), Json{values.shading});

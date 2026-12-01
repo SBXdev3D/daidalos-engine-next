@@ -174,6 +174,8 @@ struct SoundBank {
     std::vector<audio::ClipHandle> tension;
     std::vector<audio::ClipHandle> stingers;
     audio::ClipHandle hum;
+    /// The thunder that follows a storm's strikes (ADR-0158): make_ambience_sounds.py.
+    std::vector<audio::ClipHandle> thunder;
     /// Seconds before the next stinger may play.
     float stingerCooldown = 0.0f;
     int hunting = 0;
@@ -389,6 +391,9 @@ SoundBank LoadSounds(scene::Scene& scene) {
     }
     bank.stingers = {LoadSound(scene, "Music/stinger_1.wav"), LoadSound(scene, "Music/stinger_2.wav")};
     bank.hum = LoadSound(scene, "Music/hum.wav");
+    for (int variant = 0; variant < 3; ++variant) {
+        bank.thunder.push_back(LoadSound(scene, std::format("Ambience/thunder_{}.wav", variant)));
+    }
     const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
     DAI_LOG_INFO("sandbox", "{} sounds loaded in {:.0f} ms", scene.Sounds().ClipCount(), elapsed.count());
     return bank;
@@ -2050,6 +2055,22 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
         default:
             scene.Sounds().SetSnapshot({}, 0.6f);
             break;
+        }
+    });
+    // A storm's thunder, once its sound has come from the strike (ADR-0158): fainter from farther, never gone.
+    systems.Add("Thunder", [&scene, player](ecs::World& world, core::Seconds /*delta*/) {
+        const std::vector<scene::Thunder> thunder = scene.TakeThunder();
+        const ecs::Entity entity = player();
+        const SoundBank* bank = world.IsAlive(entity) ? world.TryGet<SoundBank>(entity) : nullptr;
+        if (bank == nullptr || bank->thunder.empty()) {
+            return;
+        }
+        for (const scene::Thunder& rumble : thunder) {
+            const auto variant =
+                static_cast<std::size_t>(std::abs(rumble.position.x * 7.0f + rumble.position.z * 13.0f)) %
+                bank->thunder.size();
+            const float volume = std::clamp(1.0f - (rumble.distance / 3000.0f), 0.3f, 1.0f);
+            scene.Sounds().Play(bank->thunder[variant], {.volume = volume, .bus = audio::Bus::Ambience});
         }
     });
     // While a camera cue has the camera, the player waits (ADR-0086).

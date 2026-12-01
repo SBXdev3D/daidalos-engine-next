@@ -84,6 +84,8 @@ struct MaterialData {
     float transmission = 0.0f;
     /// KHR_materials_ior: the index of refraction.
     float ior = 1.5f;
+    /// Glass: how much rain runs down it, from 0 to 1, from the extras {"rain": 0.8} (ADR-0158).
+    float rain = 0.0f;
     /// How much water it soaks up, from the extras {"porosity": 0.8} or from its surface (ADR-0061).
     float porosity = 0.5f;
     /// Meters of relief across the height in the metallic-roughness image's alpha, from the extras

@@ -222,6 +222,11 @@ struct MaterialData {
     float irisRadius;      // Eyes: in texture coordinates; 0 refracts nothing.
     float irisDepth;       // Eyes: how deep the irises sit under the cornea, in texture coordinates.
     float4 irises;         // Eyes: the centers of the two irises, (u, v) and (u, v).
+    float rain;            // Glass: how much rain runs down it (ADR-0158).
+    // Three floats, not a float3, which std430 would align to 16 bytes: the C++ twin is 176 bytes.
+    float padding0;
+    float padding1;
+    float padding2;
 };
 
 // The G-buffer keeps a material's layers in two integers, eight bits each (ADR-0056): the coat, its

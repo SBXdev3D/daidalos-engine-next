@@ -125,6 +125,58 @@ float3 ThroughVolume(FrameData frame, MaterialData material, float3 position, fl
     return float3(0.0, 0.0, 0.0);
 }
 
+// Rain on a window (ADR-0158), drawn from noise on the pane, in meters along it and down it: still drops, one at
+// most to a cell, that swell and dry in turns; and in some columns a drop that runs down, wobbling, its trail
+// above it. Each bends the pane's normal as a lens of water would, and what is seen through the pane with it.
+static const float kRainCell = 0.02;   // Meters between still drops.
+static const float kRainColumn = 0.07; // Meters between running drops' columns.
+static const float kRainRun = 1.2;     // Meters a running drop falls before it starts again above.
+
+float RainHash(float2 cell, float salt) {
+    return frac(sin(dot(cell, float2(127.1, 311.7)) + salt * 17.13) * 43758.5453);
+}
+
+// The slope water gives the pane at p (meters across, down), from a drop centered at center of this radius:
+// a dome, steepest at its edge.
+float2 DropSlope(float2 p, float2 center, float radius) {
+    const float2 d = (p - center) / max(radius, 1e-5);
+    const float r2 = dot(d, d);
+    return r2 < 1.0 ? d * (0.6 / sqrt(max(1.0 - r2 * 0.9, 0.1))) : float2(0.0, 0.0);
+}
+
+float3 RainOnGlass(float3 position, float3 normal, float time, float amount, out float2 slope) {
+    slope = float2(0.0, 0.0);
+    float3 along = float3(0.0, -1.0, 0.0) - normal * -normal.y;
+    // A pane that lies flat: no way down, only still drops.
+    const bool upright = dot(along, along) > 1e-3;
+    along = upright ? normalize(along) : normalize(cross(normal, float3(1.0, 0.0, 0.0)));
+    const float3 across = cross(normal, along);
+    const float2 p = float2(dot(position, across), dot(position, along));
+
+    const float2 cell = floor(p / kRainCell);
+    if (RainHash(cell, 1.0) < amount * 0.6) {
+        const float2 center = (cell + 0.25 + 0.5 * float2(RainHash(cell, 2.0), RainHash(cell, 3.0))) * kRainCell;
+        const float life = frac(time * 0.07 + RainHash(cell, 4.0));
+        const float grown = smoothstep(0.0, 0.15, life) * (1.0 - smoothstep(0.75, 1.0, life));
+        slope += DropSlope(p, center, kRainCell * (0.15 + 0.15 * RainHash(cell, 5.0)) * grown);
+    }
+    const float column = floor(p.x / kRainColumn);
+    if (upright && RainHash(float2(column, 7.0), 6.0) < amount * 0.5) {
+        const float speed = 0.06 + 0.12 * RainHash(float2(column, 8.0), 9.0);
+        const float run = floor(p.y / kRainRun);
+        const float y = (run + frac(time * speed / kRainRun + RainHash(float2(column, run), 10.0))) * kRainRun;
+        const float x = (column + 0.5 + 0.25 * sin(p.y * 23.0 + column)) * kRainColumn;
+        slope += DropSlope(float2(p.x, y + (p.y - y) * 0.7), float2(x, y), 0.004);
+        // The trail it leaves above it, thin and drying.
+        const float behind = y - p.y;
+        const float side = (p.x - x) / 0.0012;
+        if (behind > 0.0 && behind < 0.25 && abs(side) < 1.0) {
+            slope.x += side * 0.35 * (1.0 - behind / 0.25);
+        }
+    }
+    return normalize(normal - (across * slope.x + along * slope.y) * 0.5);
+}
+
 float4 PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target {
     const FrameData frame = g_frames[g_push.frameBuffer][0];
     // Behind what the G-buffer drew: hidden. Reverse-Z: nearer is larger.
@@ -134,7 +186,11 @@ float4 PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
     }
     const MaterialData material = g_materials[g_push.materialBuffer][g_push.materialIndex];
     const float4 baseColor = BaseColor(material, input.uv);
-    const float3 normal = SurfaceNormal(input, isFrontFace, material, frame.normalStrength);
+    float3 normal = SurfaceNormal(input, isFrontFace, material, frame.normalStrength);
+    float2 rainSlope = float2(0.0, 0.0);
+    if (material.rain > 0.0) {
+        normal = RainOnGlass(input.worldPosition, normal, frame.time, material.rain, rainSlope);
+    }
     const float3 toCamera = frame.cameraPosition - input.worldPosition;
     const float cameraDistance = length(toCamera);
     const float3 view = toCamera / max(cameraDistance, 0.0001);
@@ -159,7 +215,9 @@ float4 PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
                               Highlights(frame, input.worldPosition, normal, faceNormal, view, random) /
                                   max(reflected, 0.001);
 
-    const float3 behind = g_textures[frame.backgroundTexture].Load(int3(pixel, 0)).rgb;
+    // A drop is a lens: what is behind it shifts, by up to a few pixels.
+    const int2 bent = clamp(pixel + int2(round(rainSlope * 4.0)), int2(0, 0), int2(1.0 / frame.screenTexel) - 1);
+    const float3 behind = g_textures[frame.backgroundTexture].Load(int3(bent, 0)).rgb;
     float3 through = behind;
     if (material.thin == 0) {
         const float3 bent = refract(-view, normal, 1.0 / material.ior);

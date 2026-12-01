@@ -363,8 +363,10 @@ struct GpuMaterial {
     float irisRadius;
     float irisDepth;
     glm::vec4 irises;
+    float rain; // Glass: rain on it (ADR-0158).
+    float padding[3];
 };
-static_assert(sizeof(GpuMaterial) == 160);
+static_assert(sizeof(GpuMaterial) == 176);
 
 /// The absorption coefficient of glass that gives white light this color after this distance.
 glm::vec3 Absorption(const glm::vec3& color, float distance) {
@@ -837,6 +839,8 @@ void MeshPass::WriteMaterial(std::uint32_t slot, const MaterialDesc& desc) {
         .irisRadius = std::max(desc.irisRadius, 0.0f),
         .irisDepth = std::max(desc.irisDepth, 0.0f),
         .irises = desc.irises,
+        .rain = std::clamp(desc.rain, 0.0f, 1.0f),
+        .padding = {},
     };
     // A slot may still be read by a frame in flight: that frame shows the new values, and nothing worse.
     std::memcpy(m_device->Mapped(m_materialTable).data() + std::size_t{slot} * sizeof(GpuMaterial), &data,
