@@ -593,18 +593,408 @@
       "id": 26
     },
     {
-      "name": "Candle",
+      "name": "Candlestick Side table",
+      "model": "Props/candlestick.gltf",
       "transform": {
         "translation": [
-          -1.8,
-          0.78,
+          -2.0,
+          0.76,
+          -2.2
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 27
+    },
+    {
+      "name": "Candle Side table",
+      "transform": {
+        "translation": [
+          -2.0,
+          1.025,
           -2.2
         ]
       },
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 27
+      "id": 28
+    },
+    {
+      "name": "Letter",
+      "model": "Props/paper.gltf",
+      "transform": {
+        "translation": [
+          -1.6,
+          0.761,
+          -2.15
+        ],
+        "rotation": [
+          0.0,
+          0.003490651415223732,
+          0.0,
+          0.9999939076577904
+        ]
+      },
+      "id": 29
+    },
+    {
+      "name": "Bookshelf",
+      "model": "Props/bookshelf/bookshelf.gltf",
+      "transform": {
+        "translation": [
+          -2.68,
+          0.0,
+          -0.6
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "id": 30
+    },
+    {
+      "name": "Books 1",
+      "model": "Props/books_0.gltf",
+      "transform": {
+        "translation": [
+          -2.68,
+          0.38,
+          -0.05
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "id": 31
+    },
+    {
+      "name": "Books 2",
+      "model": "Props/books_2.gltf",
+      "transform": {
+        "translation": [
+          -2.68,
+          0.95,
+          -0.05
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "id": 32
+    },
+    {
+      "name": "Books 3",
+      "model": "Props/books_1.gltf",
+      "transform": {
+        "translation": [
+          -2.68,
+          1.65,
+          -0.05
+        ],
+        "rotation": [
+          0.0,
+          0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "id": 33
+    },
+    {
+      "name": "Armchair",
+      "model": "Props/armchair/armchair.gltf",
+      "transform": {
+        "translation": [
+          -1.9,
+          0.0,
+          0.9
+        ],
+        "rotation": [
+          0.0,
+          0.8660254037844386,
+          0.0,
+          0.5000000000000001
+        ]
+      },
+      "id": 34
+    },
+    {
+      "name": "Sofa",
+      "model": "Props/sofa/sofa.gltf",
+      "transform": {
+        "translation": [
+          2.62,
+          0.0,
+          0.3
+        ],
+        "rotation": [
+          0.0,
+          -0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "id": 35
+    },
+    {
+      "name": "Console",
+      "model": "Props/console/console.gltf",
+      "transform": {
+        "translation": [
+          1.6,
+          0.0,
+          2.68
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          6.123233995736766e-17
+        ]
+      },
+      "id": 36
+    },
+    {
+      "name": "Books on the console",
+      "model": "Props/books_1.gltf",
+      "transform": {
+        "translation": [
+          1.15,
+          0.95,
+          2.72
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          6.123233995736766e-17
+        ]
+      },
+      "id": 37
+    },
+    {
+      "name": "Candlestick Console",
+      "model": "Props/candlestick.gltf",
+      "transform": {
+        "translation": [
+          2.15,
+          0.95,
+          2.72
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 38
+    },
+    {
+      "name": "Candle Console",
+      "transform": {
+        "translation": [
+          2.15,
+          1.2149999999999999,
+          2.72
+        ]
+      },
+      "particles": {
+        "effect": "../Factory/Effects/candle.effect.json"
+      },
+      "id": 39
+    },
+    {
+      "name": "Rembrandt",
+      "model": "Props/frame_rembrandt.gltf",
+      "transform": {
+        "translation": [
+          -2.0,
+          1.35,
+          -2.99
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 40
+    },
+    {
+      "name": "Abbey",
+      "model": "Props/frame_abbey.gltf",
+      "transform": {
+        "translation": [
+          2.0,
+          1.45,
+          -2.99
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 41
+    },
+    {
+      "name": "Isle of the Dead",
+      "model": "Props/frame_isle_of_the_dead.gltf",
+      "transform": {
+        "translation": [
+          2.99,
+          1.4,
+          0.3
+        ],
+        "rotation": [
+          0.0,
+          -0.7071067811865476,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "id": 42
+    },
+    {
+      "name": "Nightmare",
+      "model": "Props/frame_nightmare.gltf",
+      "transform": {
+        "translation": [
+          -1.2,
+          1.35,
+          2.99
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          6.123233995736766e-17
+        ]
+      },
+      "id": 43
+    },
+    {
+      "name": "Lace curtain",
+      "model": "Props/lace_curtain.gltf",
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          -2.9
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 44
+    },
+    {
+      "name": "Grime on the pane",
+      "model": "Props/window_grime.gltf",
+      "transform": {
+        "translation": [
+          0.0,
+          1.0,
+          -3.092
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 45
+    },
+    {
+      "name": "Cobweb",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          2.75,
+          2.75,
+          -2.75
+        ],
+        "rotation": [
+          0.0,
+          -0.3826834323650898,
+          0.0,
+          0.9238795325112867
+        ]
+      },
+      "id": 46
+    },
+    {
+      "name": "Grime",
+      "transform": {
+        "translation": [
+          2.95,
+          0.5,
+          -1.6
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.6,
+          1.2,
+          0.4
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/grime.png",
+        "roughness": 0.85
+      },
+      "id": 47
+    },
+    {
+      "name": "Mould",
+      "transform": {
+        "translation": [
+          -1.2,
+          3.55,
+          -2.6
+        ],
+        "rotation": [
+          0.7071068,
+          0.0,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.6,
+          1.2,
+          0.4
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.9
+      },
+      "id": 48
     },
     {
       "name": "Player start",
@@ -618,7 +1008,7 @@
       "game": {
         "kind": "player"
       },
-      "id": 28
+      "id": 49
     }
   ]
 }

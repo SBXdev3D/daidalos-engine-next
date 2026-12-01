@@ -262,6 +262,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - Materials from ambientCG, upgraded to KTX2.
   - A test room showing every part.
 - **28.2 Props** (ADR-0160).
+  - *Done: fourteen Poly Haven pieces, scripted books, candlesticks, papers, frames with public-domain paintings, lace, cobwebs and window grime; the kit room dressed with them.*
   - Poly Haven furniture imported and tuned.
   - Scripted props: books on shelves, frames with public-domain paintings, candles, papers.
   - Wear and dirt decals.

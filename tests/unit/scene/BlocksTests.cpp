@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/resources/ModelData.hpp>
 #include <daidalos/scene/Blocks.hpp>
 #include <daidalos/scene/Level.hpp>
 
@@ -104,6 +105,36 @@ TEST(BlocksTest, ABlockCoveredWithATextureSetTilesIt) {
     const core::Result<scene::Level> read = scene::ParseLevel(scene::WriteLevel(level));
     ASSERT_TRUE(read.has_value()) << core::Format(read.error());
     EXPECT_EQ(*read, level);
+}
+
+TEST(BlocksTest, TheManorsLevelsFindEveryFile) {
+    // ADR-0159, ADR-0160: the kit's and the props' models load, and every texture they, the textured blocks and the
+    // decals name is there.
+    const std::filesystem::path manor = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor";
+    for (const char* name : {"KitRoom.level.json", "Manor.level.json", "TestRoom.level.json"}) {
+        const core::Result<scene::Level> level = scene::LoadLevelFile(manor / name);
+        ASSERT_TRUE(level.has_value()) << name << ": " << core::Format(level.error());
+        for (const scene::LevelEntity& entity : level->entities) {
+            if (!entity.model.empty()) {
+                const std::filesystem::path file = manor / entity.model;
+                const core::Result<resources::ModelData> model = resources::LoadModelFile(file);
+                ASSERT_TRUE(model.has_value()) << entity.name << ": " << core::Format(model.error());
+                for (const resources::ImageSource& image : model->images) {
+                    EXPECT_TRUE(image.file.empty() || std::filesystem::exists(image.file))
+                        << entity.name << ": " << image.file.string();
+                }
+            }
+            if (entity.block && !entity.block->material.empty()) {
+                for (const char* ending : {"_d.ktx2", "_n.ktx2", "_mr.ktx2"}) {
+                    EXPECT_TRUE(std::filesystem::exists(manor / (entity.block->material + ending)))
+                        << entity.name << ": " << entity.block->material << ending;
+                }
+            }
+            if (entity.decal) {
+                EXPECT_TRUE(std::filesystem::exists(manor / entity.decal->texture)) << entity.name;
+            }
+        }
+    }
 }
 
 TEST(BlocksTest, BlocksKeepTheirShapeInTheLevelFile) {
