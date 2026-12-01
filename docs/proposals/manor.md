@@ -238,6 +238,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - **Eyes:** refraction and a wet highlight.
   - A test head beside the path tracer's.
 - **27.2 Culling for rays and skinned meshes, and loading** (ADR-0156).
+  - *Done as the numbers asked: skinned draws out of sight refit their structure in turns (0.6 ms off in the hall); the TLAS (0.25 ms), skinning (0.25 ms) and loading (3.2 s) left as they are.*
   - Measured first in the grey box with the slice's expected draw count, so the step only does what the numbers ask for.
   - **Skinned meshes:** monsters in rooms that can't be seen and are far from the player aren't skinned every frame.
   - **The ray-tracing scene:** objects far from every visible room leave the TLAS. They have to stay in when they can cast light or shadows into a room that is seen.

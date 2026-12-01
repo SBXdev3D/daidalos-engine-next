@@ -128,6 +128,9 @@ struct TracedDraw {
     bool glass = false;
     /// Which rays see it (RayTracingScene.hpp's masks, ADR-0059).
     std::uint8_t mask = 0;
+    /// A skinned draw's structure follows its vertices this frame; otherwise it keeps last frame's shape
+    /// (ADR-0156). A new structure is built whatever this says.
+    bool refit = true;
 };
 
 /// Owns the meshes, the materials, the frame's lights and the pipelines that draw meshes: the G-buffer, glass
@@ -475,6 +478,9 @@ private:
         std::uint32_t firstSkinnedVertex;
         /// Drawn by the glass pass, not by the G-buffer.
         bool glass;
+        /// The camera may see it: within the view and the cells seen. For a skinned draw, whose bounds move
+        /// with its pose, a wider sphere is tested (ADR-0156).
+        bool inView;
     };
     static constexpr std::uint32_t kNotSkinned = 0xFFFFFFFF;
     /// Binds the vertices and indices of a draw, unless they are bound already.
@@ -546,6 +552,8 @@ private:
     rhi::Extent m_previousRenderExtent;
     bool m_hasGlass = false;
     bool m_hasSkin = false;
+    /// Frames prepared: skinned draws out of view refit their structure in turns (ADR-0156).
+    std::uint64_t m_preparedFrames = 0;
 };
 
 } // namespace daidalos::renderer

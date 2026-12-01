@@ -17,6 +17,7 @@
 #include <fstream>
 #include <functional>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -1639,6 +1640,34 @@ TEST_F(MeshPassTest, SkinnedVerticesBlendTheirJointsByWeight) {
     Render(view);
     EXPECT_TRUE(IsBackground(32, 32));
     EXPECT_FALSE(IsBackground(44, 32));
+}
+
+TEST_F(MeshPassTest, SkinnedDrawsOutOfSightRefitTheirStructureInTurns) {
+    // ADR-0156: a skinned draw in view, or near the camera, refits its ray-tracing structure every frame; one
+    // behind the camera and far from it, once in eight frames.
+    MeshData data = MakeQuad(-0.5f, 0.5f, -0.5f, 0.5f, 0.0f);
+    data.skin.assign(data.vertices.size(), resources::SkinWeights{});
+    const MeshHandle mesh = Mesh(data);
+    // The camera stands at z = 5, looking down -Z.
+    const auto at = [](float z) { return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, z)); };
+    SceneView view{TestCamera(), {}};
+    view.draws.push_back({.mesh = mesh, .world = at(0.0f), .firstJoint = 0, .id = 1});
+    view.draws.push_back({.mesh = mesh, .world = at(9.0f), .firstJoint = 0, .id = 2});
+    view.draws.push_back({.mesh = mesh, .world = at(25.0f), .firstJoint = 0, .id = 3});
+    view.jointMatrices = {glm::mat4(1.0f)};
+    std::array<int, 3> refits{};
+    for (int frame = 0; frame < 16; ++frame) {
+        Render(view);
+        const std::span<const renderer::TracedDraw> traced = m_pass->TracedDraws();
+        ASSERT_EQ(traced.size(), 3U);
+        // Sorted draws keep the view's order here: one mesh, one material.
+        for (std::size_t index = 0; index < traced.size(); ++index) {
+            refits[index] += traced[index].refit ? 1 : 0;
+        }
+    }
+    EXPECT_EQ(refits[0], 16) << "in view";
+    EXPECT_EQ(refits[1], 16) << "behind, 4 m away";
+    EXPECT_EQ(refits[2], 2) << "behind, 20 m away";
 }
 
 TEST_F(MeshPassTest, MeshWithoutSkinIsDrawnRigidEvenWithJoints) {
