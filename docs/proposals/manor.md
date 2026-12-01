@@ -270,6 +270,12 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - the light, dressing, sound, rain and fights;
   - about 10 minutes of play.
   - Recorded and sent to the owner for review. The rest waits for this.
+- **28.4 Detail pass** (ADR-0169), asked by the owner after the slice's review: the slice's rooms brought to the density of the Resident Evil remake's mansion and Village's castle, even at a cost in frame rate.
+  - Architecture: stairs with balusters, door frames and panelled doors, ceiling mouldings and beams, fireplaces, pedestals.
+  - Fixtures: a visible lamp, chandelier or sconce at every light.
+  - Small objects: dozens per room (tableware, bottles, jars, clocks, vases, rugs, curtains, books), grouped where people used them.
+  - Story clutter: staged scenes that tell what happened.
+  - Checked in close-ups room by room, measured, recorded again.
 
 ### Phase 29: The whole house
 
