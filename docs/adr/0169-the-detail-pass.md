@@ -17,7 +17,7 @@ The owner reviewed the vertical slice (ADR-0161) and accepted it, but said its r
 - a marble fireplace with its firebox, grate and hearth; ceiling roses; two-candle brass sconces; picture lights;
 - heavy drapes on a pole for the kit's windows; rugs with borders; a tablecloth; place settings and plates; rows of crocks and bottles for shelves; a plate rack; a rail of kitchen utensils; broken crockery.
 
-**Poly Haven (CC0):** `fetch_props.py` now fetches 75 models, up from 14:
+**Poly Haven (CC0):** `fetch_props.py` now fetches 58 models, up from 14; textures are sized by the object (1024 pixels from 1 m, 512 from 0.3 m, 256 below):
 - chandeliers, a grandfather clock, a mantel clock, a wall clock, an oil lamp, lanterns, a marble bust, Gothic statues;
 - vases, a tea set, goblets, wine bottles, jugs, pots and pans, bowls, buckets, baskets, barrels, crates;
 - side tables, a commode, a painted cabinet, a work table, stools, a dining chair, a suitcase, small frames, a hatchet, a broom, a masonry stove.
