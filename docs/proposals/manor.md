@@ -232,6 +232,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
 
 - **27.0 The rest of Phase 23** (ADR-0136 to ADR-0139): lighter hits and the denoiser, long rays that stop at the cache, last frame's light for hits on screen, and the presets rebalanced with the time saved, as in `gpu-performance.md`. They are still measured in the factory, against its baseline.
 - **27.1 Skin, hair and eyes** (ADR-0155), moved from 24.3: they change how the characters look, not how they play.
+  - *Done: skin blurs its denoised light by a skin's profile (0.10 ms), hair has two highlights across its strands and dithered cards, eyes a wet coat over a refracted iris; the characters are tagged by the scripts.*
   - **Skin:** a subsurface approximation, with light wrapped and blurred by a profile, kept within the ray-traced lighting.
   - **Hair:** alpha-tested cards with anisotropic highlights, dithered and smoothed by TAA.
   - **Eyes:** refraction and a wet highlight.

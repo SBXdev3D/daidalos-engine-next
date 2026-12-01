@@ -216,14 +216,65 @@ struct MaterialData {
     float porosity; // How much it darkens when wet (ADR-0061).
     float3 sheenColor;
     float heightScale; // Meters of relief across the height in the metallic-roughness texture's alpha; 0: none.
+    // How light behaves under the surface (ADR-0155): kShadingStandard, Skin, Hair or Eye.
+    uint shading;
+    float scatterDistance; // Skin: meters light travels under it.
+    float irisRadius;      // Eyes: in texture coordinates; 0 refracts nothing.
+    float irisDepth;       // Eyes: how deep the irises sit under the cornea, in texture coordinates.
+    float4 irises;         // Eyes: the centers of the two irises, (u, v) and (u, v).
 };
 
 // The G-buffer keeps a material's layers in two integers, eight bits each (ADR-0056): the coat, its
-// roughness and the sheen's roughness in the first, the sheen's color in the second.
-uint4 PackGBufferLayers(float coat, float coatRoughness, float3 sheen, float sheenRoughness, uint horizons) {
+// roughness and the sheen's roughness in the first, the sheen's color in the second. The third holds the
+// relief's horizons (ADR-0064), the fourth the shading (ADR-0155, PackShading).
+uint4 PackGBufferLayers(float coat, float coatRoughness, float3 sheen, float sheenRoughness, uint horizons, uint shading) {
     const uint3 a = uint3(round(saturate(float3(coat, coatRoughness, sheenRoughness)) * 255.0));
     const uint3 b = uint3(round(saturate(sheen) * 255.0));
-    return uint4(a.x | (a.y << 8) | (a.z << 16), b.x | (b.y << 8) | (b.z << 16), horizons, 0);
+    return uint4(a.x | (a.y << 8) | (a.z << 16), b.x | (b.y << 8) | (b.z << 16), horizons, shading);
+}
+
+// A unit vector in 24 bits: octahedral, 12 bits each way.
+uint PackDirection(float3 direction) {
+    float2 p = direction.xy / (abs(direction.x) + abs(direction.y) + abs(direction.z));
+    if (direction.z < 0.0) {
+        p = (1.0 - abs(p.yx)) * float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+    }
+    const uint2 q = uint2(round(saturate(p * 0.5 + 0.5) * 4095.0));
+    return q.x | (q.y << 12);
+}
+
+float3 UnpackDirection(uint packed) {
+    const float2 p = float2(packed & 0xFFF, (packed >> 12) & 0xFFF) / 4095.0 * 2.0 - 1.0;
+    float3 direction = float3(p, 1.0 - abs(p.x) - abs(p.y));
+    if (direction.z < 0.0) {
+        direction.xy = (1.0 - abs(direction.yx)) * float2(direction.x >= 0.0 ? 1.0 : -1.0, direction.y >= 0.0 ? 1.0 : -1.0);
+    }
+    return normalize(direction);
+}
+
+// The G-buffer's shading word (ADR-0155): the kind in the low two bits; above them, for hair, the strand's
+// direction (PackDirection), for skin, its scatter distance in tenths of a millimeter.
+// The kinds are Bsdf's kShading constants: 1 skin, 2 hair.
+uint PackShading(uint kind, float3 strand, float scatterDistance) {
+    if (kind == 2) {
+        return kind | (PackDirection(strand) << 8);
+    }
+    if (kind == 1) {
+        return kind | (uint(round(clamp(scatterDistance * 10000.0, 0.0, 65535.0))) << 8);
+    }
+    return kind;
+}
+
+uint ShadingKind(uint packed) {
+    return packed & 3;
+}
+
+float3 ShadingStrand(uint packed) {
+    return UnpackDirection(packed >> 8);
+}
+
+float ShadingScatter(uint packed) {
+    return float((packed >> 8) & 0xFFFF) / 10000.0;
 }
 
 uint2 PackLayers(float coat, float coatRoughness, float3 sheen, float sheenRoughness) {

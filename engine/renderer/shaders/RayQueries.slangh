@@ -356,6 +356,8 @@ Surface ParticleSurface(Hit hit, float3 rayDirection, FrameData frame) {
     surface.layers.coatRoughness = 0.0;
     surface.layers.sheen = float3(0.0, 0.0, 0.0);
     surface.layers.sheenRoughness = 0.0;
+    surface.layers.shading = kShadingStandard;
+    surface.layers.strand = float3(0.0, 0.0, 0.0);
     return surface;
 }
 
@@ -429,6 +431,9 @@ Surface ShadeHit(Hit hit, float3 rayDirection, FrameData frame, uint instanceBuf
     surface.layers.coatRoughness = material.clearcoatRoughness;
     surface.layers.sheen = material.sheenColor;
     surface.layers.sheenRoughness = material.sheenRoughness;
+    // Rays see hair, skin and eyes as standard surfaces (ADR-0155): what they add shows up close, on screen.
+    surface.layers.shading = kShadingStandard;
+    surface.layers.strand = float3(0.0, 0.0, 0.0);
     ApplyWetness(frame, surface.position, surface.faceNormal, material.porosity, baseColor.rgb, surface.roughness,
                  surface.normal, surface.layers);
     LightingOnly(frame, baseColor.rgb, metallic);

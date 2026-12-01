@@ -63,6 +63,11 @@ void ApplyValues(renderer::MaterialDesc& desc, const resources::MaterialData& ma
     desc.sheenRoughness = material.sheenRoughness;
     desc.porosity = material.porosity;
     desc.heightScale = material.heightScale;
+    desc.shading = renderer::ShadingNamed(material.shading);
+    desc.scatterDistance = material.scatterDistance;
+    desc.irises = material.irises;
+    desc.irisRadius = material.irisRadius;
+    desc.irisDepth = material.irisDepth;
 }
 
 } // namespace

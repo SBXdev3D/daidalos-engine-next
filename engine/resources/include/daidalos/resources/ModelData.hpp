@@ -93,6 +93,17 @@ struct MaterialData {
     /// KHR_materials_sheen: the soft rim of light on cloth and dust, its color and roughness.
     glm::vec3 sheenColor{0.0f};
     float sheenRoughness = 0.0f;
+    /// How light behaves under the surface (ADR-0155), from the extras {"shading": "skin"}: "skin", "hair",
+    /// "eye", or empty for the standard surface.
+    std::string shading;
+    /// Skin: meters light travels under it before it leaves, from the extras {"scatter": 0.004}.
+    float scatterDistance = 0.004f;
+    /// Eyes: the centers of the irises in the base color texture (two, as u, v), their radius in texture
+    /// coordinates and how deep they sit under the cornea, in the same units, from the extras {"irises":
+    /// [0.7, 0.3, 0.3, 0.7], "irisRadius": 0.115, "irisDepth": 0.04}. A radius of 0 refracts nothing.
+    glm::vec4 irises{0.0f};
+    float irisRadius = 0.0f;
+    float irisDepth = 0.0f;
     /// KHR_materials_volume: meters through the glass, in the mesh's space. Zero is thin glass, which bends
     /// nothing; otherwise the mesh is a closed volume, and light bends where it enters and leaves it.
     float thickness = 0.0f;

@@ -12,13 +12,29 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 
+#include <cstdint>
 #include <limits>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace daidalos::renderer {
 
 /// A metallic-roughness material on the GPU. Textures are optional and must outlive the material.
+/// How light behaves under a surface (ADR-0155).
+enum class Shading : std::uint8_t {
+    Standard,
+    /// Light scatters under it: the diffuse light blurs by a skin's profile, red farthest.
+    Skin,
+    /// Strands along the texture's v: highlights stretch across them, a white one and a tinted one.
+    Hair,
+    /// A wet cornea over an iris that sits deeper: the iris shifts with the view.
+    Eye,
+};
+
+/// The shading named in a material's extras ("skin", "hair", "eye"), Standard for anything else.
+[[nodiscard]] Shading ShadingNamed(std::string_view name);
+
 struct MaterialDesc {
     glm::vec4 baseColorFactor{1.0f};
     glm::vec3 emissiveFactor{0.0f};
@@ -59,6 +75,15 @@ struct MaterialDesc {
     /// metallic-roughness texture's alpha, which texture-tool relief packs there. The relief shadows the
     /// light that grazes the surface. 0 for none. From the material's glTF extras {"height": 0.012}.
     float heightScale = 0.0f;
+    /// How light behaves under the surface (ADR-0155).
+    Shading shading = Shading::Standard;
+    /// Skin: meters light travels under it before it leaves, the width of the blur.
+    float scatterDistance = 0.004f;
+    /// Eyes: the centers of the two irises in the base color texture (u, v, u, v), their radius and their
+    /// depth under the cornea, in texture coordinates. A radius of 0 refracts nothing.
+    glm::vec4 irises{0.0f};
+    float irisRadius = 0.0f;
+    float irisDepth = 0.0f;
     rhi::TextureHandle baseColorTexture;
     rhi::TextureHandle metallicRoughnessTexture;
     rhi::TextureHandle normalTexture;

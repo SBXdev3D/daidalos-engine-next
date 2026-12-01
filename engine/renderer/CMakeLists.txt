@@ -56,6 +56,8 @@ dai_add_module(NAME renderer
         src/Renderer.cpp
         src/ShaderCompiler.cpp
         src/ShaderCompiler.hpp
+        src/SkinScattering.cpp
+        src/SkinScattering.hpp
         src/Fsr3Upscaler.cpp
         src/Fsr3Upscaler.hpp
         src/DepthProbe.cpp
@@ -82,7 +84,7 @@ dai_add_shaders(TARGET daidalos_renderer
         shaders/GiFill.slang shaders/GiReflect.slang shaders/GiReflectFill.slang
         shaders/RestirCandidates.slang shaders/RestirTemporal.slang shaders/RestirSpatial.slang
         shaders/RestirSpatialUnbiased.slang shaders/RestirShade.slang
-        shaders/EmissiveAverage.slang shaders/EmissiveTriangles.slang shaders/ExposureHistogram.slang shaders/Bloom.slang
+        shaders/EmissiveAverage.slang shaders/EmissiveTriangles.slang shaders/ExposureHistogram.slang shaders/Bloom.slang shaders/SkinScattering.slang
         shaders/FogLighting.slang shaders/FogIntegrate.slang shaders/FogSmoke.slang shaders/CameraEffects.slang
         shaders/MaterialGrid.slang shaders/LightGrid.slang shaders/DepthProbe.slang
     INCLUDES shaders/Bsdf.slang shaders/RayQueries.slangh shaders/GlobalIllumination.slangh shaders/MeshCommon.slangh shaders/GBufferSurface.slangh shaders/MeshTypes.slangh shaders/Particles.slangh shaders/ParticleSpawning.slangh

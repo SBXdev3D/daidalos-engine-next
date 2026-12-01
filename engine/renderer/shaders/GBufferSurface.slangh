@@ -75,10 +75,58 @@ uint ReliefHorizons(VertexOutput input, MaterialData material, float3 faceNormal
     return horizons == 0 ? 1 : horizons;
 }
 
+// Eyes (ADR-0155): the iris lies deeper than the cornea, which bends the view towards it, so it shifts as the
+// eye is seen from the side. Where a pixel is over one of the material's irises, the texture is read where
+// the refracted view meets the iris, in the tangent frame, v along the bitangent.
+static const float kCorneaIor = 1.376;
+
+float2 RefractedIris(VertexOutput input, bool isFrontFace, MaterialData material, float3 cameraPosition) {
+    if (material.irisRadius <= 0.0 || dot(input.worldTangent.xyz, input.worldTangent.xyz) <= 0.0) {
+        return input.uv;
+    }
+    const float2 toFirst = input.uv - material.irises.xy;
+    const float2 toSecond = input.uv - material.irises.zw;
+    const float2 offset = dot(toFirst, toFirst) < dot(toSecond, toSecond) ? toFirst : toSecond;
+    const float across = length(offset) / material.irisRadius;
+    if (across >= 1.0) {
+        return input.uv;
+    }
+    float3 normal = normalize(input.worldNormal);
+    float4 tangent = input.worldTangent;
+    if (!isFrontFace) {
+        normal = -normal;
+        tangent.w = -tangent.w;
+    }
+    const float3 t = normalize(tangent.xyz - normal * dot(normal, tangent.xyz));
+    const float3 b = cross(normal, t) * (tangent.w < 0.0 ? -1.0 : 1.0);
+    const float3 view = normalize(cameraPosition - input.worldPosition);
+    const float3 bent = refract(-view, normal, 1.0 / kCorneaIor);
+    const float3 local = float3(dot(bent, t), dot(bent, b), dot(bent, normal));
+    // The iris is a disc under a dome: deepest at its center.
+    const float depth = material.irisDepth * (1.0 - across * across);
+    return input.uv + local.xy / max(-local.z, 0.25) * depth;
+}
+
+// Hair (ADR-0155): a card's alpha keeps each pixel with that probability, a different noise each frame, which
+// temporal antialiasing averages into soft strands. Thin alpha is always discarded, near-opaque always kept.
+void DitherHair(VertexOutput input, uint frameIndex, float alpha) {
+    const float2 pixel = input.clipPosition.xy + float2(float(frameIndex % 64) * 5.588238, float(frameIndex % 64) * 3.7);
+    const float noise = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+    if (alpha < lerp(0.15, 0.85, noise)) {
+        discard;
+    }
+}
+
 GBufferOutput PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) {
     const FrameData frame = g_frames[g_push.frameBuffer][0];
     const MaterialData material = g_materials[g_push.materialBuffer][g_push.materialIndex];
+    if (material.shading == kShadingEye) {
+        input.uv = RefractedIris(input, isFrontFace, material, frame.cameraPosition);
+    }
     float4 baseColor = BaseColor(material, input.uv); // Discards below the alpha cutoff.
+    if (material.shading == kShadingHair) {
+        DitherHair(input, frame.frameIndex, baseColor.a);
+    }
     float3 normal = SurfaceNormal(input, isFrontFace, material, frame.normalStrength);
     // glTF: roughness in green, metalness in blue.
     const float4 metallicRoughness = SampleTexture(material.metallicRoughnessTexture, input.uv, float4(1.0, 1.0, 1.0, 1.0));
@@ -102,6 +150,21 @@ GBufferOutput PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) {
     layers.coatRoughness = material.clearcoatRoughness;
     layers.sheen = material.sheenColor;
     layers.sheenRoughness = material.sheenRoughness;
+    layers.shading = material.shading;
+    layers.strand = float3(0.0, 0.0, 0.0);
+    if (material.shading == kShadingEye && material.clearcoat <= 0.0) {
+        // A film of tears: a sharp coat over the whole eye.
+        layers.coat = 1.0;
+        layers.coatRoughness = 0.05;
+    }
+    if (material.shading == kShadingHair) {
+        // Strands run along the cards' v, the bitangent; their second highlight takes their color.
+        const float4 tangent = float4(input.worldTangent.xyz, input.worldTangent.w * (isFrontFace ? 1.0 : -1.0));
+        const float3 b = cross(normal, normalize(tangent.xyz - normal * dot(normal, tangent.xyz))) * (tangent.w < 0.0 ? -1.0 : 1.0);
+        layers.strand = dot(tangent.xyz, tangent.xyz) > 0.0 ? normalize(b) : float3(0.0, 1.0, 0.0);
+        layers.sheen = baseColor.rgb;
+        layers.coat = 0.0;
+    }
     ApplyWetness(frame, input.worldPosition, faceNormal, material.porosity,
                  baseColor.rgb, roughness, normal, layers);
     LightingOnly(frame, baseColor.rgb, metallic);
@@ -119,7 +182,8 @@ GBufferOutput PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) {
     output.motion = ClipToUv(input.previousClip) - ClipToUv(input.currentClip);
     output.baseColor = float4(baseColor.rgb, metallic);
     output.emission = float4(emission, occlusion);
-    output.layers = PackGBufferLayers(layers.coat, layers.coatRoughness, layers.sheen, layers.sheenRoughness, horizons);
+    output.layers = PackGBufferLayers(layers.coat, layers.coatRoughness, layers.sheen, layers.sheenRoughness, horizons,
+                                      PackShading(material.shading, layers.strand, material.scatterDistance));
     return output;
 }
 
