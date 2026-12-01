@@ -6,6 +6,7 @@
 
 #include <daidalos/renderer/SceneView.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -48,6 +49,20 @@ inline constexpr float kFogReach = 4.0f;
 /// frame before did not have it, or it moved since.
 inline constexpr std::uint32_t kLightNew = 1;
 inline constexpr std::uint32_t kLightMoved = 2;
+
+/// The lights that change that the radiance cache knows of, at most (MeshPass::DynamicLightsIndex, ADR-0137).
+/// Matches kMaxDynamicLights in shaders/GlobalIllumination.slangh.
+inline constexpr std::size_t kMaxDynamicLights = 8;
+/// The frames a light switched on or off stays among them.
+inline constexpr std::uint32_t kDynamicLightFrames = 16;
+
+/// Where a light that changes reaches, as shaders/GlobalIllumination.slangh reads it: its position and range,
+/// its direction and the cosine of its cone, below -1 for a point light.
+struct DynamicReach {
+    glm::vec4 positionRange{0.0f};
+    glm::vec4 directionCone{0.0f, 0.0f, -1.0f, -2.0f};
+};
+static_assert(sizeof(DynamicReach) == 32);
 
 /// The luminance of a linear color.
 [[nodiscard]] float Luminance(const glm::vec3& color);

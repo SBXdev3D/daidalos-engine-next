@@ -58,6 +58,8 @@ struct GiPushConstants {
     // and the pass: 0 for the cache update, 1 for the indirect light, 2 for the reflections.
     uint counters;
     uint counterSlot;
+    // ADR-0137: the lights that change and where they reach (DynamicReach), a buffer of uints, or kNoTexture.
+    uint dynamicLights;
 };
 
 [[vk::push_constant]] GiPushConstants g_gi;
@@ -150,9 +152,18 @@ struct CellKey {
     uint checksum;
 };
 
-CellKey CellOf(FrameData frame, float3 position, float3 normal) {
+uint CellLevel(FrameData frame, float3 position) {
     const float distance = length(position - frame.cameraPosition);
-    const uint level = uint(clamp(ceil(log2(max(distance * kCellPerMeter / kSmallestCell, 1.0))), 0.0, 15.0));
+    return uint(clamp(ceil(log2(max(distance * kCellPerMeter / kSmallestCell, 1.0))), 0.0, 15.0));
+}
+
+// How wide the cache's cells are at a point, in meters.
+float CellSize(FrameData frame, float3 position) {
+    return kSmallestCell * exp2(float(CellLevel(frame, position)));
+}
+
+CellKey CellOf(FrameData frame, float3 position, float3 normal) {
+    const uint level = CellLevel(frame, position);
     const int3 cell = int3(floor(position / (kSmallestCell * exp2(float(level)))));
     const uint kind = level | (NormalBucket(normal) << 4);
     CellKey key;
@@ -298,9 +309,8 @@ BouncePoint BouncePointOf(Surface surface, float coneWidth) {
     return point;
 }
 
-// The light of the frame's lights that a bounce point sends, from one light among GiLightCandidates() and
-// one shadow ray.
-float3 BounceDirectLight(FrameData frame, BouncePoint point, inout uint random) {
+// A bounce point as light sampling sees it: matte.
+Receiver BounceReceiver(BouncePoint point) {
     Receiver receiver;
     receiver.relief = 0;
     receiver.position = point.position;
@@ -314,7 +324,118 @@ float3 BounceDirectLight(FrameData frame, BouncePoint point, inout uint random) 
     receiver.response = kRespondDiffuse;
     receiver.emissiveSpecular = true;
     receiver.nearest = kNearestLight;
-    return SampleDirectLight(frame, receiver, random, g_gi.instanceBuffer, g_gi.materialBuffer, GiLightCandidates());
+    return receiver;
+}
+
+// The light of the frame's lights that a bounce point sends, from one light among GiLightCandidates() and
+// one shadow ray.
+float3 BounceDirectLight(FrameData frame, BouncePoint point, inout uint random) {
+    return SampleDirectLight(frame, BounceReceiver(point), random, g_gi.instanceBuffer, g_gi.materialBuffer,
+                             GiLightCandidates());
+}
+
+// The lights that change (ADR-0137): the flashlight, lights that travel, lights just switched on or off; at most
+// kMaxDynamicLights of them (MeshPass::DynamicLightsIndex). The cache lags them by a few frames, so its cells
+// they reach forget faster; and a long ray whose hit a carried one, the flashlight, reaches is lit, as a short
+// one is, rather than read from the cache. The buffer holds their count, how many of the first are carried, two
+// words unused, then for each, eight words of floats: its position and range, its direction and the cosine of
+// its cone (below -1 for a point).
+static const uint kMaxDynamicLights = 8;
+
+struct DynamicReach {
+    float3 position;
+    float range;
+    float3 direction;
+    float cosOuter;
+};
+
+uint DynamicLightCount() {
+    return g_gi.dynamicLights == kNoTexture ? 0 : min(g_lightMaps[g_gi.dynamicLights][0], kMaxDynamicLights);
+}
+
+uint CarriedLightCount() {
+    return g_gi.dynamicLights == kNoTexture ? 0 : min(g_lightMaps[g_gi.dynamicLights][1], kMaxDynamicLights);
+}
+
+DynamicReach DynamicLightAt(uint slot) {
+    const uint base = 4 + slot * 8;
+    DynamicReach reach;
+    reach.position = asfloat(uint3(g_lightMaps[g_gi.dynamicLights][base], g_lightMaps[g_gi.dynamicLights][base + 1],
+                                   g_lightMaps[g_gi.dynamicLights][base + 2]));
+    reach.range = asfloat(g_lightMaps[g_gi.dynamicLights][base + 3]);
+    reach.direction = asfloat(uint3(g_lightMaps[g_gi.dynamicLights][base + 4], g_lightMaps[g_gi.dynamicLights][base + 5],
+                                    g_lightMaps[g_gi.dynamicLights][base + 6]));
+    reach.cosOuter = asfloat(g_lightMaps[g_gi.dynamicLights][base + 7]);
+    return reach;
+}
+
+// Whether a point is within a light's range and cone.
+bool InReach(DynamicReach reach, float3 fromLight) {
+    const float distance2 = dot(fromLight, fromLight);
+    return distance2 < reach.range * reach.range && dot(fromLight, reach.direction) >= reach.cosOuter * sqrt(distance2);
+}
+
+// Whether a carried light can light a surface: within its range and cone, on the side it faces.
+bool CarriedLightReaches(float3 position, float3 faceNormal) {
+    const uint count = CarriedLightCount();
+    for (uint slot = 0; slot < count; ++slot) {
+        const DynamicReach reach = DynamicLightAt(slot);
+        const float3 fromLight = position - reach.position;
+        if (dot(faceNormal, fromLight) < 0.0 && InReach(reach, fromLight)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether a light that changes can reach a point, whichever way its surface faces.
+bool DynamicLightNear(float3 position) {
+    const uint count = DynamicLightCount();
+    for (uint slot = 0; slot < count; ++slot) {
+        const DynamicReach reach = DynamicLightAt(slot);
+        if (InReach(reach, position - reach.position)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Long rays stop at the cache (ADR-0137, SHaRC's rule): a ray that travelled farther than this many of the cache's
+// cells at its hit reads the cache there, rather than lighting the hit and bouncing on. Short rays, into corners
+// and contacts, where the cache's cells would show, keep their bounce.
+static const float kLongRay = 1.0;
+
+bool LongRay(FrameData frame, float3 hitPosition, float travelled) {
+    return travelled > kLongRay * CellSize(frame, hitPosition);
+}
+
+// The cache's light at a hit, facing the ray: what the last ray, or a long one, brings back, without the hit's
+// material.
+float3 CachedRadianceAtHit(FrameData frame, Hit hit, RayDesc ray) {
+    if (hit.particle) {
+        const Surface surface = ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer);
+        return CachedRadiance(frame, surface.position, surface.faceNormal);
+    }
+    const HitPlace place = HitPlaceOf(hit, ray.Direction, g_gi.instanceBuffer);
+    return CachedRadiance(frame, place.position, place.faceNormal);
+}
+
+// Whether a ray's hit reads the cache rather than being lit (ADR-0137): it travelled farther than kLongRay cells
+// of the cache there, and no carried light, as the flashlight, reaches it.
+bool StopsAtCache(FrameData frame, Hit hit, RayDesc ray) {
+    const float3 position = ray.Origin + ray.Direction * hit.distance;
+    if (!LongRay(frame, position, hit.distance)) {
+        return false;
+    }
+    if (CarriedLightCount() == 0 || hit.particle) {
+        return true;
+    }
+    const InstanceData instance = g_instances[g_gi.instanceBuffer][hit.instance];
+    float3 faceNormal = FaceNormal(instance, hit.primitive);
+    if (dot(faceNormal, ray.Direction) > 0.0) {
+        faceNormal = -faceNormal;
+    }
+    return !CarriedLightReaches(position, faceNormal);
 }
 
 // The light a point that a ray from a pixel found sends back along it (ADR-0045): with no bounce, what the
@@ -348,13 +469,15 @@ float3 BouncedLight(FrameData frame, BouncePoint first, inout uint random) {
             light += throughput * SkyRadiance(frame, ray.Direction);
             break;
         }
+        // The last ray, and a long one (ADR-0137), read the cache where they hit: no need for the surface's
+        // material there.
+        if (bounce + 1 == bounces || StopsAtCache(frame, hit, ray)) {
+            light += throughput * CachedRadianceAtHit(frame, hit, ray);
+            break;
+        }
         const float coneWidth = point.coneWidth + PixelSpread(frame) * hit.distance;
         const Surface surface =
             ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, coneWidth, false);
-        if (bounce + 1 == bounces) {
-            light += throughput * CachedRadiance(frame, surface.position, surface.faceNormal);
-            break;
-        }
         point = BouncePointOf(surface, coneWidth);
     }
     return ClampBounce(light);
@@ -366,25 +489,14 @@ float3 TraceBounce(FrameData frame, RayDesc ray, inout uint random) {
     if (!hit.found) {
         return ClampBounce(SkyRadiance(frame, ray.Direction));
     }
-    BouncePoint point;
+    // Without a bounce, or along a long ray (ADR-0137), the cache is read.
+    if (GiBounces() == 0 || StopsAtCache(frame, hit, ray)) {
+        return ClampBounce(CachedRadianceAtHit(frame, hit, ray));
+    }
     // A cone as wide as a pixel from the camera, to the pixel, then along the ray.
     const float coneWidth = PixelSpread(frame) * (distance(ray.Origin, frame.cameraPosition) + hit.distance);
-    point.coneWidth = coneWidth;
-    if (GiBounces() == 0) {
-        // Only the cache is read: no need for the surface's material.
-        const InstanceData instance = g_instances[g_gi.instanceBuffer][hit.instance];
-        float3 hitNormal = normalize(FaceNormal(instance, hit.primitive));
-        if (dot(hitNormal, ray.Direction) > 0.0) {
-            hitNormal = -hitNormal;
-        }
-        point.position = ray.Origin + ray.Direction * hit.distance;
-        point.faceNormal = hitNormal;
-        point.normal = hitNormal;
-        point.diffuseColor = float3(1.0, 1.0, 1.0);
-    } else {
-        point = BouncePointOf(
-            ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, coneWidth, false), coneWidth);
-    }
+    const BouncePoint point = BouncePointOf(
+        ShadeHit(hit, ray.Direction, frame, g_gi.instanceBuffer, g_gi.materialBuffer, coneWidth, false), coneWidth);
     return BouncedLight(frame, point, random);
 }
 

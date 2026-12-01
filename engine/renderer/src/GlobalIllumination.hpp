@@ -61,6 +61,9 @@ struct GlobalIlluminationInputs {
     rhi::BufferHandle emissiveTriangles;
     /// The sources that light each cell most, which light sampling reads (MeshPass::LightGrid), or null.
     rhi::BufferHandle lightGrid;
+    /// The lights that move, which the radiance cache leaves out and its reads add fresh (ADR-0137): the
+    /// storage index of MeshPass::DynamicLightsIndex, or kNoTexture for none.
+    std::uint32_t dynamicLights = 0xFFFFFFFFU;
     /// The G-buffer's depth and normals.
     rhi::TextureHandle depth;
     rhi::TextureHandle normals;

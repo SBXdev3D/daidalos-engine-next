@@ -18,6 +18,7 @@
 #include <span>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -283,6 +284,13 @@ public:
     /// kLightMoved for one that moved since, whose light the histories must follow at once.
     [[nodiscard]] std::uint32_t LightMapIndex() const;
     [[nodiscard]] std::uint32_t PreviousLightCount() const { return m_mappedLightCount; }
+    /// The point and spot lights that change (ADR-0137), where the radiance cache, which lags, forgets faster:
+    /// the storage index of a uint for their count, one for how many of them are carried (Light::moves, as the
+    /// flashlight), whose reach long rays do not read the cache in, two unused, then each one's reach
+    /// (DynamicReach), at most kMaxDynamicLights, the carried ones first, then the nearest to the camera. A
+    /// light that travels or turns is one while it lives; one switched on or off, or whose brightness jumps,
+    /// for kDynamicLightFrames frames. A candle's flicker is not a change.
+    [[nodiscard]] std::uint32_t DynamicLightsIndex() const;
 
     /// Multiplies the tilt of every normal map, from the next Prepare.
     void SetNormalStrength(float strength) { m_normalStrength = strength; }
@@ -372,6 +380,9 @@ private:
         /// LightMapIndex's buffer.
         rhi::BufferHandle lightMap;
         std::uint64_t lightMapCapacity = 0;
+        /// DynamicLightsIndex's buffer.
+        rhi::BufferHandle dynamicLights;
+        std::uint64_t dynamicLightCapacity = 0;
         /// The emissive draws, the sources after the analytic lights, and their triangles in world space,
         /// which the GPU writes.
         rhi::BufferHandle emissiveDraws;
@@ -479,8 +490,18 @@ private:
         glm::vec3 position{0.0f};
         glm::vec3 direction{0.0f};
         float brightness = 0.0f;
+        /// Where it reaches (DynamicLightsIndex), or no range for a directional light.
+        DynamicReach reach;
     };
     std::unordered_map<std::uint64_t, LightPlace> m_previousPlaces;
+    /// The lights that moved once and still live (DynamicLightsIndex).
+    std::unordered_set<std::uint64_t> m_movingLights;
+    /// Lights switched on or off lately, by their reach and the frames they stay in DynamicLightsIndex.
+    struct SwitchedLight {
+        DynamicReach reach;
+        std::uint32_t framesLeft = 0;
+    };
+    std::unordered_map<std::uint64_t, SwitchedLight> m_switchedLights;
     std::uint32_t m_lightCount = 0;
     std::uint32_t m_mappedLightCount = 0;
     /// Counts the frames prepared with a camera, which the readback of emission waits on.

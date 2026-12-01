@@ -978,6 +978,7 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
             .materialGrid = impl.meshPass->MaterialGrid(),
             .emissiveTriangles = impl.meshPass->EmissiveTriangles(),
             .lightGrid = lightGrid,
+            .dynamicLights = impl.meshPass->DynamicLightsIndex(),
             .depth = impl.depth,
             .normals = impl.normals,
             // Where the denoiser barely knows a surface, more rays (ADR-0121); after a cut, it will forget all.

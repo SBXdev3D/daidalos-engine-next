@@ -359,6 +359,30 @@ Surface ParticleSurface(Hit hit, float3 rayDirection, FrameData frame) {
     return surface;
 }
 
+// Where a ray hit a mesh, and the face's normal turned towards the ray: what reading the radiance cache there
+// needs, without the material (ADR-0137). The position is the vertices' blend, as ShadeHit's: computed from the
+// ray instead, it falls on either side of a wall that lies on a cell's border, in the neighbouring cell.
+struct HitPlace {
+    float3 position;
+    float3 faceNormal;
+};
+
+HitPlace HitPlaceOf(Hit hit, float3 rayDirection, uint instanceBuffer) {
+    const InstanceData instance = g_instances[instanceBuffer][hit.instance];
+    const uint first = hit.primitive * 3;
+    const float3 a = LoadVertex(instance, g_indices[instance.indexBuffer][first]).position;
+    const float3 b = LoadVertex(instance, g_indices[instance.indexBuffer][first + 1]).position;
+    const float3 c = LoadVertex(instance, g_indices[instance.indexBuffer][first + 2]).position;
+    const float3 w = float3(1.0 - hit.barycentrics.x - hit.barycentrics.y, hit.barycentrics.x, hit.barycentrics.y);
+    HitPlace place;
+    place.position = mul(instance.world, float4(a * w.x + b * w.y + c * w.z, 1.0)).xyz;
+    place.faceNormal = normalize(TransformNormal(instance.world, cross(b - a, c - a)));
+    if (dot(place.faceNormal, rayDirection) > 0.0) {
+        place.faceNormal = -place.faceNormal;
+    }
+    return place;
+}
+
 // coneWidth: the width of the ray's cone where it hits, in meters (ADR-0101), or 0 for full detail. normalMaps:
 // false shades with the vertices' normals (ADR-0136), for bounced light, a blurred average of many hits where a
 // normal map does not show; reflections, glass and the path tracer keep them.

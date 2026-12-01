@@ -409,6 +409,15 @@ constexpr float kMovedDistance = 0.001f;
 constexpr float kMovedCosine = 0.99999f;
 /// Or whose brightness changed by more than this fraction.
 constexpr float kMovedBrightness = 0.01f;
+/// A light that moved farther than this in a frame, in meters, jumped: where it was is dynamic for a while
+/// (ADR-0137), under its key changed by kJumpKey.
+constexpr float kJumpDistance = 1.0f;
+/// What the radiance cache counts as a change of a light (ADR-0137): moving farther than this in a frame, in
+/// meters, turning by more than this cosine (about a degree), or a brightness changing by more than this fraction.
+constexpr float kDynamicDistance = 0.05f;
+constexpr float kDynamicCosine = 0.99985f;
+constexpr float kDynamicBrightness = 0.25f;
+constexpr std::uint64_t kJumpKey = 0x4A554D50ULL << 32U;
 /// Grows an array of a frame slot to hold count elements, doubling, and never to zero. The CPU writes it,
 /// unless it is in GPU memory.
 core::Result<void> Reserve(rhi::Device& device, rhi::BufferHandle& buffer, std::uint64_t& capacity, std::uint64_t count,
@@ -499,6 +508,7 @@ MeshPass::~MeshPass() {
         m_device->DestroyBuffer(slot.gridSources);
         m_device->DestroyBuffer(slot.fogSources);
         m_device->DestroyBuffer(slot.lightMap);
+        m_device->DestroyBuffer(slot.dynamicLights);
         m_device->DestroyBuffer(slot.emissiveDraws);
         m_device->DestroyBuffer(slot.emissiveTriangles);
         m_device->DestroyBuffer(slot.fogVolumes);
@@ -964,6 +974,19 @@ core::Result<MeshPass::FrameLights> MeshPass::PrepareLights(FrameSlot& slot, con
     // Lights that moved since the last frame, whose light the histories must follow at once.
     std::vector<bool> moved;
     std::unordered_map<std::uint64_t, LightPlace> places;
+    // The lights that change (ADR-0137): whether they are carried (Light::moves), their distance to the camera,
+    // squared, and their reach.
+    struct Dynamic {
+        bool carried = false;
+        float distance2 = 0.0f;
+        DynamicReach reach;
+    };
+    std::unordered_set<std::uint64_t> movingKeys;
+    std::vector<Dynamic> dynamic;
+    const auto addDynamic = [&](const DynamicReach& reach, bool carried) {
+        const glm::vec3 offset = glm::vec3(reach.positionRange) - cameraPosition;
+        dynamic.push_back({carried, glm::dot(offset, offset), reach});
+    };
     for (std::uint32_t index = 0; index < lightCount; ++index) {
         const Light& light = view.lights[index];
         const auto bindless = [this](rhi::TextureHandle texture) {
@@ -996,9 +1019,70 @@ core::Result<MeshPass::FrameLights> MeshPass::PrepareLights(FrameSlot& slot, con
                          glm::dot(previous->second.direction, light.direction) < kMovedCosine ||
                          std::abs(previous->second.brightness - brightness) >
                              kMovedBrightness * std::max(previous->second.brightness, brightness)));
-        places.emplace(key, LightPlace{light.position, light.direction, brightness});
+        DynamicReach reach;
+        if (light.type != LightType::Directional) {
+            const float length = glm::length(light.direction);
+            reach = {.positionRange = glm::vec4(light.position, std::max(light.range, 0.0f)),
+                     .directionCone = glm::vec4(length > 0.0f ? light.direction / length : glm::vec3(0.0f, 0.0f, -1.0f),
+                                                light.type == LightType::Spot ? std::cos(light.outerAngle) : -2.0f)};
+        }
+        places.emplace(key, LightPlace{light.position, light.direction, brightness, reach});
+        if (light.type == LightType::Directional) {
+            continue;
+        }
+        // For the radiance cache (ADR-0137), only changes it would show late count: a light that travels or turns
+        // keeps moving while it lives; one whose brightness jumps, as a failing lamp's, changes for a while. A
+        // candle's flicker does neither: its bounced light, averaged, is all the cache needs.
+        const bool travelled = previous != m_previousPlaces.end() &&
+                               (glm::distance(previous->second.position, light.position) > kDynamicDistance ||
+                                glm::dot(previous->second.direction, light.direction) < kDynamicCosine);
+        const bool jumped = previous != m_previousPlaces.end() &&
+                            std::abs(previous->second.brightness - brightness) >
+                                kDynamicBrightness * std::max(previous->second.brightness, brightness);
+        if (light.moves || travelled || m_movingLights.contains(key)) {
+            movingKeys.insert(key);
+            m_switchedLights.erase(key);
+            addDynamic(reach, light.moves);
+            // A light that jumped leaves its light behind in the cache, as one switched off does.
+            if (previous != m_previousPlaces.end() &&
+                glm::distance(previous->second.position, light.position) > kJumpDistance) {
+                m_switchedLights[key ^ kJumpKey] = {previous->second.reach, kDynamicLightFrames};
+            }
+        } else if (jumped || (previous == m_previousPlaces.end() && !m_previousPlaces.empty())) {
+            // Switched on, or much brighter or dimmer.
+            m_switchedLights[key] = {reach, kDynamicLightFrames};
+        }
     }
+    // Switched off, or gone.
+    for (const auto& [key, place] : m_previousPlaces) {
+        if (!places.contains(key) && place.reach.positionRange.w > 0.0f) {
+            m_switchedLights[key] = {place.reach, kDynamicLightFrames};
+        }
+    }
+    std::erase_if(m_switchedLights, [&](auto& entry) {
+        addDynamic(entry.second.reach, false);
+        return --entry.second.framesLeft == 0;
+    });
     m_previousPlaces = std::move(places);
+    m_movingLights = std::move(movingKeys);
+    constexpr std::size_t kDynamicWords = 4 + (kMaxDynamicLights * sizeof(DynamicReach) / sizeof(std::uint32_t));
+    DAI_TRY(Reserve(*m_device, slot.dynamicLights, slot.dynamicLightCapacity, kDynamicWords, kDynamicWords,
+                    sizeof(std::uint32_t), "Dynamic lights"));
+    {
+        // The carried lights first, then the nearest.
+        const std::size_t kept = std::min<std::size_t>(dynamic.size(), kMaxDynamicLights);
+        std::ranges::partial_sort(dynamic, dynamic.begin() + static_cast<std::ptrdiff_t>(kept),
+                                  [](const Dynamic& a, const Dynamic& b) {
+                                      return a.carried != b.carried ? a.carried : a.distance2 < b.distance2;
+                                  });
+        std::array<std::uint32_t, kDynamicWords> words{};
+        words[0] = static_cast<std::uint32_t>(kept);
+        for (std::size_t slotIndex = 0; slotIndex < kept; ++slotIndex) {
+            words[1] += dynamic[slotIndex].carried ? 1U : 0U;
+            std::memcpy(&words[4 + (slotIndex * 8)], &dynamic[slotIndex].reach, sizeof(DynamicReach));
+        }
+        std::memcpy(m_device->Mapped(slot.dynamicLights).data(), words.data(), sizeof(words));
+    }
 
     // Then the emissive draws, each a source of its triangles, once their emission is known (ADR-0044). The
     // flux of a surface that sends the same light everywhere is its radiance times its area times pi.
@@ -1744,6 +1828,11 @@ std::uint32_t MeshPass::FrameDataIndex() const {
 std::uint32_t MeshPass::LightMapIndex() const {
     DAI_ASSERT(m_prepared != nullptr, "No frame is prepared");
     return m_device->StorageIndex(m_prepared->lightMap);
+}
+
+std::uint32_t MeshPass::DynamicLightsIndex() const {
+    DAI_ASSERT(m_prepared != nullptr, "No frame is prepared");
+    return m_device->StorageIndex(m_prepared->dynamicLights);
 }
 
 void MeshPass::RecordDraws(rhi::CommandList& commands, rhi::PipelineHandle oneSided, rhi::PipelineHandle doubleSided,

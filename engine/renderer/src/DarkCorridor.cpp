@@ -104,7 +104,8 @@ Light Flashlight(const glm::vec3& eye, const glm::vec3& target) {
             .color = kFlashlightColor * kFlashlightCandela,
             .range = kFlashlightRange,
             .innerAngle = glm::radians(13.0f),
-            .outerAngle = glm::radians(22.0f)};
+            .outerAngle = glm::radians(22.0f),
+            .moves = true};
 }
 
 } // namespace daidalos::renderer
