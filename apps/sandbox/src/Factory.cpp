@@ -221,7 +221,42 @@ struct Door {
     /// Its box in the navigation mesh (ADR-0069), and whether the mesh has it shut.
     std::optional<navigation::NavBox> navBox;
     bool navShut = true;
+    /// Radians a leaf hung on hinges swings open (ADR-0170), about the upright through its entity; 0 for a door
+    /// that rises or slides.
+    float swing = 0.0f;
+    /// Which way round it swings this time: away from who opened it.
+    float swingSign = 1.0f;
+    glm::quat closedRotation{1.0f, 0.0f, 0.0f, 0.0f};
+    /// The middle of its doorway, on the floor: where it is used and heard, and where the map shows it. A leaf's
+    /// own position is its hinge.
+    glm::vec3 middle{0.0f};
+    /// Where who opened it stood.
+    glm::vec3 openedFrom{0.0f};
 };
+
+/// The second leaf of a pair (ADR-0170): it swings as the door of its id does, on its own hinge.
+struct DoorLeaf {
+    int door = 0;
+    float swing = 0.0f;
+    float swingSign = 1.0f;
+    glm::quat closedRotation{1.0f, 0.0f, 0.0f, 0.0f};
+    /// How far it stands open, from 0 to 1.
+    float shown = 0.0f;
+    std::optional<navigation::NavBox> navBox;
+    bool navShut = true;
+};
+
+/// Which way round a leaf swings to open away from a place: about its upright, a positive turn takes its free
+/// edge towards its own -Z.
+float SwingAwayFrom(const glm::vec3& from, const glm::vec3& hinge, const glm::quat& closedRotation) {
+    return glm::dot(from - hinge, closedRotation * glm::vec3(0.0f, 0.0f, 1.0f)) >= 0.0f ? 1.0f : -1.0f;
+}
+
+/// A leaf's turn at a fraction of its way open: it starts and stops gently.
+glm::quat SwungRotation(const glm::quat& closedRotation, float swing, float fraction) {
+    const float eased = fraction * fraction * (3.0f - 2.0f * fraction);
+    return closedRotation * glm::angleAxis(swing * eased, glm::vec3(0.0f, 1.0f, 0.0f));
+}
 
 template <class T>
 T Number(const scene::Tags& tags, std::string_view key, T fallback) {
@@ -766,7 +801,7 @@ std::optional<SaveSummary> ReadSaveSummary(const std::filesystem::path& file) {
 std::vector<MapDoor> MapDoors(scene::Scene& scene) {
     std::vector<MapDoor> doors;
     scene.World().Each<Door>([&doors](ecs::Entity /*entity*/, const Door& door) {
-        doors.push_back({.position = door.closedPosition, .locked = door.locked, .key = door.key});
+        doors.push_back({.position = door.middle, .locked = door.locked, .key = door.key});
     });
     return doors;
 }
@@ -1328,7 +1363,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     });
 
     world.Each<Door, ecs::LocalTransform>([&](ecs::Entity /*entity*/, Door& door, ecs::LocalTransform& transform) {
-        const float distance = glm::distance(door.closedPosition, eye);
+        const float distance = glm::distance(door.middle, eye);
         const bool byHand = door.radius < 0.0f;
         if (!door.open && (byHand ? interact && distance < kDoorRadius : distance < door.radius)) {
             if (door.locked && !(door.key.empty() ? player.hasRedCard : HasKey(player, door.key))) {
@@ -1345,17 +1380,23 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                 door.open = true;
                 door.openedForCamera = false;
                 door.timeLeft = kDoorOpenTime;
-                playAtCaptioned(&SoundBank::doorStart, door.closedPosition, "caption.door_open");
+                if (door.rise == 0.0f) {
+                    door.openedFrom = eye;
+                }
+                playAtCaptioned(&SoundBank::doorStart, door.middle, "caption.door_open");
             }
         }
         // A cinematic camera flies through the doors a player walks through (ADR-0120): those that open by
         // themselves, and the card reader's; the doors with a red lamp stay shut.
-        if (camera.has_value() && (!byHand || door.cardReader) &&
-            glm::distance(door.closedPosition, *camera) < kCameraDoorRadius) {
+        if (camera.has_value() && (!byHand || door.cardReader || (door.swing > 0.0f && !door.locked)) &&
+            glm::distance(door.middle, *camera) < kCameraDoorRadius) {
             if (!door.open) {
                 door.open = true;
                 door.openedForCamera = true;
-                playAtCaptioned(&SoundBank::doorStart, door.closedPosition, "caption.door_open");
+                if (door.rise == 0.0f) {
+                    door.openedFrom = *camera;
+                }
+                playAtCaptioned(&SoundBank::doorStart, door.middle, "caption.door_open");
             }
             door.timeLeft = std::max(door.timeLeft, door.openedForCamera ? 1.0f : kDoorOpenTime);
         }
@@ -1365,17 +1406,50 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             if (door.timeLeft <= 0.0f && distance >= kDoorRadius) {
                 door.open = false;
                 door.openedForCamera = false;
-                playAtCaptioned(&SoundBank::doorStart, door.closedPosition, "caption.door_close");
+                playAtCaptioned(&SoundBank::doorStart, door.middle, "caption.door_close");
             }
         }
         const float step = kDoorSpeed * delta;
         const float rise = std::clamp(door.rise + (door.open ? step : -step), 0.0f, kDoorRise);
         if (rise != door.rise && (rise == 0.0f || rise == kDoorRise)) {
-            playAt(&SoundBank::doorStop, door.closedPosition);
+            playAt(&SoundBank::doorStop, door.middle);
+        }
+        if (door.swing > 0.0f) {
+            // A leaf on hinges (ADR-0170): it swings away from who opened it.
+            if (door.rise == 0.0f && rise > 0.0f) {
+                door.swingSign = SwingAwayFrom(door.openedFrom, door.closedPosition, door.closedRotation);
+            }
+            door.rise = rise;
+            transform.rotation = SwungRotation(door.closedRotation, door.swingSign * door.swing, door.rise / kDoorRise);
+            return;
         }
         door.rise = rise;
         transform.translation = door.closedPosition + door.travel * (door.rise / kDoorRise);
     });
+    // A pair's second leaf follows its door.
+    struct Swing {
+        int door = 0;
+        float fraction = 0.0f;
+        glm::vec3 from{0.0f};
+    };
+    std::vector<Swing> swings;
+    world.Each<Door>([&swings](ecs::Entity /*entity*/, const Door& door) {
+        if (door.swing > 0.0f) {
+            swings.push_back({door.id, door.rise / kDoorRise, door.openedFrom});
+        }
+    });
+    world.Each<DoorLeaf, ecs::LocalTransform>(
+        [&swings](ecs::Entity /*entity*/, DoorLeaf& leaf, ecs::LocalTransform& transform) {
+            const auto found = std::ranges::find(swings, leaf.door, &Swing::door);
+            if (found == swings.end()) {
+                return;
+            }
+            if (leaf.shown == 0.0f && found->fraction > 0.0f) {
+                leaf.swingSign = SwingAwayFrom(found->from, transform.translation, leaf.closedRotation);
+            }
+            leaf.shown = found->fraction;
+            transform.rotation = SwungRotation(leaf.closedRotation, leaf.swingSign * leaf.swing, leaf.shown);
+        });
 }
 
 /// The level's exposure and haze (ADR-0054), which follow the darkness setting. The sky stays as the level set it.
@@ -1498,6 +1572,22 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     scene::LevelInstance instance(scene, levelPath);
     instance.Build(level);
     ecs::PropagateTransforms(world);
+    // A hidden block is walls and floors, not drawn (ADR-0170): a model is drawn in its place.
+    for (const scene::LevelEntity& entity : level.entities) {
+        if (!entity.block.has_value() || !entity.block->hidden) {
+            continue;
+        }
+        if (const scene::ModelInstance* placed = world.TryGet<scene::ModelInstance>(instance.Find(entity.id))) {
+            std::vector<ecs::Entity> drawn{placed->root};
+            for (std::size_t next = 0; next < drawn.size(); ++next) {
+                world.Remove<scene::MeshRenderer>(drawn[next]);
+                for (ecs::Entity child = world.FirstChild(drawn[next]); !child.IsNull();
+                     child = world.NextSibling(child)) {
+                    drawn.push_back(child);
+                }
+            }
+        }
+    }
     physics::PhysicsWorld& physics = scene.Physics();
 
     // What the game needs from the models' geometry: the level to walk on, what each of its parts is made of,
@@ -1519,7 +1609,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     for (const auto& [owner, placed] : instances) {
         // A level entity tagged as a door, such as a block (ADR-0141), is a door made of its model's geometry.
         const scene::Tags* ownerTags = world.TryGet<scene::Tags>(owner);
-        if (ownerTags != nullptr && ownerTags->kind == "door") {
+        if (ownerTags != nullptr && (ownerTags->kind == "door" || ownerTags->kind == "door_leaf")) {
             for (const scene::Model::Node& node : placed->model->nodes) {
                 if (!node.parts.empty()) {
                     doorShapes[owner.Index()] = {placed->model, &node};
@@ -1791,10 +1881,17 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                      std::string(tags.Value("item")), static_cast<int>(Number(tags, "floor", 0.0f))});
             ++world.Get<Player>(playerEntity).itemCount;
             world.Add<scene::SaveKey>(entity, keyOf(entity));
-        } else if (tags.kind == "door") {
+        } else if (tags.kind == "door" || tags.kind == "door_leaf") {
+            // A door, or the second leaf of a pair (ADR-0170), which swings with the door of its id.
+            const bool secondLeaf = tags.kind == "door_leaf";
+            const ecs::LocalTransform hung = world.Get<ecs::LocalTransform>(entity);
+            const float swing = glm::radians(Number(tags, "swing", 0.0f));
             Door door;
             door.id = Number(tags, "id", 0);
-            door.closedPosition = world.Get<ecs::LocalTransform>(entity).translation;
+            door.closedPosition = hung.translation;
+            door.middle = hung.translation;
+            door.closedRotation = hung.rotation;
+            door.swing = swing;
             door.radius = Number(tags, "radius", 1.0f) < 0.0f ? -1.0f : kDoorRadius;
             door.closable = tags.Value("closable") != "false";
             door.locked = std::ranges::find(lockedDoors, door.id) != lockedDoors.end();
@@ -1804,10 +1901,15 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             door.key = std::string(tags.Value("key"));
             door.locked = door.locked || !door.key.empty();
             if (const float slide = Number(tags, "slide", 0.0f); slide > 0.0f) {
-                door.travel = world.Get<ecs::LocalTransform>(entity).rotation * (-math::kRight * slide);
+                door.travel = hung.rotation * (-math::kRight * slide);
             }
-            world.Add<Door>(entity, door);
-            world.Add<scene::SaveKey>(entity, keyOf(entity));
+            if (secondLeaf) {
+                world.Add<DoorLeaf>(
+                    entity, DoorLeaf{.door = Number(tags, "door", 0), .swing = swing, .closedRotation = hung.rotation});
+            } else {
+                world.Add<Door>(entity, door);
+                world.Add<scene::SaveKey>(entity, keyOf(entity));
+            }
 
             if (const auto found = doorShapes.find(entity.Index()); found != doorShapes.end()) {
                 const scene::Model& model = *found->second.model;
@@ -1836,7 +1938,17 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                         boxHigh = glm::max(boxHigh, at);
                     }
                     doorBoxes.push_back({boxLow - glm::vec3(0.6f, 0.5f, 0.6f), boxHigh + glm::vec3(0.6f, 0.0f, 0.6f)});
-                    world.Get<Door>(entity).navBox = doorBoxes.back();
+                    if (secondLeaf) {
+                        world.Get<DoorLeaf>(entity).navBox = doorBoxes.back();
+                    } else {
+                        Door& made = world.Get<Door>(entity);
+                        made.navBox = doorBoxes.back();
+                        if (swing > 0.0f) {
+                            // A leaf's position is its hinge: its doorway's middle is its box's.
+                            made.middle = glm::vec3((boxLow.x + boxHigh.x) * 0.5f, door.closedPosition.y,
+                                                    (boxLow.z + boxHigh.z) * 0.5f);
+                        }
+                    }
                     DAI_TRY_ASSIGN(physics::BodyId box,
                                    physics.AddKinematicBox(halfExtents, (low + high) * 0.5f, transform));
                     world.Add<scene::KinematicBody>(entity, box);
@@ -1872,6 +1984,19 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         }
     }
     world.Add<BodySurfaces>(playerEntity, std::move(surfaces));
+    // A pair's doorway is between its two hinges (ADR-0170).
+    std::vector<std::pair<int, glm::vec3>> secondHinges;
+    world.Each<DoorLeaf, ecs::LocalTransform>(
+        [&secondHinges](ecs::Entity /*entity*/, const DoorLeaf& leaf, const ecs::LocalTransform& transform) {
+            secondHinges.emplace_back(leaf.door, transform.translation);
+        });
+    world.Each<Door>([&secondHinges](ecs::Entity /*entity*/, Door& door) {
+        for (const auto& [id, hinge] : secondHinges) {
+            if (id == door.id && door.swing > 0.0f) {
+                door.middle = (door.closedPosition + hinge) * 0.5f;
+            }
+        }
+    });
     // Where zombies can walk (ADR-0069): doors cut the mesh, and shut it while they are closed.
     if (core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(walkPositions, walkIndices, doorBoxes)) {
         DAI_LOG_INFO("sandbox", "Navigation mesh: {} polygons in {:.0f} ms", mesh->PolygonCount(),
@@ -2002,14 +2127,22 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
         }
         // An open door lets zombies through (ADR-0069).
         if (navigation::NavMesh* mesh = scene.Navigation()) {
-            world.Each<Door, ecs::LocalTransform>(
-                [mesh](ecs::Entity, Door& door, const ecs::LocalTransform& transform) {
-                    const bool shut = glm::distance(transform.translation, door.closedPosition) < 0.3f;
-                    if (door.navBox.has_value() && shut != door.navShut) {
-                        door.navShut = shut;
-                        mesh->SetBlocked(door.navBox->low, door.navBox->high, shut);
-                    }
-                });
+            world.Each<Door, ecs::LocalTransform>([mesh](ecs::Entity, Door& door,
+                                                         const ecs::LocalTransform& transform) {
+                const bool shut = door.swing > 0.0f ? door.rise < kDoorRise * 0.5f
+                                                    : glm::distance(transform.translation, door.closedPosition) < 0.3f;
+                if (door.navBox.has_value() && shut != door.navShut) {
+                    door.navShut = shut;
+                    mesh->SetBlocked(door.navBox->low, door.navBox->high, shut);
+                }
+            });
+            world.Each<DoorLeaf>([mesh](ecs::Entity, DoorLeaf& leaf) {
+                const bool shut = leaf.shown < 0.5f;
+                if (leaf.navBox.has_value() && shut != leaf.navShut) {
+                    leaf.navShut = shut;
+                    mesh->SetBlocked(leaf.navBox->low, leaf.navBox->high, shut);
+                }
+            });
         }
         // Doors that moved move in the acoustic scene too.
         world.Each<DoorAcoustics, ecs::WorldTransform>(

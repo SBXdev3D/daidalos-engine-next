@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/math/Transform.hpp>
 #include <daidalos/resources/ModelData.hpp>
 #include <daidalos/scene/Blocks.hpp>
 #include <daidalos/scene/Level.hpp>
@@ -9,8 +10,14 @@
 #include <glm/geometric.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <functional>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
 
 using namespace daidalos;
 using scene::BlockShape;
@@ -134,6 +141,121 @@ TEST(BlocksTest, TheManorsLevelsFindEveryFile) {
                 EXPECT_TRUE(std::filesystem::exists(manor / entity.decal->texture)) << entity.name;
             }
         }
+    }
+}
+
+TEST(BlocksTest, AHiddenBlockKeepsItsFlagInTheLevelFile) {
+    // ADR-0170: a block hidden in the game is still its level's walls and floors, under a model drawn in its
+    // place. A block that is drawn does not say so in its file.
+    scene::Level level;
+    scene::LevelEntity entity{.id = 1, .name = "Stairs"};
+    entity.block = LevelBlock{.shape = BlockShape::Stairs, .size = {4.0f, 4.0f, 8.0f}, .steps = 22, .hidden = true};
+    level.entities.push_back(entity);
+    const std::string written = scene::WriteLevel(level);
+    EXPECT_NE(written.find("\"hidden\""), std::string::npos);
+    const core::Result<scene::Level> read = scene::ParseLevel(written);
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(*read, level);
+    ASSERT_TRUE(read->entities[0].block.has_value());
+    EXPECT_TRUE(read->entities[0].block->hidden);
+    level.entities[0].block->hidden = false;
+    EXPECT_EQ(scene::WriteLevel(level).find("\"hidden\""), std::string::npos);
+}
+
+TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
+    // ADR-0170: a leaf hung in a doorway leaves no more than its lining and its clearance (33 mm) between itself
+    // and the wall beside and over it, or its pair's other leaf, and no more than its clearance over the floor.
+    // The grey box's doorways were 10 cm higher than their doors.
+    struct Box {
+        glm::vec3 low{0.0f};
+        glm::vec3 high{0.0f};
+    };
+    const std::filesystem::path manor = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor";
+    const core::Result<scene::Level> level = scene::LoadLevelFile(manor / "Manor.level.json");
+    ASSERT_TRUE(level.has_value()) << core::Format(level.error());
+    std::vector<Box> walls;
+    for (const scene::LevelEntity& entity : level->entities) {
+        if (entity.block && entity.block->shape == BlockShape::Box) {
+            const glm::vec3 half(entity.block->size.x * 0.5f, 0.0f, entity.block->size.z * 0.5f);
+            walls.push_back({entity.transform.translation - half,
+                             entity.transform.translation + half + glm::vec3(0.0f, entity.block->size.y, 0.0f)});
+        }
+    }
+    std::map<std::string, Box, std::less<>> bounds;
+    std::vector<std::pair<std::string, Box>> leaves;
+    for (const scene::LevelEntity& entity : level->entities) {
+        if (!entity.game || (entity.game->kind != "door" && entity.game->kind != "door_leaf") || entity.model.empty()) {
+            continue;
+        }
+        if (!bounds.contains(entity.model)) {
+            const core::Result<resources::ModelData> model = resources::LoadModelFile(manor / entity.model);
+            ASSERT_TRUE(model.has_value()) << entity.name << ": " << core::Format(model.error());
+            Box box{glm::vec3(1e9f), glm::vec3(-1e9f)};
+            for (const resources::ModelPrimitive& primitive : model->primitives) {
+                for (const resources::Vertex& vertex : primitive.mesh.vertices) {
+                    box.low = glm::min(box.low, vertex.position);
+                    box.high = glm::max(box.high, vertex.position);
+                }
+            }
+            bounds.emplace(entity.model, box);
+        }
+        const Box& own = bounds.find(entity.model)->second;
+        const glm::mat4 placed = math::ToMatrix(entity.transform);
+        Box box{glm::vec3(1e9f), glm::vec3(-1e9f)};
+        for (int corner = 0; corner < 8; ++corner) {
+            const glm::vec3 at = math::TransformPoint(placed, glm::vec3((corner & 1) != 0 ? own.high.x : own.low.x,
+                                                                        (corner & 2) != 0 ? own.high.y : own.low.y,
+                                                                        (corner & 4) != 0 ? own.high.z : own.low.z));
+            box.low = glm::min(box.low, at);
+            box.high = glm::max(box.high, at);
+        }
+        leaves.emplace_back(entity.name, box);
+    }
+    EXPECT_GE(leaves.size(), 29U);
+    constexpr float kLining = 0.034f;
+    constexpr float kFloor = 0.012f;
+    for (const auto& [name, leaf] : leaves) {
+        // The leaf's width runs along x or z; its thickness is across.
+        const int along = leaf.high.x - leaf.low.x > leaf.high.z - leaf.low.z ? 0 : 2;
+        const int across = 2 - along;
+        const glm::vec3 middle = (leaf.low + leaf.high) * 0.5f;
+        float over = 1e9f;
+        float under = 1e9f;
+        float before = 1e9f;
+        float after = 1e9f;
+        std::vector<Box> beside = walls;
+        for (const auto& [other, box] : leaves) {
+            if (other != name) {
+                beside.push_back(box);
+            }
+        }
+        for (const Box& wall : walls) {
+            const bool above = wall.low[along] < middle[along] && middle[along] < wall.high[along] &&
+                               wall.low[across] <= middle[across] + 0.01f &&
+                               middle[across] - 0.01f <= wall.high[across];
+            if (above && wall.low.y >= leaf.high.y - 0.001f) {
+                over = std::min(over, wall.low.y - leaf.high.y);
+            }
+            if (above && wall.high.y <= leaf.low.y + 0.001f) {
+                under = std::min(under, leaf.low.y - wall.high.y);
+            }
+        }
+        for (const Box& wall : beside) {
+            const bool levelWith = wall.low.y < middle.y && middle.y < wall.high.y &&
+                                   wall.low[across] <= middle[across] + 0.05f &&
+                                   middle[across] - 0.05f <= wall.high[across];
+            if (levelWith && wall.high[along] <= leaf.low[along] + 0.001f) {
+                before = std::min(before, leaf.low[along] - wall.high[along]);
+            }
+            if (levelWith && wall.low[along] >= leaf.high[along] - 0.001f) {
+                after = std::min(after, wall.low[along] - leaf.high[along]);
+            }
+        }
+        EXPECT_LE(over, kLining) << name << ": the gap over it";
+        EXPECT_LE(before, kLining) << name << ": the gap beside it";
+        EXPECT_LE(after, kLining) << name << ": the gap beside it";
+        EXPECT_LE(under, kFloor) << name << ": the gap under it";
+        EXPECT_GT(under, 0.0f) << name << ": it drags on the floor";
     }
 }
 

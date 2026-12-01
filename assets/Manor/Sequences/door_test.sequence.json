@@ -1,0 +1,9 @@
+{
+  "comment": "A camera by the hall's door to the dining room: hinged doors open for it (ADR-0170).",
+  "cues": [
+    {"at": 0, "camera": {"path": "smooth", "keys": [
+      {"at": 0, "position": [-2.6, 1.9, -1.6], "target": [-7.0, 1.3, -4.5], "aperture": 0, "focus": 4},
+      {"at": 30, "position": [-2.6, 1.9, -1.6], "target": [-7.0, 1.3, -4.5], "aperture": 0, "focus": 4}
+    ]}}
+  ]
+}
