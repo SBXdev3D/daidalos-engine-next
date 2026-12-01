@@ -34,5 +34,38 @@
   "paving": {
     "tile": 3.0,
     "relief": 0.008
+  },
+  "oak_worn": {
+    "tile": [
+      1.0,
+      0.5
+    ],
+    "relief": 0.0
+  },
+  "checker_marble": {
+    "tile": 3.0,
+    "relief": 0.0
+  },
+  "plaster_old": {
+    "tile": 1.0,
+    "relief": 0.004
+  },
+  "iron_rusty": {
+    "tile": 2.0,
+    "relief": 0.0
+  },
+  "damask": {
+    "tile": [
+      1.1,
+      1.54
+    ],
+    "relief": 0.0
+  },
+  "runner": {
+    "tile": [
+      1.0,
+      0.7
+    ],
+    "relief": 0.0
   }
 }

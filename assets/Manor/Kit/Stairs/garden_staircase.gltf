@@ -39,7 +39,8 @@
     }
    },
    "extras": {
-    "surface": "stone"
+    "surface": "stone",
+    "age": 0.7
    },
    "normalTexture": {
     "index": 2

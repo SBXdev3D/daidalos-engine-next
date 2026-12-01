@@ -24,9 +24,9 @@
    "name": "oak",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.42,
-     0.3,
-     0.22,
+     0.78,
+     0.7,
+     0.62,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -39,7 +39,8 @@
     }
    },
    "extras": {
-    "surface": "wood"
+    "surface": "wood",
+    "age": 0.6
    },
    "normalTexture": {
     "index": 2
@@ -66,7 +67,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 18226,
+   "count": 18230,
    "max": [
     4.914000034332275,
     1.4290000200271606,
@@ -82,13 +83,13 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 18226,
+   "count": 18230,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 18226,
+   "count": 18230,
    "type": "VEC2"
   },
   {
@@ -101,32 +102,32 @@
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 218712,
+   "byteLength": 218760,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 218712,
-   "byteOffset": 218712,
+   "byteLength": 218760,
+   "byteOffset": 218760,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 145808,
-   "byteOffset": 437424,
+   "byteLength": 145840,
+   "byteOffset": 437520,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 150072,
-   "byteOffset": 583232,
+   "byteOffset": 583360,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 733304,
+   "byteLength": 733432,
    "uri": "balustrade_480.bin"
   }
  ],
@@ -155,15 +156,15 @@
  ],
  "images": [
   {
-   "uri": "../Materials/dark_wood_d.ktx2",
+   "uri": "../Materials/oak_worn_d.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/dark_wood_mr.ktx2",
+   "uri": "../Materials/oak_worn_mr.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/dark_wood_n.ktx2",
+   "uri": "../Materials/oak_worn_n.ktx2",
    "mimeType": "image/ktx2"
   }
  ],

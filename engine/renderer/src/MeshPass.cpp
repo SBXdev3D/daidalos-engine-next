@@ -364,7 +364,8 @@ struct GpuMaterial {
     float irisDepth;
     glm::vec4 irises;
     float rain; // Glass: rain on it (ADR-0158).
-    float padding[3];
+    float age;  // Stains, runs and dust (ADR-0172).
+    float padding[2];
 };
 static_assert(sizeof(GpuMaterial) == 176);
 
@@ -840,6 +841,7 @@ void MeshPass::WriteMaterial(std::uint32_t slot, const MaterialDesc& desc) {
         .irisDepth = std::max(desc.irisDepth, 0.0f),
         .irises = desc.irises,
         .rain = std::clamp(desc.rain, 0.0f, 1.0f),
+        .age = std::clamp(desc.age, 0.0f, 1.0f),
         .padding = {},
     };
     // A slot may still be read by a frame in flight: that frame shows the new values, and nothing worse.

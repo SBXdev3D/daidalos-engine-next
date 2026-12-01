@@ -96,6 +96,14 @@ TEST(GltfMaterialsTest, ShadingLoadsBack) {
     EXPECT_FLOAT_EQ(standard.irisRadius, 0.0f);
 }
 
+TEST(GltfMaterialsTest, AgeLoadsBack) {
+    // Years without care (ADR-0172) live in the extras, and a surface that is kept says nothing of them.
+    resources::MaterialData old;
+    old.age = 0.7f;
+    EXPECT_FLOAT_EQ(RoundTrip("quad.gltf", old).age, 0.7f);
+    EXPECT_FLOAT_EQ(RoundTrip("quad.gltf", resources::MaterialData{}).age, 0.0f);
+}
+
 TEST(GltfMaterialsTest, BlendedLoadsBackAndTurnsOpaqueAgain) {
     // glTF's alphaMode BLEND (ADR-0157), which takes the place of a cutoff.
     resources::MaterialData blended;

@@ -89,7 +89,7 @@ dai_add_shaders(TARGET daidalos_renderer
         shaders/MaterialGrid.slang shaders/LightGrid.slang shaders/DepthProbe.slang
     INCLUDES shaders/Bsdf.slang shaders/RayQueries.slangh shaders/GlobalIllumination.slangh shaders/MeshCommon.slangh shaders/GBufferSurface.slangh shaders/MeshTypes.slangh shaders/Particles.slangh shaders/ParticleSpawning.slangh
         shaders/Denoiser.slangh shaders/Random.slangh shaders/Lights.slangh shaders/GBuffer.slangh shaders/Restir.slangh shaders/RestirSpatial.slangh shaders/Fog.slangh
-        shaders/Decals.slangh shaders/Wetness.slangh shaders/ParticleTypes.slangh shaders/MaterialGrid.slangh shaders/LightGrid.slangh shaders/GiFill.slangh
+        shaders/Decals.slangh shaders/Wetness.slangh shaders/Age.slangh shaders/ParticleTypes.slangh shaders/MaterialGrid.slangh shaders/LightGrid.slangh shaders/GiFill.slangh
         shaders/GiTrace.slangh)
 
 # AMD FSR 3.1's upscaler (ADR-0050): AMD's passes, unchanged, through the engine's callbacks. Its headers

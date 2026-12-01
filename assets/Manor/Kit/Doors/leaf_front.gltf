@@ -24,9 +24,9 @@
    "name": "oak",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.42,
-     0.3,
-     0.22,
+     0.78,
+     0.7,
+     0.62,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -39,7 +39,8 @@
     }
    },
    "extras": {
-    "surface": "wood"
+    "surface": "wood",
+    "age": 0.6
    },
    "normalTexture": {
     "index": 2
@@ -49,32 +50,43 @@
    "name": "brass",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.78,
-     0.57,
-     0.24,
+     0.52,
+     0.38,
+     0.17,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.32
+    "roughnessFactor": 0.46
    },
    "extras": {
-    "surface": "metal"
+    "surface": "metal",
+    "age": 0.6
    }
   },
   {
    "name": "iron",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.1,
-     0.1,
-     0.11,
+     0.32,
+     0.3,
+     0.29,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.55
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 3
+    },
+    "metallicRoughnessTexture": {
+     "index": 4
+    }
    },
    "extras": {
-    "surface": "metal"
+    "surface": "metal",
+    "age": 0.5
+   },
+   "normalTexture": {
+    "index": 5
    }
   }
  ],
@@ -356,19 +368,52 @@
      "source": 2
     }
    }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 3
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 4
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 5
+    }
+   }
   }
  ],
  "images": [
   {
-   "uri": "../Materials/dark_wood_d.ktx2",
+   "uri": "../Materials/oak_worn_d.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/dark_wood_mr.ktx2",
+   "uri": "../Materials/oak_worn_mr.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/dark_wood_n.ktx2",
+   "uri": "../Materials/oak_worn_n.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/iron_rusty_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/iron_rusty_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/iron_rusty_n.ktx2",
    "mimeType": "image/ktx2"
   }
  ],

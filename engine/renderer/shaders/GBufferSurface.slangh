@@ -7,6 +7,7 @@
 
 #include "Decals.slangh"
 #include "Wetness.slangh"
+#include "Age.slangh"
 
 // The G-buffer's pixel shader (ADR-0044), which the meshes (GBuffer.slang) and mesh particles
 // (ParticleMesh.slang, ADR-0053) share. Include after MeshCommon.slangh.
@@ -164,6 +165,15 @@ GBufferOutput PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) {
         layers.strand = dot(tangent.xyz, tangent.xyz) > 0.0 ? normalize(b) : float3(0.0, 1.0, 0.0);
         layers.sheen = baseColor.rgb;
         layers.coat = 0.0;
+    }
+    // Age (ADR-0172): stains, runs and dust, under the water.
+    if (material.age > 0.0) {
+#ifndef DAI_NO_INSTANCE_EMISSIVE_SCALE
+        const float3 place = AgePlace(g_instances[g_push.instanceBuffer][g_push.instanceIndex].world, input.worldPosition);
+#else
+        const float3 place = input.worldPosition;
+#endif
+        ApplyAge(place, faceNormal, material.age, true, baseColor.rgb, metallic, roughness, layers);
     }
     ApplyWetness(frame, input.worldPosition, faceNormal, material.porosity,
                  baseColor.rgb, roughness, normal, layers);
