@@ -1,6 +1,6 @@
 # ADR-0173: The entrance hall, rebuilt
 
-- **Status:** Proposed (for the owner's review)
+- **Status:** Accepted (the owner, 2026-12-01: "yes for now"; the palette and the wear are right; "not dark enough", so its lights were dimmed; the same finish for the other rooms, and far more work on the house's front and entrance)
 - **Date:** 2026-12-01
 
 ## Context
@@ -26,12 +26,15 @@ Manor step 28.7 (`docs/proposals/manor.md`), the third of the architecture pass 
 
 **Shells have an outer face:** plain stone a wall's thickness behind each wall, cut where its windows are, and over the ceiling. From the court the house is no longer seen through, and no light leaks in. Windows' reveals go through the whole wall.
 
-**The moon shines down.** Its rotation had the wrong sign since the grey box was made (ADR-0141): it shone upwards, so the house never had moonlight, and lightning, which flashes the same light, lit nothing. It now comes from the south-west at 38 degrees, 6 lux, into the south and west windows.
+**The moon shines down.** Its rotation had the wrong sign since the grey box was made (ADR-0141): it shone upwards, so the house never had moonlight, and lightning, which flashes the same light, lit nothing. It now comes from the south-west at 38 degrees, into the south and west windows.
 
 **Light:**
 - flames take their colour from their temperature (2300 K) with a pale tint. The first dressing multiplied a deep orange by 1900 K, and every room drowned in one red-orange;
-- the chandeliers' lights are stronger (34 cd) and hang lower, under the middle of their coffers;
+- the chandeliers' lights hang lower, under the middle of their coffers;
+- after the owner's review, darker: the chandeliers at 13 cd, the sconces at 0.7 cd, the fire at 3.2 cd, the moon at 4 lux. Candlelight is pools in the dark, not a lit room;
 - damp under the tall windows' sills and grime where it dried on the floor; soot before the hearth.
+
+**A window is a way to see out** (found by the owner from the hall's window): the court's statues and far wall vanished through the glass, leaving their shadows, because a room is drawn only when a doorway's cell shows it (ADR-0089). Each window onto another room now has a cell, as doorways have.
 
 **The first dressing's props stay** (ADR-0169), placed as they were, on the new mantel and against the new walls.
 
@@ -43,11 +46,6 @@ Manor step 28.7 (`docs/proposals/manor.md`), the third of the architecture pass 
 - **Tested:** the level's audit (doors, stairs, props) and `BlocksTest`'s manor tests pass with the hall's shell.
 - **Recorded:** `build/recordings/hall_tour.mp4`, and captures from six stations (`capture_stations.py`).
 - **Size:** the kit is 197 MB, 25 MB more than after 28.6 (velvet, stone, the shell's pieces).
-- **For the owner to judge:**
-  - whether this is the finish wanted, before the other rooms are built the same way;
-  - the palette: gold damask, dark oak, red carpet and drapes;
-  - how dark the hall is, and how blue the night;
-  - how worn it looks: the age is in the materials and a few stains so far.
 - **Known limits, for 28.8 and 28.9:**
   - the stairs' sides under the strings are plain boards, not panelled;
   - nothing is broken yet: no missing balusters, fallen plaster, torn drapes or dust sheets;
