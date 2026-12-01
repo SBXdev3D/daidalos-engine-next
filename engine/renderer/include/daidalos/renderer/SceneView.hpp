@@ -245,6 +245,10 @@ struct Light {
     rhi::TextureHandle cookie;
     /// The cookie's up, across the light's direction.
     glm::vec3 up{0.0f, 1.0f, 0.0f};
+    /// It moves with something, as the player's flashlight with the camera: the radiance cache, which lags,
+    /// leaves it out from the first frame, and reads of the cache add its light fresh (ADR-0137). A point or
+    /// spot light that moves once is treated so too.
+    bool moves = false;
 };
 
 /// What the renderer draws in one frame. It holds copies, so that rendering never touches the ECS

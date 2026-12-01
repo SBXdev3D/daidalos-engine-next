@@ -74,6 +74,8 @@ The largest group on High, and it costs about the same on every preset at full s
 
 ### 23.5 Long rays stop at the cache (ADR-0137)
 
+*Done: long rays read the cache, except where the flashlight reaches, and the cache forgets fast where lights change; reads of the cache at ray hits now land in the cell it wrote, which made the cache alone about as close as a bounce. Indirect light about 1 ms less on High, 2.3 to 2.9 ms on Ultra; with the flashlight on, little gain. High on the loading floor: 11.22 ms (main 12.58 in the same rounds).*
+
 SHaRC's rule: a path keeps tracing only while its segment is shorter than the cache cell at its hit. Short rays are the contacts, where the cache looks blocky, so they keep their lit bounce. Long rays read the cache. This changes the image slightly, so FLIP against the path tracer decides, with the dark corridor tests and the showcase's places. Estimate: 1.0 to 1.8 ms on High, more on Ultra's two bounces (5.8 to 6.0 ms of indirect light on the loading floor).
 
 ### 23.6 Last frame's light for hits on screen (ADR-0138)

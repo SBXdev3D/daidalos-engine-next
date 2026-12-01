@@ -34,6 +34,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -1612,7 +1613,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                      .range = kFlashlightRange,
                                      .innerAngle = kFlashlightInnerAngle,
                                      .outerAngle = kFlashlightOuterAngle,
-                                     .enabled = false});
+                                     .enabled = false,
+                                     .moves = true});
     // The beam of a real torch: a hot spot, its ring and spill, through a lens (ADR-0058).
     {
         const std::string levelDirectory = ContentDirectory(levelPath, options.content);

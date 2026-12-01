@@ -57,7 +57,8 @@ void ExtractLights(ecs::World& world, renderer::SceneView& view) {
                  .id = SceneIdOf(entity),
                  .profile = textures != nullptr ? textures->profile : rhi::TextureHandle{},
                  .cookie = textures != nullptr ? textures->cookie : rhi::TextureHandle{},
-                 .up = glm::normalize(glm::vec3(transform.matrix[1]))});
+                 .up = glm::normalize(glm::vec3(transform.matrix[1])),
+                 .moves = light.moves});
         });
 }
 

@@ -121,6 +121,8 @@ struct Light {
     std::string cookie;
     /// Flicker, failure, power cuts: what changes its brightness over time, and its lamp's glow with it.
     LightAnimation animation;
+    /// It moves with something, as a flashlight in a hand (renderer::Light::moves, ADR-0137). Not saved in levels.
+    bool moves = false;
     [[nodiscard]] bool operator==(const Light&) const = default;
 };
 

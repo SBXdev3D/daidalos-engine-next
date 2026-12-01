@@ -60,6 +60,7 @@ struct GiPushConstants {
     std::uint32_t motion;
     std::uint32_t counters;
     std::uint32_t counterSlot;
+    std::uint32_t dynamicLights;
 };
 static_assert(sizeof(GiPushConstants) <= rhi::kMaxPushConstantSize);
 
@@ -251,7 +252,8 @@ GiPushConstants GlobalIllumination::PushConstants(const GlobalIlluminationInputs
                            inputs.denoiserGuides ? m_device->BindlessIndex(inputs.denoiserGuides) : kNoTexture,
                            inputs.denoiserGuides ? m_device->BindlessIndex(inputs.motion) : kNoTexture,
                            inputs.countRays ? m_device->StorageIndex(m_counters) : kNoTexture,
-                           kCounterSlotUpdate};
+                           kCounterSlotUpdate,
+                           inputs.dynamicLights};
 }
 
 std::optional<GiCounts> GlobalIllumination::ReadCounts(std::uint32_t slot) {

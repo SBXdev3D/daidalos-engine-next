@@ -60,12 +60,7 @@ float3 IndirectAt(FrameData frame, Surface surface, inout uint random) {
     if (hit.particle) {
         return hit.particleLight;
     }
-    const InstanceData instance = g_instances[g_gi.instanceBuffer][hit.instance];
-    float3 hitNormal = normalize(FaceNormal(instance, hit.primitive));
-    if (dot(hitNormal, ray.Direction) > 0.0) {
-        hitNormal = -hitNormal;
-    }
-    return CachedRadiance(frame, ray.Origin + ray.Direction * hit.distance, hitNormal);
+    return CachedRadianceAtHit(frame, hit, ray);
 }
 
 // The light of the frame's lights that a surface sends towards view, with its whole BSDF: one light chosen
