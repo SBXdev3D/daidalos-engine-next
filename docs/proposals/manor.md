@@ -244,6 +244,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - **The ray-tracing scene:** objects far from every visible room leave the TLAS. They have to stay in when they can cast light or shadows into a room that is seen.
   - **Loading:** GPU objects created off the main thread, and the house loaded per wing behind a door's opening if one load is too long.
 - **27.3 Blended transparency** (ADR-0157).
+  - *Done: a forward pass after glass, farthest first, lit as thin sheets by sampled lights and the indirect light behind them (the reservoirs are the G-buffer's); the content comes with the props (28.2).*
   - A sorted forward pass for blended surfaces, lit by the same reservoirs.
   - **The house's uses:** dirty and rain-streaked windows, lace curtains, cobwebs, smoke sheets.
 - **27.4 Interior light** (ADR-0158).

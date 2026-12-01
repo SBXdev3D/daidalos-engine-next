@@ -57,6 +57,11 @@ bool EditValues(resources::MaterialData& values, const renderer::MaterialDesc& d
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("Pixels with a lower alpha are cut out: leaves, fences. 0 keeps every pixel");
         }
+        changed |= ImGui::Checkbox("Blended", &values.blend);
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("Seen through by its alpha, lit as a thin sheet: lace, cobwebs, grime on glass. "
+                              "Casts no shadow");
+        }
         changed |= ImGui::Checkbox("Both sides", &values.doubleSided);
     }
     if (ImGui::CollapsingHeader("Emission")) {

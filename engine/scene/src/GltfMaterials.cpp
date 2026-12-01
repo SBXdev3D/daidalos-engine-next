@@ -105,12 +105,15 @@ void Write(JsonObject& material, const resources::MaterialData& values) {
         }
     }
 
-    if (values.alphaCutoff > 0.0f) {
+    if (values.blend) {
+        material.insert_or_assign("alphaMode", Json{std::string("BLEND")});
+        material.erase("alphaCutoff");
+    } else if (values.alphaCutoff > 0.0f) {
         material.insert_or_assign("alphaMode", Json{std::string("MASK")});
         material.insert_or_assign("alphaCutoff", Number(values.alphaCutoff));
     } else if (const auto mode = material.find("alphaMode"); mode != material.end() &&
                                                              std::holds_alternative<std::string>(mode->second.value) &&
-                                                             std::get<std::string>(mode->second.value) == "MASK") {
+                                                             std::get<std::string>(mode->second.value) != "OPAQUE") {
         material.erase("alphaMode");
         material.erase("alphaCutoff");
     }

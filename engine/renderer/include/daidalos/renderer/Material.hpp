@@ -47,6 +47,9 @@ struct MaterialDesc {
     float occlusionStrength = 1.0f;
     /// Pixels with a lower alpha are discarded. 0 keeps every pixel.
     float alphaCutoff = 0.0f;
+    /// Blended over the frame by its alpha (glTF's alphaMode BLEND, ADR-0157): drawn after glass, farthest
+    /// first, lit as a thin sheet; it casts no shadow and rays don't see it.
+    bool blend = false;
     /// Draws both sides of the triangles.
     bool doubleSided = false;
     /// Glass (ADR-0042): the fraction of the light that goes through, tinted by the base color. Above zero,

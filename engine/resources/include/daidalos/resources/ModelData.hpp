@@ -76,6 +76,8 @@ struct MaterialData {
     float occlusionStrength = 1.0f;
     /// Pixels with a lower alpha are discarded. 0 keeps every pixel.
     float alphaCutoff = 0.0f;
+    /// glTF's alphaMode BLEND: drawn over the frame, blended by its alpha (ADR-0157).
+    bool blend = false;
     bool doubleSided = false;
     /// KHR_materials_transmission: the fraction of the light that goes through. Above zero, the material is
     /// glass (ADR-0042).
