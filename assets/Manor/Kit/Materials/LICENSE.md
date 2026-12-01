@@ -1,15 +1,26 @@
 # The manor kit's materials
 
-From [ambientCG](https://ambientcg.com), under CC0 1.0 (public domain): no attribution is required, it is given here anyway. Converted to KTX2 by daidalos-engine-next-scripts/fetch_kit_materials.py (ADR-0159).
+From [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), under CC0 1.0 (public domain): no attribution is required, it is given here anyway. Converted to KTX2 by daidalos-engine-next-scripts/fetch_kit_materials.py (ADR-0159, ADR-0172).
 
-| Set | ambientCG | Used for | Tile | Relief |
+| Set | Source | Used for | Tile | Relief |
 |---|---|---|---|---|
-| wallpaper | [Wallpaper001C](https://ambientcg.com/view?id=Wallpaper001C) | wallpaper | 1.0 m | 0 mm |
-| plaster | [Plaster001](https://ambientcg.com/view?id=Plaster001) | ceiling and plain wall plaster | 2.0 m | 2 mm |
-| dark_wood | [Wood063](https://ambientcg.com/view?id=Wood063) | panelling, trims, frames | 1.5 m | 0 mm |
-| wood_floor | [WoodFloor043](https://ambientcg.com/view?id=WoodFloor043) | floorboards | 2.0 m | 3 mm |
-| marble | [Marble012](https://ambientcg.com/view?id=Marble012) | the hall's floor | 2.0 m | 0 mm |
-| tiles | [Tiles139](https://ambientcg.com/view?id=Tiles139) | kitchen and bathroom tiles | 1.0 m | 3 mm |
-| carpet | [Carpet016](https://ambientcg.com/view?id=Carpet016) | carpets and runners | 1.0 m | 0 mm |
-| bricks | [Bricks106A](https://ambientcg.com/view?id=Bricks106A) | cellars and chapel | 2.0 m | 12 mm |
-| paving | [PavingStones128](https://ambientcg.com/view?id=PavingStones128) | the courts | 3.0 m | 8 mm |
+| wallpaper | ambientCG: [Wallpaper001C](https://ambientcg.com/view?id=Wallpaper001C) | the first dressing's wallpaper | 1.0 m | 0 mm |
+| plaster | ambientCG: [Plaster001](https://ambientcg.com/view?id=Plaster001) | ceiling and plain wall plaster | 2.0 m | 2 mm |
+| dark_wood | ambientCG: [Wood063](https://ambientcg.com/view?id=Wood063) | the first dressing's panelling and trims | 1.5 m | 0 mm |
+| wood_floor | ambientCG: [WoodFloor043](https://ambientcg.com/view?id=WoodFloor043) | floorboards | 2.0 m | 3 mm |
+| marble | ambientCG: [Marble012](https://ambientcg.com/view?id=Marble012) | mantels, pedestals, the front door's surround | 2.0 m | 0 mm |
+| tiles | ambientCG: [Tiles139](https://ambientcg.com/view?id=Tiles139) | kitchen and bathroom tiles | 1.0 m | 3 mm |
+| carpet | ambientCG: [Carpet016](https://ambientcg.com/view?id=Carpet016) | carpets and runners | 1.0 m | 0 mm |
+| bricks | ambientCG: [Bricks106A](https://ambientcg.com/view?id=Bricks106A) | cellars and chapel | 2.0 m | 12 mm |
+| paving | ambientCG: [PavingStones128](https://ambientcg.com/view?id=PavingStones128) | the courts | 3.0 m | 8 mm |
+| oak_worn | Poly Haven: [wood_cabinet_worn_long](https://polyhaven.com/a/wood_cabinet_worn_long) | doors, frames, panelling, stairs: worn varnish | 1.0 by 0.5 m | 0 mm |
+| checker_marble | Poly Haven: [floor_tiles_06](https://polyhaven.com/a/floor_tiles_06) | the hall's floor: scuffed black and white tiles | 3.0 m | 0 mm |
+| plaster_old | Poly Haven: [white_rough_plaster](https://polyhaven.com/a/white_rough_plaster) | ceilings and bare walls: flaking plaster | 1.0 m | 4 mm |
+| iron_rusty | Poly Haven: [rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | ironwork | 2.0 m | 0 mm |
+
+Made by the project (daidalos-engine-next-scripts/make_kit_textures.py), under its own licence (MIT OR Apache-2.0):
+
+| Set | Used for | Tile | Relief |
+|---|---|---|---|
+| damask | silk damask wallpaper, tone on tone: tinted by each room | 1.1 by 1.54 m | 0 mm |
+| runner | the stair carpet, across its width | 1.0 by 0.7 m | 0 mm |

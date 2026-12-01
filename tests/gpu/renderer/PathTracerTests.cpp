@@ -3441,3 +3441,61 @@ TEST_F(PathTracerTest, RainRunsDownWindowGlass) {
     EXPECT_GT(wetChange, 20.0 * std::max(dryMoved, 1e-5));
     EXPECT_GT(moved, 10.0 * std::max(dryMoved, 1e-5));
 }
+
+TEST_F(PathTracerTest, AgeStainsUprightFacesAndDustsLevelOnes) {
+    // ADR-0172: a material's age stains it, more so in runs down its upright faces, and lays dust on the faces
+    // that look up, which greys their color. The pattern is fixed to the object: turned with its light and its
+    // camera, an aged slab looks the same.
+    constexpr rhi::Extent kExtent{96, 96};
+    const auto render = [&](float age, bool lying, float turn) {
+        MaterialDesc desc;
+        desc.baseColorFactor = lying ? glm::vec4(0.6f, 0.05f, 0.05f, 1.0f) : glm::vec4(0.8f, 0.8f, 0.8f, 1.0f);
+        desc.metallicFactor = 0.0f;
+        desc.roughnessFactor = 0.6f;
+        desc.age = age;
+        SceneView view;
+        view.atmosphere = Dark();
+        const glm::mat4 turned = glm::rotate(glm::mat4(1.0f), turn, glm::vec3(0.0f, 1.0f, 0.0f));
+        // A slab three meters across: upright as a wall, or lying as a floor.
+        const glm::vec3 size = lying ? glm::vec3(3.0f, 0.02f, 3.0f) : glm::vec3(3.0f, 3.0f, 0.02f);
+        view.draws.push_back(
+            {.mesh = m_cube, .world = turned * glm::scale(glm::mat4(1.0f), size), .material = Material(desc)});
+        const glm::vec3 eye =
+            glm::vec3(turned * glm::vec4(lying ? glm::vec3(0.0f, 2.4f, 0.8f) : glm::vec3(0.0f, 0.0f, 2.5f), 1.0f));
+        view.lights.push_back({.position = eye, .color = glm::vec3(40.0f), .range = 20.0f});
+        view.camera = LookAt(eye, {0.0f, 0.0f, 0.0f}, glm::radians(50.0f));
+        return Rasterize(view, kExtent, {.frames = 1, .warmup = 2});
+    };
+    const auto mean = [](const Image& image, auto&& of) {
+        double sum = 0.0;
+        for (std::size_t index = 0; index < image.size(); ++index) {
+            sum += of(image[index]);
+        }
+        return sum / static_cast<double>(image.size());
+    };
+    const auto light = [](const auto& pixel) { return static_cast<double>(Luminance(pixel)); };
+    const auto redness = [](const auto& pixel) { return static_cast<double>(pixel.r - pixel.g); };
+
+    const Image keptWall = render(0.0f, false, 0.0f);
+    const Image oldWall = render(1.0f, false, 0.0f);
+    const double keptLight = mean(keptWall, light);
+    const double oldLight = mean(oldWall, light);
+    std::printf("wall: kept %.4f, old %.4f\n", keptLight, oldLight);
+    EXPECT_LT(oldLight, 0.9 * keptLight) << "stains darken an old wall";
+
+    const Image keptFloor = render(0.0f, true, 0.0f);
+    const Image oldFloor = render(1.0f, true, 0.0f);
+    const double keptRed = mean(keptFloor, redness);
+    const double oldRed = mean(oldFloor, redness);
+    std::printf("floor: redness kept %.4f, old %.4f\n", keptRed, oldRed);
+    EXPECT_LT(oldRed, 0.85 * keptRed) << "dust greys an old floor";
+
+    const Image turnedWall = render(1.0f, false, 1.0f);
+    double moved = 0.0;
+    for (std::size_t index = 0; index < oldWall.size(); ++index) {
+        moved += std::abs(Luminance(oldWall[index]) - Luminance(turnedWall[index]));
+    }
+    moved /= static_cast<double>(oldWall.size());
+    std::printf("turned: %.5f of %.4f\n", moved, oldLight);
+    EXPECT_LT(moved, 0.03 * oldLight) << "the pattern turns with the object";
+}

@@ -115,6 +115,7 @@ bool EditValues(resources::MaterialData& values, const renderer::MaterialDesc& d
             ImGui::SetTooltip("What impacts throw up and how steps and shots sound on it");
         }
         changed |= ImGui::SliderFloat("Porosity", &values.porosity, 0.0f, 1.0f);
+        changed |= ImGui::SliderFloat("Age", &values.age, 0.0f, 1.0f);
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("How much water it soaks up: wet, a porous surface darkens (ADR-0061)");
         }

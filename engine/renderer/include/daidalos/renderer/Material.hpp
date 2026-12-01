@@ -60,6 +60,9 @@ struct MaterialDesc {
     /// Glass: how much rain runs down it, from 0 to 1 (ADR-0158): drops that come and go, and drops that run
     /// down leaving a trail, which bend its reflection and what is seen through it.
     float rain = 0.0f;
+    /// How much years without care show on it, from 0 to 1 (ADR-0172): stains that darken and dull it, runs
+    /// down its upright faces, dust on those that look up. The pattern is fixed to each object.
+    float age = 0.0f;
     /// Thin glass, such as a window, bends nothing. Thick glass is a closed mesh: light bends where it enters
     /// and where it leaves, and is absorbed on the way.
     bool thin = true;

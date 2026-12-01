@@ -1,0 +1,85 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#ifndef DAIDALOS_AGE_SLANGH
+#define DAIDALOS_AGE_SLANGH
+
+// Age (ADR-0172): what years without care leave on a surface, from its material's age (0: none; 1: derelict).
+// - Stains: broad blotches darken and dull it, and a finer mottle breaks up its texture's repeats.
+// - Runs: on upright faces, streaks drawn down by water.
+// - Dust: on faces that look up, a grey film that hides the color, the shine, the coat and the metal.
+// The pattern is fixed to the object, in its own space moved to where it stands (AgePlace): it does not repeat
+// from one copy of a model to the next, and does not slide over a door that swings.
+// The shader that includes this imports Bsdf, for Layers, as for Wetness.slangh.
+
+static const float3 kAgeStain = float3(0.50, 0.43, 0.34);
+static const float3 kAgeDust = float3(0.36, 0.33, 0.29);
+
+float AgeHash(float3 cell) {
+    float3 p = frac(cell * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return frac((p.x + p.y) * p.z);
+}
+
+// Value noise, from 0 to 1, a cell a unit.
+float AgeNoise(float3 p) {
+    const float3 cell = floor(p);
+    float3 f = p - cell;
+    f = f * f * (3.0 - 2.0 * f);
+    const float x00 = lerp(AgeHash(cell), AgeHash(cell + float3(1.0, 0.0, 0.0)), f.x);
+    const float x10 = lerp(AgeHash(cell + float3(0.0, 1.0, 0.0)), AgeHash(cell + float3(1.0, 1.0, 0.0)), f.x);
+    const float x01 = lerp(AgeHash(cell + float3(0.0, 0.0, 1.0)), AgeHash(cell + float3(1.0, 0.0, 1.0)), f.x);
+    const float x11 = lerp(AgeHash(cell + float3(0.0, 1.0, 1.0)), AgeHash(cell + float3(1.0, 1.0, 1.0)), f.x);
+    return lerp(lerp(x00, x10, f.y), lerp(x01, x11, f.y), f.z);
+}
+
+// Where a point of an object is for its age's pattern: in the object's own space (its matrix has no shear), moved
+// by where the object stands, so that every copy has its own pattern.
+float3 AgePlace(float4x4 world, float3 position) {
+    const float3 origin = float3(world[0][3], world[1][3], world[2][3]);
+    const float3 x = float3(world[0][0], world[1][0], world[2][0]);
+    const float3 y = float3(world[0][1], world[1][1], world[2][1]);
+    const float3 z = float3(world[0][2], world[1][2], world[2][2]);
+    const float3 offset = position - origin;
+    return float3(dot(x, offset) / max(dot(x, x), 1e-8), dot(y, offset) / max(dot(y, y), 1e-8),
+                  dot(z, offset) / max(dot(z, z), 1e-8)) +
+           origin;
+}
+
+// fine: with the mottle and the runs, which a pixel shows and a ray's hit does not need.
+void ApplyAge(float3 place, float3 faceNormal, float age, bool fine, inout float3 baseColor, inout float metallic,
+              inout float roughness, inout Layers layers) {
+    if (age <= 0.0) {
+        return;
+    }
+    // Stains: blotches a meter or two across.
+    float blotch = AgeNoise(place * 0.8) * 0.6 + AgeNoise(place * 2.1 + 7.3) * 0.4;
+    float stain = saturate((blotch - 0.42) * 3.2) * age;
+    if (fine) {
+        // The mottle, a hand across, and the runs down upright faces, which come in groups.
+        const float mottle = AgeNoise(place * 9.0 + 3.1) * 0.65 + AgeNoise(place * 31.0) * 0.35;
+        baseColor *= lerp(1.0, 0.72 + 0.4 * mottle, age);
+        const float upright = 1.0 - smoothstep(0.35, 0.7, abs(faceNormal.y));
+        if (upright > 0.0) {
+            const float streak = AgeNoise(float3(place.x * 11.0, place.y * 0.55, place.z * 11.0));
+            const float group = saturate((AgeNoise(float3(place.x * 1.3, place.y * 0.22, place.z * 1.3) + 17.0) - 0.48) * 4.0);
+            stain = max(stain, saturate((streak - 0.6) * 4.5) * group * upright * age);
+        }
+    }
+    baseColor = lerp(baseColor, baseColor * kAgeStain, stain);
+    roughness = lerp(roughness, max(roughness, 0.82), stain * 0.8);
+    layers.coat *= 1.0 - stain * 0.7;
+    // Dust, where it settles.
+    float dust = smoothstep(0.3, 0.85, faceNormal.y) * age;
+    if (dust > 0.0) {
+        // It lies in drifts: thick here, swept thin there.
+        dust *= fine ? saturate(0.15 + 1.1 * AgeNoise(place * 2.3 + 5.0) * AgeNoise(place * 0.7 + 9.0) * 2.0) : 0.6;
+        baseColor = lerp(baseColor, kAgeDust, dust * 0.5);
+        roughness = lerp(roughness, 0.95, dust);
+        metallic *= 1.0 - dust * 0.9;
+        layers.coat *= 1.0 - dust;
+    }
+}
+
+#endif

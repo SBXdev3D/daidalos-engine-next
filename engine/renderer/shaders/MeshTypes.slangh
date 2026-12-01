@@ -223,8 +223,8 @@ struct MaterialData {
     float irisDepth;       // Eyes: how deep the irises sit under the cornea, in texture coordinates.
     float4 irises;         // Eyes: the centers of the two irises, (u, v) and (u, v).
     float rain;            // Glass: how much rain runs down it (ADR-0158).
-    // Three floats, not a float3, which std430 would align to 16 bytes: the C++ twin is 176 bytes.
-    float padding0;
+    float age;             // How much years without care show on it (ADR-0172).
+    // Floats, not a float2, which std430 would align to 8 bytes: the C++ twin is 176 bytes.
     float padding1;
     float padding2;
 };

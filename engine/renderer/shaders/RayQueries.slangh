@@ -315,6 +315,7 @@ bool Occluded(RayDesc ray, FrameData frame, uint instanceBuffer, uint materialBu
 import Bsdf;
 #include "Decals.slangh"
 #include "Wetness.slangh"
+#include "Age.slangh"
 
 struct Surface {
     float3 position;
@@ -434,6 +435,11 @@ Surface ShadeHit(Hit hit, float3 rayDirection, FrameData frame, uint instanceBuf
     // Rays see hair, skin and eyes as standard surfaces (ADR-0155): what they add shows up close, on screen.
     surface.layers.shading = kShadingStandard;
     surface.layers.strand = float3(0.0, 0.0, 0.0);
+    // Age (ADR-0172): a hit takes the stains and the dust, without the fine mottle and runs.
+    if (material.age > 0.0) {
+        ApplyAge(AgePlace(instance.world, surface.position), surface.faceNormal, material.age, false, baseColor.rgb,
+                 metallic, surface.roughness, surface.layers);
+    }
     ApplyWetness(frame, surface.position, surface.faceNormal, material.porosity, baseColor.rgb, surface.roughness,
                  surface.normal, surface.layers);
     LightingOnly(frame, baseColor.rgb, metallic);

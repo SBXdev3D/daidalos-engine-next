@@ -24,9 +24,9 @@
    "name": "oak",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.42,
-     0.3,
-     0.22,
+     0.78,
+     0.7,
+     0.62,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -39,7 +39,8 @@
     }
    },
    "extras": {
-    "surface": "wood"
+    "surface": "wood",
+    "age": 0.6
    },
    "normalTexture": {
     "index": 2
@@ -64,7 +65,8 @@
     }
    },
    "extras": {
-    "surface": "stone"
+    "surface": "stone",
+    "age": 0.7
    },
    "normalTexture": {
     "index": 5
@@ -268,15 +270,15 @@
  ],
  "images": [
   {
-   "uri": "../Materials/dark_wood_d.ktx2",
+   "uri": "../Materials/oak_worn_d.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/dark_wood_mr.ktx2",
+   "uri": "../Materials/oak_worn_mr.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/dark_wood_n.ktx2",
+   "uri": "../Materials/oak_worn_n.ktx2",
    "mimeType": "image/ktx2"
   },
   {

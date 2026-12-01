@@ -23,7 +23,8 @@ bool SameValues(const resources::MaterialData& a, const resources::MaterialData&
            a.sheenRoughness == b.sheenRoughness && a.thickness == b.thickness &&
            a.attenuationColor == b.attenuationColor && distance(a.attenuationDistance, b.attenuationDistance) &&
            a.shading == b.shading && a.scatterDistance == b.scatterDistance && a.irises == b.irises &&
-           a.irisRadius == b.irisRadius && a.irisDepth == b.irisDepth && a.blend == b.blend && a.rain == b.rain;
+           a.irisRadius == b.irisRadius && a.irisDepth == b.irisDepth && a.blend == b.blend && a.rain == b.rain &&
+           a.age == b.age;
 }
 
 bool Document::operator==(const Document& other) const {

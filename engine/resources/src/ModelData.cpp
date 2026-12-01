@@ -44,6 +44,8 @@ struct Extras {
     std::map<std::size_t, float> heights;
     // Rain running down glass (ADR-0158): {"rain": 0.8}.
     std::map<std::size_t, float> rains;
+    // Years without care (ADR-0172): {"age": 0.6}.
+    std::map<std::size_t, float> ages;
     // How light behaves under them (ADR-0155): {"shading": "skin", "scatter": 0.004}, {"shading": "eye",
     // "irises": [u, v, u, v], "irisRadius": 0.115, "irisDepth": 0.04}.
     struct Shading {
@@ -97,6 +99,10 @@ void ReadExtras(simdjson::dom::object* extras, std::size_t objectIndex, fastgltf
     double rain = 0.0;
     if ((*extras)["rain"].get_double().get(rain) == simdjson::SUCCESS) {
         static_cast<Extras*>(userPointer)->rains[objectIndex] = static_cast<float>(rain);
+    }
+    double age = 0.0;
+    if ((*extras)["age"].get_double().get(age) == simdjson::SUCCESS) {
+        static_cast<Extras*>(userPointer)->ages[objectIndex] = static_cast<float>(age);
     }
     std::string_view shading;
     if ((*extras)["shading"].get_string().get(shading) == simdjson::SUCCESS) {
@@ -238,6 +244,9 @@ core::Result<void> ModelBuilder::AddMaterials() {
         }
         if (const auto rain = m_extras.rains.find(index); rain != m_extras.rains.end()) {
             data.rain = rain->second;
+        }
+        if (const auto age = m_extras.ages.find(index); age != m_extras.ages.end()) {
+            data.age = age->second;
         }
         if (const auto shading = m_extras.shadings.find(index); shading != m_extras.shadings.end()) {
             data.shading = shading->second.kind;
