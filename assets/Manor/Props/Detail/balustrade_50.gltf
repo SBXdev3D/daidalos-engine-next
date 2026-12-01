@@ -1,0 +1,185 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_props.py",
+  "copyright": "The project's (MIT OR Apache-2.0); kit textures: ambientCG, CC0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "balustrade_50",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "balustrade_50",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "wood",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.45,
+     0.32,
+     0.24,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.55,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "wood"
+   },
+   "normalTexture": {
+    "index": 2
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 20256,
+   "type": "VEC3",
+   "min": [
+    -2.515,
+    0.0,
+    -0.085
+   ],
+   "max": [
+    2.515,
+    1.2799999999999998,
+    0.085
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 20256,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 20256,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 20256,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 20340,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 243072,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 243072,
+   "byteLength": 243072,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 486144,
+   "byteLength": 324096,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 810240,
+   "byteLength": 162048,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 972288,
+   "byteLength": 81360,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "balustrade_50.bin",
+   "byteLength": 1053648
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 1
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 2
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "../../Kit/Materials/dark_wood_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/dark_wood_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/dark_wood_n.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}
