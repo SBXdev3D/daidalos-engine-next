@@ -1,6 +1,6 @@
 # ADR-0161: The vertical slice
 
-- **Status:** Proposed (for the owner's review)
+- **Status:** Accepted (the owner, 2026-12-01: "it's good"; detail pass in 28.4)
 - **Date:** 2026-12-01
 
 ## Context
