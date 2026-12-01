@@ -23,14 +23,14 @@
           22
         ],
         "color": [
-          0.8,
-          0.8,
-          0.78
+          0.75,
+          0.75,
+          0.72
         ],
         "surface": "gravel",
-        "material": "Kit/Materials/paving",
-        "tile": 3.0,
-        "relief": 0.008
+        "material": "Kit/Materials/cobbles",
+        "tile": 2.0,
+        "relief": 0.02
       }
     },
     {
@@ -54,14 +54,14 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -85,14 +85,14 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -116,14 +116,14 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -147,14 +147,14 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -178,14 +178,14 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -209,14 +209,14 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -240,14 +240,14 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -271,14 +271,14 @@
           21.6
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -302,14 +302,14 @@
           21.6
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
@@ -10657,6 +10657,189 @@
     },
     {
       "id": 381,
+      "name": "House front",
+      "editor": {
+        "folder": "Rooms/Front court"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "model": "Kit/Exterior/front.gltf"
+    },
+    {
+      "id": 382,
+      "name": "Portico column -2.5",
+      "editor": {
+        "folder": "Rooms/Front court"
+      },
+      "transform": {
+        "translation": [
+          -2.5,
+          0.0,
+          2.75
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.75,
+          0.0
+        ],
+        "size": [
+          0.5,
+          3.5,
+          0.5
+        ],
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 383,
+      "name": "Portico column -1.6",
+      "editor": {
+        "folder": "Rooms/Front court"
+      },
+      "transform": {
+        "translation": [
+          -1.6,
+          0.0,
+          2.75
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.75,
+          0.0
+        ],
+        "size": [
+          0.5,
+          3.5,
+          0.5
+        ],
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 384,
+      "name": "Portico column +1.6",
+      "editor": {
+        "folder": "Rooms/Front court"
+      },
+      "transform": {
+        "translation": [
+          1.6,
+          0.0,
+          2.75
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.75,
+          0.0
+        ],
+        "size": [
+          0.5,
+          3.5,
+          0.5
+        ],
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 385,
+      "name": "Portico column +2.5",
+      "editor": {
+        "folder": "Rooms/Front court"
+      },
+      "transform": {
+        "translation": [
+          2.5,
+          0.0,
+          2.75
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.75,
+          0.0
+        ],
+        "size": [
+          0.5,
+          3.5,
+          0.5
+        ],
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 386,
+      "name": "Fountain",
+      "editor": {
+        "folder": "Rooms/Front court"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          11.0
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.28,
+          0.0
+        ],
+        "size": [
+          4.0,
+          0.56,
+          4.0
+        ],
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 387,
+      "name": "Fountain pedestal",
+      "editor": {
+        "folder": "Rooms/Front court"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          11.0
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.95,
+          0.0
+        ],
+        "size": [
+          0.9,
+          1.9,
+          0.9
+        ],
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 388,
       "name": "Chimneypiece Entrance hall",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -10684,7 +10867,7 @@
       }
     },
     {
-      "id": 382,
+      "id": 389,
       "name": "Landing rail west",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -10713,7 +10896,7 @@
       }
     },
     {
-      "id": 383,
+      "id": 390,
       "name": "Landing rail west: balustrade",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -10734,7 +10917,7 @@
       "model": "Kit/Stairs/balustrade_480.gltf"
     },
     {
-      "id": 384,
+      "id": 391,
       "name": "Landing rail east",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -10763,7 +10946,7 @@
       }
     },
     {
-      "id": 385,
+      "id": 392,
       "name": "Landing rail east: balustrade",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -10784,7 +10967,7 @@
       "model": "Kit/Stairs/balustrade_480.gltf"
     },
     {
-      "id": 386,
+      "id": 393,
       "name": "Library rail",
       "editor": {
         "folder": "Rooms/Library"
@@ -10813,7 +10996,7 @@
       }
     },
     {
-      "id": 387,
+      "id": 394,
       "name": "Library rail: balustrade",
       "editor": {
         "folder": "Rooms/Library"
@@ -10834,7 +11017,7 @@
       "model": "Kit/Stairs/balustrade_1180.gltf"
     },
     {
-      "id": 388,
+      "id": 395,
       "name": "Cellar landing rail",
       "editor": {
         "folder": "Rooms/Cellar stairs"
@@ -10863,7 +11046,7 @@
       }
     },
     {
-      "id": 389,
+      "id": 396,
       "name": "Cellar landing rail: balustrade",
       "editor": {
         "folder": "Rooms/Cellar stairs"
@@ -10884,7 +11067,7 @@
       "model": "Kit/Stairs/balustrade_180.gltf"
     },
     {
-      "id": 390,
+      "id": 397,
       "name": "Garden landing rail",
       "editor": {
         "folder": "Rooms/Garden stairs"
@@ -10913,7 +11096,7 @@
       }
     },
     {
-      "id": 391,
+      "id": 398,
       "name": "Garden landing rail: balustrade",
       "editor": {
         "folder": "Rooms/Garden stairs"
@@ -10934,7 +11117,7 @@
       "model": "Kit/Stairs/balustrade_180.gltf"
     },
     {
-      "id": 392,
+      "id": 399,
       "name": "Frame Front court - Entrance hall",
       "editor": {
         "folder": "Doors"
@@ -10955,7 +11138,7 @@
       "model": "Kit/Doors/frame_front_stone_grand.gltf"
     },
     {
-      "id": 393,
+      "id": 400,
       "name": "Door Front court - Entrance hall",
       "editor": {
         "folder": "Doors"
@@ -10982,7 +11165,7 @@
       }
     },
     {
-      "id": 394,
+      "id": 401,
       "name": "Door Front court - Entrance hall (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -11008,7 +11191,7 @@
       }
     },
     {
-      "id": 395,
+      "id": 402,
       "name": "Frame Entrance hall - Dining room",
       "editor": {
         "folder": "Doors"
@@ -11029,7 +11212,7 @@
       "model": "Kit/Doors/frame_double_grand_grand.gltf"
     },
     {
-      "id": 396,
+      "id": 403,
       "name": "Door Entrance hall - Dining room",
       "editor": {
         "folder": "Doors"
@@ -11056,7 +11239,7 @@
       }
     },
     {
-      "id": 397,
+      "id": 404,
       "name": "Door Entrance hall - Dining room (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -11082,7 +11265,7 @@
       }
     },
     {
-      "id": 398,
+      "id": 405,
       "name": "Frame Entrance hall - Drawing room",
       "editor": {
         "folder": "Doors"
@@ -11103,7 +11286,7 @@
       "model": "Kit/Doors/frame_double_grand_grand.gltf"
     },
     {
-      "id": 399,
+      "id": 406,
       "name": "Door Entrance hall - Drawing room",
       "editor": {
         "folder": "Doors"
@@ -11130,7 +11313,7 @@
       }
     },
     {
-      "id": 400,
+      "id": 407,
       "name": "Door Entrance hall - Drawing room (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -11156,7 +11339,7 @@
       }
     },
     {
-      "id": 401,
+      "id": 408,
       "name": "Frame Dining room - Servants' corridor",
       "editor": {
         "folder": "Doors"
@@ -11177,7 +11360,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 402,
+      "id": 409,
       "name": "Door Dining room - Servants' corridor",
       "editor": {
         "folder": "Doors"
@@ -11204,7 +11387,7 @@
       }
     },
     {
-      "id": 403,
+      "id": 410,
       "name": "Frame Servants' corridor - Kitchen",
       "editor": {
         "folder": "Doors"
@@ -11225,7 +11408,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 404,
+      "id": 411,
       "name": "Door Servants' corridor - Kitchen",
       "editor": {
         "folder": "Doors"
@@ -11252,7 +11435,7 @@
       }
     },
     {
-      "id": 405,
+      "id": 412,
       "name": "Frame Servants' corridor - Pantry",
       "editor": {
         "folder": "Doors"
@@ -11273,7 +11456,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 406,
+      "id": 413,
       "name": "Door Servants' corridor - Pantry",
       "editor": {
         "folder": "Doors"
@@ -11300,7 +11483,7 @@
       }
     },
     {
-      "id": 407,
+      "id": 414,
       "name": "Frame Pantry - Groundskeeper's office",
       "editor": {
         "folder": "Doors"
@@ -11321,7 +11504,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 408,
+      "id": 415,
       "name": "Door Pantry - Groundskeeper's office",
       "editor": {
         "folder": "Doors"
@@ -11348,7 +11531,7 @@
       }
     },
     {
-      "id": 409,
+      "id": 416,
       "name": "Frame Kitchen - Cellar stairs",
       "editor": {
         "folder": "Doors"
@@ -11369,7 +11552,7 @@
       "model": "Kit/Doors/frame_cellar_plain_none.gltf"
     },
     {
-      "id": 410,
+      "id": 417,
       "name": "Door Kitchen - Cellar stairs",
       "editor": {
         "folder": "Doors"
@@ -11397,7 +11580,7 @@
       }
     },
     {
-      "id": 411,
+      "id": 418,
       "name": "Frame Drawing room - East corridor",
       "editor": {
         "folder": "Doors"
@@ -11418,7 +11601,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 412,
+      "id": 419,
       "name": "Door Drawing room - East corridor",
       "editor": {
         "folder": "Doors"
@@ -11445,7 +11628,7 @@
       }
     },
     {
-      "id": 413,
+      "id": 420,
       "name": "Frame East corridor - Library",
       "editor": {
         "folder": "Doors"
@@ -11466,7 +11649,7 @@
       "model": "Kit/Doors/frame_double_grand_grand.gltf"
     },
     {
-      "id": 414,
+      "id": 421,
       "name": "Door East corridor - Library",
       "editor": {
         "folder": "Doors"
@@ -11493,7 +11676,7 @@
       }
     },
     {
-      "id": 415,
+      "id": 422,
       "name": "Door East corridor - Library (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -11519,7 +11702,7 @@
       }
     },
     {
-      "id": 416,
+      "id": 423,
       "name": "Frame East corridor - Study",
       "editor": {
         "folder": "Doors"
@@ -11540,7 +11723,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 417,
+      "id": 424,
       "name": "Door East corridor - Study",
       "editor": {
         "folder": "Doors"
@@ -11567,7 +11750,7 @@
       }
     },
     {
-      "id": 418,
+      "id": 425,
       "name": "Frame Study - Conservatory",
       "editor": {
         "folder": "Doors"
@@ -11588,7 +11771,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 419,
+      "id": 426,
       "name": "Door Study - Conservatory",
       "editor": {
         "folder": "Doors"
@@ -11615,7 +11798,7 @@
       }
     },
     {
-      "id": 420,
+      "id": 427,
       "name": "Frame Conservatory - Garden",
       "editor": {
         "folder": "Doors"
@@ -11636,7 +11819,7 @@
       "model": "Kit/Doors/frame_double_grand_none.gltf"
     },
     {
-      "id": 421,
+      "id": 428,
       "name": "Door Conservatory - Garden",
       "editor": {
         "folder": "Doors"
@@ -11664,7 +11847,7 @@
       }
     },
     {
-      "id": 422,
+      "id": 429,
       "name": "Door Conservatory - Garden (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -11690,7 +11873,7 @@
       }
     },
     {
-      "id": 423,
+      "id": 430,
       "name": "Frame Garden - Kennels",
       "editor": {
         "folder": "Doors"
@@ -11711,7 +11894,7 @@
       "model": "Kit/Doors/frame_cellar_none_none.gltf"
     },
     {
-      "id": 424,
+      "id": 431,
       "name": "Door Garden - Kennels",
       "editor": {
         "folder": "Doors"
@@ -11738,7 +11921,7 @@
       }
     },
     {
-      "id": 425,
+      "id": 432,
       "name": "Frame Garden - Garden stairs",
       "editor": {
         "folder": "Doors"
@@ -11759,7 +11942,7 @@
       "model": "Kit/Doors/frame_cellar_none_none.gltf"
     },
     {
-      "id": 426,
+      "id": 433,
       "name": "Door Garden - Garden stairs",
       "editor": {
         "folder": "Doors"
@@ -11786,7 +11969,7 @@
       }
     },
     {
-      "id": 427,
+      "id": 434,
       "name": "Frame Garden stairs - Cellar corridor",
       "editor": {
         "folder": "Doors"
@@ -11807,7 +11990,7 @@
       "model": "Kit/Doors/frame_cellar_none_none.gltf"
     },
     {
-      "id": 428,
+      "id": 435,
       "name": "Door Garden stairs - Cellar corridor",
       "editor": {
         "folder": "Doors"
@@ -11835,7 +12018,7 @@
       }
     },
     {
-      "id": 429,
+      "id": 436,
       "name": "Frame Cellar stairs - Cellar corridor",
       "editor": {
         "folder": "Doors"
@@ -11856,7 +12039,7 @@
       "model": "Kit/Doors/frame_cellar_none_none.gltf"
     },
     {
-      "id": 430,
+      "id": 437,
       "name": "Door Cellar stairs - Cellar corridor",
       "editor": {
         "folder": "Doors"
@@ -11883,7 +12066,7 @@
       }
     },
     {
-      "id": 431,
+      "id": 438,
       "name": "Frame Cellar corridor - Wine cellar",
       "editor": {
         "folder": "Doors"
@@ -11904,7 +12087,7 @@
       "model": "Kit/Doors/frame_cellar_none_none.gltf"
     },
     {
-      "id": 432,
+      "id": 439,
       "name": "Door Cellar corridor - Wine cellar",
       "editor": {
         "folder": "Doors"
@@ -11931,7 +12114,7 @@
       }
     },
     {
-      "id": 433,
+      "id": 440,
       "name": "Frame Cellar corridor - Boiler room",
       "editor": {
         "folder": "Doors"
@@ -11952,7 +12135,7 @@
       "model": "Kit/Doors/frame_cellar_none_none.gltf"
     },
     {
-      "id": 434,
+      "id": 441,
       "name": "Door Cellar corridor - Boiler room",
       "editor": {
         "folder": "Doors"
@@ -11979,7 +12162,7 @@
       }
     },
     {
-      "id": 435,
+      "id": 442,
       "name": "Frame Cellar corridor - Cellar workshop",
       "editor": {
         "folder": "Doors"
@@ -12000,7 +12183,7 @@
       "model": "Kit/Doors/frame_cellar_none_none.gltf"
     },
     {
-      "id": 436,
+      "id": 443,
       "name": "Door Cellar corridor - Cellar workshop",
       "editor": {
         "folder": "Doors"
@@ -12027,7 +12210,7 @@
       }
     },
     {
-      "id": 437,
+      "id": 444,
       "name": "Frame Boiler room - Chapel",
       "editor": {
         "folder": "Doors"
@@ -12048,7 +12231,7 @@
       "model": "Kit/Doors/frame_cellar_double_none_none.gltf"
     },
     {
-      "id": 438,
+      "id": 445,
       "name": "Door Boiler room - Chapel",
       "editor": {
         "folder": "Doors"
@@ -12076,7 +12259,7 @@
       }
     },
     {
-      "id": 439,
+      "id": 446,
       "name": "Door Boiler room - Chapel (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -12102,7 +12285,7 @@
       }
     },
     {
-      "id": 440,
+      "id": 447,
       "name": "Frame Chapel - Tunnel",
       "editor": {
         "folder": "Doors"
@@ -12123,7 +12306,7 @@
       "model": "Kit/Doors/frame_cellar_double_none_none.gltf"
     },
     {
-      "id": 441,
+      "id": 448,
       "name": "Door Chapel - Tunnel",
       "editor": {
         "folder": "Doors"
@@ -12151,7 +12334,7 @@
       }
     },
     {
-      "id": 442,
+      "id": 449,
       "name": "Door Chapel - Tunnel (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -12177,7 +12360,7 @@
       }
     },
     {
-      "id": 443,
+      "id": 450,
       "name": "Frame Tunnel - Boathouse",
       "editor": {
         "folder": "Doors"
@@ -12198,7 +12381,7 @@
       "model": "Kit/Doors/frame_cellar_double_none_none.gltf"
     },
     {
-      "id": 444,
+      "id": 451,
       "name": "Door Tunnel - Boathouse",
       "editor": {
         "folder": "Doors"
@@ -12225,7 +12408,7 @@
       }
     },
     {
-      "id": 445,
+      "id": 452,
       "name": "Door Tunnel - Boathouse (second leaf)",
       "editor": {
         "folder": "Doors"
@@ -12251,7 +12434,7 @@
       }
     },
     {
-      "id": 446,
+      "id": 453,
       "name": "Frame Entrance hall - Portrait gallery",
       "editor": {
         "folder": "Doors"
@@ -12272,7 +12455,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 447,
+      "id": 454,
       "name": "Door Entrance hall - Portrait gallery",
       "editor": {
         "folder": "Doors"
@@ -12300,7 +12483,7 @@
       }
     },
     {
-      "id": 448,
+      "id": 455,
       "name": "Frame Portrait gallery - Upper corridor",
       "editor": {
         "folder": "Doors"
@@ -12321,7 +12504,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 449,
+      "id": 456,
       "name": "Door Portrait gallery - Upper corridor",
       "editor": {
         "folder": "Doors"
@@ -12348,7 +12531,7 @@
       }
     },
     {
-      "id": 450,
+      "id": 457,
       "name": "Frame Portrait gallery - Linen room",
       "editor": {
         "folder": "Doors"
@@ -12369,7 +12552,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 451,
+      "id": 458,
       "name": "Door Portrait gallery - Linen room",
       "editor": {
         "folder": "Doors"
@@ -12396,7 +12579,7 @@
       }
     },
     {
-      "id": 452,
+      "id": 459,
       "name": "Frame Upper corridor - Master bedroom",
       "editor": {
         "folder": "Doors"
@@ -12417,7 +12600,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 453,
+      "id": 460,
       "name": "Door Upper corridor - Master bedroom",
       "editor": {
         "folder": "Doors"
@@ -12444,7 +12627,7 @@
       }
     },
     {
-      "id": 454,
+      "id": 461,
       "name": "Frame Upper corridor - Nursery",
       "editor": {
         "folder": "Doors"
@@ -12465,7 +12648,7 @@
       "model": "Kit/Doors/frame_single_plain_plain.gltf"
     },
     {
-      "id": 455,
+      "id": 462,
       "name": "Door Upper corridor - Nursery",
       "editor": {
         "folder": "Doors"
@@ -12492,7 +12675,7 @@
       }
     },
     {
-      "id": 456,
+      "id": 463,
       "name": "Frame Master bedroom - Bathroom",
       "editor": {
         "folder": "Doors"
@@ -12513,7 +12696,7 @@
       "model": "Kit/Doors/frame_narrow_plain_plain.gltf"
     },
     {
-      "id": 457,
+      "id": 464,
       "name": "Door Master bedroom - Bathroom",
       "editor": {
         "folder": "Doors"
@@ -12540,7 +12723,7 @@
       }
     },
     {
-      "id": 458,
+      "id": 465,
       "name": "Cell Front court",
       "editor": {
         "folder": "Cells"
@@ -12565,7 +12748,7 @@
       }
     },
     {
-      "id": 459,
+      "id": 466,
       "name": "Cell Entrance hall",
       "editor": {
         "folder": "Cells"
@@ -12590,7 +12773,7 @@
       }
     },
     {
-      "id": 460,
+      "id": 467,
       "name": "Cell Dining room",
       "editor": {
         "folder": "Cells"
@@ -12615,7 +12798,7 @@
       }
     },
     {
-      "id": 461,
+      "id": 468,
       "name": "Cell Servants' corridor",
       "editor": {
         "folder": "Cells"
@@ -12640,7 +12823,7 @@
       }
     },
     {
-      "id": 462,
+      "id": 469,
       "name": "Cell Kitchen",
       "editor": {
         "folder": "Cells"
@@ -12665,7 +12848,7 @@
       }
     },
     {
-      "id": 463,
+      "id": 470,
       "name": "Cell Pantry",
       "editor": {
         "folder": "Cells"
@@ -12690,7 +12873,7 @@
       }
     },
     {
-      "id": 464,
+      "id": 471,
       "name": "Cell Groundskeeper's office",
       "editor": {
         "folder": "Cells"
@@ -12717,7 +12900,7 @@
       }
     },
     {
-      "id": 465,
+      "id": 472,
       "name": "Cell Drawing room",
       "editor": {
         "folder": "Cells"
@@ -12742,7 +12925,7 @@
       }
     },
     {
-      "id": 466,
+      "id": 473,
       "name": "Cell East corridor",
       "editor": {
         "folder": "Cells"
@@ -12767,7 +12950,7 @@
       }
     },
     {
-      "id": 467,
+      "id": 474,
       "name": "Cell Library",
       "editor": {
         "folder": "Cells"
@@ -12792,7 +12975,7 @@
       }
     },
     {
-      "id": 468,
+      "id": 475,
       "name": "Cell Study",
       "editor": {
         "folder": "Cells"
@@ -12817,7 +13000,7 @@
       }
     },
     {
-      "id": 469,
+      "id": 476,
       "name": "Cell Conservatory",
       "editor": {
         "folder": "Cells"
@@ -12842,7 +13025,7 @@
       }
     },
     {
-      "id": 470,
+      "id": 477,
       "name": "Cell Garden",
       "editor": {
         "folder": "Cells"
@@ -12867,7 +13050,7 @@
       }
     },
     {
-      "id": 471,
+      "id": 478,
       "name": "Cell Kennels",
       "editor": {
         "folder": "Cells"
@@ -12892,7 +13075,7 @@
       }
     },
     {
-      "id": 472,
+      "id": 479,
       "name": "Cell Portrait gallery",
       "editor": {
         "folder": "Cells"
@@ -12917,7 +13100,7 @@
       }
     },
     {
-      "id": 473,
+      "id": 480,
       "name": "Cell Upper corridor",
       "editor": {
         "folder": "Cells"
@@ -12942,7 +13125,7 @@
       }
     },
     {
-      "id": 474,
+      "id": 481,
       "name": "Cell Master bedroom",
       "editor": {
         "folder": "Cells"
@@ -12967,7 +13150,7 @@
       }
     },
     {
-      "id": 475,
+      "id": 482,
       "name": "Cell Bathroom",
       "editor": {
         "folder": "Cells"
@@ -12992,7 +13175,7 @@
       }
     },
     {
-      "id": 476,
+      "id": 483,
       "name": "Cell Nursery",
       "editor": {
         "folder": "Cells"
@@ -13017,7 +13200,7 @@
       }
     },
     {
-      "id": 477,
+      "id": 484,
       "name": "Cell Linen room",
       "editor": {
         "folder": "Cells"
@@ -13044,7 +13227,7 @@
       }
     },
     {
-      "id": 478,
+      "id": 485,
       "name": "Cell Attic",
       "editor": {
         "folder": "Cells"
@@ -13069,7 +13252,7 @@
       }
     },
     {
-      "id": 479,
+      "id": 486,
       "name": "Cell Cellar stairs",
       "editor": {
         "folder": "Cells"
@@ -13094,7 +13277,7 @@
       }
     },
     {
-      "id": 480,
+      "id": 487,
       "name": "Cell Garden stairs",
       "editor": {
         "folder": "Cells"
@@ -13119,7 +13302,7 @@
       }
     },
     {
-      "id": 481,
+      "id": 488,
       "name": "Cell Cellar corridor",
       "editor": {
         "folder": "Cells"
@@ -13144,7 +13327,7 @@
       }
     },
     {
-      "id": 482,
+      "id": 489,
       "name": "Cell Wine cellar",
       "editor": {
         "folder": "Cells"
@@ -13169,7 +13352,7 @@
       }
     },
     {
-      "id": 483,
+      "id": 490,
       "name": "Cell Boiler room",
       "editor": {
         "folder": "Cells"
@@ -13194,7 +13377,7 @@
       }
     },
     {
-      "id": 484,
+      "id": 491,
       "name": "Cell Cellar workshop",
       "editor": {
         "folder": "Cells"
@@ -13221,7 +13404,7 @@
       }
     },
     {
-      "id": 485,
+      "id": 492,
       "name": "Cell Chapel",
       "editor": {
         "folder": "Cells"
@@ -13246,7 +13429,7 @@
       }
     },
     {
-      "id": 486,
+      "id": 493,
       "name": "Cell Tunnel",
       "editor": {
         "folder": "Cells"
@@ -13271,7 +13454,7 @@
       }
     },
     {
-      "id": 487,
+      "id": 494,
       "name": "Cell Boathouse",
       "editor": {
         "folder": "Cells"
@@ -13296,7 +13479,7 @@
       }
     },
     {
-      "id": 488,
+      "id": 495,
       "name": "Cell door Front court - Entrance hall",
       "editor": {
         "folder": "Cells"
@@ -13316,7 +13499,7 @@
       "cell": {}
     },
     {
-      "id": 489,
+      "id": 496,
       "name": "Cell door Entrance hall - Dining room",
       "editor": {
         "folder": "Cells"
@@ -13336,7 +13519,7 @@
       "cell": {}
     },
     {
-      "id": 490,
+      "id": 497,
       "name": "Cell door Entrance hall - Drawing room",
       "editor": {
         "folder": "Cells"
@@ -13356,7 +13539,7 @@
       "cell": {}
     },
     {
-      "id": 491,
+      "id": 498,
       "name": "Cell door Dining room - Servants' corridor",
       "editor": {
         "folder": "Cells"
@@ -13376,7 +13559,7 @@
       "cell": {}
     },
     {
-      "id": 492,
+      "id": 499,
       "name": "Cell door Servants' corridor - Kitchen",
       "editor": {
         "folder": "Cells"
@@ -13396,7 +13579,7 @@
       "cell": {}
     },
     {
-      "id": 493,
+      "id": 500,
       "name": "Cell door Servants' corridor - Pantry",
       "editor": {
         "folder": "Cells"
@@ -13416,7 +13599,7 @@
       "cell": {}
     },
     {
-      "id": 494,
+      "id": 501,
       "name": "Cell door Pantry - Groundskeeper's office",
       "editor": {
         "folder": "Cells"
@@ -13436,7 +13619,7 @@
       "cell": {}
     },
     {
-      "id": 495,
+      "id": 502,
       "name": "Cell door Kitchen - Cellar stairs",
       "editor": {
         "folder": "Cells"
@@ -13456,7 +13639,7 @@
       "cell": {}
     },
     {
-      "id": 496,
+      "id": 503,
       "name": "Cell door Drawing room - East corridor",
       "editor": {
         "folder": "Cells"
@@ -13476,7 +13659,7 @@
       "cell": {}
     },
     {
-      "id": 497,
+      "id": 504,
       "name": "Cell door East corridor - Library",
       "editor": {
         "folder": "Cells"
@@ -13496,7 +13679,7 @@
       "cell": {}
     },
     {
-      "id": 498,
+      "id": 505,
       "name": "Cell door East corridor - Study",
       "editor": {
         "folder": "Cells"
@@ -13516,7 +13699,7 @@
       "cell": {}
     },
     {
-      "id": 499,
+      "id": 506,
       "name": "Cell door Study - Conservatory",
       "editor": {
         "folder": "Cells"
@@ -13536,7 +13719,7 @@
       "cell": {}
     },
     {
-      "id": 500,
+      "id": 507,
       "name": "Cell door Conservatory - Garden",
       "editor": {
         "folder": "Cells"
@@ -13556,7 +13739,7 @@
       "cell": {}
     },
     {
-      "id": 501,
+      "id": 508,
       "name": "Cell door Garden - Kennels",
       "editor": {
         "folder": "Cells"
@@ -13576,7 +13759,7 @@
       "cell": {}
     },
     {
-      "id": 502,
+      "id": 509,
       "name": "Cell door Garden - Garden stairs",
       "editor": {
         "folder": "Cells"
@@ -13596,7 +13779,7 @@
       "cell": {}
     },
     {
-      "id": 503,
+      "id": 510,
       "name": "Cell door Garden stairs - Cellar corridor",
       "editor": {
         "folder": "Cells"
@@ -13616,7 +13799,7 @@
       "cell": {}
     },
     {
-      "id": 504,
+      "id": 511,
       "name": "Cell door Cellar stairs - Cellar corridor",
       "editor": {
         "folder": "Cells"
@@ -13636,7 +13819,7 @@
       "cell": {}
     },
     {
-      "id": 505,
+      "id": 512,
       "name": "Cell door Cellar corridor - Wine cellar",
       "editor": {
         "folder": "Cells"
@@ -13656,7 +13839,7 @@
       "cell": {}
     },
     {
-      "id": 506,
+      "id": 513,
       "name": "Cell door Cellar corridor - Boiler room",
       "editor": {
         "folder": "Cells"
@@ -13676,7 +13859,7 @@
       "cell": {}
     },
     {
-      "id": 507,
+      "id": 514,
       "name": "Cell door Cellar corridor - Cellar workshop",
       "editor": {
         "folder": "Cells"
@@ -13696,7 +13879,7 @@
       "cell": {}
     },
     {
-      "id": 508,
+      "id": 515,
       "name": "Cell door Boiler room - Chapel",
       "editor": {
         "folder": "Cells"
@@ -13716,7 +13899,7 @@
       "cell": {}
     },
     {
-      "id": 509,
+      "id": 516,
       "name": "Cell door Chapel - Tunnel",
       "editor": {
         "folder": "Cells"
@@ -13736,7 +13919,7 @@
       "cell": {}
     },
     {
-      "id": 510,
+      "id": 517,
       "name": "Cell door Tunnel - Boathouse",
       "editor": {
         "folder": "Cells"
@@ -13756,7 +13939,7 @@
       "cell": {}
     },
     {
-      "id": 511,
+      "id": 518,
       "name": "Cell door Entrance hall - Portrait gallery",
       "editor": {
         "folder": "Cells"
@@ -13776,7 +13959,7 @@
       "cell": {}
     },
     {
-      "id": 512,
+      "id": 519,
       "name": "Cell door Portrait gallery - Upper corridor",
       "editor": {
         "folder": "Cells"
@@ -13796,7 +13979,7 @@
       "cell": {}
     },
     {
-      "id": 513,
+      "id": 520,
       "name": "Cell door Portrait gallery - Linen room",
       "editor": {
         "folder": "Cells"
@@ -13816,7 +13999,7 @@
       "cell": {}
     },
     {
-      "id": 514,
+      "id": 521,
       "name": "Cell door Upper corridor - Master bedroom",
       "editor": {
         "folder": "Cells"
@@ -13836,7 +14019,7 @@
       "cell": {}
     },
     {
-      "id": 515,
+      "id": 522,
       "name": "Cell door Upper corridor - Nursery",
       "editor": {
         "folder": "Cells"
@@ -13856,7 +14039,7 @@
       "cell": {}
     },
     {
-      "id": 516,
+      "id": 523,
       "name": "Cell door Master bedroom - Bathroom",
       "editor": {
         "folder": "Cells"
@@ -13876,7 +14059,7 @@
       "cell": {}
     },
     {
-      "id": 517,
+      "id": 524,
       "name": "Cell window Entrance hall -4.2",
       "editor": {
         "folder": "Cells"
@@ -13896,7 +14079,7 @@
       "cell": {}
     },
     {
-      "id": 518,
+      "id": 525,
       "name": "Cell window Entrance hall +4.2",
       "editor": {
         "folder": "Cells"
@@ -13916,7 +14099,7 @@
       "cell": {}
     },
     {
-      "id": 519,
+      "id": 526,
       "name": "Cell attic stairs",
       "editor": {
         "folder": "Cells"
@@ -13936,7 +14119,7 @@
       "cell": {}
     },
     {
-      "id": 520,
+      "id": 527,
       "name": "Lamp Entrance hall 1",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -13961,7 +14144,7 @@
       }
     },
     {
-      "id": 521,
+      "id": 528,
       "name": "Lamp Entrance hall 2",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -13986,7 +14169,7 @@
       }
     },
     {
-      "id": 522,
+      "id": 529,
       "name": "Lamp Dining room 1",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -14011,7 +14194,7 @@
       }
     },
     {
-      "id": 523,
+      "id": 530,
       "name": "Lamp Servants' corridor 1",
       "editor": {
         "folder": "Rooms/Servants' corridor"
@@ -14041,7 +14224,7 @@
       }
     },
     {
-      "id": 524,
+      "id": 531,
       "name": "Lamp Kitchen 1",
       "editor": {
         "folder": "Rooms/Kitchen"
@@ -14071,7 +14254,7 @@
       }
     },
     {
-      "id": 525,
+      "id": 532,
       "name": "Lamp Pantry 1",
       "editor": {
         "folder": "Rooms/Pantry"
@@ -14096,7 +14279,7 @@
       }
     },
     {
-      "id": 526,
+      "id": 533,
       "name": "Lamp Groundskeeper's office 1",
       "editor": {
         "folder": "Rooms/Groundskeeper's office"
@@ -14121,7 +14304,7 @@
       }
     },
     {
-      "id": 527,
+      "id": 534,
       "name": "Lamp Drawing room 1",
       "editor": {
         "folder": "Rooms/Drawing room"
@@ -14146,7 +14329,7 @@
       }
     },
     {
-      "id": 528,
+      "id": 535,
       "name": "Lamp East corridor 1",
       "editor": {
         "folder": "Rooms/East corridor"
@@ -14176,7 +14359,7 @@
       }
     },
     {
-      "id": 529,
+      "id": 536,
       "name": "Lamp Library 1",
       "editor": {
         "folder": "Rooms/Library"
@@ -14201,7 +14384,7 @@
       }
     },
     {
-      "id": 530,
+      "id": 537,
       "name": "Lamp Library 2",
       "editor": {
         "folder": "Rooms/Library"
@@ -14226,7 +14409,7 @@
       }
     },
     {
-      "id": 531,
+      "id": 538,
       "name": "Lamp Study 1",
       "editor": {
         "folder": "Rooms/Study"
@@ -14251,7 +14434,7 @@
       }
     },
     {
-      "id": 532,
+      "id": 539,
       "name": "Lamp Conservatory 1",
       "editor": {
         "folder": "Rooms/Conservatory"
@@ -14276,7 +14459,7 @@
       }
     },
     {
-      "id": 533,
+      "id": 540,
       "name": "Lamp Kennels 1",
       "editor": {
         "folder": "Rooms/Kennels"
@@ -14301,7 +14484,7 @@
       }
     },
     {
-      "id": 534,
+      "id": 541,
       "name": "Lamp Portrait gallery 1",
       "editor": {
         "folder": "Rooms/Portrait gallery"
@@ -14326,7 +14509,7 @@
       }
     },
     {
-      "id": 535,
+      "id": 542,
       "name": "Lamp Upper corridor 1",
       "editor": {
         "folder": "Rooms/Upper corridor"
@@ -14356,7 +14539,7 @@
       }
     },
     {
-      "id": 536,
+      "id": 543,
       "name": "Lamp Master bedroom 1",
       "editor": {
         "folder": "Rooms/Master bedroom"
@@ -14381,7 +14564,7 @@
       }
     },
     {
-      "id": 537,
+      "id": 544,
       "name": "Lamp Bathroom 1",
       "editor": {
         "folder": "Rooms/Bathroom"
@@ -14406,7 +14589,7 @@
       }
     },
     {
-      "id": 538,
+      "id": 545,
       "name": "Lamp Nursery 1",
       "editor": {
         "folder": "Rooms/Nursery"
@@ -14431,7 +14614,7 @@
       }
     },
     {
-      "id": 539,
+      "id": 546,
       "name": "Lamp Linen room 1",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -14456,7 +14639,7 @@
       }
     },
     {
-      "id": 540,
+      "id": 547,
       "name": "Lamp Attic 1",
       "editor": {
         "folder": "Rooms/Attic"
@@ -14481,7 +14664,7 @@
       }
     },
     {
-      "id": 541,
+      "id": 548,
       "name": "Lamp Cellar stairs 1",
       "editor": {
         "folder": "Rooms/Cellar stairs"
@@ -14506,7 +14689,7 @@
       }
     },
     {
-      "id": 542,
+      "id": 549,
       "name": "Lamp Garden stairs 1",
       "editor": {
         "folder": "Rooms/Garden stairs"
@@ -14531,7 +14714,7 @@
       }
     },
     {
-      "id": 543,
+      "id": 550,
       "name": "Lamp Cellar corridor 1",
       "editor": {
         "folder": "Rooms/Cellar corridor"
@@ -14561,7 +14744,7 @@
       }
     },
     {
-      "id": 544,
+      "id": 551,
       "name": "Lamp Cellar corridor 2",
       "editor": {
         "folder": "Rooms/Cellar corridor"
@@ -14591,7 +14774,7 @@
       }
     },
     {
-      "id": 545,
+      "id": 552,
       "name": "Lamp Wine cellar 1",
       "editor": {
         "folder": "Rooms/Wine cellar"
@@ -14616,7 +14799,7 @@
       }
     },
     {
-      "id": 546,
+      "id": 553,
       "name": "Lamp Boiler room 1",
       "editor": {
         "folder": "Rooms/Boiler room"
@@ -14641,7 +14824,7 @@
       }
     },
     {
-      "id": 547,
+      "id": 554,
       "name": "Lamp Cellar workshop 1",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -14666,7 +14849,7 @@
       }
     },
     {
-      "id": 548,
+      "id": 555,
       "name": "Lamp Chapel 1",
       "editor": {
         "folder": "Rooms/Chapel"
@@ -14691,7 +14874,7 @@
       }
     },
     {
-      "id": 549,
+      "id": 556,
       "name": "Lamp Chapel 2",
       "editor": {
         "folder": "Rooms/Chapel"
@@ -14716,7 +14899,7 @@
       }
     },
     {
-      "id": 550,
+      "id": 557,
       "name": "Lamp Tunnel 1",
       "editor": {
         "folder": "Rooms/Tunnel"
@@ -14746,7 +14929,7 @@
       }
     },
     {
-      "id": 551,
+      "id": 558,
       "name": "Lamp Boathouse 1",
       "editor": {
         "folder": "Rooms/Boathouse"
@@ -14771,7 +14954,7 @@
       }
     },
     {
-      "id": 552,
+      "id": 559,
       "name": "Lamp Boathouse 2",
       "editor": {
         "folder": "Rooms/Boathouse"
@@ -14796,7 +14979,7 @@
       }
     },
     {
-      "id": 553,
+      "id": 560,
       "name": "Moon",
       "editor": {
         "folder": "Outdoors"
@@ -14826,7 +15009,7 @@
       }
     },
     {
-      "id": 554,
+      "id": 561,
       "name": "Player start",
       "editor": {
         "folder": "Gameplay"
@@ -14843,7 +15026,7 @@
       }
     },
     {
-      "id": 555,
+      "id": 562,
       "name": "Stand key Kitchen",
       "editor": {
         "folder": "Rooms/Kitchen"
@@ -14873,7 +15056,7 @@
       }
     },
     {
-      "id": 556,
+      "id": 563,
       "name": "Key Kitchen",
       "editor": {
         "folder": "Pickups"
@@ -14898,7 +15081,7 @@
       }
     },
     {
-      "id": 557,
+      "id": 564,
       "name": "Stand key Kennels",
       "editor": {
         "folder": "Rooms/Kennels"
@@ -14926,7 +15109,7 @@
       }
     },
     {
-      "id": 558,
+      "id": 565,
       "name": "Key Kennels",
       "editor": {
         "folder": "Pickups"
@@ -14951,7 +15134,7 @@
       }
     },
     {
-      "id": 559,
+      "id": 566,
       "name": "Stand key Chapel",
       "editor": {
         "folder": "Rooms/Chapel"
@@ -14979,7 +15162,7 @@
       }
     },
     {
-      "id": 560,
+      "id": 567,
       "name": "Key Chapel",
       "editor": {
         "folder": "Pickups"
@@ -15004,7 +15187,7 @@
       }
     },
     {
-      "id": 561,
+      "id": 568,
       "name": "Stand health Groundskeeper's office",
       "editor": {
         "folder": "Rooms/Groundskeeper's office"
@@ -15032,7 +15215,7 @@
       }
     },
     {
-      "id": 562,
+      "id": 569,
       "name": "Health Groundskeeper's office",
       "editor": {
         "folder": "Pickups"
@@ -15051,7 +15234,7 @@
       }
     },
     {
-      "id": 563,
+      "id": 570,
       "name": "Stand health Dining room",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -15081,7 +15264,7 @@
       }
     },
     {
-      "id": 564,
+      "id": 571,
       "name": "Health Dining room",
       "editor": {
         "folder": "Pickups"
@@ -15100,7 +15283,7 @@
       }
     },
     {
-      "id": 565,
+      "id": 572,
       "name": "Stand health Library",
       "editor": {
         "folder": "Rooms/Library"
@@ -15128,7 +15311,7 @@
       }
     },
     {
-      "id": 566,
+      "id": 573,
       "name": "Health Library",
       "editor": {
         "folder": "Pickups"
@@ -15147,7 +15330,7 @@
       }
     },
     {
-      "id": 567,
+      "id": 574,
       "name": "Stand health Linen room",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -15175,7 +15358,7 @@
       }
     },
     {
-      "id": 568,
+      "id": 575,
       "name": "Health Linen room",
       "editor": {
         "folder": "Pickups"
@@ -15194,7 +15377,7 @@
       }
     },
     {
-      "id": 569,
+      "id": 576,
       "name": "Stand health Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -15222,7 +15405,7 @@
       }
     },
     {
-      "id": 570,
+      "id": 577,
       "name": "Health Cellar workshop",
       "editor": {
         "folder": "Pickups"
@@ -15241,7 +15424,7 @@
       }
     },
     {
-      "id": 571,
+      "id": 578,
       "name": "Stand health Conservatory",
       "editor": {
         "folder": "Rooms/Conservatory"
@@ -15269,7 +15452,7 @@
       }
     },
     {
-      "id": 572,
+      "id": 579,
       "name": "Health Conservatory",
       "editor": {
         "folder": "Pickups"
@@ -15288,7 +15471,7 @@
       }
     },
     {
-      "id": 573,
+      "id": 580,
       "name": "Stand handgun_ammo Entrance hall",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -15318,7 +15501,7 @@
       }
     },
     {
-      "id": 574,
+      "id": 581,
       "name": "Handgun ammo Entrance hall",
       "editor": {
         "folder": "Pickups"
@@ -15337,7 +15520,7 @@
       }
     },
     {
-      "id": 575,
+      "id": 582,
       "name": "Stand handgun_ammo Pantry",
       "editor": {
         "folder": "Rooms/Pantry"
@@ -15367,7 +15550,7 @@
       }
     },
     {
-      "id": 576,
+      "id": 583,
       "name": "Handgun ammo Pantry",
       "editor": {
         "folder": "Pickups"
@@ -15386,7 +15569,7 @@
       }
     },
     {
-      "id": 577,
+      "id": 584,
       "name": "Stand handgun_ammo Drawing room",
       "editor": {
         "folder": "Rooms/Drawing room"
@@ -15414,7 +15597,7 @@
       }
     },
     {
-      "id": 578,
+      "id": 585,
       "name": "Handgun ammo Drawing room",
       "editor": {
         "folder": "Pickups"
@@ -15433,7 +15616,7 @@
       }
     },
     {
-      "id": 579,
+      "id": 586,
       "name": "Stand handgun_ammo Master bedroom",
       "editor": {
         "folder": "Rooms/Master bedroom"
@@ -15461,7 +15644,7 @@
       }
     },
     {
-      "id": 580,
+      "id": 587,
       "name": "Handgun ammo Master bedroom",
       "editor": {
         "folder": "Pickups"
@@ -15480,7 +15663,7 @@
       }
     },
     {
-      "id": 581,
+      "id": 588,
       "name": "Stand handgun_ammo Nursery",
       "editor": {
         "folder": "Rooms/Nursery"
@@ -15508,7 +15691,7 @@
       }
     },
     {
-      "id": 582,
+      "id": 589,
       "name": "Handgun ammo Nursery",
       "editor": {
         "folder": "Pickups"
@@ -15527,7 +15710,7 @@
       }
     },
     {
-      "id": 583,
+      "id": 590,
       "name": "Stand handgun_ammo Wine cellar",
       "editor": {
         "folder": "Rooms/Wine cellar"
@@ -15555,7 +15738,7 @@
       }
     },
     {
-      "id": 584,
+      "id": 591,
       "name": "Handgun ammo Wine cellar",
       "editor": {
         "folder": "Pickups"
@@ -15574,7 +15757,7 @@
       }
     },
     {
-      "id": 585,
+      "id": 592,
       "name": "Stand handgun_ammo Boiler room",
       "editor": {
         "folder": "Rooms/Boiler room"
@@ -15602,7 +15785,7 @@
       }
     },
     {
-      "id": 586,
+      "id": 593,
       "name": "Handgun ammo Boiler room",
       "editor": {
         "folder": "Pickups"
@@ -15621,7 +15804,7 @@
       }
     },
     {
-      "id": 587,
+      "id": 594,
       "name": "Stand handgun_ammo Garden",
       "editor": {
         "folder": "Rooms/Garden"
@@ -15649,7 +15832,7 @@
       }
     },
     {
-      "id": 588,
+      "id": 595,
       "name": "Handgun ammo Garden",
       "editor": {
         "folder": "Pickups"
@@ -15668,7 +15851,7 @@
       }
     },
     {
-      "id": 589,
+      "id": 596,
       "name": "Stand handgun_ammo Cellar corridor",
       "editor": {
         "folder": "Rooms/Cellar corridor"
@@ -15696,7 +15879,7 @@
       }
     },
     {
-      "id": 590,
+      "id": 597,
       "name": "Handgun ammo Cellar corridor",
       "editor": {
         "folder": "Pickups"
@@ -15715,7 +15898,7 @@
       }
     },
     {
-      "id": 591,
+      "id": 598,
       "name": "Stand handgun_ammo Bathroom",
       "editor": {
         "folder": "Rooms/Bathroom"
@@ -15743,7 +15926,7 @@
       }
     },
     {
-      "id": 592,
+      "id": 599,
       "name": "Handgun ammo Bathroom",
       "editor": {
         "folder": "Pickups"
@@ -15762,7 +15945,7 @@
       }
     },
     {
-      "id": 593,
+      "id": 600,
       "name": "Stand rifle Library",
       "editor": {
         "folder": "Rooms/Library"
@@ -15790,7 +15973,7 @@
       }
     },
     {
-      "id": 594,
+      "id": 601,
       "name": "Rifle Library",
       "editor": {
         "folder": "Pickups"
@@ -15809,7 +15992,7 @@
       }
     },
     {
-      "id": 595,
+      "id": 602,
       "name": "Stand rifle_ammo Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -15837,7 +16020,7 @@
       }
     },
     {
-      "id": 596,
+      "id": 603,
       "name": "Rifle ammo Cellar workshop",
       "editor": {
         "folder": "Pickups"
@@ -15856,7 +16039,7 @@
       }
     },
     {
-      "id": 597,
+      "id": 604,
       "name": "Stand rifle_ammo Portrait gallery",
       "editor": {
         "folder": "Rooms/Portrait gallery"
@@ -15886,7 +16069,7 @@
       }
     },
     {
-      "id": 598,
+      "id": 605,
       "name": "Rifle ammo Portrait gallery",
       "editor": {
         "folder": "Pickups"
@@ -15905,7 +16088,7 @@
       }
     },
     {
-      "id": 599,
+      "id": 606,
       "name": "Stand rifle_ammo Kennels",
       "editor": {
         "folder": "Rooms/Kennels"
@@ -15933,7 +16116,7 @@
       }
     },
     {
-      "id": 600,
+      "id": 607,
       "name": "Rifle ammo Kennels",
       "editor": {
         "folder": "Pickups"
@@ -15952,7 +16135,7 @@
       }
     },
     {
-      "id": 601,
+      "id": 608,
       "name": "Stand rifle_ammo Chapel",
       "editor": {
         "folder": "Rooms/Chapel"
@@ -15980,7 +16163,7 @@
       }
     },
     {
-      "id": 602,
+      "id": 609,
       "name": "Rifle ammo Chapel",
       "editor": {
         "folder": "Pickups"
@@ -15999,7 +16182,7 @@
       }
     },
     {
-      "id": 603,
+      "id": 610,
       "name": "Stand flashlight Front court",
       "editor": {
         "folder": "Rooms/Front court"
@@ -16029,7 +16212,7 @@
       }
     },
     {
-      "id": 604,
+      "id": 611,
       "name": "Flashlight Front court",
       "editor": {
         "folder": "Pickups"
@@ -16048,7 +16231,7 @@
       }
     },
     {
-      "id": 605,
+      "id": 612,
       "name": "Stand item Attic",
       "editor": {
         "folder": "Rooms/Attic"
@@ -16076,7 +16259,7 @@
       }
     },
     {
-      "id": 606,
+      "id": 613,
       "name": "Item Attic",
       "editor": {
         "folder": "Pickups"
@@ -16101,7 +16284,7 @@
       }
     },
     {
-      "id": 607,
+      "id": 614,
       "name": "Pedestal Clock hand",
       "editor": {
         "folder": "Rooms/Study"
@@ -16129,7 +16312,7 @@
       }
     },
     {
-      "id": 608,
+      "id": 615,
       "name": "Clock hand",
       "editor": {
         "folder": "Puzzles"
@@ -16165,7 +16348,7 @@
       }
     },
     {
-      "id": 609,
+      "id": 616,
       "name": "Puzzle clock",
       "editor": {
         "folder": "Puzzles"
@@ -16186,7 +16369,7 @@
       }
     },
     {
-      "id": 610,
+      "id": 617,
       "name": "Note on the clock",
       "editor": {
         "folder": "Rooms/Library"
@@ -16218,7 +16401,7 @@
       }
     },
     {
-      "id": 611,
+      "id": 618,
       "name": "Pedestal Portrait 1",
       "editor": {
         "folder": "Rooms/Portrait gallery"
@@ -16248,7 +16431,7 @@
       }
     },
     {
-      "id": 612,
+      "id": 619,
       "name": "Portrait 1",
       "editor": {
         "folder": "Puzzles"
@@ -16286,7 +16469,7 @@
       }
     },
     {
-      "id": 613,
+      "id": 620,
       "name": "Pedestal Portrait 2",
       "editor": {
         "folder": "Rooms/Portrait gallery"
@@ -16316,7 +16499,7 @@
       }
     },
     {
-      "id": 614,
+      "id": 621,
       "name": "Portrait 2",
       "editor": {
         "folder": "Puzzles"
@@ -16354,7 +16537,7 @@
       }
     },
     {
-      "id": 615,
+      "id": 622,
       "name": "Pedestal Portrait 3",
       "editor": {
         "folder": "Rooms/Portrait gallery"
@@ -16384,7 +16567,7 @@
       }
     },
     {
-      "id": 616,
+      "id": 623,
       "name": "Portrait 3",
       "editor": {
         "folder": "Puzzles"
@@ -16422,7 +16605,7 @@
       }
     },
     {
-      "id": 617,
+      "id": 624,
       "name": "Pedestal Portrait 4",
       "editor": {
         "folder": "Rooms/Portrait gallery"
@@ -16452,7 +16635,7 @@
       }
     },
     {
-      "id": 618,
+      "id": 625,
       "name": "Portrait 4",
       "editor": {
         "folder": "Puzzles"
@@ -16490,7 +16673,7 @@
       }
     },
     {
-      "id": 619,
+      "id": 626,
       "name": "Puzzle portraits",
       "editor": {
         "folder": "Puzzles"
@@ -16511,7 +16694,7 @@
       }
     },
     {
-      "id": 620,
+      "id": 627,
       "name": "Family photograph",
       "editor": {
         "folder": "Rooms/Master bedroom"
@@ -16543,7 +16726,7 @@
       }
     },
     {
-      "id": 621,
+      "id": 628,
       "name": "Pedestal Valve 1",
       "editor": {
         "folder": "Rooms/Boiler room"
@@ -16571,7 +16754,7 @@
       }
     },
     {
-      "id": 622,
+      "id": 629,
       "name": "Valve 1",
       "editor": {
         "folder": "Puzzles"
@@ -16608,7 +16791,7 @@
       }
     },
     {
-      "id": 623,
+      "id": 630,
       "name": "Pedestal Valve 2",
       "editor": {
         "folder": "Rooms/Boiler room"
@@ -16636,7 +16819,7 @@
       }
     },
     {
-      "id": 624,
+      "id": 631,
       "name": "Valve 2",
       "editor": {
         "folder": "Puzzles"
@@ -16673,7 +16856,7 @@
       }
     },
     {
-      "id": 625,
+      "id": 632,
       "name": "Pedestal Valve 3",
       "editor": {
         "folder": "Rooms/Boiler room"
@@ -16701,7 +16884,7 @@
       }
     },
     {
-      "id": 626,
+      "id": 633,
       "name": "Valve 3",
       "editor": {
         "folder": "Puzzles"
@@ -16738,7 +16921,7 @@
       }
     },
     {
-      "id": 627,
+      "id": 634,
       "name": "Puzzle valves",
       "editor": {
         "folder": "Puzzles"
@@ -16759,7 +16942,7 @@
       }
     },
     {
-      "id": 628,
+      "id": 635,
       "name": "Gauge sheet",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -16791,7 +16974,7 @@
       }
     },
     {
-      "id": 629,
+      "id": 636,
       "name": "Stand map Entrance hall",
       "editor": {
         "folder": "Rooms/Entrance hall"
@@ -16821,7 +17004,7 @@
       }
     },
     {
-      "id": 630,
+      "id": 637,
       "name": "Map Entrance hall",
       "editor": {
         "folder": "Pickups"
@@ -16841,7 +17024,7 @@
       }
     },
     {
-      "id": 631,
+      "id": 638,
       "name": "Stand map Portrait gallery",
       "editor": {
         "folder": "Rooms/Portrait gallery"
@@ -16871,7 +17054,7 @@
       }
     },
     {
-      "id": 632,
+      "id": 639,
       "name": "Map Portrait gallery",
       "editor": {
         "folder": "Pickups"
@@ -16891,7 +17074,7 @@
       }
     },
     {
-      "id": 633,
+      "id": 640,
       "name": "Stand map Cellar corridor",
       "editor": {
         "folder": "Rooms/Cellar corridor"
@@ -16919,7 +17102,7 @@
       }
     },
     {
-      "id": 634,
+      "id": 641,
       "name": "Map Cellar corridor",
       "editor": {
         "folder": "Pickups"
@@ -16939,7 +17122,7 @@
       }
     },
     {
-      "id": 635,
+      "id": 642,
       "name": "Typewriter table Groundskeeper's office",
       "editor": {
         "folder": "Rooms/Groundskeeper's office"
@@ -16969,7 +17152,7 @@
       }
     },
     {
-      "id": 636,
+      "id": 643,
       "name": "Ink ribbon Groundskeeper's office -0.35",
       "editor": {
         "folder": "Pickups"
@@ -16995,7 +17178,7 @@
       }
     },
     {
-      "id": 637,
+      "id": 644,
       "name": "Ink ribbon Groundskeeper's office +0.35",
       "editor": {
         "folder": "Pickups"
@@ -17021,7 +17204,7 @@
       }
     },
     {
-      "id": 638,
+      "id": 645,
       "name": "Item box Groundskeeper's office",
       "editor": {
         "folder": "Rooms/Groundskeeper's office"
@@ -17051,7 +17234,7 @@
       }
     },
     {
-      "id": 639,
+      "id": 646,
       "name": "Typewriter table Linen room",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -17081,7 +17264,7 @@
       }
     },
     {
-      "id": 640,
+      "id": 647,
       "name": "Ink ribbon Linen room -0.35",
       "editor": {
         "folder": "Pickups"
@@ -17107,7 +17290,7 @@
       }
     },
     {
-      "id": 641,
+      "id": 648,
       "name": "Ink ribbon Linen room +0.35",
       "editor": {
         "folder": "Pickups"
@@ -17133,7 +17316,7 @@
       }
     },
     {
-      "id": 642,
+      "id": 649,
       "name": "Item box Linen room",
       "editor": {
         "folder": "Rooms/Linen room"
@@ -17163,7 +17346,7 @@
       }
     },
     {
-      "id": 643,
+      "id": 650,
       "name": "Typewriter table Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -17193,7 +17376,7 @@
       }
     },
     {
-      "id": 644,
+      "id": 651,
       "name": "Ink ribbon Cellar workshop -0.35",
       "editor": {
         "folder": "Pickups"
@@ -17219,7 +17402,7 @@
       }
     },
     {
-      "id": 645,
+      "id": 652,
       "name": "Ink ribbon Cellar workshop +0.35",
       "editor": {
         "folder": "Pickups"
@@ -17245,7 +17428,7 @@
       }
     },
     {
-      "id": 646,
+      "id": 653,
       "name": "Item box Cellar workshop",
       "editor": {
         "folder": "Rooms/Cellar workshop"
@@ -17275,7 +17458,7 @@
       }
     },
     {
-      "id": 647,
+      "id": 654,
       "name": "Stand pouch Pantry",
       "editor": {
         "folder": "Rooms/Pantry"
@@ -17305,7 +17488,7 @@
       }
     },
     {
-      "id": 648,
+      "id": 655,
       "name": "Pouch Pantry",
       "editor": {
         "folder": "Pickups"
@@ -17324,7 +17507,7 @@
       }
     },
     {
-      "id": 649,
+      "id": 656,
       "name": "Stand pouch Nursery",
       "editor": {
         "folder": "Rooms/Nursery"
@@ -17352,7 +17535,7 @@
       }
     },
     {
-      "id": 650,
+      "id": 657,
       "name": "Pouch Nursery",
       "editor": {
         "folder": "Pickups"
@@ -17371,7 +17554,7 @@
       }
     },
     {
-      "id": 651,
+      "id": 658,
       "name": "Zombie 1 (Entrance hall)",
       "editor": {
         "folder": "Monsters"
@@ -17397,7 +17580,7 @@
       }
     },
     {
-      "id": 652,
+      "id": 659,
       "name": "Zombie 2 (Dining room)",
       "editor": {
         "folder": "Monsters"
@@ -17423,7 +17606,7 @@
       }
     },
     {
-      "id": 653,
+      "id": 660,
       "name": "Zombie 3 (Dining room)",
       "editor": {
         "folder": "Monsters"
@@ -17449,7 +17632,7 @@
       }
     },
     {
-      "id": 654,
+      "id": 661,
       "name": "Zombie 4 (Servants' corridor)",
       "editor": {
         "folder": "Monsters"
@@ -17475,7 +17658,7 @@
       }
     },
     {
-      "id": 655,
+      "id": 662,
       "name": "Zombie 5 (Kitchen)",
       "editor": {
         "folder": "Monsters"
@@ -17501,7 +17684,7 @@
       }
     },
     {
-      "id": 656,
+      "id": 663,
       "name": "Zombie 6 (Kitchen)",
       "editor": {
         "folder": "Monsters"
@@ -17527,7 +17710,7 @@
       }
     },
     {
-      "id": 657,
+      "id": 664,
       "name": "Zombie 7 (Pantry)",
       "editor": {
         "folder": "Monsters"
@@ -17553,7 +17736,7 @@
       }
     },
     {
-      "id": 658,
+      "id": 665,
       "name": "Zombie 8 (Drawing room)",
       "editor": {
         "folder": "Monsters"
@@ -17579,7 +17762,7 @@
       }
     },
     {
-      "id": 659,
+      "id": 666,
       "name": "Zombie 9 (Drawing room)",
       "editor": {
         "folder": "Monsters"
@@ -17605,7 +17788,7 @@
       }
     },
     {
-      "id": 660,
+      "id": 667,
       "name": "Zombie 10 (East corridor)",
       "editor": {
         "folder": "Monsters"
@@ -17631,7 +17814,7 @@
       }
     },
     {
-      "id": 661,
+      "id": 668,
       "name": "Zombie 11 (Library)",
       "editor": {
         "folder": "Monsters"
@@ -17657,7 +17840,7 @@
       }
     },
     {
-      "id": 662,
+      "id": 669,
       "name": "Zombie 12 (Library)",
       "editor": {
         "folder": "Monsters"
@@ -17683,7 +17866,7 @@
       }
     },
     {
-      "id": 663,
+      "id": 670,
       "name": "Zombie 13 (Conservatory)",
       "editor": {
         "folder": "Monsters"
@@ -17709,7 +17892,7 @@
       }
     },
     {
-      "id": 664,
+      "id": 671,
       "name": "Dog 14 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -17737,7 +17920,7 @@
       }
     },
     {
-      "id": 665,
+      "id": 672,
       "name": "Dog 15 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -17765,7 +17948,7 @@
       }
     },
     {
-      "id": 666,
+      "id": 673,
       "name": "Dog 16 (Garden)",
       "editor": {
         "folder": "Monsters"
@@ -17793,7 +17976,7 @@
       }
     },
     {
-      "id": 667,
+      "id": 674,
       "name": "Dog 17 (Kennels)",
       "editor": {
         "folder": "Monsters"
@@ -17821,7 +18004,7 @@
       }
     },
     {
-      "id": 668,
+      "id": 675,
       "name": "Dog 18 (Kennels)",
       "editor": {
         "folder": "Monsters"
@@ -17849,7 +18032,7 @@
       }
     },
     {
-      "id": 669,
+      "id": 676,
       "name": "Zombie 19 (Upper corridor)",
       "editor": {
         "folder": "Monsters"
@@ -17875,7 +18058,7 @@
       }
     },
     {
-      "id": 670,
+      "id": 677,
       "name": "Zombie 20 (Master bedroom)",
       "editor": {
         "folder": "Monsters"
@@ -17901,7 +18084,7 @@
       }
     },
     {
-      "id": 671,
+      "id": 678,
       "name": "Zombie 21 (Nursery)",
       "editor": {
         "folder": "Monsters"
@@ -17927,7 +18110,7 @@
       }
     },
     {
-      "id": 672,
+      "id": 679,
       "name": "Zombie 22 (Attic)",
       "editor": {
         "folder": "Monsters"
@@ -17953,7 +18136,7 @@
       }
     },
     {
-      "id": 673,
+      "id": 680,
       "name": "Zombie 23 (Cellar corridor)",
       "editor": {
         "folder": "Monsters"
@@ -17979,7 +18162,7 @@
       }
     },
     {
-      "id": 674,
+      "id": 681,
       "name": "Zombie 24 (Cellar corridor)",
       "editor": {
         "folder": "Monsters"
@@ -18005,7 +18188,7 @@
       }
     },
     {
-      "id": 675,
+      "id": 682,
       "name": "Zombie 25 (Wine cellar)",
       "editor": {
         "folder": "Monsters"
@@ -18031,7 +18214,7 @@
       }
     },
     {
-      "id": 676,
+      "id": 683,
       "name": "Zombie 26 (Wine cellar)",
       "editor": {
         "folder": "Monsters"
@@ -18057,7 +18240,7 @@
       }
     },
     {
-      "id": 677,
+      "id": 684,
       "name": "Zombie 27 (Boiler room)",
       "editor": {
         "folder": "Monsters"
@@ -18083,7 +18266,7 @@
       }
     },
     {
-      "id": 678,
+      "id": 685,
       "name": "Boss 28 (Chapel)",
       "editor": {
         "folder": "Monsters"
@@ -18109,7 +18292,7 @@
       }
     },
     {
-      "id": 679,
+      "id": 686,
       "name": "Trigger escape",
       "editor": {
         "folder": "Gameplay"
@@ -18155,7 +18338,7 @@
         "material": "Kit/Materials/dark_wood",
         "tile": 1.5
       },
-      "id": 680,
+      "id": 687,
       "editor": {
         "folder": "Lighting"
       }
@@ -18172,7 +18355,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 681,
+      "id": 688,
       "editor": {
         "folder": "Lighting"
       }
@@ -18189,7 +18372,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 682,
+      "id": 689,
       "editor": {
         "folder": "Lighting"
       }
@@ -18206,7 +18389,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 683,
+      "id": 690,
       "editor": {
         "folder": "Lighting"
       }
@@ -18223,7 +18406,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 684,
+      "id": 691,
       "editor": {
         "folder": "Lighting"
       }
@@ -18240,7 +18423,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 685,
+      "id": 692,
       "editor": {
         "folder": "Lighting"
       }
@@ -18268,7 +18451,7 @@
         ],
         "surface": "stone"
       },
-      "id": 686,
+      "id": 693,
       "editor": {
         "folder": "Lighting"
       }
@@ -18285,7 +18468,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 687,
+      "id": 694,
       "editor": {
         "folder": "Lighting"
       }
@@ -18302,7 +18485,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 688,
+      "id": 695,
       "editor": {
         "folder": "Lighting"
       }
@@ -18319,7 +18502,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 689,
+      "id": 696,
       "editor": {
         "folder": "Lighting"
       }
@@ -18336,7 +18519,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 690,
+      "id": 697,
       "editor": {
         "folder": "Lighting"
       }
@@ -18353,7 +18536,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 691,
+      "id": 698,
       "editor": {
         "folder": "Lighting"
       }
@@ -18370,7 +18553,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 692,
+      "id": 699,
       "editor": {
         "folder": "Lighting"
       }
@@ -18398,7 +18581,7 @@
         ],
         "surface": "metal"
       },
-      "id": 693,
+      "id": 700,
       "editor": {
         "folder": "Lighting"
       }
@@ -18415,7 +18598,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 694,
+      "id": 701,
       "editor": {
         "folder": "Lighting"
       }
@@ -18443,7 +18626,7 @@
         ],
         "surface": "metal"
       },
-      "id": 695,
+      "id": 702,
       "editor": {
         "folder": "Lighting"
       }
@@ -18460,7 +18643,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 696,
+      "id": 703,
       "editor": {
         "folder": "Lighting"
       }
@@ -18488,7 +18671,7 @@
         ],
         "surface": "wood"
       },
-      "id": 697,
+      "id": 704,
       "editor": {
         "folder": "Lighting"
       }
@@ -18505,7 +18688,7 @@
       "particles": {
         "effect": "../Factory/Effects/candle.effect.json"
       },
-      "id": 698,
+      "id": 705,
       "editor": {
         "folder": "Lighting"
       }
@@ -18533,7 +18716,7 @@
         ],
         "surface": "wood"
       },
-      "id": 699,
+      "id": 706,
       "editor": {
         "folder": "Lighting"
       }
@@ -18568,7 +18751,7 @@
         "radius": 0.04,
         "profile": "../Factory/Lights/downlight.ies"
       },
-      "id": 700,
+      "id": 707,
       "editor": {
         "folder": "Lighting"
       }
@@ -18596,7 +18779,7 @@
         ],
         "surface": "wood"
       },
-      "id": 701,
+      "id": 708,
       "editor": {
         "folder": "Lighting"
       }
@@ -18631,7 +18814,7 @@
         "radius": 0.04,
         "profile": "../Factory/Lights/downlight.ies"
       },
-      "id": 702,
+      "id": 709,
       "editor": {
         "folder": "Lighting"
       }
@@ -18659,7 +18842,7 @@
         ],
         "surface": "stone"
       },
-      "id": 703,
+      "id": 710,
       "editor": {
         "folder": "Lighting"
       }
@@ -18687,7 +18870,7 @@
         ],
         "surface": "stone"
       },
-      "id": 704,
+      "id": 711,
       "editor": {
         "folder": "Lighting"
       }
@@ -18715,7 +18898,7 @@
         ],
         "surface": "stone"
       },
-      "id": 705,
+      "id": 712,
       "editor": {
         "folder": "Lighting"
       }
@@ -18743,7 +18926,7 @@
         ],
         "surface": "stone"
       },
-      "id": 706,
+      "id": 713,
       "editor": {
         "folder": "Lighting"
       }
@@ -18760,7 +18943,7 @@
       "particles": {
         "effect": "../Factory/Effects/fire.effect.json"
       },
-      "id": 707,
+      "id": 714,
       "editor": {
         "folder": "Lighting"
       }
@@ -18780,7 +18963,7 @@
         "max_distance": 12.0,
         "volume": 0.7
       },
-      "id": 708,
+      "id": 715,
       "editor": {
         "folder": "Lighting"
       }
@@ -18801,7 +18984,7 @@
       },
       "lightning": {
         "bolt": "../Factory/Effects/lightning.ribbon.json",
-        "light": 553,
+        "light": 560,
         "flash": 40.0,
         "interval": [
           9.0,
@@ -18809,7 +18992,7 @@
         ],
         "duration": 0.6
       },
-      "id": 709,
+      "id": 716,
       "editor": {
         "folder": "Lighting"
       }
@@ -18833,7 +19016,7 @@
         "rate": 40,
         "reach": 20
       },
-      "id": 710,
+      "id": 717,
       "editor": {
         "folder": "Lighting"
       }
@@ -18853,13 +19036,13 @@
         "max_distance": 30.0,
         "volume": 0.8
       },
-      "id": 711,
+      "id": 718,
       "editor": {
         "folder": "Lighting"
       }
     },
     {
-      "id": 712,
+      "id": 719,
       "name": "Front court wall n 1 (1)",
       "editor": {
         "folder": "Rooms/Front court"
@@ -18879,18 +19062,18 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
-      "id": 713,
+      "id": 720,
       "name": "Front court wall n 1 (2)",
       "editor": {
         "folder": "Rooms/Front court"
@@ -18910,18 +19093,18 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
-      "id": 714,
+      "id": 721,
       "name": "Front court wall n 1 (3)",
       "editor": {
         "folder": "Rooms/Front court"
@@ -18941,18 +19124,18 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
-      "id": 715,
+      "id": 722,
       "name": "Front court wall n 1 (4)",
       "editor": {
         "folder": "Rooms/Front court"
@@ -18972,18 +19155,18 @@
           0.2
         ],
         "color": [
-          0.85,
-          0.8,
-          0.75
+          0.62,
+          0.6,
+          0.58
         ],
         "surface": "stone",
-        "material": "Kit/Materials/bricks",
+        "material": "Kit/Materials/stone_blocks",
         "tile": 2.0,
-        "relief": 0.012
+        "relief": 0.015
       }
     },
     {
-      "id": 716,
+      "id": 723,
       "name": "Dining room wall s 1 (1)",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -19013,7 +19196,7 @@
       }
     },
     {
-      "id": 717,
+      "id": 724,
       "name": "Dining room wall s 1 (2) (1)",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -19043,7 +19226,7 @@
       }
     },
     {
-      "id": 718,
+      "id": 725,
       "name": "Dining room wall s 1 (2) (2)",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -19073,7 +19256,7 @@
       }
     },
     {
-      "id": 719,
+      "id": 726,
       "name": "Dining room wall w 1 (1)",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -19103,7 +19286,7 @@
       }
     },
     {
-      "id": 720,
+      "id": 727,
       "name": "Dining room wall w 1 (2) (1)",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -19133,7 +19316,7 @@
       }
     },
     {
-      "id": 721,
+      "id": 728,
       "name": "Dining room wall w 1 (2) (2)",
       "editor": {
         "folder": "Rooms/Dining room"
@@ -19163,7 +19346,7 @@
       }
     },
     {
-      "id": 722,
+      "id": 729,
       "name": "Kitchen wall w 1 (1)",
       "editor": {
         "folder": "Rooms/Kitchen"
@@ -19194,7 +19377,7 @@
       }
     },
     {
-      "id": 723,
+      "id": 730,
       "name": "Kitchen wall w 1 (2)",
       "editor": {
         "folder": "Rooms/Kitchen"
@@ -19243,7 +19426,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 724
+      "id": 731
     },
     {
       "name": "Lace Dining room wall s 1 -16.0",
@@ -19264,7 +19447,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 725
+      "id": 732
     },
     {
       "name": "Drapes Dining room wall s 1 -16.0",
@@ -19285,7 +19468,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 726
+      "id": 733
     },
     {
       "name": "Grime Dining room wall s 1 -16.0",
@@ -19306,7 +19489,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 727
+      "id": 734
     },
     {
       "name": "Rain on Dining room wall s 1 -16.0",
@@ -19326,7 +19509,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 728
+      "id": 735
     },
     {
       "name": "Window Dining room wall s 1 (2) -10.0",
@@ -19347,7 +19530,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 729
+      "id": 736
     },
     {
       "name": "Lace Dining room wall s 1 (2) -10.0",
@@ -19368,7 +19551,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 730
+      "id": 737
     },
     {
       "name": "Drapes Dining room wall s 1 (2) -10.0",
@@ -19389,7 +19572,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 731
+      "id": 738
     },
     {
       "name": "Grime Dining room wall s 1 (2) -10.0",
@@ -19410,7 +19593,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 732
+      "id": 739
     },
     {
       "name": "Rain on Dining room wall s 1 (2) -10.0",
@@ -19430,7 +19613,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 733
+      "id": 740
     },
     {
       "name": "Window Dining room wall w 1 -6.5",
@@ -19451,7 +19634,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 734
+      "id": 741
     },
     {
       "name": "Lace Dining room wall w 1 -6.5",
@@ -19472,7 +19655,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 735
+      "id": 742
     },
     {
       "name": "Drapes Dining room wall w 1 -6.5",
@@ -19493,7 +19676,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 736
+      "id": 743
     },
     {
       "name": "Grime Dining room wall w 1 -6.5",
@@ -19514,7 +19697,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 737
+      "id": 744
     },
     {
       "name": "Rain on Dining room wall w 1 -6.5",
@@ -19534,7 +19717,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 738
+      "id": 745
     },
     {
       "name": "Window Dining room wall w 1 (2) -2.5",
@@ -19555,7 +19738,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 739
+      "id": 746
     },
     {
       "name": "Lace Dining room wall w 1 (2) -2.5",
@@ -19576,7 +19759,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 740
+      "id": 747
     },
     {
       "name": "Drapes Dining room wall w 1 (2) -2.5",
@@ -19597,7 +19780,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 741
+      "id": 748
     },
     {
       "name": "Grime Dining room wall w 1 (2) -2.5",
@@ -19618,7 +19801,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 742
+      "id": 749
     },
     {
       "name": "Rain on Dining room wall w 1 (2) -2.5",
@@ -19638,7 +19821,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 743
+      "id": 750
     },
     {
       "name": "Window Kitchen wall w 1 -17.0",
@@ -19659,7 +19842,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 744
+      "id": 751
     },
     {
       "name": "Lace Kitchen wall w 1 -17.0",
@@ -19680,7 +19863,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 745
+      "id": 752
     },
     {
       "name": "Grime Kitchen wall w 1 -17.0",
@@ -19701,7 +19884,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 746
+      "id": 753
     },
     {
       "name": "Rain on Kitchen wall w 1 -17.0",
@@ -19721,7 +19904,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 747
+      "id": 754
     },
     {
       "name": "Dining room wall n 1: wainscot",
@@ -19751,7 +19934,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 748
+      "id": 755
     },
     {
       "name": "Dining room wall n 1: panel 1",
@@ -19781,7 +19964,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 749
+      "id": 756
     },
     {
       "name": "Dining room wall n 1: panel 2",
@@ -19811,7 +19994,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 750
+      "id": 757
     },
     {
       "name": "Dining room wall n 1: panel 3",
@@ -19841,7 +20024,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 751
+      "id": 758
     },
     {
       "name": "Dining room wall n 1: panel 4",
@@ -19871,7 +20054,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 752
+      "id": 759
     },
     {
       "name": "Dining room wall n 1: panel 5",
@@ -19901,7 +20084,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 753
+      "id": 760
     },
     {
       "name": "Dining room wall n 1: dado",
@@ -19931,7 +20114,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 754
+      "id": 761
     },
     {
       "name": "Dining room wall n 1: skirting",
@@ -19961,7 +20144,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 755
+      "id": 762
     },
     {
       "name": "Dining room wall n 1: cornice",
@@ -19992,7 +20175,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 756
+      "id": 763
     },
     {
       "name": "Dining room wall n 1: cornice top",
@@ -20023,7 +20206,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 757
+      "id": 764
     },
     {
       "name": "Dining room wall n 2: cornice",
@@ -20054,7 +20237,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 758
+      "id": 765
     },
     {
       "name": "Dining room wall n 2: cornice top",
@@ -20085,7 +20268,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 759
+      "id": 766
     },
     {
       "name": "Dining room wall n 3: wainscot",
@@ -20115,7 +20298,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 760
+      "id": 767
     },
     {
       "name": "Dining room wall n 3: panel 1",
@@ -20145,7 +20328,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 761
+      "id": 768
     },
     {
       "name": "Dining room wall n 3: panel 2",
@@ -20175,7 +20358,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 762
+      "id": 769
     },
     {
       "name": "Dining room wall n 3: panel 3",
@@ -20205,7 +20388,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 763
+      "id": 770
     },
     {
       "name": "Dining room wall n 3: panel 4",
@@ -20235,7 +20418,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 764
+      "id": 771
     },
     {
       "name": "Dining room wall n 3: panel 5",
@@ -20265,7 +20448,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 765
+      "id": 772
     },
     {
       "name": "Dining room wall n 3: dado",
@@ -20295,7 +20478,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 766
+      "id": 773
     },
     {
       "name": "Dining room wall n 3: skirting",
@@ -20325,7 +20508,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 767
+      "id": 774
     },
     {
       "name": "Dining room wall n 3: cornice",
@@ -20356,7 +20539,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 768
+      "id": 775
     },
     {
       "name": "Dining room wall n 3: cornice top",
@@ -20387,7 +20570,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 769
+      "id": 776
     },
     {
       "name": "Dining room wall s 1 (1): wainscot",
@@ -20417,7 +20600,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 770
+      "id": 777
     },
     {
       "name": "Dining room wall s 1 (1): panel 1",
@@ -20447,7 +20630,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 771
+      "id": 778
     },
     {
       "name": "Dining room wall s 1 (1): panel 2",
@@ -20477,7 +20660,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 772
+      "id": 779
     },
     {
       "name": "Dining room wall s 1 (1): dado",
@@ -20507,7 +20690,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 773
+      "id": 780
     },
     {
       "name": "Dining room wall s 1 (1): skirting",
@@ -20537,7 +20720,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 774
+      "id": 781
     },
     {
       "name": "Dining room wall s 1 (1): cornice",
@@ -20568,7 +20751,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 775
+      "id": 782
     },
     {
       "name": "Dining room wall s 1 (1): cornice top",
@@ -20599,7 +20782,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 776
+      "id": 783
     },
     {
       "name": "Dining room wall s 1 (2) (1): wainscot",
@@ -20629,7 +20812,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 777
+      "id": 784
     },
     {
       "name": "Dining room wall s 1 (2) (1): panel 1",
@@ -20659,7 +20842,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 778
+      "id": 785
     },
     {
       "name": "Dining room wall s 1 (2) (1): panel 2",
@@ -20689,7 +20872,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 779
+      "id": 786
     },
     {
       "name": "Dining room wall s 1 (2) (1): panel 3",
@@ -20719,7 +20902,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 780
+      "id": 787
     },
     {
       "name": "Dining room wall s 1 (2) (1): panel 4",
@@ -20749,7 +20932,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 781
+      "id": 788
     },
     {
       "name": "Dining room wall s 1 (2) (1): dado",
@@ -20779,7 +20962,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 782
+      "id": 789
     },
     {
       "name": "Dining room wall s 1 (2) (1): skirting",
@@ -20809,7 +20992,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 783
+      "id": 790
     },
     {
       "name": "Dining room wall s 1 (2) (1): cornice",
@@ -20840,7 +21023,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 784
+      "id": 791
     },
     {
       "name": "Dining room wall s 1 (2) (1): cornice top",
@@ -20871,7 +21054,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 785
+      "id": 792
     },
     {
       "name": "Dining room wall s 1 (2) (2): wainscot",
@@ -20901,7 +21084,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 786
+      "id": 793
     },
     {
       "name": "Dining room wall s 1 (2) (2): panel 1",
@@ -20931,7 +21114,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 787
+      "id": 794
     },
     {
       "name": "Dining room wall s 1 (2) (2): panel 2",
@@ -20961,7 +21144,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 788
+      "id": 795
     },
     {
       "name": "Dining room wall s 1 (2) (2): dado",
@@ -20991,7 +21174,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 789
+      "id": 796
     },
     {
       "name": "Dining room wall s 1 (2) (2): skirting",
@@ -21021,7 +21204,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 790
+      "id": 797
     },
     {
       "name": "Dining room wall s 1 (2) (2): cornice",
@@ -21052,7 +21235,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 791
+      "id": 798
     },
     {
       "name": "Dining room wall s 1 (2) (2): cornice top",
@@ -21083,7 +21266,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 792
+      "id": 799
     },
     {
       "name": "Dining room wall w 1 (1): wainscot",
@@ -21113,7 +21296,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 793
+      "id": 800
     },
     {
       "name": "Dining room wall w 1 (1): panel 1",
@@ -21143,7 +21326,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 794
+      "id": 801
     },
     {
       "name": "Dining room wall w 1 (1): dado",
@@ -21173,7 +21356,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 795
+      "id": 802
     },
     {
       "name": "Dining room wall w 1 (1): skirting",
@@ -21203,7 +21386,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 796
+      "id": 803
     },
     {
       "name": "Dining room wall w 1 (1): cornice",
@@ -21234,7 +21417,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 797
+      "id": 804
     },
     {
       "name": "Dining room wall w 1 (1): cornice top",
@@ -21265,7 +21448,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 798
+      "id": 805
     },
     {
       "name": "Dining room wall w 1 (2) (1): wainscot",
@@ -21295,7 +21478,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 799
+      "id": 806
     },
     {
       "name": "Dining room wall w 1 (2) (1): panel 1",
@@ -21325,7 +21508,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 800
+      "id": 807
     },
     {
       "name": "Dining room wall w 1 (2) (1): panel 2",
@@ -21355,7 +21538,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 801
+      "id": 808
     },
     {
       "name": "Dining room wall w 1 (2) (1): dado",
@@ -21385,7 +21568,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 802
+      "id": 809
     },
     {
       "name": "Dining room wall w 1 (2) (1): skirting",
@@ -21415,7 +21598,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 803
+      "id": 810
     },
     {
       "name": "Dining room wall w 1 (2) (1): cornice",
@@ -21446,7 +21629,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 804
+      "id": 811
     },
     {
       "name": "Dining room wall w 1 (2) (1): cornice top",
@@ -21477,7 +21660,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 805
+      "id": 812
     },
     {
       "name": "Dining room wall w 1 (2) (2): wainscot",
@@ -21507,7 +21690,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 806
+      "id": 813
     },
     {
       "name": "Dining room wall w 1 (2) (2): panel 1",
@@ -21537,7 +21720,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 807
+      "id": 814
     },
     {
       "name": "Dining room wall w 1 (2) (2): dado",
@@ -21567,7 +21750,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 808
+      "id": 815
     },
     {
       "name": "Dining room wall w 1 (2) (2): skirting",
@@ -21597,7 +21780,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 809
+      "id": 816
     },
     {
       "name": "Dining room wall w 1 (2) (2): cornice",
@@ -21628,7 +21811,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 810
+      "id": 817
     },
     {
       "name": "Dining room wall w 1 (2) (2): cornice top",
@@ -21659,7 +21842,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 811
+      "id": 818
     },
     {
       "name": "Dining room wall e 1: wainscot",
@@ -21689,7 +21872,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 812
+      "id": 819
     },
     {
       "name": "Dining room wall e 1: panel 1",
@@ -21719,7 +21902,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 813
+      "id": 820
     },
     {
       "name": "Dining room wall e 1: panel 2",
@@ -21749,7 +21932,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 814
+      "id": 821
     },
     {
       "name": "Dining room wall e 1: panel 3",
@@ -21779,7 +21962,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 815
+      "id": 822
     },
     {
       "name": "Dining room wall e 1: dado",
@@ -21809,7 +21992,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 816
+      "id": 823
     },
     {
       "name": "Dining room wall e 1: skirting",
@@ -21839,7 +22022,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 817
+      "id": 824
     },
     {
       "name": "Dining room wall e 1: cornice",
@@ -21870,7 +22053,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 818
+      "id": 825
     },
     {
       "name": "Dining room wall e 1: cornice top",
@@ -21901,7 +22084,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 819
+      "id": 826
     },
     {
       "name": "Dining room wall e 2: cornice",
@@ -21932,7 +22115,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 820
+      "id": 827
     },
     {
       "name": "Dining room wall e 2: cornice top",
@@ -21963,7 +22146,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 821
+      "id": 828
     },
     {
       "name": "Dining room wall e 3: wainscot",
@@ -21993,7 +22176,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 822
+      "id": 829
     },
     {
       "name": "Dining room wall e 3: panel 1",
@@ -22023,7 +22206,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 823
+      "id": 830
     },
     {
       "name": "Dining room wall e 3: panel 2",
@@ -22053,7 +22236,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 824
+      "id": 831
     },
     {
       "name": "Dining room wall e 3: panel 3",
@@ -22083,7 +22266,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 825
+      "id": 832
     },
     {
       "name": "Dining room wall e 3: dado",
@@ -22113,7 +22296,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 826
+      "id": 833
     },
     {
       "name": "Dining room wall e 3: skirting",
@@ -22143,7 +22326,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 827
+      "id": 834
     },
     {
       "name": "Dining room wall e 3: cornice",
@@ -22174,7 +22357,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 828
+      "id": 835
     },
     {
       "name": "Dining room wall e 3: cornice top",
@@ -22205,7 +22388,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 829
+      "id": 836
     },
     {
       "name": "Servants' corridor wall n 1: wainscot",
@@ -22235,7 +22418,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 830
+      "id": 837
     },
     {
       "name": "Servants' corridor wall n 1: panel 1",
@@ -22265,7 +22448,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 831
+      "id": 838
     },
     {
       "name": "Servants' corridor wall n 1: panel 2",
@@ -22295,7 +22478,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 832
+      "id": 839
     },
     {
       "name": "Servants' corridor wall n 1: panel 3",
@@ -22325,7 +22508,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 833
+      "id": 840
     },
     {
       "name": "Servants' corridor wall n 1: dado",
@@ -22355,7 +22538,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 834
+      "id": 841
     },
     {
       "name": "Servants' corridor wall n 1: skirting",
@@ -22385,7 +22568,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 835
+      "id": 842
     },
     {
       "name": "Servants' corridor wall n 1: cornice",
@@ -22416,7 +22599,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 836
+      "id": 843
     },
     {
       "name": "Servants' corridor wall n 1: cornice top",
@@ -22447,7 +22630,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 837
+      "id": 844
     },
     {
       "name": "Servants' corridor wall n 2: cornice",
@@ -22478,7 +22661,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 838
+      "id": 845
     },
     {
       "name": "Servants' corridor wall n 2: cornice top",
@@ -22509,7 +22692,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 839
+      "id": 846
     },
     {
       "name": "Servants' corridor wall n 3: wainscot",
@@ -22539,7 +22722,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 840
+      "id": 847
     },
     {
       "name": "Servants' corridor wall n 3: panel 1",
@@ -22569,7 +22752,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 841
+      "id": 848
     },
     {
       "name": "Servants' corridor wall n 3: panel 2",
@@ -22599,7 +22782,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 842
+      "id": 849
     },
     {
       "name": "Servants' corridor wall n 3: panel 3",
@@ -22629,7 +22812,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 843
+      "id": 850
     },
     {
       "name": "Servants' corridor wall n 3: panel 4",
@@ -22659,7 +22842,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 844
+      "id": 851
     },
     {
       "name": "Servants' corridor wall n 3: panel 5",
@@ -22689,7 +22872,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 845
+      "id": 852
     },
     {
       "name": "Servants' corridor wall n 3: dado",
@@ -22719,7 +22902,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 846
+      "id": 853
     },
     {
       "name": "Servants' corridor wall n 3: skirting",
@@ -22749,7 +22932,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 847
+      "id": 854
     },
     {
       "name": "Servants' corridor wall n 3: cornice",
@@ -22780,7 +22963,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 848
+      "id": 855
     },
     {
       "name": "Servants' corridor wall n 3: cornice top",
@@ -22811,7 +22994,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 849
+      "id": 856
     },
     {
       "name": "Servants' corridor wall n 4: cornice",
@@ -22842,7 +23025,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 850
+      "id": 857
     },
     {
       "name": "Servants' corridor wall n 4: cornice top",
@@ -22873,7 +23056,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 851
+      "id": 858
     },
     {
       "name": "Servants' corridor wall n 5: wainscot",
@@ -22903,7 +23086,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 852
+      "id": 859
     },
     {
       "name": "Servants' corridor wall n 5: panel 1",
@@ -22933,7 +23116,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 853
+      "id": 860
     },
     {
       "name": "Servants' corridor wall n 5: dado",
@@ -22963,7 +23146,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 854
+      "id": 861
     },
     {
       "name": "Servants' corridor wall n 5: skirting",
@@ -22993,7 +23176,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 855
+      "id": 862
     },
     {
       "name": "Servants' corridor wall n 5: cornice",
@@ -23024,7 +23207,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 856
+      "id": 863
     },
     {
       "name": "Servants' corridor wall n 5: cornice top",
@@ -23055,7 +23238,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 857
+      "id": 864
     },
     {
       "name": "Servants' corridor wall s 1: wainscot",
@@ -23085,7 +23268,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 858
+      "id": 865
     },
     {
       "name": "Servants' corridor wall s 1: panel 1",
@@ -23115,7 +23298,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 859
+      "id": 866
     },
     {
       "name": "Servants' corridor wall s 1: panel 2",
@@ -23145,7 +23328,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 860
+      "id": 867
     },
     {
       "name": "Servants' corridor wall s 1: panel 3",
@@ -23175,7 +23358,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 861
+      "id": 868
     },
     {
       "name": "Servants' corridor wall s 1: panel 4",
@@ -23205,7 +23388,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 862
+      "id": 869
     },
     {
       "name": "Servants' corridor wall s 1: panel 5",
@@ -23235,7 +23418,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 863
+      "id": 870
     },
     {
       "name": "Servants' corridor wall s 1: dado",
@@ -23265,7 +23448,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 864
+      "id": 871
     },
     {
       "name": "Servants' corridor wall s 1: skirting",
@@ -23295,7 +23478,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 865
+      "id": 872
     },
     {
       "name": "Servants' corridor wall s 1: cornice",
@@ -23326,7 +23509,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 866
+      "id": 873
     },
     {
       "name": "Servants' corridor wall s 1: cornice top",
@@ -23357,7 +23540,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 867
+      "id": 874
     },
     {
       "name": "Servants' corridor wall s 2: cornice",
@@ -23388,7 +23571,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 868
+      "id": 875
     },
     {
       "name": "Servants' corridor wall s 2: cornice top",
@@ -23419,7 +23602,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 869
+      "id": 876
     },
     {
       "name": "Servants' corridor wall s 3: wainscot",
@@ -23449,7 +23632,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 870
+      "id": 877
     },
     {
       "name": "Servants' corridor wall s 3: panel 1",
@@ -23479,7 +23662,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 871
+      "id": 878
     },
     {
       "name": "Servants' corridor wall s 3: panel 2",
@@ -23509,7 +23692,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 872
+      "id": 879
     },
     {
       "name": "Servants' corridor wall s 3: panel 3",
@@ -23539,7 +23722,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 873
+      "id": 880
     },
     {
       "name": "Servants' corridor wall s 3: panel 4",
@@ -23569,7 +23752,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 874
+      "id": 881
     },
     {
       "name": "Servants' corridor wall s 3: panel 5",
@@ -23599,7 +23782,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 875
+      "id": 882
     },
     {
       "name": "Servants' corridor wall s 3: dado",
@@ -23629,7 +23812,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 876
+      "id": 883
     },
     {
       "name": "Servants' corridor wall s 3: skirting",
@@ -23659,7 +23842,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 877
+      "id": 884
     },
     {
       "name": "Servants' corridor wall s 3: cornice",
@@ -23690,7 +23873,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 878
+      "id": 885
     },
     {
       "name": "Servants' corridor wall s 3: cornice top",
@@ -23721,7 +23904,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 879
+      "id": 886
     },
     {
       "name": "Servants' corridor wall w 1: wainscot",
@@ -23751,7 +23934,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 880
+      "id": 887
     },
     {
       "name": "Servants' corridor wall w 1: panel 1",
@@ -23781,7 +23964,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 881
+      "id": 888
     },
     {
       "name": "Servants' corridor wall w 1: panel 2",
@@ -23811,7 +23994,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 882
+      "id": 889
     },
     {
       "name": "Servants' corridor wall w 1: dado",
@@ -23841,7 +24024,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 883
+      "id": 890
     },
     {
       "name": "Servants' corridor wall w 1: skirting",
@@ -23871,7 +24054,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 884
+      "id": 891
     },
     {
       "name": "Servants' corridor wall w 1: cornice",
@@ -23902,7 +24085,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 885
+      "id": 892
     },
     {
       "name": "Servants' corridor wall w 1: cornice top",
@@ -23933,7 +24116,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 886
+      "id": 893
     },
     {
       "name": "Servants' corridor wall e 1: wainscot",
@@ -23963,7 +24146,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 887
+      "id": 894
     },
     {
       "name": "Servants' corridor wall e 1: panel 1",
@@ -23993,7 +24176,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 888
+      "id": 895
     },
     {
       "name": "Servants' corridor wall e 1: panel 2",
@@ -24023,7 +24206,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 889
+      "id": 896
     },
     {
       "name": "Servants' corridor wall e 1: dado",
@@ -24053,7 +24236,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 890
+      "id": 897
     },
     {
       "name": "Servants' corridor wall e 1: skirting",
@@ -24083,7 +24266,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 891
+      "id": 898
     },
     {
       "name": "Servants' corridor wall e 1: cornice",
@@ -24114,7 +24297,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 892
+      "id": 899
     },
     {
       "name": "Servants' corridor wall e 1: cornice top",
@@ -24145,7 +24328,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 893
+      "id": 900
     },
     {
       "name": "Kitchen wall n 1: cornice",
@@ -24176,7 +24359,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 894
+      "id": 901
     },
     {
       "name": "Kitchen wall n 1: cornice top",
@@ -24207,7 +24390,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 895
+      "id": 902
     },
     {
       "name": "Kitchen wall s 1: cornice",
@@ -24238,7 +24421,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 896
+      "id": 903
     },
     {
       "name": "Kitchen wall s 1: cornice top",
@@ -24269,7 +24452,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 897
+      "id": 904
     },
     {
       "name": "Kitchen wall s 2: cornice",
@@ -24300,7 +24483,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 898
+      "id": 905
     },
     {
       "name": "Kitchen wall s 2: cornice top",
@@ -24331,7 +24514,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 899
+      "id": 906
     },
     {
       "name": "Kitchen wall s 3: cornice",
@@ -24362,7 +24545,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 900
+      "id": 907
     },
     {
       "name": "Kitchen wall s 3: cornice top",
@@ -24393,7 +24576,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 901
+      "id": 908
     },
     {
       "name": "Kitchen wall w 1 (1): cornice",
@@ -24424,7 +24607,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 902
+      "id": 909
     },
     {
       "name": "Kitchen wall w 1 (1): cornice top",
@@ -24455,7 +24638,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 903
+      "id": 910
     },
     {
       "name": "Kitchen wall w 1 (2): cornice",
@@ -24486,7 +24669,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 904
+      "id": 911
     },
     {
       "name": "Kitchen wall w 1 (2): cornice top",
@@ -24517,7 +24700,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 905
+      "id": 912
     },
     {
       "name": "Kitchen wall w 2: cornice",
@@ -24548,7 +24731,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 906
+      "id": 913
     },
     {
       "name": "Kitchen wall w 2: cornice top",
@@ -24579,7 +24762,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 907
+      "id": 914
     },
     {
       "name": "Kitchen wall w 3: cornice",
@@ -24610,7 +24793,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 908
+      "id": 915
     },
     {
       "name": "Kitchen wall w 3: cornice top",
@@ -24641,7 +24824,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 909
+      "id": 916
     },
     {
       "name": "Kitchen wall e 1: cornice",
@@ -24672,7 +24855,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 910
+      "id": 917
     },
     {
       "name": "Kitchen wall e 1: cornice top",
@@ -24703,7 +24886,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 911
+      "id": 918
     },
     {
       "name": "Pantry wall n 1: cornice",
@@ -24734,7 +24917,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 912
+      "id": 919
     },
     {
       "name": "Pantry wall n 1: cornice top",
@@ -24765,7 +24948,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 913
+      "id": 920
     },
     {
       "name": "Pantry wall n 2: cornice",
@@ -24796,7 +24979,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 914
+      "id": 921
     },
     {
       "name": "Pantry wall n 2: cornice top",
@@ -24827,7 +25010,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 915
+      "id": 922
     },
     {
       "name": "Pantry wall n 3: cornice",
@@ -24858,7 +25041,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 916
+      "id": 923
     },
     {
       "name": "Pantry wall n 3: cornice top",
@@ -24889,7 +25072,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 917
+      "id": 924
     },
     {
       "name": "Pantry wall s 1: cornice",
@@ -24920,7 +25103,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 918
+      "id": 925
     },
     {
       "name": "Pantry wall s 1: cornice top",
@@ -24951,7 +25134,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 919
+      "id": 926
     },
     {
       "name": "Pantry wall s 2: cornice",
@@ -24982,7 +25165,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 920
+      "id": 927
     },
     {
       "name": "Pantry wall s 2: cornice top",
@@ -25013,7 +25196,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 921
+      "id": 928
     },
     {
       "name": "Pantry wall s 3: cornice",
@@ -25044,7 +25227,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 922
+      "id": 929
     },
     {
       "name": "Pantry wall s 3: cornice top",
@@ -25075,7 +25258,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 923
+      "id": 930
     },
     {
       "name": "Pantry wall w 1: cornice",
@@ -25106,7 +25289,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 924
+      "id": 931
     },
     {
       "name": "Pantry wall w 1: cornice top",
@@ -25137,7 +25320,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 925
+      "id": 932
     },
     {
       "name": "Pantry wall e 1: cornice",
@@ -25168,7 +25351,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 926
+      "id": 933
     },
     {
       "name": "Pantry wall e 1: cornice top",
@@ -25199,7 +25382,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 927
+      "id": 934
     },
     {
       "name": "Portrait gallery wall n 1: wainscot",
@@ -25229,7 +25412,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 928
+      "id": 935
     },
     {
       "name": "Portrait gallery wall n 1: panel 1",
@@ -25259,7 +25442,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 929
+      "id": 936
     },
     {
       "name": "Portrait gallery wall n 1: dado",
@@ -25289,7 +25472,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 930
+      "id": 937
     },
     {
       "name": "Portrait gallery wall n 1: skirting",
@@ -25319,7 +25502,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 931
+      "id": 938
     },
     {
       "name": "Portrait gallery wall n 1: cornice",
@@ -25350,7 +25533,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 932
+      "id": 939
     },
     {
       "name": "Portrait gallery wall n 1: cornice top",
@@ -25381,7 +25564,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 933
+      "id": 940
     },
     {
       "name": "Portrait gallery wall n 2: cornice",
@@ -25412,7 +25595,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 934
+      "id": 941
     },
     {
       "name": "Portrait gallery wall n 2: cornice top",
@@ -25443,7 +25626,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 935
+      "id": 942
     },
     {
       "name": "Portrait gallery wall n 3: wainscot",
@@ -25473,7 +25656,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 936
+      "id": 943
     },
     {
       "name": "Portrait gallery wall n 3: panel 1",
@@ -25503,7 +25686,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 937
+      "id": 944
     },
     {
       "name": "Portrait gallery wall n 3: dado",
@@ -25533,7 +25716,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 938
+      "id": 945
     },
     {
       "name": "Portrait gallery wall n 3: skirting",
@@ -25563,7 +25746,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 939
+      "id": 946
     },
     {
       "name": "Portrait gallery wall n 3: cornice",
@@ -25594,7 +25777,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 940
+      "id": 947
     },
     {
       "name": "Portrait gallery wall n 3: cornice top",
@@ -25625,7 +25808,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 941
+      "id": 948
     },
     {
       "name": "Portrait gallery wall s 1: wainscot",
@@ -25655,7 +25838,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 942
+      "id": 949
     },
     {
       "name": "Portrait gallery wall s 1: panel 1",
@@ -25685,7 +25868,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 943
+      "id": 950
     },
     {
       "name": "Portrait gallery wall s 1: dado",
@@ -25715,7 +25898,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 944
+      "id": 951
     },
     {
       "name": "Portrait gallery wall s 1: skirting",
@@ -25745,7 +25928,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 945
+      "id": 952
     },
     {
       "name": "Portrait gallery wall s 1: cornice",
@@ -25776,7 +25959,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 946
+      "id": 953
     },
     {
       "name": "Portrait gallery wall s 1: cornice top",
@@ -25807,7 +25990,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 947
+      "id": 954
     },
     {
       "name": "Portrait gallery wall s 2: cornice",
@@ -25838,7 +26021,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 948
+      "id": 955
     },
     {
       "name": "Portrait gallery wall s 2: cornice top",
@@ -25869,7 +26052,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 949
+      "id": 956
     },
     {
       "name": "Portrait gallery wall s 3: wainscot",
@@ -25899,7 +26082,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 950
+      "id": 957
     },
     {
       "name": "Portrait gallery wall s 3: panel 1",
@@ -25929,7 +26112,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 951
+      "id": 958
     },
     {
       "name": "Portrait gallery wall s 3: dado",
@@ -25959,7 +26142,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 952
+      "id": 959
     },
     {
       "name": "Portrait gallery wall s 3: skirting",
@@ -25989,7 +26172,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 953
+      "id": 960
     },
     {
       "name": "Portrait gallery wall s 3: cornice",
@@ -26020,7 +26203,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 954
+      "id": 961
     },
     {
       "name": "Portrait gallery wall s 3: cornice top",
@@ -26051,7 +26234,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 955
+      "id": 962
     },
     {
       "name": "Portrait gallery wall w 1: wainscot",
@@ -26081,7 +26264,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 956
+      "id": 963
     },
     {
       "name": "Portrait gallery wall w 1: panel 1",
@@ -26111,7 +26294,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 957
+      "id": 964
     },
     {
       "name": "Portrait gallery wall w 1: panel 2",
@@ -26141,7 +26324,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 958
+      "id": 965
     },
     {
       "name": "Portrait gallery wall w 1: panel 3",
@@ -26171,7 +26354,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 959
+      "id": 966
     },
     {
       "name": "Portrait gallery wall w 1: panel 4",
@@ -26201,7 +26384,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 960
+      "id": 967
     },
     {
       "name": "Portrait gallery wall w 1: panel 5",
@@ -26231,7 +26414,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 961
+      "id": 968
     },
     {
       "name": "Portrait gallery wall w 1: dado",
@@ -26261,7 +26444,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 962
+      "id": 969
     },
     {
       "name": "Portrait gallery wall w 1: skirting",
@@ -26291,7 +26474,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 963
+      "id": 970
     },
     {
       "name": "Portrait gallery wall w 1: cornice",
@@ -26322,7 +26505,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 964
+      "id": 971
     },
     {
       "name": "Portrait gallery wall w 1: cornice top",
@@ -26353,7 +26536,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 965
+      "id": 972
     },
     {
       "name": "Portrait gallery wall e 1: wainscot",
@@ -26383,7 +26566,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 966
+      "id": 973
     },
     {
       "name": "Portrait gallery wall e 1: panel 1",
@@ -26413,7 +26596,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 967
+      "id": 974
     },
     {
       "name": "Portrait gallery wall e 1: dado",
@@ -26443,7 +26626,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 968
+      "id": 975
     },
     {
       "name": "Portrait gallery wall e 1: skirting",
@@ -26473,7 +26656,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 969
+      "id": 976
     },
     {
       "name": "Portrait gallery wall e 1: cornice",
@@ -26504,7 +26687,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 970
+      "id": 977
     },
     {
       "name": "Portrait gallery wall e 1: cornice top",
@@ -26535,7 +26718,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 971
+      "id": 978
     },
     {
       "name": "Portrait gallery wall e 2: cornice",
@@ -26566,7 +26749,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 972
+      "id": 979
     },
     {
       "name": "Portrait gallery wall e 2: cornice top",
@@ -26597,7 +26780,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 973
+      "id": 980
     },
     {
       "name": "Portrait gallery wall e 3: wainscot",
@@ -26627,7 +26810,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 974
+      "id": 981
     },
     {
       "name": "Portrait gallery wall e 3: panel 1",
@@ -26657,7 +26840,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 975
+      "id": 982
     },
     {
       "name": "Portrait gallery wall e 3: panel 2",
@@ -26687,7 +26870,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 976
+      "id": 983
     },
     {
       "name": "Portrait gallery wall e 3: dado",
@@ -26717,7 +26900,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 977
+      "id": 984
     },
     {
       "name": "Portrait gallery wall e 3: skirting",
@@ -26747,7 +26930,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 978
+      "id": 985
     },
     {
       "name": "Portrait gallery wall e 3: cornice",
@@ -26778,7 +26961,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 979
+      "id": 986
     },
     {
       "name": "Portrait gallery wall e 3: cornice top",
@@ -26809,7 +26992,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 980
+      "id": 987
     },
     {
       "name": "Lantern -1.7",
@@ -26840,7 +27023,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 981
+      "id": 988
     },
     {
       "name": "Lantern +1.7",
@@ -26871,7 +27054,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 982
+      "id": 989
     },
     {
       "name": "Hall console",
@@ -26905,7 +27088,7 @@
           0.5893
         ]
       },
-      "id": 983
+      "id": 990
     },
     {
       "name": "Candlestick Hall console left",
@@ -26926,7 +27109,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 984
+      "id": 991
     },
     {
       "name": "Candle Hall console left",
@@ -26943,7 +27126,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 985
+      "id": 992
     },
     {
       "name": "Candlestick Hall console right",
@@ -26964,7 +27147,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 986
+      "id": 993
     },
     {
       "name": "Candle Hall console right",
@@ -26981,7 +27164,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 987
+      "id": 994
     },
     {
       "name": "Hall Rembrandt",
@@ -27002,7 +27185,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 988
+      "id": 995
     },
     {
       "name": "Hall cabinet",
@@ -27036,7 +27219,7 @@
           1.1287
         ]
       },
-      "id": 989
+      "id": 996
     },
     {
       "name": "Hall mirror",
@@ -27070,7 +27253,7 @@
           0.026
         ]
       },
-      "id": 990
+      "id": 997
     },
     {
       "name": "Hall cobweb +45",
@@ -27091,7 +27274,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 991
+      "id": 998
     },
     {
       "name": "Hall cobweb -45",
@@ -27112,7 +27295,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 992
+      "id": 999
     },
     {
       "name": "Hall decal: damp",
@@ -27142,7 +27325,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 993
+      "id": 1000
     },
     {
       "name": "Dining chair north -14.2",
@@ -27176,7 +27359,7 @@
           0.6585
         ]
       },
-      "id": 994
+      "id": 1001
     },
     {
       "name": "Dining chair south -14.2",
@@ -27210,7 +27393,7 @@
           0.6585
         ]
       },
-      "id": 995
+      "id": 1002
     },
     {
       "name": "Dining chair north -13.0",
@@ -27244,7 +27427,7 @@
           0.6585
         ]
       },
-      "id": 996
+      "id": 1003
     },
     {
       "name": "Dining chair south -13.0",
@@ -27278,7 +27461,7 @@
           0.6585
         ]
       },
-      "id": 997
+      "id": 1004
     },
     {
       "name": "Dining chair north -11.8",
@@ -27312,7 +27495,7 @@
           0.6585
         ]
       },
-      "id": 998
+      "id": 1005
     },
     {
       "name": "Dining chair south -11.8",
@@ -27346,7 +27529,7 @@
           0.6585
         ]
       },
-      "id": 999
+      "id": 1006
     },
     {
       "name": "Dining abbey",
@@ -27367,7 +27550,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1000
+      "id": 1007
     },
     {
       "name": "Dining cobweb",
@@ -27388,7 +27571,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1001
+      "id": 1008
     },
     {
       "name": "Dining decal: grime",
@@ -27417,7 +27600,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1002
+      "id": 1009
     },
     {
       "name": "Corridor runner",
@@ -27447,7 +27630,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1003
+      "id": 1010
     },
     {
       "name": "Corridor Nightmare",
@@ -27468,7 +27651,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1004
+      "id": 1011
     },
     {
       "name": "Corridor cobweb",
@@ -27489,7 +27672,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1005
+      "id": 1012
     },
     {
       "name": "Kitchen table",
@@ -27519,7 +27702,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1006
+      "id": 1013
     },
     {
       "name": "Candlestick Kitchen table",
@@ -27540,7 +27723,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1007
+      "id": 1014
     },
     {
       "name": "Candle Kitchen table",
@@ -27557,7 +27740,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1008
+      "id": 1015
     },
     {
       "name": "Kitchen letter",
@@ -27578,7 +27761,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1009
+      "id": 1016
     },
     {
       "name": "Kitchen dresser",
@@ -27612,7 +27795,7 @@
           0.6698
         ]
       },
-      "id": 1010
+      "id": 1017
     },
     {
       "name": "Kitchen shelves",
@@ -27646,7 +27829,7 @@
           0.5813
         ]
       },
-      "id": 1011
+      "id": 1018
     },
     {
       "name": "Kitchen decal: soot",
@@ -27670,7 +27853,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1012
+      "id": 1019
     },
     {
       "name": "Pantry shelves west",
@@ -27704,7 +27887,7 @@
           0.5813
         ]
       },
-      "id": 1013
+      "id": 1020
     },
     {
       "name": "Pantry shelves east",
@@ -27738,7 +27921,7 @@
           0.5813
         ]
       },
-      "id": 1014
+      "id": 1021
     },
     {
       "name": "Pantry cobweb",
@@ -27759,7 +27942,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1015
+      "id": 1022
     },
     {
       "name": "Gallery picture light 1",
@@ -27793,7 +27976,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1016
+      "id": 1023
     },
     {
       "name": "Gallery picture light 2",
@@ -27827,7 +28010,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1017
+      "id": 1024
     },
     {
       "name": "Gallery picture light 3",
@@ -27861,7 +28044,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1018
+      "id": 1025
     },
     {
       "name": "Gallery picture light 4",
@@ -27895,7 +28078,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1019
+      "id": 1026
     },
     {
       "name": "Stand cap #1",
@@ -27925,7 +28108,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1020
+      "id": 1027
     },
     {
       "name": "Stand plinth #2",
@@ -27955,7 +28138,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1021
+      "id": 1028
     },
     {
       "name": "Stand cap #3",
@@ -27985,7 +28168,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1022
+      "id": 1029
     },
     {
       "name": "Stand plinth #4",
@@ -28015,7 +28198,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1023
+      "id": 1030
     },
     {
       "name": "Stand cap #5",
@@ -28045,7 +28228,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1024
+      "id": 1031
     },
     {
       "name": "Stand plinth #6",
@@ -28075,7 +28258,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1025
+      "id": 1032
     },
     {
       "name": "Stand cap #7",
@@ -28105,7 +28288,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1026
+      "id": 1033
     },
     {
       "name": "Stand plinth #8",
@@ -28135,7 +28318,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1027
+      "id": 1034
     },
     {
       "name": "Stand cap #9",
@@ -28165,7 +28348,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1028
+      "id": 1035
     },
     {
       "name": "Stand plinth #10",
@@ -28195,7 +28378,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1029
+      "id": 1036
     },
     {
       "name": "Stand cap #11",
@@ -28225,7 +28408,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1030
+      "id": 1037
     },
     {
       "name": "Stand plinth #12",
@@ -28255,7 +28438,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1031
+      "id": 1038
     },
     {
       "name": "Stand cap #13",
@@ -28285,7 +28468,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1032
+      "id": 1039
     },
     {
       "name": "Stand plinth #14",
@@ -28315,7 +28498,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1033
+      "id": 1040
     },
     {
       "name": "Stand cap #15",
@@ -28345,7 +28528,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1034
+      "id": 1041
     },
     {
       "name": "Stand plinth #16",
@@ -28375,7 +28558,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1035
+      "id": 1042
     },
     {
       "name": "Stand cap #17",
@@ -28405,7 +28588,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1036
+      "id": 1043
     },
     {
       "name": "Stand plinth #18",
@@ -28435,7 +28618,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1037
+      "id": 1044
     },
     {
       "name": "Stand cap #19",
@@ -28465,7 +28648,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1038
+      "id": 1045
     },
     {
       "name": "Stand plinth #20",
@@ -28495,7 +28678,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1039
+      "id": 1046
     },
     {
       "name": "Stand cap #21",
@@ -28525,7 +28708,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1040
+      "id": 1047
     },
     {
       "name": "Stand plinth #22",
@@ -28555,7 +28738,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1041
+      "id": 1048
     },
     {
       "name": "Stand cap #23",
@@ -28585,7 +28768,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1042
+      "id": 1049
     },
     {
       "name": "Stand plinth #24",
@@ -28615,7 +28798,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1043
+      "id": 1050
     },
     {
       "name": "Stand cap #25",
@@ -28645,7 +28828,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1044
+      "id": 1051
     },
     {
       "name": "Stand plinth #26",
@@ -28675,7 +28858,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1045
+      "id": 1052
     },
     {
       "name": "Dining candlestick #27",
@@ -28696,7 +28879,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1046
+      "id": 1053
     },
     {
       "name": "Dining candlestick #28",
@@ -28717,7 +28900,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1047
+      "id": 1054
     },
     {
       "name": "Dining candlestick #29",
@@ -28738,7 +28921,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1048
+      "id": 1055
     },
     {
       "name": "Dining candlestick #30",
@@ -28759,7 +28942,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1049
+      "id": 1056
     },
     {
       "name": "Dining candlestick #31",
@@ -28780,7 +28963,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1050
+      "id": 1057
     },
     {
       "name": "Dining beam #32",
@@ -28810,7 +28993,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1051
+      "id": 1058
     },
     {
       "name": "Dining beam #33",
@@ -28840,7 +29023,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1052
+      "id": 1059
     },
     {
       "name": "Dining beam #34",
@@ -28870,7 +29053,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1053
+      "id": 1060
     },
     {
       "name": "Dining beam #35",
@@ -28900,7 +29083,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1054
+      "id": 1061
     },
     {
       "name": "Dining beam #36",
@@ -28930,7 +29113,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1055
+      "id": 1062
     },
     {
       "name": "Dining beam #37",
@@ -28960,7 +29143,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1056
+      "id": 1063
     },
     {
       "name": "Kitchen beam #38",
@@ -28990,7 +29173,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1057
+      "id": 1064
     },
     {
       "name": "Kitchen beam #39",
@@ -29020,7 +29203,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1058
+      "id": 1065
     },
     {
       "name": "Kitchen beam #40",
@@ -29050,7 +29233,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1059
+      "id": 1066
     },
     {
       "name": "Kitchen beam #41",
@@ -29080,7 +29263,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1060
+      "id": 1067
     },
     {
       "name": "Kitchen beam #42",
@@ -29110,7 +29293,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1061
+      "id": 1068
     },
     {
       "name": "Kitchen beam #43",
@@ -29140,7 +29323,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1062
+      "id": 1069
     },
     {
       "name": "Gallery beam #44",
@@ -29171,7 +29354,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1063
+      "id": 1070
     },
     {
       "name": "Gallery beam #45",
@@ -29202,7 +29385,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1064
+      "id": 1071
     },
     {
       "name": "Hall chandelier #46",
@@ -29241,7 +29424,7 @@
           0.8155
         ]
       },
-      "id": 1065
+      "id": 1072
     },
     {
       "name": "Hall chandelier #47",
@@ -29280,7 +29463,7 @@
           0.8155
         ]
       },
-      "id": 1066
+      "id": 1073
     },
     {
       "name": "Dining rose #48",
@@ -29301,7 +29484,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1067
+      "id": 1074
     },
     {
       "name": "Dining chandelier #49",
@@ -29335,7 +29518,7 @@
           0.7855
         ]
       },
-      "id": 1068
+      "id": 1075
     },
     {
       "name": "Corridor rose #50",
@@ -29356,7 +29539,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1069
+      "id": 1076
     },
     {
       "name": "Corridor lantern #51",
@@ -29395,7 +29578,7 @@
           0.5746
         ]
       },
-      "id": 1070
+      "id": 1077
     },
     {
       "name": "Kitchen lantern #52",
@@ -29429,7 +29612,7 @@
           0.5746
         ]
       },
-      "id": 1071
+      "id": 1078
     },
     {
       "name": "Pantry chain #53",
@@ -29459,7 +29642,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1072
+      "id": 1079
     },
     {
       "name": "Pantry lantern #54",
@@ -29480,7 +29663,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1073
+      "id": 1080
     },
     {
       "name": "Gallery rose #55",
@@ -29501,7 +29684,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1074
+      "id": 1081
     },
     {
       "name": "Gallery chandelier #56",
@@ -29535,7 +29718,7 @@
           0.8155
         ]
       },
-      "id": 1075
+      "id": 1082
     },
     {
       "name": "Lantern bracket #57",
@@ -29565,7 +29748,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1076
+      "id": 1083
     },
     {
       "name": "Lantern bracket #58",
@@ -29595,7 +29778,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1077
+      "id": 1084
     },
     {
       "name": "Front lantern #59",
@@ -29621,7 +29804,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1078
+      "id": 1085
     },
     {
       "name": "Lantern bracket #60",
@@ -29651,7 +29834,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1079
+      "id": 1086
     },
     {
       "name": "Lantern bracket #61",
@@ -29681,7 +29864,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1080
+      "id": 1087
     },
     {
       "name": "Front lantern #62",
@@ -29707,7 +29890,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1081
+      "id": 1088
     },
     {
       "name": "Hall fire #63",
@@ -29729,7 +29912,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1082
+      "id": 1089
     },
     {
       "name": "Hall fire light #64",
@@ -29760,7 +29943,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1083
+      "id": 1090
     },
     {
       "name": "Hall fire sound #65",
@@ -29780,7 +29963,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1084
+      "id": 1091
     },
     {
       "name": "Hall mantel clock #66",
@@ -29801,7 +29984,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1085
+      "id": 1092
     },
     {
       "name": "Hall mantel candlestick #67",
@@ -29822,7 +30005,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1086
+      "id": 1093
     },
     {
       "name": "Hall mantel flame #68",
@@ -29839,7 +30022,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1087
+      "id": 1094
     },
     {
       "name": "Hall mantel candlestick #69",
@@ -29860,7 +30043,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1088
+      "id": 1095
     },
     {
       "name": "Hall mantel flame #70",
@@ -29877,7 +30060,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1089
+      "id": 1096
     },
     {
       "name": "Hall mantel vase #71",
@@ -29898,7 +30081,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1090
+      "id": 1097
     },
     {
       "name": "Hall mantel vase #72",
@@ -29919,7 +30102,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1091
+      "id": 1098
     },
     {
       "name": "Hall Isle of the Dead #73",
@@ -29940,7 +30123,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1092
+      "id": 1099
     },
     {
       "name": "Hall sconce east #74",
@@ -29961,7 +30144,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1093
+      "id": 1100
     },
     {
       "name": "Hall sconce east flame #75",
@@ -29978,7 +30161,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1094
+      "id": 1101
     },
     {
       "name": "Hall sconce east flame #76",
@@ -29995,7 +30178,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1095
+      "id": 1102
     },
     {
       "name": "Hall sconce east light #77",
@@ -30026,7 +30209,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1096
+      "id": 1103
     },
     {
       "name": "Hall sconce east #78",
@@ -30047,7 +30230,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1097
+      "id": 1104
     },
     {
       "name": "Hall sconce east flame #79",
@@ -30064,7 +30247,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1098
+      "id": 1105
     },
     {
       "name": "Hall sconce east flame #80",
@@ -30081,7 +30264,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1099
+      "id": 1106
     },
     {
       "name": "Hall sconce east light #81",
@@ -30112,7 +30295,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1100
+      "id": 1107
     },
     {
       "name": "Hall fire rug #82",
@@ -30138,7 +30321,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1101
+      "id": 1108
     },
     {
       "name": "Hall armchair #83",
@@ -30172,7 +30355,7 @@
           0.7658
         ]
       },
-      "id": 1102
+      "id": 1109
     },
     {
       "name": "Hall armchair #84",
@@ -30206,7 +30389,7 @@
           0.7658
         ]
       },
-      "id": 1103
+      "id": 1110
     },
     {
       "name": "Hall fire table #85",
@@ -30240,7 +30423,7 @@
           0.45
         ]
       },
-      "id": 1104
+      "id": 1111
     },
     {
       "name": "Hall oil lamp #86",
@@ -30261,7 +30444,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1105
+      "id": 1112
     },
     {
       "name": "Hall oil lamp light #87",
@@ -30292,7 +30475,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1106
+      "id": 1113
     },
     {
       "name": "Hall spectacles #88",
@@ -30313,7 +30496,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1107
+      "id": 1114
     },
     {
       "name": "Hall book #89",
@@ -30339,7 +30522,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1108
+      "id": 1115
     },
     {
       "name": "Hall sconce west #90",
@@ -30360,7 +30543,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1109
+      "id": 1116
     },
     {
       "name": "Hall sconce west flame #91",
@@ -30377,7 +30560,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1110
+      "id": 1117
     },
     {
       "name": "Hall sconce west flame #92",
@@ -30394,7 +30577,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1111
+      "id": 1118
     },
     {
       "name": "Hall sconce west light #93",
@@ -30425,7 +30608,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1112
+      "id": 1119
     },
     {
       "name": "Hall sconce west #94",
@@ -30446,7 +30629,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1113
+      "id": 1120
     },
     {
       "name": "Hall sconce west flame #95",
@@ -30463,7 +30646,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1114
+      "id": 1121
     },
     {
       "name": "Hall sconce west flame #96",
@@ -30480,7 +30663,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1115
+      "id": 1122
     },
     {
       "name": "Hall sconce west light #97",
@@ -30511,7 +30694,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1116
+      "id": 1123
     },
     {
       "name": "Hall grandfather clock #98",
@@ -30545,7 +30728,7 @@
           0.4266
         ]
       },
-      "id": 1117
+      "id": 1124
     },
     {
       "name": "Hall clock cobweb #99",
@@ -30566,7 +30749,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1118
+      "id": 1125
     },
     {
       "name": "Hall sconce west #100",
@@ -30587,7 +30770,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1119
+      "id": 1126
     },
     {
       "name": "Hall sconce west flame #101",
@@ -30604,7 +30787,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1120
+      "id": 1127
     },
     {
       "name": "Hall sconce west flame #102",
@@ -30621,7 +30804,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1121
+      "id": 1128
     },
     {
       "name": "Hall sconce west light #103",
@@ -30652,7 +30835,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1122
+      "id": 1129
     },
     {
       "name": "Hall sconce south #104",
@@ -30673,7 +30856,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1123
+      "id": 1130
     },
     {
       "name": "Hall sconce south flame #105",
@@ -30690,7 +30873,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1124
+      "id": 1131
     },
     {
       "name": "Hall sconce south flame #106",
@@ -30707,7 +30890,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1125
+      "id": 1132
     },
     {
       "name": "Hall sconce south light #107",
@@ -30738,7 +30921,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1126
+      "id": 1133
     },
     {
       "name": "Hall sconce south #108",
@@ -30759,7 +30942,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1127
+      "id": 1134
     },
     {
       "name": "Hall sconce south flame #109",
@@ -30776,7 +30959,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1128
+      "id": 1135
     },
     {
       "name": "Hall sconce south flame #110",
@@ -30793,7 +30976,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1129
+      "id": 1136
     },
     {
       "name": "Hall sconce south light #111",
@@ -30824,7 +31007,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1130
+      "id": 1137
     },
     {
       "name": "Hall table #112",
@@ -30858,7 +31041,7 @@
           0.384
         ]
       },
-      "id": 1131
+      "id": 1138
     },
     {
       "name": "Hall table vase #113",
@@ -30879,7 +31062,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1132
+      "id": 1139
     },
     {
       "name": "Hall pedestal #114",
@@ -30909,7 +31092,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1133
+      "id": 1140
     },
     {
       "name": "Hall pedestal cap #115",
@@ -30939,7 +31122,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1134
+      "id": 1141
     },
     {
       "name": "Hall bust #116",
@@ -30973,7 +31156,7 @@
           0.2997
         ]
       },
-      "id": 1135
+      "id": 1142
     },
     {
       "name": "Hall pedestal #117",
@@ -31003,7 +31186,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1136
+      "id": 1143
     },
     {
       "name": "Hall pedestal cap #118",
@@ -31033,7 +31216,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1137
+      "id": 1144
     },
     {
       "name": "Hall bust #119",
@@ -31067,7 +31250,7 @@
           0.2997
         ]
       },
-      "id": 1138
+      "id": 1145
     },
     {
       "name": "Hall rug #120",
@@ -31088,7 +31271,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1139
+      "id": 1146
     },
     {
       "name": "Hall suitcase #121",
@@ -31122,7 +31305,7 @@
           0.2392
         ]
       },
-      "id": 1140
+      "id": 1147
     },
     {
       "name": "Hall cabinet vase #122",
@@ -31143,7 +31326,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1141
+      "id": 1148
     },
     {
       "name": "Hall cabinet vase #123",
@@ -31164,7 +31347,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1142
+      "id": 1149
     },
     {
       "name": "Hall sconce north #124",
@@ -31185,7 +31368,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1143
+      "id": 1150
     },
     {
       "name": "Hall sconce north flame #125",
@@ -31202,7 +31385,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1144
+      "id": 1151
     },
     {
       "name": "Hall sconce north flame #126",
@@ -31219,7 +31402,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1145
+      "id": 1152
     },
     {
       "name": "Hall sconce north light #127",
@@ -31250,7 +31433,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1146
+      "id": 1153
     },
     {
       "name": "Hall sconce north #128",
@@ -31271,7 +31454,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1147
+      "id": 1154
     },
     {
       "name": "Hall sconce north flame #129",
@@ -31288,7 +31471,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1148
+      "id": 1155
     },
     {
       "name": "Hall sconce north flame #130",
@@ -31305,7 +31488,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1149
+      "id": 1156
     },
     {
       "name": "Hall sconce north light #131",
@@ -31336,7 +31519,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1150
+      "id": 1157
     },
     {
       "name": "Hall blood #132",
@@ -31366,7 +31549,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1151
+      "id": 1158
     },
     {
       "name": "Hall blood #133",
@@ -31396,7 +31579,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1152
+      "id": 1159
     },
     {
       "name": "Stair drips #134",
@@ -31426,7 +31609,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1153
+      "id": 1160
     },
     {
       "name": "Stair drips #135",
@@ -31456,7 +31639,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1154
+      "id": 1161
     },
     {
       "name": "Stair drips #136",
@@ -31486,7 +31669,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1155
+      "id": 1162
     },
     {
       "name": "Hall cobweb #137",
@@ -31507,7 +31690,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1156
+      "id": 1163
     },
     {
       "name": "Hall cobweb #138",
@@ -31528,7 +31711,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1157
+      "id": 1164
     },
     {
       "name": "Hall damp #139",
@@ -31558,7 +31741,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1158
+      "id": 1165
     },
     {
       "name": "Hall window damp #140",
@@ -31588,7 +31771,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1159
+      "id": 1166
     },
     {
       "name": "Hall window grime #141",
@@ -31618,7 +31801,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1160
+      "id": 1167
     },
     {
       "name": "Hall window damp #142",
@@ -31648,7 +31831,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1161
+      "id": 1168
     },
     {
       "name": "Hall window grime #143",
@@ -31678,7 +31861,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1162
+      "id": 1169
     },
     {
       "name": "Hall hearth soot #144",
@@ -31708,7 +31891,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1163
+      "id": 1170
     },
     {
       "name": "Hall damp #145",
@@ -31738,7 +31921,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1164
+      "id": 1171
     },
     {
       "name": "Dining tablecloth #146",
@@ -31759,7 +31942,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1165
+      "id": 1172
     },
     {
       "name": "Dining place #147",
@@ -31780,7 +31963,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1166
+      "id": 1173
     },
     {
       "name": "Dining place #148",
@@ -31801,7 +31984,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1167
+      "id": 1174
     },
     {
       "name": "Dining goblets #149",
@@ -31827,7 +32010,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1168
+      "id": 1175
     },
     {
       "name": "Dining place #150",
@@ -31848,7 +32031,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1169
+      "id": 1176
     },
     {
       "name": "Dining place #151",
@@ -31869,7 +32052,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1170
+      "id": 1177
     },
     {
       "name": "Dining goblets #152",
@@ -31895,7 +32078,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1171
+      "id": 1178
     },
     {
       "name": "Dining place #153",
@@ -31916,7 +32099,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1172
+      "id": 1179
     },
     {
       "name": "Dining place #154",
@@ -31937,7 +32120,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1173
+      "id": 1180
     },
     {
       "name": "Dining goblets #155",
@@ -31963,7 +32146,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1174
+      "id": 1181
     },
     {
       "name": "Dining place #156",
@@ -31984,7 +32167,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1175
+      "id": 1182
     },
     {
       "name": "Dining wine #157",
@@ -32010,7 +32193,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1176
+      "id": 1183
     },
     {
       "name": "Dining tea set #158",
@@ -32036,7 +32219,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1177
+      "id": 1184
     },
     {
       "name": "Dining head chair #159",
@@ -32070,7 +32253,7 @@
           0.6585
         ]
       },
-      "id": 1178
+      "id": 1185
     },
     {
       "name": "Dining chair knocked over #160",
@@ -32104,7 +32287,7 @@
           0.6585
         ]
       },
-      "id": 1179
+      "id": 1186
     },
     {
       "name": "Dining shards #161",
@@ -32125,7 +32308,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1180
+      "id": 1187
     },
     {
       "name": "Dining plate dropped #162",
@@ -32146,7 +32329,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1181
+      "id": 1188
     },
     {
       "name": "Dining blood #163",
@@ -32176,7 +32359,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1182
+      "id": 1189
     },
     {
       "name": "Dining cloth blood #164",
@@ -32206,7 +32389,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1183
+      "id": 1190
     },
     {
       "name": "Dining rug #165",
@@ -32227,7 +32410,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1184
+      "id": 1191
     },
     {
       "name": "Dining fireplace #166",
@@ -32261,7 +32444,7 @@
           0.95
         ]
       },
-      "id": 1185
+      "id": 1192
     },
     {
       "name": "Dining fire #167",
@@ -32283,7 +32466,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1186
+      "id": 1193
     },
     {
       "name": "Dining fire light #168",
@@ -32314,7 +32497,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1187
+      "id": 1194
     },
     {
       "name": "Dining mirror #169",
@@ -32348,7 +32531,7 @@
           0.026
         ]
       },
-      "id": 1188
+      "id": 1195
     },
     {
       "name": "Dining mantel candlestick #170",
@@ -32369,7 +32552,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1189
+      "id": 1196
     },
     {
       "name": "Dining mantel flame #171",
@@ -32386,7 +32569,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1190
+      "id": 1197
     },
     {
       "name": "Dining mantel candlestick #172",
@@ -32407,7 +32590,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1191
+      "id": 1198
     },
     {
       "name": "Dining mantel flame #173",
@@ -32424,7 +32607,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1192
+      "id": 1199
     },
     {
       "name": "Dining mantel clock #174",
@@ -32445,7 +32628,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1193
+      "id": 1200
     },
     {
       "name": "Dining commode #175",
@@ -32479,7 +32662,7 @@
           0.5807
         ]
       },
-      "id": 1194
+      "id": 1201
     },
     {
       "name": "Dining candleholders #176",
@@ -32505,7 +32688,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1195
+      "id": 1202
     },
     {
       "name": "Dining jug #177",
@@ -32526,7 +32709,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1196
+      "id": 1203
     },
     {
       "name": "Dining frame #178",
@@ -32547,7 +32730,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1197
+      "id": 1204
     },
     {
       "name": "Dining display #179",
@@ -32581,7 +32764,7 @@
           0.6166
         ]
       },
-      "id": 1198
+      "id": 1205
     },
     {
       "name": "Dining sconce #180",
@@ -32602,7 +32785,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1199
+      "id": 1206
     },
     {
       "name": "Dining sconce flame #181",
@@ -32619,7 +32802,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1200
+      "id": 1207
     },
     {
       "name": "Dining sconce flame #182",
@@ -32636,7 +32819,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1201
+      "id": 1208
     },
     {
       "name": "Dining sconce light #183",
@@ -32667,7 +32850,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1202
+      "id": 1209
     },
     {
       "name": "Dining sconce #184",
@@ -32688,7 +32871,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1203
+      "id": 1210
     },
     {
       "name": "Dining sconce flame #185",
@@ -32705,7 +32888,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1204
+      "id": 1211
     },
     {
       "name": "Dining sconce flame #186",
@@ -32722,7 +32905,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1205
+      "id": 1212
     },
     {
       "name": "Dining sconce light #187",
@@ -32753,7 +32936,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1206
+      "id": 1213
     },
     {
       "name": "Dining clock #188",
@@ -32774,7 +32957,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1207
+      "id": 1214
     },
     {
       "name": "Dining cobweb #189",
@@ -32795,7 +32978,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1208
+      "id": 1215
     },
     {
       "name": "Corridor sconce #190",
@@ -32816,7 +32999,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1209
+      "id": 1216
     },
     {
       "name": "Corridor sconce flame #191",
@@ -32833,7 +33016,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1210
+      "id": 1217
     },
     {
       "name": "Corridor sconce flame #192",
@@ -32850,7 +33033,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1211
+      "id": 1218
     },
     {
       "name": "Corridor sconce light #193",
@@ -32881,7 +33064,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1212
+      "id": 1219
     },
     {
       "name": "Corridor sconce #194",
@@ -32902,7 +33085,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1213
+      "id": 1220
     },
     {
       "name": "Corridor sconce flame #195",
@@ -32919,7 +33102,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1214
+      "id": 1221
     },
     {
       "name": "Corridor sconce flame #196",
@@ -32936,7 +33119,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1215
+      "id": 1222
     },
     {
       "name": "Corridor sconce light #197",
@@ -32967,7 +33150,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1216
+      "id": 1223
     },
     {
       "name": "Corridor sconce #198",
@@ -32988,7 +33171,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1217
+      "id": 1224
     },
     {
       "name": "Corridor sconce flame #199",
@@ -33005,7 +33188,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1218
+      "id": 1225
     },
     {
       "name": "Corridor sconce flame #200",
@@ -33022,7 +33205,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1219
+      "id": 1226
     },
     {
       "name": "Corridor sconce light #201",
@@ -33053,7 +33236,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1220
+      "id": 1227
     },
     {
       "name": "Corridor clock #202",
@@ -33074,7 +33257,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1221
+      "id": 1228
     },
     {
       "name": "Corridor chair #203",
@@ -33108,7 +33291,7 @@
           0.5764
         ]
       },
-      "id": 1222
+      "id": 1229
     },
     {
       "name": "Corridor frame #204",
@@ -33129,7 +33312,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1223
+      "id": 1230
     },
     {
       "name": "Corridor blood trail #205",
@@ -33159,7 +33342,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1224
+      "id": 1231
     },
     {
       "name": "Corridor blood trail #206",
@@ -33189,7 +33372,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1225
+      "id": 1232
     },
     {
       "name": "Corridor blood trail #207",
@@ -33219,7 +33402,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1226
+      "id": 1233
     },
     {
       "name": "Corridor blood trail #208",
@@ -33249,7 +33432,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1227
+      "id": 1234
     },
     {
       "name": "Corridor handprint #209",
@@ -33279,7 +33462,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1228
+      "id": 1235
     },
     {
       "name": "Kitchen range #210",
@@ -33313,7 +33496,7 @@
           1.3353
         ]
       },
-      "id": 1229
+      "id": 1236
     },
     {
       "name": "Kitchen dresser top #211",
@@ -33334,7 +33517,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1230
+      "id": 1237
     },
     {
       "name": "Kitchen dresser top #212",
@@ -33355,7 +33538,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1231
+      "id": 1238
     },
     {
       "name": "Kitchen dresser top #213",
@@ -33376,7 +33559,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1232
+      "id": 1239
     },
     {
       "name": "Kitchen shelf #214",
@@ -33397,7 +33580,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1233
+      "id": 1240
     },
     {
       "name": "Kitchen shelf #215",
@@ -33418,7 +33601,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1234
+      "id": 1241
     },
     {
       "name": "Kitchen shelf #216",
@@ -33439,7 +33622,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1235
+      "id": 1242
     },
     {
       "name": "Kitchen shelf #217",
@@ -33460,7 +33643,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1236
+      "id": 1243
     },
     {
       "name": "Kitchen shelf bowl #218",
@@ -33481,7 +33664,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1237
+      "id": 1244
     },
     {
       "name": "Kitchen bowl #219",
@@ -33502,7 +33685,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1238
+      "id": 1245
     },
     {
       "name": "Kitchen board #220",
@@ -33523,7 +33706,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1239
+      "id": 1246
     },
     {
       "name": "Kitchen spoon #221",
@@ -33544,7 +33727,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1240
+      "id": 1247
     },
     {
       "name": "Kitchen jug #222",
@@ -33565,7 +33748,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1241
+      "id": 1248
     },
     {
       "name": "Kitchen pot #223",
@@ -33586,7 +33769,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1242
+      "id": 1249
     },
     {
       "name": "Kitchen hatchet #224",
@@ -33607,7 +33790,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1243
+      "id": 1250
     },
     {
       "name": "Kitchen table blood #225",
@@ -33637,7 +33820,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1244
+      "id": 1251
     },
     {
       "name": "Kitchen stool #226",
@@ -33671,7 +33854,7 @@
           0.1831
         ]
       },
-      "id": 1245
+      "id": 1252
     },
     {
       "name": "Kitchen stool over #227",
@@ -33705,7 +33888,7 @@
           0.1831
         ]
       },
-      "id": 1246
+      "id": 1253
     },
     {
       "name": "Kitchen work table #228",
@@ -33739,7 +33922,7 @@
           0.6572
         ]
       },
-      "id": 1247
+      "id": 1254
     },
     {
       "name": "Kitchen pan #229",
@@ -33760,7 +33943,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1248
+      "id": 1255
     },
     {
       "name": "Kitchen basket #230",
@@ -33781,7 +33964,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1249
+      "id": 1256
     },
     {
       "name": "Kitchen utensils #231",
@@ -33802,7 +33985,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1250
+      "id": 1257
     },
     {
       "name": "Kitchen bucket #232",
@@ -33823,7 +34006,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1251
+      "id": 1258
     },
     {
       "name": "Kitchen broom #233",
@@ -33844,7 +34027,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1252
+      "id": 1259
     },
     {
       "name": "Kitchen crate #234",
@@ -33878,7 +34061,7 @@
           0.409
         ]
       },
-      "id": 1253
+      "id": 1260
     },
     {
       "name": "Kitchen crate #235",
@@ -33912,7 +34095,7 @@
           0.409
         ]
       },
-      "id": 1254
+      "id": 1261
     },
     {
       "name": "Kitchen barrel #236",
@@ -33946,7 +34129,7 @@
           0.756
         ]
       },
-      "id": 1255
+      "id": 1262
     },
     {
       "name": "Kitchen plate rack #237",
@@ -33967,7 +34150,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1256
+      "id": 1263
     },
     {
       "name": "Kitchen plate rack #238",
@@ -33988,7 +34171,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1257
+      "id": 1264
     },
     {
       "name": "Kitchen table lamp #239",
@@ -34009,7 +34192,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1258
+      "id": 1265
     },
     {
       "name": "Kitchen table lamp light #240",
@@ -34040,7 +34223,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1259
+      "id": 1266
     },
     {
       "name": "Kitchen work lamp #241",
@@ -34061,7 +34244,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1260
+      "id": 1267
     },
     {
       "name": "Kitchen work lamp light #242",
@@ -34092,7 +34275,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1261
+      "id": 1268
     },
     {
       "name": "Kitchen pot #243",
@@ -34113,7 +34296,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1262
+      "id": 1269
     },
     {
       "name": "Kitchen bucket #244",
@@ -34134,7 +34317,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1263
+      "id": 1270
     },
     {
       "name": "Kitchen basket #245",
@@ -34155,7 +34338,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1264
+      "id": 1271
     },
     {
       "name": "Kitchen crock #246",
@@ -34176,7 +34359,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1265
+      "id": 1272
     },
     {
       "name": "Kitchen blood #247",
@@ -34206,7 +34389,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1266
+      "id": 1273
     },
     {
       "name": "Kitchen shards #248",
@@ -34227,7 +34410,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1267
+      "id": 1274
     },
     {
       "name": "Kitchen cobweb #249",
@@ -34248,7 +34431,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1268
+      "id": 1275
     },
     {
       "name": "Kitchen cobweb #250",
@@ -34269,7 +34452,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1269
+      "id": 1276
     },
     {
       "name": "Kitchen grime #251",
@@ -34299,7 +34482,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1270
+      "id": 1277
     },
     {
       "name": "Pantry shelf west #252",
@@ -34320,7 +34503,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1271
+      "id": 1278
     },
     {
       "name": "Pantry shelf west #253",
@@ -34341,7 +34524,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1272
+      "id": 1279
     },
     {
       "name": "Pantry shelf west #254",
@@ -34362,7 +34545,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1273
+      "id": 1280
     },
     {
       "name": "Pantry shelf west #255",
@@ -34383,7 +34566,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1274
+      "id": 1281
     },
     {
       "name": "Pantry shelf west #256",
@@ -34404,7 +34587,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1275
+      "id": 1282
     },
     {
       "name": "Pantry shelf east #257",
@@ -34425,7 +34608,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1276
+      "id": 1283
     },
     {
       "name": "Pantry shelf east #258",
@@ -34446,7 +34629,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1277
+      "id": 1284
     },
     {
       "name": "Pantry shelf east #259",
@@ -34467,7 +34650,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1278
+      "id": 1285
     },
     {
       "name": "Pantry shelf east #260",
@@ -34488,7 +34671,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1279
+      "id": 1286
     },
     {
       "name": "Pantry shelf east #261",
@@ -34509,7 +34692,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1280
+      "id": 1287
     },
     {
       "name": "Pantry barrel #262",
@@ -34543,7 +34726,7 @@
           0.756
         ]
       },
-      "id": 1281
+      "id": 1288
     },
     {
       "name": "Pantry barrel #263",
@@ -34577,7 +34760,7 @@
           0.756
         ]
       },
-      "id": 1282
+      "id": 1289
     },
     {
       "name": "Pantry crate #264",
@@ -34611,7 +34794,7 @@
           0.409
         ]
       },
-      "id": 1283
+      "id": 1290
     },
     {
       "name": "Pantry basket #265",
@@ -34632,7 +34815,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1284
+      "id": 1291
     },
     {
       "name": "Pantry crate candlestick #266",
@@ -34653,7 +34836,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1285
+      "id": 1292
     },
     {
       "name": "Pantry crate flame #267",
@@ -34670,7 +34853,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1286
+      "id": 1293
     },
     {
       "name": "Pantry blood #268",
@@ -34700,7 +34883,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1287
+      "id": 1294
     },
     {
       "name": "Pantry cobweb #269",
@@ -34721,7 +34904,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1288
+      "id": 1295
     },
     {
       "name": "Gallery portrait 1",
@@ -34747,7 +34930,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1289
+      "id": 1296
     },
     {
       "name": "Gallery picture light #270",
@@ -34773,7 +34956,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1290
+      "id": 1297
     },
     {
       "name": "Gallery portrait 2",
@@ -34799,7 +34982,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1291
+      "id": 1298
     },
     {
       "name": "Gallery picture light #271",
@@ -34825,7 +35008,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1292
+      "id": 1299
     },
     {
       "name": "Gallery portrait 3",
@@ -34851,7 +35034,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1293
+      "id": 1300
     },
     {
       "name": "Gallery picture light #272",
@@ -34877,7 +35060,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1294
+      "id": 1301
     },
     {
       "name": "Gallery portrait 4",
@@ -34903,7 +35086,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1295
+      "id": 1302
     },
     {
       "name": "Gallery picture light #273",
@@ -34929,7 +35112,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1296
+      "id": 1303
     },
     {
       "name": "Gallery runner #274",
@@ -34955,7 +35138,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1297
+      "id": 1304
     },
     {
       "name": "Gallery sconce #275",
@@ -34976,7 +35159,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1298
+      "id": 1305
     },
     {
       "name": "Gallery sconce flame #276",
@@ -34993,7 +35176,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1299
+      "id": 1306
     },
     {
       "name": "Gallery sconce flame #277",
@@ -35010,7 +35193,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1300
+      "id": 1307
     },
     {
       "name": "Gallery sconce light #278",
@@ -35041,7 +35224,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1301
+      "id": 1308
     },
     {
       "name": "Gallery sconce #279",
@@ -35062,7 +35245,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1302
+      "id": 1309
     },
     {
       "name": "Gallery sconce flame #280",
@@ -35079,7 +35262,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1303
+      "id": 1310
     },
     {
       "name": "Gallery sconce flame #281",
@@ -35096,7 +35279,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1304
+      "id": 1311
     },
     {
       "name": "Gallery sconce light #282",
@@ -35127,7 +35310,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1305
+      "id": 1312
     },
     {
       "name": "Gallery cobweb #283",
@@ -35148,7 +35331,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1306
+      "id": 1313
     },
     {
       "name": "Court statue #284",
@@ -35182,7 +35365,7 @@
           1.5638
         ]
       },
-      "id": 1307
+      "id": 1314
     },
     {
       "name": "Court statue #285",
@@ -35216,7 +35399,7 @@
           1.5638
         ]
       },
-      "id": 1308
+      "id": 1315
     },
     {
       "name": "Court urn #286",
@@ -35224,8 +35407,8 @@
       "transform": {
         "translation": [
           -2.0,
-          0.0002,
-          1.1
+          0.0802,
+          1.2
         ],
         "rotation": [
           0.0,
@@ -35237,209 +35420,6 @@
           1.8,
           1.8,
           1.8
-        ]
-      },
-      "editor": {
-        "folder": "Slice"
-      },
-      "id": 1309
-    },
-    {
-      "name": "Court urn #287",
-      "model": "Props/vase_antique/vase_antique.gltf",
-      "transform": {
-        "translation": [
-          2.0,
-          0.0002,
-          1.1
-        ],
-        "rotation": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ],
-        "scale": [
-          1.8,
-          1.8,
-          1.8
-        ]
-      },
-      "editor": {
-        "folder": "Slice"
-      },
-      "id": 1310
-    },
-    {
-      "name": "Front step #288",
-      "transform": {
-        "translation": [
-          0.0,
-          0.0,
-          0.7
-        ]
-      },
-      "block": {
-        "shape": "box",
-        "size": [
-          3.6,
-          0.06,
-          1.0
-        ],
-        "surface": "stone",
-        "material": "Kit/Materials/marble",
-        "tile": 2.0,
-        "color": [
-          0.55,
-          0.53,
-          0.5
-        ]
-      },
-      "editor": {
-        "folder": "Slice"
-      },
-      "id": 1311
-    },
-    {
-      "name": "Court lantern bracket #289",
-      "transform": {
-        "translation": [
-          -6.6,
-          2.95,
-          0.35
-        ]
-      },
-      "block": {
-        "shape": "box",
-        "size": [
-          0.04,
-          0.04,
-          0.3
-        ],
-        "surface": "metal",
-        "material": "Kit/Materials/dark_wood",
-        "tile": 1.5,
-        "color": [
-          0.08,
-          0.08,
-          0.08
-        ]
-      },
-      "editor": {
-        "folder": "Slice"
-      },
-      "id": 1312
-    },
-    {
-      "name": "Court lantern bracket #290",
-      "transform": {
-        "translation": [
-          -6.6,
-          2.75,
-          0.45
-        ]
-      },
-      "block": {
-        "shape": "box",
-        "size": [
-          0.01,
-          0.2,
-          0.02
-        ],
-        "surface": "metal",
-        "material": "Kit/Materials/dark_wood",
-        "tile": 1.5,
-        "color": [
-          0.08,
-          0.08,
-          0.08
-        ]
-      },
-      "editor": {
-        "folder": "Slice"
-      },
-      "id": 1313
-    },
-    {
-      "name": "Court lantern #291",
-      "model": "Props/lantern/lantern.gltf",
-      "transform": {
-        "translation": [
-          -6.6,
-          2.46,
-          0.45
-        ],
-        "rotation": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ],
-        "scale": [
-          1.0,
-          1.0,
-          1.0
-        ]
-      },
-      "editor": {
-        "folder": "Slice"
-      },
-      "id": 1314
-    },
-    {
-      "name": "Court lantern light #292",
-      "transform": {
-        "translation": [
-          -6.6,
-          2.6,
-          0.45
-        ]
-      },
-      "light": {
-        "type": "point",
-        "color": [
-          1.0,
-          0.95,
-          0.88
-        ],
-        "temperature": 2300,
-        "intensity": 5.0,
-        "range": 10.0,
-        "radius": 0.04,
-        "animation": {
-          "pattern": "flicker",
-          "rate": 0.8,
-          "depth": 0.2
-        }
-      },
-      "editor": {
-        "folder": "Slice"
-      },
-      "id": 1315
-    },
-    {
-      "name": "Court lantern bracket #293",
-      "transform": {
-        "translation": [
-          6.6,
-          2.95,
-          0.35
-        ]
-      },
-      "block": {
-        "shape": "box",
-        "size": [
-          0.04,
-          0.04,
-          0.3
-        ],
-        "surface": "metal",
-        "material": "Kit/Materials/dark_wood",
-        "tile": 1.5,
-        "color": [
-          0.08,
-          0.08,
-          0.08
         ]
       },
       "editor": {
@@ -35448,7 +35428,180 @@
       "id": 1316
     },
     {
-      "name": "Court lantern bracket #294",
+      "name": "Court urn #287",
+      "model": "Props/vase_antique/vase_antique.gltf",
+      "transform": {
+        "translation": [
+          2.0,
+          0.0802,
+          1.2
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.8,
+          1.8,
+          1.8
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1317
+    },
+    {
+      "name": "Court lantern bracket #288",
+      "transform": {
+        "translation": [
+          -6.6,
+          2.95,
+          0.35
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.04,
+          0.04,
+          0.3
+        ],
+        "surface": "metal",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5,
+        "color": [
+          0.08,
+          0.08,
+          0.08
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1318
+    },
+    {
+      "name": "Court lantern bracket #289",
+      "transform": {
+        "translation": [
+          -6.6,
+          2.75,
+          0.45
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.01,
+          0.2,
+          0.02
+        ],
+        "surface": "metal",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5,
+        "color": [
+          0.08,
+          0.08,
+          0.08
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1319
+    },
+    {
+      "name": "Court lantern #290",
+      "model": "Props/lantern/lantern.gltf",
+      "transform": {
+        "translation": [
+          -6.6,
+          2.46,
+          0.45
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1320
+    },
+    {
+      "name": "Court lantern light #291",
+      "transform": {
+        "translation": [
+          -6.6,
+          2.6,
+          0.45
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.95,
+          0.88
+        ],
+        "temperature": 2300,
+        "intensity": 5.0,
+        "range": 10.0,
+        "radius": 0.04,
+        "animation": {
+          "pattern": "flicker",
+          "rate": 0.8,
+          "depth": 0.2
+        }
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1321
+    },
+    {
+      "name": "Court lantern bracket #292",
+      "transform": {
+        "translation": [
+          6.6,
+          2.95,
+          0.35
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.04,
+          0.04,
+          0.3
+        ],
+        "surface": "metal",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5,
+        "color": [
+          0.08,
+          0.08,
+          0.08
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1322
+    },
+    {
+      "name": "Court lantern bracket #293",
       "transform": {
         "translation": [
           6.6,
@@ -35475,10 +35628,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1317
+      "id": 1323
     },
     {
-      "name": "Court lantern #295",
+      "name": "Court lantern #294",
       "model": "Props/lantern/lantern.gltf",
       "transform": {
         "translation": [
@@ -35501,10 +35654,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1318
+      "id": 1324
     },
     {
-      "name": "Court lantern light #296",
+      "name": "Court lantern light #295",
       "transform": {
         "translation": [
           6.6,
@@ -35532,15 +35685,15 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1319
+      "id": 1325
     },
     {
-      "name": "Court grime #297",
+      "name": "Court grime #296",
       "transform": {
         "translation": [
           0.0,
-          0.07,
-          1.4
+          0.09,
+          1.6
         ],
         "rotation": [
           -0.7071068,
@@ -35562,7 +35715,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1320
+      "id": 1326
     }
   ],
   "environment": {

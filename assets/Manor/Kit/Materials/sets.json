@@ -62,6 +62,14 @@
     "tile": 2.0,
     "relief": 0.015
   },
+  "roof_slates": {
+    "tile": 2.0,
+    "relief": 0.01
+  },
+  "cobbles": {
+    "tile": 2.0,
+    "relief": 0.02
+  },
   "damask": {
     "tile": [
       1.1,

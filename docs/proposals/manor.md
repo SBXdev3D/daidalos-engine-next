@@ -283,8 +283,9 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
     - *Done: room shells from the plan (walls in bands, arched windows, coffered ceilings), six worn sets (Poly Haven's oak, marble tiles, plaster and iron; a damask and a stair carpet drawn by script), the age layer in the renderer, and the entrance hall's shell. Beamed and vaulted ceilings, columns, fireplaces, the other sets and damaged pieces come with the rooms that need them; no ornament sheet and no test room (ADR-0172 says why).*
   - **28.7 The entrance hall rebuilt** (ADR-0173) as the proof of quality: its shell, staircase, windows, ceiling, light and dressing. Then the owner's review, before the rest.
     - *Done, for the owner's review: the hall's shell with its landing on columns, chimneypiece and drapes; an outer face of stone; the moon put right (it had shone upwards since 24.2) and the flames' colour; a 57-second tour. Not yet: panelled stair sides, broken and fallen things, portraits, the house's front.*
-  - **28.8 The rest of the slice** (ADR-0174): the dining room, corridor, kitchen, pantry and gallery, the house's front and the court.
-  - **28.9 Finish** (ADR-0175): wear and grime, clutter staged again, performance at 1440p, a new tour.
+  - **28.8 The house's front and the rest of the slice:** the front and the court (ADR-0174), then the dining room, corridor, kitchen, pantry and gallery (ADR-0175).
+    - *Done, the front: a stone front with a gabled hall bay, a pedimented portico, window surrounds, slate roofs and chimneys, symmetric where the plan is not; the court's piers, gate and fountain on mossy cobbles.*
+  - **28.9 Finish** (ADR-0176): wear and grime, clutter staged again, performance at 1440p, a new tour.
 
 ### Phase 29: The whole house
 
