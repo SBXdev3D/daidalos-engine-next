@@ -1171,6 +1171,24 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
                        .structures = {{impl.rayTracing->Structure(), rhi::Access::RayQueryRead}}},
                       [&impl](rhi::CommandList& commands) { impl.meshPass->RecordGlass(commands); });
     }
+    // Blended surfaces over glass, farthest first (ADR-0157).
+    if (status && hasFrame && impl.meshPass->HasBlended()) {
+        PassDesc blended{.name = "Blended",
+                         .group = "Blended",
+                         .rendering = rhi::RenderingDesc{.colorTarget = impl.hdr, .area = renderExtent},
+                         .textures = {{impl.hdr, rhi::Access::ColorTarget},
+                                      {impl.depth, rhi::Access::FragmentShaderRead},
+                                      {fogTexture, rhi::Access::FragmentShaderRead}},
+                         .buffers = {skinnedVertices,
+                                     {skinnedVertices.buffer, rhi::Access::FragmentShaderRead},
+                                     {impl.meshPass->EmissiveTriangles(), rhi::Access::FragmentShaderRead}},
+                         .structures = {{impl.rayTracing->Structure(), rhi::Access::RayQueryRead}}};
+        if (indirect) {
+            blended.textures.push_back({indirect, rhi::Access::FragmentShaderRead});
+        }
+        graph.AddPass(std::move(blended),
+                      [&impl](rhi::CommandList& commands) { impl.meshPass->RecordBlended(commands); });
+    }
     // After everything the frame draws in HDR. A frame that does not follow the last one resolved starts
     // the history over.
     const Upscaler upscaler = resolution.upscaler;

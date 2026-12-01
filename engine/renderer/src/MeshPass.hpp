@@ -274,6 +274,11 @@ public:
     void RecordGlass(rhi::CommandList& commands);
     /// The prepared frame has glass to draw.
     [[nodiscard]] bool HasGlass() const { return m_prepared != nullptr && m_hasGlass; }
+    /// Draws the prepared frame's blended surfaces (ADR-0157) over the frame, farthest first, inside a rendering
+    /// scope as RecordGlass's: they read the G-buffer's depth, the indirect light and the fog.
+    void RecordBlended(rhi::CommandList& commands);
+    /// The prepared frame has blended surfaces to draw.
+    [[nodiscard]] bool HasBlended() const { return m_prepared != nullptr && !m_blendedOrder.empty(); }
     /// The prepared frame shows skin (ADR-0155), whose light SkinScattering blurs.
     [[nodiscard]] bool HasSkin() const { return m_prepared != nullptr && m_hasSkin; }
     /// Adds the pass that puts the shading targets back together into target, with the fog and the sky, as
@@ -327,6 +332,8 @@ private:
         bool emissive = false;
         /// Shading::Skin (ADR-0155).
         bool skin = false;
+        /// Blended over the frame (ADR-0157), not glass.
+        bool blended = false;
     };
     /// What the passes need to know of a material to choose its pipeline and pass.
     [[nodiscard]] static Material Flags(const MaterialDesc& desc);
@@ -421,14 +428,19 @@ private:
         rhi::PipelineHandle composite;
         rhi::PipelineHandle glass;
         rhi::PipelineHandle glassDoubleSided;
+        rhi::PipelineHandle blended;
+        rhi::PipelineHandle blendedDoubleSided;
     };
+    /// Which draws a recording draws.
+    enum class DrawKind : std::uint8_t { GBuffer, Glass, Blended };
     [[nodiscard]] core::Result<rhi::PipelineHandle> BuildPipeline(std::span<const std::uint32_t> vertexShader,
                                                                   std::span<const std::uint32_t> fragmentShader,
                                                                   rhi::CullMode cull);
     void DestroyPipelines(Pipelines& pipelines);
-    /// Draws the sorted draws of glass, or the others, with these pipelines, one-sided and double-sided.
+    /// Draws the sorted draws of a kind with these pipelines, one-sided and double-sided, in order, or in
+    /// the order given.
     void RecordDraws(rhi::CommandList& commands, rhi::PipelineHandle oneSided, rhi::PipelineHandle doubleSided,
-                     bool glass);
+                     DrawKind kind);
     [[nodiscard]] core::Result<void> PrepareFrameSlot(FrameSlot& slot, const SceneView& view);
     /// Fills the frame slot's lights and emissive draws, their alias table and the map from the last frame's
     /// lights, and the frame's fields that name them. After the draws are sorted.
@@ -481,6 +493,8 @@ private:
         /// The camera may see it: within the view and the cells seen. For a skinned draw, whose bounds move
         /// with its pose, a wider sphere is tested (ADR-0156).
         bool inView;
+        /// Drawn by the blended pass (ADR-0157), not by the G-buffer.
+        bool blended;
     };
     static constexpr std::uint32_t kNotSkinned = 0xFFFFFFFF;
     /// Binds the vertices and indices of a draw, unless they are bound already.
@@ -552,6 +566,8 @@ private:
     rhi::Extent m_previousRenderExtent;
     bool m_hasGlass = false;
     bool m_hasSkin = false;
+    /// The sorted draws that are blended and visible, farthest from the camera first (ADR-0157).
+    std::vector<std::uint32_t> m_blendedOrder;
     /// Frames prepared: skinned draws out of view refit their structure in turns (ADR-0156).
     std::uint64_t m_preparedFrames = 0;
 };

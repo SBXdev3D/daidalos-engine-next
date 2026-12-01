@@ -13,6 +13,7 @@
 #include <glm/exponential.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/vec2.hpp>
+#include <shaders/Blended.ps.spv.h>
 #include <shaders/Composite.ps.spv.h>
 #include <shaders/Composite.vs.spv.h>
 #include <shaders/EmissiveAverage.cs.spv.h>
@@ -586,6 +587,8 @@ void MeshPass::DestroyPipelines(Pipelines& pipelines) {
     m_device->DestroyPipeline(pipelines.gbufferDoubleSided);
     m_device->DestroyPipeline(pipelines.glass);
     m_device->DestroyPipeline(pipelines.glassDoubleSided);
+    m_device->DestroyPipeline(pipelines.blended);
+    m_device->DestroyPipeline(pipelines.blendedDoubleSided);
     pipelines = {};
 }
 
@@ -601,15 +604,29 @@ core::Result<void> MeshPass::ReplaceShaders(std::span<const std::uint32_t> verte
             .and_then([&] { return build(built.gbufferDoubleSided, rhi::CullMode::None); })
             .and_then([&]() -> core::Result<void> {
                 // Glass tests the G-buffer's depth itself, which it also reads: no depth target (ADR-0042).
+                // Blended surfaces too (ADR-0157), blended by their alpha.
                 const std::vector<std::uint32_t> glassShader = rhi::ToSpirv(kGlassPsSpirv);
+                const std::vector<std::uint32_t> blendedShader = rhi::ToSpirv(kBlendedPsSpirv);
                 using resources::Vertex;
-                for (const auto& [pipeline, cull] : {std::pair{&built.glass, rhi::CullMode::Back},
-                                                     std::pair{&built.glassDoubleSided, rhi::CullMode::None}}) {
+                struct Forward {
+                    rhi::PipelineHandle* pipeline;
+                    rhi::CullMode cull;
+                    const std::vector<std::uint32_t>* shader;
+                    rhi::BlendMode blend;
+                    const char* name;
+                };
+                for (const Forward& forward :
+                     {Forward{&built.glass, rhi::CullMode::Back, &glassShader, rhi::BlendMode::Opaque, "Glass"},
+                      Forward{&built.glassDoubleSided, rhi::CullMode::None, &glassShader, rhi::BlendMode::Opaque,
+                              "Glass"},
+                      Forward{&built.blended, rhi::CullMode::Back, &blendedShader, rhi::BlendMode::Alpha, "Blended"},
+                      Forward{&built.blendedDoubleSided, rhi::CullMode::None, &blendedShader, rhi::BlendMode::Alpha,
+                              "Blended"}}) {
                     DAI_TRY_ASSIGN(
-                        *pipeline,
+                        *forward.pipeline,
                         m_device->CreatePipeline(
                             {.vertexShader = vertexShader,
-                             .fragmentShader = glassShader,
+                             .fragmentShader = *forward.shader,
                              .vertexStride = sizeof(Vertex),
                              .vertexAttributes =
                                  {{0, rhi::Format::Rgb32Float, static_cast<std::uint32_t>(offsetof(Vertex, position))},
@@ -617,8 +634,9 @@ core::Result<void> MeshPass::ReplaceShaders(std::span<const std::uint32_t> verte
                                   {2, rhi::Format::Rg32Float, static_cast<std::uint32_t>(offsetof(Vertex, uv))},
                                   {3, rhi::Format::Rgba32Float, static_cast<std::uint32_t>(offsetof(Vertex, tangent))}},
                              .colorFormat = m_colorFormat,
-                             .cull = cull,
-                             .name = "Glass"}));
+                             .cull = forward.cull,
+                             .blend = forward.blend,
+                             .name = forward.name}));
                 }
                 return {};
             })
@@ -837,9 +855,13 @@ core::Result<MaterialHandle> MeshPass::CreateMaterial(const MaterialDesc& desc) 
 
 MeshPass::Material MeshPass::Flags(const MaterialDesc& desc) {
     const bool glass = desc.transmission > 0.0f;
-    return {desc.doubleSided, desc.alphaCutoff > 0.0f, glass,
-            desc.emissiveLight && !glass && glm::any(glm::greaterThan(desc.emissiveFactor, glm::vec3(0.0f))),
-            desc.shading == Shading::Skin};
+    return {desc.doubleSided,
+            desc.alphaCutoff > 0.0f,
+            glass,
+            desc.emissiveLight && !glass && !desc.blend &&
+                glm::any(glm::greaterThan(desc.emissiveFactor, glm::vec3(0.0f))),
+            desc.shading == Shading::Skin,
+            desc.blend && !glass};
 }
 
 bool MeshPass::UpdateMaterial(MaterialHandle material, const MaterialDesc& desc) {
@@ -1491,13 +1513,15 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
             (draw.firstJoint != kNoJoints || (glm::distance(center, cameraPosition) - bounds.w * scale <= farPlane &&
                                               inView(center, bounds.w * scale * 1.02f)));
         const bool glass = m_materials.Get(material).glass;
+        // Blended surfaces cast no shadow either, and rays don't see them (ADR-0157).
+        const bool blended = m_materials.Get(material).blended;
         // Glass casts no shadow: light goes through it (ADR-0042).
         // A pose can reach past the bind pose's bounds: a skinned draw is tested with a wider sphere.
         const bool inSight =
             draw.seenByCamera &&
             inView(center, draw.firstJoint != kNoJoints ? (bounds.w * scale * 1.5f) + 0.5f : bounds.w * scale * 1.02f);
         m_sorted.push_back({(doubleSided << 32U) | draw.mesh.Index(), draw.mesh, material, index,
-                            draw.castsShadows && !glass, visible, kNotSkinned, glass, inSight});
+                            draw.castsShadows && !glass && !blended, visible, kNotSkinned, glass, inSight, blended});
     }
     std::ranges::sort(m_sorted, {}, &SortedDraw::key);
 
@@ -1557,7 +1581,8 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
         traced.doubleSided = material.doubleSided;
         traced.castsShadows = sorted.castsShadows;
         traced.glass = sorted.glass;
-        traced.mask = sorted.glass
+        traced.mask = sorted.blended ? std::uint8_t{0}
+                      : sorted.glass
                           ? kMaskGlass
                           : static_cast<std::uint8_t>((sorted.castsShadows ? kMaskShadow | kMaskCollision : 0) |
                                                       (draw.seenByCamera ? kMaskCamera : 0) |
@@ -1595,6 +1620,24 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
     m_hasGlass = false;
     m_hasSkin = false;
     ++m_preparedFrames;
+    // Blended surfaces, farthest first (ADR-0157): by the distance to the center of their bounds.
+    {
+        std::vector<std::pair<float, std::uint32_t>> blended;
+        for (std::uint32_t index = 0; index < m_sorted.size(); ++index) {
+            const SortedDraw& sorted = m_sorted[index];
+            if (!sorted.visible || !sorted.blended) {
+                continue;
+            }
+            const DrawItem& draw = view.draws[sorted.draw];
+            const glm::vec3 center(draw.world * glm::vec4(glm::vec3(m_meshes.Get(sorted.mesh).bounds), 1.0f));
+            blended.emplace_back(glm::distance(center, cameraPosition), index);
+        }
+        std::ranges::sort(blended, std::greater{});
+        m_blendedOrder.clear();
+        for (const auto& [distance, index] : blended) {
+            m_blendedOrder.push_back(index);
+        }
+    }
     for (const SortedDraw& sorted : m_sorted) {
         m_hasGlass = m_hasGlass || (sorted.visible && sorted.glass);
         m_hasSkin = m_hasSkin || (sorted.visible && m_materials.Get(sorted.material).skin);
@@ -1761,12 +1804,17 @@ void MeshPass::BindGeometry(rhi::CommandList& commands, const SortedDraw& draw, 
 
 void MeshPass::RecordGBuffer(rhi::CommandList& commands) {
     DAI_PROFILE_SCOPE("renderer::MeshPass::RecordGBuffer");
-    RecordDraws(commands, m_pipelines.gbuffer, m_pipelines.gbufferDoubleSided, false);
+    RecordDraws(commands, m_pipelines.gbuffer, m_pipelines.gbufferDoubleSided, DrawKind::GBuffer);
+}
+
+void MeshPass::RecordBlended(rhi::CommandList& commands) {
+    DAI_PROFILE_SCOPE("renderer::MeshPass::RecordBlended");
+    RecordDraws(commands, m_pipelines.blended, m_pipelines.blendedDoubleSided, DrawKind::Blended);
 }
 
 void MeshPass::RecordGlass(rhi::CommandList& commands) {
     DAI_PROFILE_SCOPE("renderer::MeshPass::RecordGlass");
-    RecordDraws(commands, m_pipelines.glass, m_pipelines.glassDoubleSided, true);
+    RecordDraws(commands, m_pipelines.glass, m_pipelines.glassDoubleSided, DrawKind::Glass);
 }
 
 core::Result<ShadingTargets> MeshPass::CreateShadingTargets(rhi::Extent extent) const {
@@ -1866,7 +1914,7 @@ std::uint32_t MeshPass::DynamicLightsIndex() const {
 }
 
 void MeshPass::RecordDraws(rhi::CommandList& commands, rhi::PipelineHandle oneSided, rhi::PipelineHandle doubleSided,
-                           bool glass) {
+                           DrawKind kind) {
     if (m_prepared == nullptr) {
         return;
     }
@@ -1881,9 +1929,13 @@ void MeshPass::RecordDraws(rhi::CommandList& commands, rhi::PipelineHandle oneSi
     rhi::BufferHandle boundVertices;
     std::uint64_t boundOffset = 0;
     MeshHandle boundIndices;
-    for (std::uint32_t index = 0; index < m_sorted.size(); ++index) {
+    // Blended surfaces in their own order, farthest first; the others as sorted.
+    const std::size_t count = kind == DrawKind::Blended ? m_blendedOrder.size() : m_sorted.size();
+    for (std::size_t at = 0; at < count; ++at) {
+        const std::uint32_t index = kind == DrawKind::Blended ? m_blendedOrder[at] : static_cast<std::uint32_t>(at);
         const SortedDraw& draw = m_sorted[index];
-        if (!draw.visible || draw.glass != glass) {
+        const DrawKind drawKind = draw.glass ? DrawKind::Glass : draw.blended ? DrawKind::Blended : DrawKind::GBuffer;
+        if (!draw.visible || drawKind != kind) {
             continue;
         }
         const Mesh& mesh = m_meshes.Get(draw.mesh);

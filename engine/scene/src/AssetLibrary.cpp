@@ -51,6 +51,7 @@ void ApplyValues(renderer::MaterialDesc& desc, const resources::MaterialData& ma
     desc.normalScale = material.normalScale;
     desc.occlusionStrength = material.occlusionStrength;
     desc.alphaCutoff = material.alphaCutoff;
+    desc.blend = material.blend;
     desc.doubleSided = material.doubleSided;
     desc.transmission = material.transmission;
     desc.ior = material.ior;

@@ -96,6 +96,17 @@ TEST(GltfMaterialsTest, ShadingLoadsBack) {
     EXPECT_FLOAT_EQ(standard.irisRadius, 0.0f);
 }
 
+TEST(GltfMaterialsTest, BlendedLoadsBackAndTurnsOpaqueAgain) {
+    // glTF's alphaMode BLEND (ADR-0157), which takes the place of a cutoff.
+    resources::MaterialData blended;
+    blended.blend = true;
+    blended.alphaCutoff = 0.5f;
+    const resources::MaterialData read = RoundTrip("quad.gltf", blended);
+    EXPECT_TRUE(read.blend);
+    EXPECT_FLOAT_EQ(read.alphaCutoff, 0.0f);
+    EXPECT_FALSE(RoundTrip("quad.gltf", resources::MaterialData{}).blend);
+}
+
 TEST(GltfMaterialsTest, GlassTurnedOpaqueLosesItsExtensions) {
     resources::MaterialData values;
     values.transmission = 0.0f;

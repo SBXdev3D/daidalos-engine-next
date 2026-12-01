@@ -448,6 +448,17 @@ protected:
                                            .structures = {{m_scene->Structure(), rhi::Access::RayQueryRead}}},
                                           [&](rhi::CommandList& list) { m_pass->RecordGlass(list); });
                         }
+                        // As the renderer does: blended surfaces over glass, farthest first (ADR-0157).
+                        if (m_pass->HasBlended()) {
+                            graph.AddPass({.name = "Blended",
+                                           .rendering = rhi::RenderingDesc{.colorTarget = color, .area = renderExtent},
+                                           .textures = {{color, rhi::Access::ColorTarget},
+                                                        {depth, rhi::Access::FragmentShaderRead},
+                                                        {fogTexture, rhi::Access::FragmentShaderRead}},
+                                           .buffers = {{m_pass->EmissiveTriangles(), rhi::Access::FragmentShaderRead}},
+                                           .structures = {{m_scene->Structure(), rhi::Access::RayQueryRead}}},
+                                          [&](rhi::CommandList& list) { m_pass->RecordBlended(list); });
+                        }
                         if (options.resolve) {
                             graph.AddPass({.name = "Reactive",
                                            .rendering = rhi::RenderingDesc{.colorTarget = reactive,
@@ -3318,4 +3329,57 @@ TEST_F(PathTracerTest, AnEyesIrisShiftsWithTheView) {
     EXPECT_GT(std::abs(eyeSide - flatSide), 2.0f);
     EXPECT_LT(std::abs(eyeFront - flatFront), 0.75f);
     Device().DestroyTexture(*texture);
+}
+
+TEST_F(PathTracerTest, BlendedSheetsShowOverTheFrameFarthestFirst) {
+    // Two sheets half seen through (ADR-0157), a blue one far and a red one near, before a green wall: each
+    // pixel is blended by alpha over what is behind, the far sheet first, so the near one shows most, and the
+    // wall still shows through both. Alone, the red sheet lets the wall show half.
+    constexpr rhi::Extent kExtent{64, 64};
+    const auto material = [this](glm::vec3 color, bool blend) {
+        MaterialDesc desc;
+        desc.baseColorFactor = glm::vec4(color, blend ? 0.5f : 1.0f);
+        desc.metallicFactor = 0.0f;
+        desc.roughnessFactor = 1.0f;
+        desc.blend = blend;
+        // One-sided: a thin box's back faces would be a second layer.
+        return Material(desc);
+    };
+    const auto sheet = [&](float z, glm::vec3 size) {
+        return glm::scale(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, z)), size);
+    };
+    const auto render = [&](bool blue, bool red) {
+        SceneView view;
+        view.atmosphere = Dark();
+        view.draws.push_back({.mesh = m_cube,
+                              .world = sheet(-1.0f, {4.0f, 4.0f, 0.05f}),
+                              .material = material({0.0f, 0.8f, 0.0f}, false)});
+        if (blue) {
+            view.draws.push_back({.mesh = m_cube,
+                                  .world = sheet(-0.5f, {1.0f, 1.0f, 0.001f}),
+                                  .material = material({0.0f, 0.0f, 0.8f}, true)});
+        }
+        if (red) {
+            view.draws.push_back({.mesh = m_cube,
+                                  .world = sheet(0.0f, {1.0f, 1.0f, 0.001f}),
+                                  .material = material({0.8f, 0.0f, 0.0f}, true)});
+        }
+        view.lights.push_back({.position = {0.0f, 0.0f, 2.5f}, .color = glm::vec3(20.0f), .range = 20.0f});
+        view.camera = LookAt({0.0f, 0.0f, 2.0f}, {0.0f, 0.0f, 0.0f}, glm::radians(30.0f));
+        return Rasterize(view, kExtent, {.frames = 8, .warmup = 2})[(std::size_t{32} * kExtent.width) + 32];
+    };
+    const glm::vec4 wall = render(false, false);
+    const glm::vec4 red = render(false, true);
+    const glm::vec4 both = render(true, true);
+    RecordProperty("wall", std::format("{} {} {}", wall.r, wall.g, wall.b));
+    RecordProperty("red", std::format("{} {} {}", red.r, red.g, red.b));
+    RecordProperty("both", std::format("{} {} {}", both.r, both.g, both.b));
+    std::printf("wall %.3f %.3f %.3f; red sheet %.3f %.3f %.3f; both %.3f %.3f %.3f\n", wall.r, wall.g, wall.b, red.r,
+                red.g, red.b, both.r, both.g, both.b);
+    EXPECT_GT(wall.g, 0.0f);
+    EXPECT_NEAR(red.g, 0.5f * wall.g, 0.1f * wall.g) << "half the wall shows through the red sheet";
+    EXPECT_GT(red.r, 0.0f);
+    EXPECT_GT(both.r, both.b) << "the near sheet is blended last";
+    EXPECT_GT(both.b, 0.0f);
+    EXPECT_NEAR(both.g, 0.25f * wall.g, 0.1f * wall.g) << "a quarter of the wall shows through both";
 }

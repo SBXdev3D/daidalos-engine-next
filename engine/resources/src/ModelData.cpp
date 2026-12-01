@@ -269,8 +269,7 @@ core::Result<void> ModelBuilder::AddMaterials() {
         if (material.alphaMode == fastgltf::AlphaMode::Mask) {
             data.alphaCutoff = material.alphaCutoff;
         } else if (material.alphaMode == fastgltf::AlphaMode::Blend) {
-            DAI_LOG_WARNING(kModule, "Model '{}': material '{}' is drawn opaque, transparency comes later", m_fileName,
-                            data.name);
+            data.blend = true;
         }
 
         const auto addTexture = [this](std::size_t texture, TextureUse use, std::optional<std::uint32_t>& out) {
