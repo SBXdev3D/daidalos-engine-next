@@ -105,6 +105,14 @@ core::Result<AssetLibrary::DecodedModel> AssetLibrary::Decode(const std::filesys
     ApplyImportSettings(data, settings);
 
     DecodedModel decoded{std::move(data), {}, settings.levelCollision};
+    // Off the main thread: the texture cache is not looked at here.
+    DAI_TRY(DecodeImages(decoded, root, key, [](const std::string&) { return false; }));
+    return decoded;
+}
+
+core::Result<void> AssetLibrary::DecodeImages(DecodedModel& decoded, const std::filesystem::path& root,
+                                              const std::string& key,
+                                              const std::function<bool(const std::string&)>& cached) {
     decoded.images.reserve(decoded.data.images.size());
     for (std::uint32_t index = 0; index < decoded.data.images.size(); ++index) {
         const resources::ImageSource& source = decoded.data.images[index];
@@ -118,13 +126,17 @@ core::Result<AssetLibrary::DecodedModel> AssetLibrary::Decode(const std::filesys
         // The identity of a file comes from the root, whichever model refers to it.
         DAI_TRY_ASSIGN(std::string normalized,
                        resources::NormalizeAssetPath(resources::ToUtf8(source.file.lexically_relative(root))));
-        DAI_TRY_ASSIGN(std::filesystem::path resolved, resources::ResolveAssetPath(root, normalized));
         // A file used in two ways is two textures: the use decides how it is decoded.
         std::string textureKey = std::format("{}|{}", normalized, ToString(source.use));
+        if (cached(textureKey)) {
+            decoded.images.push_back({std::move(normalized), std::move(textureKey), resources::ImageData{}});
+            continue;
+        }
+        DAI_TRY_ASSIGN(std::filesystem::path resolved, resources::ResolveAssetPath(root, normalized));
         decoded.images.push_back(
             {std::move(normalized), std::move(textureKey), resources::LoadImageFile(resolved, source.use)});
     }
-    return decoded;
+    return {};
 }
 
 core::Result<rhi::TextureHandle> AssetLibrary::FindOrCreateTexture(DecodedImage& image) {
@@ -240,7 +252,12 @@ core::Result<const Model*> AssetLibrary::AddModel(std::string key, resources::Mo
     if (const Model* found = m_models.Find(key)) {
         return found;
     }
-    return Build(std::move(key), DecodedModel{std::move(data), {}});
+    DecodedModel decoded{std::move(data), {}};
+    // Files under the root (ADR-0159), as a file model's images are: many blocks share one set of textures, read
+    // once.
+    DAI_TRY(DecodeImages(decoded, m_root, key,
+                         [this](const std::string& textureKey) { return m_textures.Find(textureKey) != nullptr; }));
+    return Build(std::move(key), std::move(decoded));
 }
 
 core::Result<const Model*> AssetLibrary::Build(std::string key, core::Result<DecodedModel> decoded) {

@@ -113,8 +113,11 @@ public:
     /// tries again.
     [[nodiscard]] core::Result<const Model*> LoadModel(std::string_view path);
     /// A model made in code, such as a block (ADR-0115), kept by key as files are: the second call with a key gives
-    /// back the first one's. Its images, if any, must be embedded.
+    /// back the first one's. Its images are embedded, or files under Root() (ADR-0159), read now unless another
+    /// model made a texture of them already.
     [[nodiscard]] core::Result<const Model*> AddModel(std::string key, resources::ModelData data);
+    /// The directory asset paths are relative to.
+    [[nodiscard]] const std::filesystem::path& Root() const { return m_root; }
 
     /// Creates a particle effect that the library owns and releases with its other assets.
     [[nodiscard]] core::Result<renderer::ParticleEffectHandle>
@@ -202,6 +205,11 @@ private:
 
     /// Touches nothing of the library, because it runs on workers.
     [[nodiscard]] static core::Result<DecodedModel> Decode(const std::filesystem::path& root, const std::string& key);
+    /// Decodes a model's images, embedded or files under root, keyed as the texture cache keys them. Images whose
+    /// key cached says is cached already are left empty: their texture is found, not made again.
+    [[nodiscard]] static core::Result<void> DecodeImages(DecodedModel& decoded, const std::filesystem::path& root,
+                                                         const std::string& key,
+                                                         const std::function<bool(const std::string&)>& cached);
     [[nodiscard]] core::Result<const Model*> Build(std::string key, core::Result<DecodedModel> decoded);
     [[nodiscard]] core::Result<rhi::TextureHandle> FindOrCreateTexture(DecodedImage& image);
     [[nodiscard]] core::Result<Model> BuildModel(DecodedModel& decoded, const std::string& key);

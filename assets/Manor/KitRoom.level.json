@@ -1,0 +1,624 @@
+{
+  "format": "daidalos-level",
+  "version": 1,
+  "environment": {
+    "fog": {
+      "density": 0.006,
+      "albedo": [
+        0.8,
+        0.82,
+        0.85
+      ],
+      "anisotropy": 0.4
+    }
+  },
+  "entities": [
+    {
+      "name": "Floor",
+      "transform": {
+        "translation": [
+          0.0,
+          -0.2,
+          0.0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          6.4,
+          0.2,
+          6.4
+        ],
+        "color": [
+          0.8,
+          0.75,
+          0.7
+        ],
+        "surface": "wood",
+        "material": "Kit/Materials/wood_floor",
+        "tile": 2.0,
+        "relief": 0.003
+      },
+      "id": 1
+    },
+    {
+      "name": "Ceiling",
+      "transform": {
+        "translation": [
+          0.0,
+          3.6,
+          0.0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          6.4,
+          0.2,
+          6.4
+        ],
+        "color": [
+          0.9,
+          0.88,
+          0.85
+        ],
+        "surface": "plaster",
+        "material": "Kit/Materials/plaster",
+        "tile": 2.0,
+        "relief": 0.002
+      },
+      "id": 2
+    },
+    {
+      "name": "North 0",
+      "model": "Kit/wall_green.gltf",
+      "transform": {
+        "translation": [
+          -2.0,
+          0.0,
+          -3.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 3
+    },
+    {
+      "name": "South 0",
+      "model": "Kit/wall_green.gltf",
+      "transform": {
+        "translation": [
+          2.0,
+          0.0,
+          3.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": 4
+    },
+    {
+      "name": "East 0",
+      "model": "Kit/wall_red.gltf",
+      "transform": {
+        "translation": [
+          3.0,
+          0.0,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "id": 5
+    },
+    {
+      "name": "West 0",
+      "model": "Kit/wall_ochre.gltf",
+      "transform": {
+        "translation": [
+          -3.0,
+          0.0,
+          2.0
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "id": 6
+    },
+    {
+      "name": "North 1",
+      "model": "Kit/wall_window_green.gltf",
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          -3.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 7
+    },
+    {
+      "name": "South 1",
+      "model": "Kit/wall_doorway_green.gltf",
+      "transform": {
+        "translation": [
+          -0.0,
+          0.0,
+          3.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": 8
+    },
+    {
+      "name": "East 1",
+      "model": "Kit/wall_red.gltf",
+      "transform": {
+        "translation": [
+          3.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "id": 9
+    },
+    {
+      "name": "West 1",
+      "model": "Kit/wall_1m_ochre.gltf",
+      "transform": {
+        "translation": [
+          -3.0,
+          0.0,
+          -0.0
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "id": 10
+    },
+    {
+      "name": "North 2",
+      "model": "Kit/wall_green.gltf",
+      "transform": {
+        "translation": [
+          2.0,
+          0.0,
+          -3.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "id": 11
+    },
+    {
+      "name": "South 2",
+      "model": "Kit/wall_green.gltf",
+      "transform": {
+        "translation": [
+          -2.0,
+          0.0,
+          3.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": 12
+    },
+    {
+      "name": "East 2",
+      "model": "Kit/wall_red.gltf",
+      "transform": {
+        "translation": [
+          3.0,
+          0.0,
+          2.0
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "id": 13
+    },
+    {
+      "name": "West 2",
+      "model": "Kit/wall_ochre.gltf",
+      "transform": {
+        "translation": [
+          -3.0,
+          0.0,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "id": 14
+    },
+    {
+      "name": "West filler",
+      "model": "Kit/wall_1m_ochre.gltf",
+      "transform": {
+        "translation": [
+          -3.0,
+          0.0,
+          0.5
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "id": 15
+    },
+    {
+      "name": "Sample marble",
+      "transform": {
+        "translation": [
+          1.6,
+          0.0,
+          -2.0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.2,
+          0.01,
+          1.0
+        ],
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "surface": "stone",
+        "material": "Kit/Materials/marble",
+        "tile": 2.0
+      },
+      "id": 16
+    },
+    {
+      "name": "Sample tiles",
+      "transform": {
+        "translation": [
+          1.6,
+          0.0,
+          -0.8
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.2,
+          0.01,
+          1.0
+        ],
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "surface": "tile",
+        "material": "Kit/Materials/tiles",
+        "tile": 1.0,
+        "relief": 0.003
+      },
+      "id": 17
+    },
+    {
+      "name": "Sample carpet",
+      "transform": {
+        "translation": [
+          1.6,
+          0.0,
+          0.3999999999999999
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.2,
+          0.01,
+          1.0
+        ],
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "surface": "cloth",
+        "material": "Kit/Materials/carpet",
+        "tile": 1.0
+      },
+      "id": 18
+    },
+    {
+      "name": "Sample paving",
+      "transform": {
+        "translation": [
+          1.6,
+          0.0,
+          1.5999999999999996
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.2,
+          0.01,
+          1.0
+        ],
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "surface": "stone",
+        "material": "Kit/Materials/paving",
+        "tile": 3.0,
+        "relief": 0.008
+      },
+      "id": 19
+    },
+    {
+      "name": "Pillar",
+      "transform": {
+        "translation": [
+          -1.8,
+          0.0,
+          1.5
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.6,
+          3.6,
+          0.6
+        ],
+        "color": [
+          0.9,
+          0.85,
+          0.8
+        ],
+        "surface": "stone",
+        "material": "Kit/Materials/bricks",
+        "tile": 2.0,
+        "relief": 0.012
+      },
+      "id": 20
+    },
+    {
+      "name": "Yard",
+      "transform": {
+        "translation": [
+          0.0,
+          -0.2,
+          -8.0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          12.0,
+          0.2,
+          10.0
+        ],
+        "color": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "surface": "stone",
+        "material": "Kit/Materials/paving",
+        "tile": 3.0,
+        "relief": 0.008
+      },
+      "id": 21
+    },
+    {
+      "name": "Moon",
+      "transform": {
+        "translation": [
+          0.0,
+          20.0,
+          0.0
+        ],
+        "rotation": [
+          0.258819,
+          0.0,
+          0.0,
+          0.9659258
+        ]
+      },
+      "light": {
+        "type": "directional",
+        "color": [
+          0.55,
+          0.65,
+          1.0
+        ],
+        "intensity": 0.6,
+        "angular_radius": 0.01
+      },
+      "id": 22
+    },
+    {
+      "name": "Storm",
+      "transform": {
+        "translation": [
+          0.0,
+          60.0,
+          -300.0
+        ],
+        "scale": [
+          300.0,
+          50.0,
+          30.0
+        ]
+      },
+      "lightning": {
+        "bolt": "../Factory/Effects/lightning.ribbon.json",
+        "light": 22,
+        "flash": 40.0,
+        "interval": [
+          6.0,
+          14.0
+        ],
+        "duration": 0.6
+      },
+      "id": 23
+    },
+    {
+      "name": "Rain",
+      "transform": {
+        "translation": [
+          0.0,
+          8.0,
+          -8.0
+        ],
+        "scale": [
+          12.0,
+          4.0,
+          10.0
+        ]
+      },
+      "weather": {
+        "effect": "../Factory/Effects/rain.effect.json",
+        "rate": 40,
+        "reach": 20
+      },
+      "id": 24
+    },
+    {
+      "name": "Lamp",
+      "transform": {
+        "translation": [
+          0.0,
+          3.1,
+          0.0
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.78,
+          0.52
+        ],
+        "intensity": 12.0,
+        "range": 12.0,
+        "radius": 0.05
+      },
+      "id": 25
+    },
+    {
+      "name": "Side table",
+      "transform": {
+        "translation": [
+          -1.8,
+          0.0,
+          -2.2
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.8,
+          0.76,
+          0.6
+        ],
+        "color": [
+          0.45,
+          0.32,
+          0.24
+        ],
+        "surface": "wood",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5
+      },
+      "id": 26
+    },
+    {
+      "name": "Candle",
+      "transform": {
+        "translation": [
+          -1.8,
+          0.78,
+          -2.2
+        ]
+      },
+      "particles": {
+        "effect": "../Factory/Effects/candle.effect.json"
+      },
+      "id": 27
+    },
+    {
+      "name": "Player start",
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          2.0
+        ]
+      },
+      "game": {
+        "kind": "player"
+      },
+      "id": 28
+    }
+  ]
+}

@@ -62,7 +62,7 @@ void Triangle(resources::MeshData& mesh, const glm::vec3& a, const glm::vec3& b,
 
 } // namespace
 
-resources::ModelData MakeBlockModel(const LevelBlock& block) {
+resources::ModelData MakeBlockModel(const LevelBlock& block, const std::filesystem::path& materials) {
     const glm::vec3 size = glm::max(block.size, glm::vec3(0.01f));
     const glm::vec3 half(size.x * 0.5f, 0.0f, size.z * 0.5f);
     resources::MeshData mesh;
@@ -125,22 +125,49 @@ resources::ModelData MakeBlockModel(const LevelBlock& block) {
     }
     }
     resources::ModelData model;
-    model.primitives.push_back({.mesh = std::move(mesh), .material = 0});
     resources::MaterialData material;
     material.name = "Block";
     material.baseColorFactor = glm::vec4(glm::clamp(block.color, glm::vec3(0.0f), glm::vec3(1.0f)), 1.0f);
     material.metallicFactor = 0.0f;
     material.roughnessFactor = 0.85f;
     material.surface = block.surface.empty() ? std::string("concrete") : block.surface;
+    if (!block.material.empty()) {
+        // A set of textures (ADR-0159), laid in meters and repeating every tile.
+        const float tile = block.tile > 0.0f ? block.tile : 1.0f;
+        for (resources::Vertex& vertex : mesh.vertices) {
+            vertex.uv /= tile;
+        }
+        const std::filesystem::path base = materials / block.material;
+        const auto image = [&](const char* ending, resources::TextureUse use) {
+            model.images.push_back({.file = base.string() + ending, .use = use});
+            return static_cast<std::uint32_t>(model.images.size() - 1);
+        };
+        material.baseColorImage = image("_d.ktx2", resources::TextureUse::Color);
+        material.normalImage = image("_n.ktx2", resources::TextureUse::Normal);
+        material.metallicRoughnessImage = image("_mr.ktx2", resources::TextureUse::Data);
+        // The map decides: metalness in blue, roughness in green.
+        material.metallicFactor = 1.0f;
+        material.roughnessFactor = 1.0f;
+        if (block.relief > 0.0f) {
+            // texture-tool relief bakes the occlusion of the height into red (ADR-0064).
+            material.heightScale = block.relief;
+            material.occlusionImage = material.metallicRoughnessImage;
+        }
+    }
+    model.primitives.push_back({.mesh = std::move(mesh), .material = 0});
     model.materials.push_back(material);
     model.nodes.push_back({.name = "level", .primitives = {0}});
     return model;
 }
 
 std::string BlockKey(const LevelBlock& block) {
-    return std::format("block:{}:{}x{}x{}:{}:{}:{},{},{}:{}", static_cast<int>(block.shape), block.size.x, block.size.y,
-                       block.size.z, block.steps, block.sides, block.color.r, block.color.g, block.color.b,
-                       block.surface);
+    std::string key =
+        std::format("block:{}:{}x{}x{}:{}:{}:{},{},{}:{}", static_cast<int>(block.shape), block.size.x, block.size.y,
+                    block.size.z, block.steps, block.sides, block.color.r, block.color.g, block.color.b, block.surface);
+    if (!block.material.empty()) {
+        key += std::format(":{}:{}:{}", block.material, block.tile, block.relief);
+    }
+    return key;
 }
 
 } // namespace daidalos::scene

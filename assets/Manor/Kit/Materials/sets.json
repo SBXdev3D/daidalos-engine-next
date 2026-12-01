@@ -1,0 +1,38 @@
+{
+  "wallpaper": {
+    "tile": 1.0,
+    "relief": 0.0
+  },
+  "plaster": {
+    "tile": 2.0,
+    "relief": 0.002
+  },
+  "dark_wood": {
+    "tile": 1.5,
+    "relief": 0.0
+  },
+  "wood_floor": {
+    "tile": 2.0,
+    "relief": 0.003
+  },
+  "marble": {
+    "tile": 2.0,
+    "relief": 0.0
+  },
+  "tiles": {
+    "tile": 1.0,
+    "relief": 0.003
+  },
+  "carpet": {
+    "tile": 1.0,
+    "relief": 0.0
+  },
+  "bricks": {
+    "tile": 2.0,
+    "relief": 0.012
+  },
+  "paving": {
+    "tile": 3.0,
+    "relief": 0.008
+  }
+}

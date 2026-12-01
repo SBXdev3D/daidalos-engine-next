@@ -353,6 +353,12 @@ core::Result<LevelBlock> ReadBlock(Reader reader) {
     block.sides = static_cast<std::uint32_t>(std::clamp(sides, 3.0f, 128.0f));
     DAI_LEVEL_TRY(reader.Vector("color", block.color));
     DAI_LEVEL_TRY(reader.Text("surface", block.surface));
+    DAI_LEVEL_TRY(reader.Text("material", block.material));
+    DAI_LEVEL_TRY(reader.Number("tile", block.tile));
+    DAI_LEVEL_TRY(reader.Number("relief", block.relief));
+    if (!(block.tile > 0.0f)) {
+        return Invalid(reader.Where() + ".tile", "must be above 0");
+    }
     DAI_LEVEL_TRY(reader.Finish());
     return block;
 }
@@ -1001,6 +1007,11 @@ Json WriteEntity(const LevelEntity& entity) {
         if (entity.block->surface != fallback.surface) {
             block.emplace("surface", Json{entity.block->surface});
         }
+        if (!entity.block->material.empty()) {
+            block.emplace("material", Json{entity.block->material});
+        }
+        Put(block, "tile", entity.block->tile, fallback.tile);
+        Put(block, "relief", entity.block->relief, fallback.relief);
         object.emplace("block", Json{std::move(block)});
     }
     if (entity.wet) {

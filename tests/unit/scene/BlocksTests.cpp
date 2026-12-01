@@ -8,6 +8,9 @@
 #include <glm/geometric.hpp>
 #include <gtest/gtest.h>
 
+#include <cstddef>
+#include <filesystem>
+
 using namespace daidalos;
 using scene::BlockShape;
 using scene::LevelBlock;
@@ -64,6 +67,43 @@ TEST(BlocksTest, ABlockIsMadeOfItsSurface) {
     const LevelBlock stone{.surface = "stone"};
     EXPECT_EQ(scene::MakeBlockModel(stone).materials[0].surface, "stone");
     EXPECT_NE(scene::BlockKey(stone), scene::BlockKey(LevelBlock{}));
+}
+
+TEST(BlocksTest, ABlockCoveredWithATextureSetTilesIt) {
+    // ADR-0159: a set's three textures, from the level's folder, laid every tile meters; its color tints them,
+    // and its relief makes the set's alpha a height.
+    const LevelBlock plain{.size = {4.0f, 1.0f, 2.0f}};
+    const LevelBlock floor{.size = {4.0f, 1.0f, 2.0f},
+                           .color = {0.8f, 0.7f, 0.6f},
+                           .material = "Kit/Materials/wood_floor",
+                           .tile = 2.0f,
+                           .relief = 0.003f};
+    const resources::ModelData model = scene::MakeBlockModel(floor, "Manor");
+    ASSERT_EQ(model.images.size(), 3U);
+    EXPECT_EQ(model.images[0].file, std::filesystem::path("Manor/Kit/Materials/wood_floor_d.ktx2"));
+    EXPECT_EQ(model.images[0].use, resources::TextureUse::Color);
+    EXPECT_EQ(model.images[1].use, resources::TextureUse::Normal);
+    EXPECT_EQ(model.images[2].use, resources::TextureUse::Data);
+    const resources::MaterialData& material = model.materials[0];
+    EXPECT_EQ(material.baseColorFactor, glm::vec4(0.8f, 0.7f, 0.6f, 1.0f));
+    EXPECT_EQ(material.metallicRoughnessImage, 2U);
+    EXPECT_FLOAT_EQ(material.heightScale, 0.003f);
+    // Half the texture coordinates of the plain block's: a texture every two meters.
+    const resources::ModelData without = scene::MakeBlockModel(plain);
+    ASSERT_EQ(model.primitives[0].mesh.vertices.size(), without.primitives[0].mesh.vertices.size());
+    for (std::size_t index = 0; index < without.primitives[0].mesh.vertices.size(); ++index) {
+        EXPECT_EQ(model.primitives[0].mesh.vertices[index].uv, without.primitives[0].mesh.vertices[index].uv * 0.5f);
+    }
+    EXPECT_TRUE(without.images.empty());
+    EXPECT_NE(scene::BlockKey(floor), scene::BlockKey(LevelBlock{.size = {4.0f, 1.0f, 2.0f}, .color = floor.color}));
+
+    scene::Level level;
+    scene::LevelEntity entity{.id = 1, .name = "Floor"};
+    entity.block = floor;
+    level.entities.push_back(entity);
+    const core::Result<scene::Level> read = scene::ParseLevel(scene::WriteLevel(level));
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(*read, level);
 }
 
 TEST(BlocksTest, BlocksKeepTheirShapeInTheLevelFile) {
