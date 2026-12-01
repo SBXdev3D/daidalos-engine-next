@@ -35,7 +35,7 @@ Manor step 28.7 (`docs/proposals/manor.md`), the third of the architecture pass 
 
 **The first dressing's props stay** (ADR-0169), placed as they were, on the new mantel and against the new walls.
 
-**The tour:** `make_hall_tour.py` writes `hall_tour.sequence.json`, 59 seconds from the court through the front door, round the hall and up to the landing.
+**The tour:** `make_hall_tour.py` writes `hall_tour.sequence.json`, 57 seconds from the court through the front door, round the hall, under the landing and up the stairs.
 
 ## Consequences
 
