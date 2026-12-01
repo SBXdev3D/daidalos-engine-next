@@ -109,6 +109,8 @@ struct RasterOptions {
     /// Simulates the view's particles each frame, spawned on the first, and puts them in the frame's
     /// structure (ADR-0062). They are not drawn: only what rays see of them shows.
     renderer::ParticlePass* particles = nullptr;
+    /// Seconds, as FrameTargets::time: what moves with time, fog volumes' noise and rain on glass.
+    float time = 0.0f;
 };
 
 class PathTracerTest : public GpuTest {
@@ -306,6 +308,7 @@ protected:
                                      .depth = depth,
                                      .exposure = renderer::ExposureScale(animated.atmosphere.ev100),
                                      .fog = fogTexture,
+                                     .time = options.time,
                                      .sharpReflections =
                                          reflections ? renderer::GlobalIllumination::kSharpRoughness : 0.0f,
                                      .debugFlags = options.debugFlags,
@@ -3382,4 +3385,59 @@ TEST_F(PathTracerTest, BlendedSheetsShowOverTheFrameFarthestFirst) {
     EXPECT_GT(both.r, both.b) << "the near sheet is blended last";
     EXPECT_GT(both.b, 0.0f);
     EXPECT_NEAR(both.g, 0.25f * wall.g, 0.1f * wall.g) << "a quarter of the wall shows through both";
+}
+
+TEST_F(PathTracerTest, RainRunsDownWindowGlass) {
+    // A window before a striped wall (ADR-0158): with rain on it, drops bend what is seen through the pane, and
+    // the drops move from one moment to the next; dry, the pane shows the wall as it is.
+    constexpr rhi::Extent kExtent{96, 96};
+    MaterialDesc stripes;
+    stripes.metallicFactor = 0.0f;
+    stripes.roughnessFactor = 1.0f;
+    const auto render = [&](float rain, float time) {
+        MaterialDesc glass;
+        glass.transmission = 1.0f;
+        glass.roughnessFactor = 0.05f;
+        glass.metallicFactor = 0.0f;
+        glass.rain = rain;
+        SceneView view;
+        view.atmosphere = Dark();
+        // Bars, light and dark, behind the glass.
+        for (int bar = -6; bar <= 6; ++bar) {
+            MaterialDesc desc = stripes;
+            desc.baseColorFactor =
+                bar % 2 == 0 ? glm::vec4(0.9f, 0.9f, 0.9f, 1.0f) : glm::vec4(0.05f, 0.05f, 0.05f, 1.0f);
+            view.draws.push_back(
+                {.mesh = m_cube,
+                 .world = glm::scale(
+                     glm::translate(glm::mat4(1.0f), glm::vec3(0.02f * static_cast<float>(bar), 0.0f, -0.3f)),
+                     glm::vec3(0.02f, 0.4f, 0.01f)),
+                 .material = Material(desc)});
+        }
+        view.draws.push_back({.mesh = m_cube,
+                              .world = glm::scale(glm::mat4(1.0f), glm::vec3(0.3f, 0.3f, 0.002f)),
+                              .material = Material(glass)});
+        view.lights.push_back({.position = {0.0f, 0.3f, 0.5f}, .color = glm::vec3(5.0f), .range = 10.0f});
+        view.camera = LookAt({0.0f, 0.0f, 0.4f}, {0.0f, 0.0f, 0.0f}, glm::radians(40.0f));
+        return Rasterize(view, kExtent, {.frames = 1, .warmup = 2, .time = time});
+    };
+    const auto difference = [&](const Image& a, const Image& b) {
+        double sum = 0.0;
+        for (std::size_t index = 0; index < a.size(); ++index) {
+            sum += std::abs(Luminance(a[index]) - Luminance(b[index]));
+        }
+        return sum / static_cast<double>(a.size());
+    };
+    const Image dry = render(0.0f, 10.0f);
+    const Image dryLater = render(0.0f, 13.0f);
+    const Image wet = render(1.0f, 10.0f);
+    const Image wetLater = render(1.0f, 13.0f);
+    const double wetChange = difference(dry, wet);
+    const double moved = difference(wet, wetLater);
+    const double dryMoved = difference(dry, dryLater);
+    RecordProperty("wet", std::to_string(wetChange));
+    RecordProperty("moved", std::to_string(moved));
+    std::printf("rain changes %.5f of the image, %.5f in three seconds; dry %.5f\n", wetChange, moved, dryMoved);
+    EXPECT_GT(wetChange, 20.0 * std::max(dryMoved, 1e-5));
+    EXPECT_GT(moved, 10.0 * std::max(dryMoved, 1e-5));
 }

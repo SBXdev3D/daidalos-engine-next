@@ -57,6 +57,9 @@ struct MaterialDesc {
     float transmission = 0.0f;
     /// The index of refraction: how much light bends, and how much the glass reflects.
     float ior = 1.5f;
+    /// Glass: how much rain runs down it, from 0 to 1 (ADR-0158): drops that come and go, and drops that run
+    /// down leaving a trail, which bend its reflection and what is seen through it.
+    float rain = 0.0f;
     /// Thin glass, such as a window, bends nothing. Thick glass is a closed mesh: light bends where it enters
     /// and where it leaves, and is absorbed on the way.
     bool thin = true;

@@ -42,6 +42,8 @@ struct Extras {
     // Materials whose extras say how much water they soak up: {"porosity": 0.8} (ADR-0061).
     std::map<std::size_t, float> porosities;
     std::map<std::size_t, float> heights;
+    // Rain running down glass (ADR-0158): {"rain": 0.8}.
+    std::map<std::size_t, float> rains;
     // How light behaves under them (ADR-0155): {"shading": "skin", "scatter": 0.004}, {"shading": "eye",
     // "irises": [u, v, u, v], "irisRadius": 0.115, "irisDepth": 0.04}.
     struct Shading {
@@ -91,6 +93,10 @@ void ReadExtras(simdjson::dom::object* extras, std::size_t objectIndex, fastgltf
     double height = 0.0;
     if ((*extras)["height"].get_double().get(height) == simdjson::SUCCESS) {
         static_cast<Extras*>(userPointer)->heights[objectIndex] = static_cast<float>(height);
+    }
+    double rain = 0.0;
+    if ((*extras)["rain"].get_double().get(rain) == simdjson::SUCCESS) {
+        static_cast<Extras*>(userPointer)->rains[objectIndex] = static_cast<float>(rain);
     }
     std::string_view shading;
     if ((*extras)["shading"].get_string().get(shading) == simdjson::SUCCESS) {
@@ -229,6 +235,9 @@ core::Result<void> ModelBuilder::AddMaterials() {
         data.porosity = porosity != m_extras.porosities.end() ? porosity->second : PorosityOf(data.surface);
         if (const auto height = m_extras.heights.find(index); height != m_extras.heights.end()) {
             data.heightScale = height->second;
+        }
+        if (const auto rain = m_extras.rains.find(index); rain != m_extras.rains.end()) {
+            data.rain = rain->second;
         }
         if (const auto shading = m_extras.shadings.find(index); shading != m_extras.shadings.end()) {
             data.shading = shading->second.kind;

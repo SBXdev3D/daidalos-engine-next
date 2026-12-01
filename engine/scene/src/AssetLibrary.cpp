@@ -55,6 +55,7 @@ void ApplyValues(renderer::MaterialDesc& desc, const resources::MaterialData& ma
     desc.doubleSided = material.doubleSided;
     desc.transmission = material.transmission;
     desc.ior = material.ior;
+    desc.rain = material.rain;
     desc.thin = material.thickness <= 0.0f;
     desc.attenuationColor = material.attenuationColor;
     desc.attenuationDistance = material.attenuationDistance;

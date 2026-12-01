@@ -248,6 +248,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - A sorted forward pass for blended surfaces, lit by the same reservoirs.
   - **The house's uses:** dirty and rain-streaked windows, lace curtains, cobwebs, smoke sheets.
 - **27.4 Interior light** (ADR-0158).
+  - *Done: thunder heard, rain on glass, the house lit with candles, oil lamps, shaded lamps, a fire and a storm; small lights cost little. Windows, and the moon's shafts through them, come with the kit (28.1). Phase 27 is done.*
   - **Lights:** candles and oil lamps that flicker, shaded lamps with their light profiles, a fireplace, and moonlight through windows with shafts in the fog.
   - **Lightning:** flashes through the windows, as a directional light pulsed by a sequence cue, with thunder delayed by distance. The flash also lights the volumetric fog and the rain.
   - **Rain on the glass:** an animated normal map on window glass.
