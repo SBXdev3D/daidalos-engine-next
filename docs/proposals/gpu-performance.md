@@ -80,9 +80,13 @@ SHaRC's rule: a path keeps tracing only while its segment is shorter than the ca
 
 ### 23.6 Last frame's light for hits on screen (ADR-0138)
 
+*Not built: after 23.5, every ray reading the cache, the most this could save, saves 0.05 to 0.16 ms on High. Ultra's larger gain is its second bounce, which 23.7 weighs.*
+
 Where an indirect or rough-reflection hit projects into last frame's G-buffer with a matching depth, read the light already computed there, as Lumen and AMD's GI-1.0 do. That also adds bounces, which brings the image closer to the path tracer. Risk: lag behind lights that move or flicker, and the factory has many failing lamps. The step is dropped if ADR-0121's turn tests or the failing lamps show it. Estimate: 0.5 to 1.2 ms.
 
 ### 23.7 Presets with the time saved (ADR-0139)
+
+*Done: High kept, Ultra without its second lit bounce, Low and Medium kept, the first launch's shares measured again. High 7.9 / 10.7 / 8.9 ms, Ultra 9.7 / 11.6 / 9.9 ms. Phase 23 is done.*
 
 With the frame measured again, the presets are balanced again. This is the owner's decision, made from a table and screenshots:
 
