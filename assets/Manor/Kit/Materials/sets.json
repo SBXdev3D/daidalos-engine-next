@@ -54,6 +54,14 @@
     "tile": 2.0,
     "relief": 0.0
   },
+  "velvet": {
+    "tile": 0.28,
+    "relief": 0.0
+  },
+  "stone_blocks": {
+    "tile": 2.0,
+    "relief": 0.015
+  },
   "damask": {
     "tile": [
       1.1,

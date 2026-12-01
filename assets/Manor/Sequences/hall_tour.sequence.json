@@ -1,0 +1,223 @@
+{
+ "comment": "The rebuilt entrance hall's tour. Written by make_hall_tour.py (ADR-0173).",
+ "cues": [
+  {
+   "at": 0,
+   "camera": {
+    "path": "smooth",
+    "keys": [
+     {
+      "at": 0.0,
+      "position": [
+       0.0,
+       1.8,
+       15.0
+      ],
+      "target": [
+       0.0,
+       3.4,
+       0.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 7.0,
+      "position": [
+       0.0,
+       1.7,
+       4.0
+      ],
+      "target": [
+       0.0,
+       2.4,
+       -4.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 11.0,
+      "position": [
+       0.0,
+       1.8,
+       -1.6
+      ],
+      "target": [
+       0.0,
+       3.4,
+       -12.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 16.0,
+      "position": [
+       -1.8,
+       1.7,
+       -3.4
+      ],
+      "target": [
+       -6.8,
+       2.4,
+       -6.5
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 20.0,
+      "position": [
+       -3.2,
+       1.7,
+       -10.5
+      ],
+      "target": [
+       -6.8,
+       1.6,
+       -13.5
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 24.0,
+      "position": [
+       0.0,
+       1.7,
+       -13.9
+      ],
+      "target": [
+       4.0,
+       1.4,
+       -15.6
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 28.0,
+      "position": [
+       3.0,
+       1.6,
+       -10.4
+      ],
+      "target": [
+       6.8,
+       1.1,
+       -8.2
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 30.5,
+      "position": [
+       2.5,
+       4.4,
+       -9.6
+      ],
+      "target": [
+       0.0,
+       3.2,
+       -4.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 33.0,
+      "position": [
+       1.0,
+       3.8,
+       -8.4
+      ],
+      "target": [
+       -4.2,
+       3.8,
+       -0.2
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 37.0,
+      "position": [
+       0.0,
+       3.7,
+       -8.2
+      ],
+      "target": [
+       0.0,
+       7.4,
+       -6.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 42.0,
+      "position": [
+       0.0,
+       5.5,
+       -12.4
+      ],
+      "target": [
+       0.0,
+       5.2,
+       -15.6
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 48.0,
+      "position": [
+       0.4,
+       5.7,
+       -13.2
+      ],
+      "target": [
+       0.0,
+       2.4,
+       0.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 54.0,
+      "position": [
+       -3.4,
+       5.6,
+       -13.4
+      ],
+      "target": [
+       -7.0,
+       5.1,
+       -14.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     },
+     {
+      "at": 57.0,
+      "position": [
+       -3.6,
+       5.6,
+       -13.5
+      ],
+      "target": [
+       -7.0,
+       5.1,
+       -14.0
+      ],
+      "aperture": 0,
+      "focus": 4
+     }
+    ]
+   }
+  }
+ ]
+}
