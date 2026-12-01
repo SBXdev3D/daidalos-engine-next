@@ -66,7 +66,19 @@
     "tile": 2.0,
     "relief": 0.01
   },
+  "floor_worn": {
+    "tile": 2.0,
+    "relief": 0.0
+  },
+  "painted_wall": {
+    "tile": 3.0,
+    "relief": 0.0
+  },
   "cobbles": {
+    "tile": 2.0,
+    "relief": 0.02
+  },
+  "ground": {
     "tile": 2.0,
     "relief": 0.02
   },
