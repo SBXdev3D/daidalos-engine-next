@@ -17,6 +17,8 @@ From [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com),
 | checker_marble | Poly Haven: [floor_tiles_06](https://polyhaven.com/a/floor_tiles_06) | the hall's floor: scuffed black and white tiles | 3.0 m | 0 mm |
 | plaster_old | Poly Haven: [white_rough_plaster](https://polyhaven.com/a/white_rough_plaster) | ceilings and bare walls: flaking plaster | 1.0 m | 4 mm |
 | iron_rusty | Poly Haven: [rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | ironwork | 2.0 m | 0 mm |
+| velvet | Poly Haven: [velour_velvet](https://polyhaven.com/a/velour_velvet) | drapes and upholstery | 0.28 m | 0 mm |
+| stone_blocks | Poly Haven: [medieval_blocks_03](https://polyhaven.com/a/medieval_blocks_03) | the house's outer walls | 2.0 m | 15 mm |
 
 Made by the project (daidalos-engine-next-scripts/make_kit_textures.py), under its own licence (MIT OR Apache-2.0):
 
