@@ -276,6 +276,13 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - Small objects: dozens per room (tableware, bottles, jars, clocks, vases, rugs, curtains, books), grouped where people used them.
   - Story clutter: staged scenes that tell what happened.
   - Checked in close-ups room by room, measured, recorded again.
+- **The architecture pass** (ADR-0170), asked by the owner after the detail pass: walls, ceilings, doors and stairs with real detail, better materials, a finish close to Village's castle, nothing badly placed, and a house that looks old, used and abandoned. The architecture is modelled by Blender scripts from one plan and drawn over the grey box's blocks, which stay for collision, hidden.
+  - **28.5 Doors, stairs and the audit** (ADR-0171).
+    - *Done: every door of the house is a panelled or plank leaf in a lined and cased frame, fits its doorway and swings on hinges; every flight has strings, nosed treads, balusters, a handrail and newels; `audit_manor.py` measures doors, stairs and props, and `build_manor.py` stops when it fails.*
+  - **28.6 Kit 2** (ADR-0172): panelling systems, cornices and ceilings (coffered, beamed, vaulted), tall windows with reveals, columns and pilasters, fireplaces with overmantels; about 25 material sets chosen again (damask papers, oak, walnut, gilt, velvet, marble, parquet), an ornament sheet; the age layer (dust, stains, damp) and damaged variants; a test room showing every piece.
+  - **28.7 The entrance hall rebuilt** (ADR-0173) as the proof of quality: its shell, staircase, windows, ceiling, light and dressing. Then the owner's review, before the rest.
+  - **28.8 The rest of the slice** (ADR-0174): the dining room, corridor, kitchen, pantry and gallery, the house's front and the court.
+  - **28.9 Finish** (ADR-0175): wear and grime, clutter staged again, performance at 1440p, a new tour.
 
 ### Phase 29: The whole house
 

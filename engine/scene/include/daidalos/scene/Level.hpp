@@ -165,6 +165,9 @@ struct LevelBlock {
     float tile = 1.0f;
     /// Meters from the lowest to the highest point of the set's height (ADR-0064); 0 for none.
     float relief = 0.0f;
+    /// Not drawn in a game (ADR-0170): it still stops what walks and what is thrown, and sound, under a model
+    /// that is drawn in its place. The editor draws it.
+    bool hidden = false;
     [[nodiscard]] bool operator==(const LevelBlock&) const = default;
 };
 

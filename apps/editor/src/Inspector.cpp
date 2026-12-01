@@ -594,6 +594,7 @@ bool InspectBlock(scene::LevelBlock& block) {
     if (!block.material.empty()) {
         changed |= ImGui::DragFloat("Tile (m)", &block.tile, 0.05f, 0.1f, 20.0f, "%.2f");
         changed |= ImGui::DragFloat("Relief (m)", &block.relief, 0.0005f, 0.0f, 0.05f, "%.4f");
+        changed |= ImGui::Checkbox("Hidden in the game", &block.hidden);
     }
     ImGui::TextDisabled("Stands on its origin; stairs and ramps rise towards -Z. The game walks on it.");
     return changed;

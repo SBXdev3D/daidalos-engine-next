@@ -1,6 +1,6 @@
 # ADR-0169: The detail pass
 
-- **Status:** Proposed (for the owner's review)
+- **Status:** Accepted (the owner, 2026-12-01: merged as the base of the architecture pass, ADR-0170, which replaces its doors, staircase and box mouldings and keeps its props, fixtures and clutter)
 - **Date:** 2026-12-01
 
 ## Context
