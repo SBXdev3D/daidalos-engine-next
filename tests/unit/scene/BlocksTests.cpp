@@ -116,9 +116,9 @@ TEST(BlocksTest, ABlockCoveredWithATextureSetTilesIt) {
 
 TEST(BlocksTest, TheManorsLevelsFindEveryFile) {
     // ADR-0159, ADR-0160: the kit's and the props' models load, and every texture they, the textured blocks and the
-    // decals name is there.
+    // decals name is there. (The first kit's own room went with its pieces, ADR-0176.)
     const std::filesystem::path manor = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor";
-    for (const char* name : {"KitRoom.level.json", "Manor.level.json", "TestRoom.level.json"}) {
+    for (const char* name : {"Manor.level.json", "TestRoom.level.json"}) {
         const core::Result<scene::Level> level = scene::LoadLevelFile(manor / name);
         ASSERT_TRUE(level.has_value()) << name << ": " << core::Format(level.error());
         for (const scene::LevelEntity& entity : level->entities) {

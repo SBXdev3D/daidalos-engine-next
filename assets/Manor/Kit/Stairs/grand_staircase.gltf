@@ -128,7 +128,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 51392,
+   "count": 55156,
    "max": [
     2.069000005722046,
     5.124956130981445,
@@ -137,26 +137,26 @@
    "min": [
     -2.069000005722046,
     -0.004999999888241291,
-    -4.010000228881836
+    -4.011000156402588
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 51392,
+   "count": 55156,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 51392,
+   "count": 55156,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 199932,
+   "count": 209352,
    "type": "SCALAR"
   },
   {
@@ -231,80 +231,80 @@
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 616704,
+   "byteLength": 661872,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 616704,
-   "byteOffset": 616704,
+   "byteLength": 661872,
+   "byteOffset": 661872,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 411136,
-   "byteOffset": 1233408,
+   "byteLength": 441248,
+   "byteOffset": 1323744,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 399864,
-   "byteOffset": 1644544,
+   "byteLength": 418704,
+   "byteOffset": 1764992,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 2112,
-   "byteOffset": 2044408,
+   "byteOffset": 2183696,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 2112,
-   "byteOffset": 2046520,
+   "byteOffset": 2185808,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1408,
-   "byteOffset": 2048632,
+   "byteOffset": 2187920,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 528,
-   "byteOffset": 2050040,
+   "byteOffset": 2189328,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 43824,
-   "byteOffset": 2050568,
+   "byteOffset": 2189856,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 43824,
-   "byteOffset": 2094392,
+   "byteOffset": 2233680,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 29216,
-   "byteOffset": 2138216,
+   "byteOffset": 2277504,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 12672,
-   "byteOffset": 2167432,
+   "byteOffset": 2306720,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 2180104,
+   "byteLength": 2319392,
    "uri": "grand_staircase.bin"
   }
  ],

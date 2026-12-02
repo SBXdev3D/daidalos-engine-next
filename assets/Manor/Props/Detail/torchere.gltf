@@ -1,0 +1,232 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_props.py",
+  "copyright": "The project's (MIT OR Apache-2.0); kit textures: ambientCG, CC0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "torchere",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "torchere",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TANGENT": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "iron",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.09,
+     0.085,
+     0.08,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.5
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  },
+  {
+   "name": "wax",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.92,
+     0.89,
+     0.8,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.5
+   },
+   "extras": {
+    "surface": "wood"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1218,
+   "type": "VEC3",
+   "min": [
+    -0.17,
+    0.0,
+    -0.16573774507091008
+   ],
+   "max": [
+    0.17,
+    1.38,
+    0.16573774507091002
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1218,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1218,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1218,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 1218,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 52,
+   "type": "VEC3",
+   "min": [
+    -0.026,
+    1.38,
+    -0.026
+   ],
+   "max": [
+    0.026,
+    1.61,
+    0.026
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 52,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 52,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 52,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5125,
+   "count": 78,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 14616,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14616,
+   "byteLength": 14616,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 29232,
+   "byteLength": 19488,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 48720,
+   "byteLength": 9744,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 58464,
+   "byteLength": 4872,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63336,
+   "byteLength": 624,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63960,
+   "byteLength": 624,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 64584,
+   "byteLength": 832,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 65416,
+   "byteLength": 416,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 65832,
+   "byteLength": 312,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "torchere.bin",
+   "byteLength": 66144
+  }
+ ]
+}

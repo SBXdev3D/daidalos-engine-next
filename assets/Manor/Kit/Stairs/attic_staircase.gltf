@@ -67,7 +67,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 26074,
+   "count": 27028,
    "max": [
     1,
     5.0289998054504395,
@@ -83,51 +83,51 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 26074,
+   "count": 27028,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 26074,
+   "count": 27028,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 100080,
+   "count": 102198,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 312888,
+   "byteLength": 324336,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 312888,
-   "byteOffset": 312888,
+   "byteLength": 324336,
+   "byteOffset": 324336,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 208592,
-   "byteOffset": 625776,
+   "byteLength": 216224,
+   "byteOffset": 648672,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 200160,
-   "byteOffset": 834368,
+   "byteLength": 204396,
+   "byteOffset": 864896,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 1034528,
+   "byteLength": 1069292,
    "uri": "attic_staircase.bin"
   }
  ],

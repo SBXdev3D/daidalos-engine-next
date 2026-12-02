@@ -82,6 +82,10 @@
     "tile": 2.0,
     "relief": 0.02
   },
+  "bark": {
+    "tile": 1.0,
+    "relief": 0.02
+  },
   "damask": {
     "tile": [
       1.1,
