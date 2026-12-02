@@ -1,0 +1,55 @@
+{
+  "comment": "The master bedroom: what hid in the wardrobe comes out. Written by make_manor_greybox.py (ADR-0163).",
+  "cues": [
+    {
+      "at": 0.0,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_wood_heavy_2.wav",
+        "entity": "Wardrobe",
+        "volume": 2.4
+      }
+    },
+    {
+      "at": 0.35,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/scrape_wood.wav",
+        "entity": "Wardrobe",
+        "volume": 1.6
+      }
+    },
+    {
+      "at": 0.5,
+      "visible": {
+        "entity": "Bedroom wardrobe",
+        "on": false
+      }
+    },
+    {
+      "at": 0.5,
+      "visible": {
+        "entity": "Bedroom wardrobe open",
+        "on": true
+      }
+    },
+    {
+      "at": 0.5,
+      "event": "wake wardrobe"
+    },
+    {
+      "at": 0.9,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_wood_heavy_1.wav",
+        "entity": "Wardrobe",
+        "volume": 2.0
+      }
+    },
+    {
+      "at": 1.3,
+      "sound": {
+        "clip": "Factory/Sounds/zombie_moan.wav",
+        "entity": "Wardrobe",
+        "volume": 1.2
+      }
+    }
+  ]
+}

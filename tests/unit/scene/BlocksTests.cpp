@@ -18,6 +18,7 @@
 #include <functional>
 #include <iterator>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -295,6 +296,41 @@ TEST(BlocksTest, WhatSleepsInTheManorHasSomethingToWakeIt) {
     for (const auto& [name, count] : woken) {
         EXPECT_TRUE(waiting.contains(name)) << "'wake " << name << "' wakes nothing";
     }
+}
+
+TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
+    // ADR-0163: a trigger's sequence finds what it plays on by name (the wardrobe that opens, the sash that
+    // breaks, where a sound comes from). A name the level does not have would do nothing, and say nothing.
+    const std::filesystem::path manor = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor";
+    const core::Result<scene::Level> level = scene::LoadLevelFile(manor / "Manor.level.json");
+    ASSERT_TRUE(level.has_value()) << core::Format(level.error());
+    std::set<std::string, std::less<>> names;
+    for (const scene::LevelEntity& entity : level->entities) {
+        names.insert(entity.name);
+    }
+    int named = 0;
+    for (const scene::LevelEntity& entity : level->entities) {
+        if (!entity.trigger) {
+            continue;
+        }
+        std::ifstream file(manor / entity.trigger->sequence, std::ios::binary);
+        ASSERT_TRUE(file.is_open()) << entity.name << ": " << entity.trigger->sequence;
+        const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        const core::Result<scene::Sequence> sequence = scene::ParseSequence(text, entity.trigger->sequence);
+        ASSERT_TRUE(sequence.has_value()) << entity.name << ": " << core::Format(sequence.error());
+        for (const scene::Cue& cue : sequence->cues) {
+            const bool onAnEntity = cue.kind == scene::Cue::Kind::Sound || cue.kind == scene::Cue::Kind::Particles ||
+                                    cue.kind == scene::Cue::Kind::Visible || cue.kind == scene::Cue::Kind::Light ||
+                                    cue.kind == scene::Cue::Kind::Move;
+            if (!onAnEntity || cue.name.empty()) {
+                continue;
+            }
+            ++named;
+            EXPECT_TRUE(names.contains(cue.name))
+                << entity.trigger->sequence << " names '" << cue.name << "', which the level does not have";
+        }
+    }
+    EXPECT_GT(named, 0);
 }
 
 TEST(BlocksTest, BlocksKeepTheirShapeInTheLevelFile) {

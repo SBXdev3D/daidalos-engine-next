@@ -293,6 +293,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
 - **29.1 The east wing and the garden** (ADR-0162), with the dogs.
   - *Done: shells for the drawing room, the east corridor, the library (two storeys of books, a gallery), the study, the conservatory, the kennels and the two stairwells; the garden with its paths, basin, pergola and graves; thirty pieces of furniture made by script; every room dressed, lit and worn; pickups on the furniture; the clock puzzle as a wall clock; six dogs, one of which comes through the conservatory's window; a 135-second tour. Ultra does not hold 60 frames a second in three of the rooms.*
 - **29.2 The upper floor** (ADR-0163).
+  - *Done: shells for the upper corridor, the master bedroom, the bathroom, the nursery, the linen room and the attic (rafters, ties, an open well over the nursery's stairs); real windows onto the court where the front's blind ones were; 36 pieces of furniture made by script; every room dressed, lit and worn; pickups on the furniture; the linen room's typewriter and chest; a maid who comes out of the bedroom's wardrobe when the player reaches the bath; a music box in the nursery; a 132-second tour.*
 - **29.3 The cellars and the chapel** (ADR-0164).
 - **29.4 The boss** (ADR-0165): a CC-BY monster, or one made from MPFB2 and sculpted shapes. It has three phases in the chapel, weak points to shoot, and a ragdoll death.
 
