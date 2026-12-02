@@ -1,0 +1,509 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_kit2.py (Blender)",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: see Kit/Materials/LICENSE.md."
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "bathtub"
+  }
+ ],
+ "materials": [
+  {
+   "name": "enamel_green",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.04,
+     0.16,
+     0.09,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.25
+   },
+   "extras": {
+    "surface": "glass",
+    "age": 0.4
+   }
+  },
+  {
+   "name": "enamel_white",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.62,
+     0.6,
+     0.52,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.3
+   },
+   "extras": {
+    "surface": "glass",
+    "age": 0.9
+   }
+  },
+  {
+   "name": "bath_water",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.05,
+     0.035,
+     0.03,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.04
+   },
+   "extras": {
+    "surface": "glass"
+   }
+  },
+  {
+   "name": "iron",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.32,
+     0.3,
+     0.29,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "metal",
+    "age": 0.5
+   },
+   "normalTexture": {
+    "index": 2
+   }
+  },
+  {
+   "name": "brass",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.52,
+     0.38,
+     0.17,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.46
+   },
+   "extras": {
+    "surface": "metal",
+    "age": 0.6
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "bathtub",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 12,
+      "NORMAL": 13,
+      "TEXCOORD_0": 14
+     },
+     "indices": 15,
+     "material": 3
+    },
+    {
+     "attributes": {
+      "POSITION": 16,
+      "NORMAL": 17,
+      "TEXCOORD_0": 18
+     },
+     "indices": 19,
+     "material": 4
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 196,
+   "max": [
+    0.8299999833106995,
+    0.5799999833106995,
+    0.3799999952316284
+   ],
+   "min": [
+    -0.8299999833106995,
+    0.15000000596046448,
+    -0.3799999952316284
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 196,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 196,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 750,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 306,
+   "max": [
+    0.8299999833106995,
+    0.6000000238418579,
+    0.3799999952316284
+   ],
+   "min": [
+    -0.8299999833106995,
+    0.1850000023841858,
+    -0.3799999952316284
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 306,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 306,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 1086,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 28,
+   "max": [
+    0.7594500184059143,
+    0.47999998927116394,
+    0.3343999981880188
+   ],
+   "min": [
+    -0.7594500184059143,
+    0.47999998927116394,
+    -0.3343999981880188
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 28,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 28,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 78,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 452,
+   "max": [
+    0.5745999813079834,
+    0.17000000178813934,
+    0.26899999380111694
+   ],
+   "min": [
+    -0.5745999813079834,
+    0,
+    -0.26899999380111694
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 452,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 452,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5123,
+   "count": 864,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 432,
+   "max": [
+    0.9100000262260437,
+    0.800000011920929,
+    0.10999999940395355
+   ],
+   "min": [
+    0.7300000190734863,
+    0,
+    -0.10999999940395355
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 432,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "count": 432,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5123,
+   "count": 672,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 2352,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2352,
+   "byteOffset": 2352,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1568,
+   "byteOffset": 4704,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1500,
+   "byteOffset": 6272,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3672,
+   "byteOffset": 7772,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3672,
+   "byteOffset": 11444,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2448,
+   "byteOffset": 15116,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2172,
+   "byteOffset": 17564,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 336,
+   "byteOffset": 19736,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 336,
+   "byteOffset": 20072,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 224,
+   "byteOffset": 20408,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 156,
+   "byteOffset": 20632,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5424,
+   "byteOffset": 20788,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5424,
+   "byteOffset": 26212,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3616,
+   "byteOffset": 31636,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1728,
+   "byteOffset": 35252,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5184,
+   "byteOffset": 36980,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5184,
+   "byteOffset": 42164,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3456,
+   "byteOffset": 47348,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1344,
+   "byteOffset": 50804,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 52148,
+   "uri": "bathtub.bin"
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 1
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 2
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "../../Kit/Materials/iron_rusty_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/iron_rusty_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/iron_rusty_n.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

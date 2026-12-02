@@ -47,12 +47,12 @@
    }
   },
   {
-   "name": "painted_ochre",
+   "name": "damask_green",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.36,
-     0.33,
-     0.25,
+     0.22,
+     0.4,
+     0.27,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -66,19 +66,19 @@
    },
    "extras": {
     "surface": "plaster",
-    "age": 1.0
+    "age": 0.85
    },
    "normalTexture": {
     "index": 5
    }
   },
   {
-   "name": "oak_black",
+   "name": "oak",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.36,
-     0.32,
-     0.29,
+     0.78,
+     0.7,
+     0.62,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -92,7 +92,7 @@
    },
    "extras": {
     "surface": "wood",
-    "age": 0.8
+    "age": 0.6
    },
    "normalTexture": {
     "index": 8
@@ -156,6 +156,28 @@
    },
    "occlusionTexture": {
     "index": 13
+   }
+  },
+  {
+   "name": "glass",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.82,
+     0.88,
+     0.84,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.06
+   },
+   "extras": {
+    "surface": "glass",
+    "rain": 0.8
+   },
+   "extensions": {
+    "KHR_materials_transmission": {
+     "transmissionFactor": 0.9
+    }
    }
   },
   {
@@ -244,8 +266,17 @@
       "NORMAL": 21,
       "TEXCOORD_0": 22
      },
-     "indices": 3,
+     "indices": 23,
      "material": 5
+    },
+    {
+     "attributes": {
+      "POSITION": 24,
+      "NORMAL": 25,
+      "TEXCOORD_0": 26
+     },
+     "indices": 3,
+     "material": 6
     }
    ]
   }
@@ -288,7 +319,7 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 34,
+   "count": 42,
    "max": [
     -7.199999809265137,
     7.400000095367432,
@@ -304,32 +335,32 @@
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 34,
+   "count": 42,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 34,
+   "count": 42,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 60,
+   "count": 78,
    "type": "SCALAR"
   },
   {
    "bufferView": 8,
    "componentType": 5126,
-   "count": 8975,
+   "count": 9326,
    "max": [
     -7.199999809265137,
-    5.074999809265137,
+    6.935999870300293,
     -9.199999809265137
    ],
    "min": [
-    -18.80000114440918,
+    -19,
     4,
     -10.800000190734863
    ],
@@ -338,25 +369,25 @@
   {
    "bufferView": 9,
    "componentType": 5126,
-   "count": 8975,
+   "count": 9326,
    "type": "VEC3"
   },
   {
    "bufferView": 10,
    "componentType": 5126,
-   "count": 8975,
+   "count": 9326,
    "type": "VEC2"
   },
   {
    "bufferView": 11,
    "componentType": 5123,
-   "count": 20964,
+   "count": 21972,
    "type": "SCALAR"
   },
   {
    "bufferView": 12,
    "componentType": 5126,
-   "count": 304,
+   "count": 13312,
    "max": [
     -7.199999809265137,
     7.400000095367432,
@@ -364,7 +395,7 @@
    ],
    "min": [
     -18.799999237060547,
-    7.239999771118164,
+    7.199999809265137,
     -10.800000190734863
    ],
    "type": "VEC3"
@@ -372,25 +403,25 @@
   {
    "bufferView": 13,
    "componentType": 5126,
-   "count": 304,
+   "count": 13312,
    "type": "VEC3"
   },
   {
    "bufferView": 14,
    "componentType": 5126,
-   "count": 304,
+   "count": 13312,
    "type": "VEC2"
   },
   {
    "bufferView": 15,
    "componentType": 5123,
-   "count": 696,
+   "count": 21108,
    "type": "SCALAR"
   },
   {
    "bufferView": 16,
    "componentType": 5126,
-   "count": 44,
+   "count": 52,
    "max": [
     -7,
     7.599999904632568,
@@ -406,23 +437,57 @@
   {
    "bufferView": 17,
    "componentType": 5126,
-   "count": 44,
+   "count": 52,
    "type": "VEC3"
   },
   {
    "bufferView": 18,
    "componentType": 5126,
-   "count": 44,
+   "count": 52,
    "type": "VEC2"
   },
   {
    "bufferView": 19,
    "componentType": 5123,
-   "count": 84,
+   "count": 102,
    "type": "SCALAR"
   },
   {
    "bufferView": 20,
+   "componentType": 5126,
+   "count": 84,
+   "max": [
+    -18.920000076293945,
+    6.800000190734863,
+    -9.5
+   ],
+   "min": [
+    -18.923999786376953,
+    4.800000190734863,
+    -10.5
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "count": 84,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 22,
+   "componentType": 5126,
+   "count": 84,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 23,
+   "componentType": 5123,
+   "count": 240,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 24,
    "componentType": 5126,
    "count": 4,
    "max": [
@@ -438,13 +503,13 @@
    "type": "VEC3"
   },
   {
-   "bufferView": 21,
+   "bufferView": 25,
    "componentType": 5126,
    "count": 4,
    "type": "VEC3"
   },
   {
-   "bufferView": 22,
+   "bufferView": 26,
    "componentType": 5126,
    "count": 4,
    "type": "VEC2"
@@ -477,122 +542,146 @@
   },
   {
    "buffer": 0,
-   "byteLength": 408,
+   "byteLength": 504,
    "byteOffset": 140,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 408,
-   "byteOffset": 548,
+   "byteLength": 504,
+   "byteOffset": 644,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 272,
-   "byteOffset": 956,
+   "byteLength": 336,
+   "byteOffset": 1148,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 120,
-   "byteOffset": 1228,
+   "byteLength": 156,
+   "byteOffset": 1484,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 107700,
-   "byteOffset": 1348,
+   "byteLength": 111912,
+   "byteOffset": 1640,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 107700,
-   "byteOffset": 109048,
+   "byteLength": 111912,
+   "byteOffset": 113552,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 71800,
-   "byteOffset": 216748,
+   "byteLength": 74608,
+   "byteOffset": 225464,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 41928,
-   "byteOffset": 288548,
+   "byteLength": 43944,
+   "byteOffset": 300072,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 3648,
-   "byteOffset": 330476,
+   "byteLength": 159744,
+   "byteOffset": 344016,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3648,
-   "byteOffset": 334124,
+   "byteLength": 159744,
+   "byteOffset": 503760,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2432,
-   "byteOffset": 337772,
+   "byteLength": 106496,
+   "byteOffset": 663504,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1392,
-   "byteOffset": 340204,
+   "byteLength": 42216,
+   "byteOffset": 770000,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 528,
-   "byteOffset": 341596,
+   "byteLength": 624,
+   "byteOffset": 812216,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 528,
-   "byteOffset": 342124,
+   "byteLength": 624,
+   "byteOffset": 812840,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 352,
-   "byteOffset": 342652,
+   "byteLength": 416,
+   "byteOffset": 813464,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 168,
-   "byteOffset": 343004,
+   "byteLength": 204,
+   "byteOffset": 813880,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1008,
+   "byteOffset": 814084,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1008,
+   "byteOffset": 815092,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 672,
+   "byteOffset": 816100,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 480,
+   "byteOffset": 816772,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 48,
-   "byteOffset": 343172,
+   "byteOffset": 817252,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 48,
-   "byteOffset": 343220,
+   "byteOffset": 817300,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 32,
-   "byteOffset": 343268,
+   "byteOffset": 817348,
    "target": 34962
   }
  ],
  "buffers": [
   {
-   "byteLength": 343300,
+   "byteLength": 817380,
    "uri": "upper_corridor.bin"
   }
  ],
@@ -738,15 +827,15 @@
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/painted_wall_d.ktx2",
+   "uri": "../Materials/damask_d.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/painted_wall_mr.ktx2",
+   "uri": "../Materials/damask_mr.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/painted_wall_n.ktx2",
+   "uri": "../Materials/damask_n.ktx2",
    "mimeType": "image/ktx2"
   },
   {
@@ -799,6 +888,7 @@
   }
  ],
  "extensionsUsed": [
+  "KHR_materials_transmission",
   "KHR_texture_basisu"
  ]
 }
