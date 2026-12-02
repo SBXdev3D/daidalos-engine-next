@@ -21,12 +21,12 @@
  ],
  "materials": [
   {
-   "name": "tiles",
+   "name": "paving",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.85,
-     0.82,
-     0.76,
+     0.17,
+     0.18,
+     0.15,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -40,8 +40,8 @@
    },
    "extras": {
     "surface": "stone",
-    "age": 0.8,
-    "height": 0.003
+    "age": 1.0,
+    "height": 0.008
    },
    "normalTexture": {
     "index": 2
@@ -77,12 +77,12 @@
    }
   },
   {
-   "name": "oak_black",
+   "name": "stone",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.36,
-     0.32,
-     0.29,
+     0.62,
+     0.6,
+     0.58,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -95,20 +95,41 @@
     }
    },
    "extras": {
-    "surface": "wood",
-    "age": 0.8
+    "surface": "stone",
+    "age": 0.8,
+    "height": 0.015
    },
    "normalTexture": {
     "index": 8
+   },
+   "occlusionTexture": {
+    "index": 7
    }
   },
   {
-   "name": "plaster",
+   "name": "limestone",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.82,
-     0.79,
-     0.72,
+     0.3,
+     0.29,
+     0.26,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.9
+   },
+   "extras": {
+    "surface": "stone",
+    "age": 1.0
+   }
+  },
+  {
+   "name": "iron_white",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.66,
+     0.66,
+     0.58,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -121,75 +142,33 @@
     }
    },
    "extras": {
-    "surface": "plaster",
-    "age": 0.8,
-    "height": 0.002
+    "surface": "metal",
+    "age": 0.9
    },
    "normalTexture": {
     "index": 11
-   },
-   "occlusionTexture": {
-    "index": 10
    }
   },
   {
-   "name": "stone",
+   "name": "glass",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
-     0.6,
-     0.58,
+     0.82,
+     0.88,
+     0.84,
      1.0
     ],
-    "metallicFactor": 1.0,
-    "roughnessFactor": 1.0,
-    "baseColorTexture": {
-     "index": 12
-    },
-    "metallicRoughnessTexture": {
-     "index": 13
-    }
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.06
    },
    "extras": {
-    "surface": "stone",
-    "age": 0.8,
-    "height": 0.015
+    "surface": "glass",
+    "rain": 0.8
    },
-   "normalTexture": {
-    "index": 14
-   },
-   "occlusionTexture": {
-    "index": 13
-   }
-  },
-  {
-   "name": "plaster_old",
-   "pbrMetallicRoughness": {
-    "baseColorFactor": [
-     0.86,
-     0.83,
-     0.76,
-     1.0
-    ],
-    "metallicFactor": 1.0,
-    "roughnessFactor": 1.0,
-    "baseColorTexture": {
-     "index": 15
-    },
-    "metallicRoughnessTexture": {
-     "index": 16
+   "extensions": {
+    "KHR_materials_transmission": {
+     "transmissionFactor": 0.9
     }
-   },
-   "extras": {
-    "surface": "plaster",
-    "age": 0.7,
-    "height": 0.004
-   },
-   "normalTexture": {
-    "index": 17
-   },
-   "occlusionTexture": {
-    "index": 16
    }
   }
  ],
@@ -248,7 +227,7 @@
       "NORMAL": 21,
       "TEXCOORD_0": 22
      },
-     "indices": 3,
+     "indices": 23,
      "material": 5
     }
    ]
@@ -292,10 +271,10 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 28,
+   "count": 80,
    "max": [
     24.799999237060547,
-    4.5,
+    5.800000190734863,
     -17.200000762939453
    ],
    "min": [
@@ -308,93 +287,25 @@
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 28,
+   "count": 80,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 28,
+   "count": 80,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 48,
+   "count": 162,
    "type": "SCALAR"
   },
   {
    "bufferView": 8,
    "componentType": 5126,
-   "count": 11055,
-   "max": [
-    24.799999237060547,
-    1.0750000476837158,
-    -17.200000762939453
-   ],
-   "min": [
-    17.200000762939453,
-    0,
-    -24.799999237060547
-   ],
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 9,
-   "componentType": 5126,
-   "count": 11055,
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 10,
-   "componentType": 5126,
-   "count": 11055,
-   "type": "VEC2"
-  },
-  {
-   "bufferView": 11,
-   "componentType": 5123,
-   "count": 25854,
-   "type": "SCALAR"
-  },
-  {
-   "bufferView": 12,
-   "componentType": 5126,
-   "count": 304,
-   "max": [
-    24.799999237060547,
-    4.5,
-    -17.200000762939453
-   ],
-   "min": [
-    17.200000762939453,
-    4.340000152587891,
-    -24.799999237060547
-   ],
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 13,
-   "componentType": 5126,
-   "count": 304,
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 14,
-   "componentType": 5126,
-   "count": 304,
-   "type": "VEC2"
-  },
-  {
-   "bufferView": 15,
-   "componentType": 5123,
-   "count": 696,
-   "type": "SCALAR"
-  },
-  {
-   "bufferView": 16,
-   "componentType": 5126,
-   "count": 36,
+   "count": 479,
    "max": [
     25,
     4.699999809265137,
@@ -408,50 +319,124 @@
    "type": "VEC3"
   },
   {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 479,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 479,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 912,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 504,
+   "max": [
+    24.799999237060547,
+    0.7099999785423279,
+    -17.200000762939453
+   ],
+   "min": [
+    17.200000762939453,
+    0.6200000047683716,
+    -24.799999237060547
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 504,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 504,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5123,
+   "count": 1260,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 8332,
+   "max": [
+    25,
+    5.800000190734863,
+    -17.170000076293945
+   ],
+   "min": [
+    17.184999465942383,
+    0.5899999737739563,
+    -25
+   ],
+   "type": "VEC3"
+  },
+  {
    "bufferView": 17,
    "componentType": 5126,
-   "count": 36,
+   "count": 8332,
    "type": "VEC3"
   },
   {
    "bufferView": 18,
    "componentType": 5126,
-   "count": 36,
+   "count": 8332,
    "type": "VEC2"
   },
   {
    "bufferView": 19,
    "componentType": 5123,
-   "count": 66,
+   "count": 19140,
    "type": "SCALAR"
   },
   {
    "bufferView": 20,
    "componentType": 5126,
-   "count": 4,
+   "count": 458,
    "max": [
-    24.799999237060547,
-    4.5,
+    24.923999786376953,
+    5.803999900817871,
     -17.200000762939453
    ],
    "min": [
     17.200000762939453,
-    4.5,
-    -24.799999237060547
+    0.75,
+    -24.923999786376953
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 21,
    "componentType": 5126,
-   "count": 4,
+   "count": 458,
    "type": "VEC3"
   },
   {
    "bufferView": 22,
    "componentType": 5126,
-   "count": 4,
+   "count": 458,
    "type": "VEC2"
+  },
+  {
+   "bufferView": 23,
+   "componentType": 5123,
+   "count": 1290,
+   "type": "SCALAR"
   }
  ],
  "bufferViews": [
@@ -481,122 +466,128 @@
   },
   {
    "buffer": 0,
-   "byteLength": 336,
+   "byteLength": 960,
    "byteOffset": 140,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 336,
-   "byteOffset": 476,
+   "byteLength": 960,
+   "byteOffset": 1100,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 224,
-   "byteOffset": 812,
+   "byteLength": 640,
+   "byteOffset": 2060,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 96,
-   "byteOffset": 1036,
+   "byteLength": 324,
+   "byteOffset": 2700,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 132660,
-   "byteOffset": 1132,
+   "byteLength": 5748,
+   "byteOffset": 3024,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 132660,
-   "byteOffset": 133792,
+   "byteLength": 5748,
+   "byteOffset": 8772,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 88440,
-   "byteOffset": 266452,
+   "byteLength": 3832,
+   "byteOffset": 14520,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 51708,
-   "byteOffset": 354892,
+   "byteLength": 1824,
+   "byteOffset": 18352,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 3648,
-   "byteOffset": 406600,
+   "byteLength": 6048,
+   "byteOffset": 20176,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3648,
-   "byteOffset": 410248,
+   "byteLength": 6048,
+   "byteOffset": 26224,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2432,
-   "byteOffset": 413896,
+   "byteLength": 4032,
+   "byteOffset": 32272,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1392,
-   "byteOffset": 416328,
+   "byteLength": 2520,
+   "byteOffset": 36304,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 432,
-   "byteOffset": 417720,
+   "byteLength": 99984,
+   "byteOffset": 38824,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 432,
-   "byteOffset": 418152,
+   "byteLength": 99984,
+   "byteOffset": 138808,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 288,
-   "byteOffset": 418584,
+   "byteLength": 66656,
+   "byteOffset": 238792,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 132,
-   "byteOffset": 418872,
+   "byteLength": 38280,
+   "byteOffset": 305448,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 48,
-   "byteOffset": 419004,
+   "byteLength": 5496,
+   "byteOffset": 343728,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 48,
-   "byteOffset": 419052,
+   "byteLength": 5496,
+   "byteOffset": 349224,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 32,
-   "byteOffset": 419100,
+   "byteLength": 3664,
+   "byteOffset": 354720,
    "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2580,
+   "byteOffset": 358384,
+   "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 419132,
+   "byteLength": 360964,
    "uri": "conservatory.bin"
   }
  ],
@@ -684,61 +675,19 @@
      "source": 11
     }
    }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 12
-    }
-   }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 13
-    }
-   }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 14
-    }
-   }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 15
-    }
-   }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 16
-    }
-   }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 17
-    }
-   }
   }
  ],
  "images": [
   {
-   "uri": "../Materials/tiles_d.ktx2",
+   "uri": "../Materials/paving_d.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/tiles_mr.ktx2",
+   "uri": "../Materials/paving_mr.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/tiles_n.ktx2",
+   "uri": "../Materials/paving_n.ktx2",
    "mimeType": "image/ktx2"
   },
   {
@@ -754,30 +703,6 @@
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/oak_worn_d.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
-   "uri": "../Materials/oak_worn_mr.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
-   "uri": "../Materials/oak_worn_n.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
-   "uri": "../Materials/plaster_d.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
-   "uri": "../Materials/plaster_mr.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
-   "uri": "../Materials/plaster_n.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
    "uri": "../Materials/stone_blocks_d.ktx2",
    "mimeType": "image/ktx2"
   },
@@ -790,19 +715,20 @@
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/plaster_old_d.ktx2",
+   "uri": "../Materials/iron_rusty_d.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/plaster_old_mr.ktx2",
+   "uri": "../Materials/iron_rusty_mr.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/plaster_old_n.ktx2",
+   "uri": "../Materials/iron_rusty_n.ktx2",
    "mimeType": "image/ktx2"
   }
  ],
  "extensionsUsed": [
+  "KHR_materials_transmission",
   "KHR_texture_basisu"
  ]
 }

@@ -1,0 +1,66 @@
+{
+  "comment": "The conservatory: a hound comes through a window. Written by make_manor_greybox.py (ADR-0162).",
+  "cues": [
+    {
+      "at": 0.0,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_glass_heavy_1.wav",
+        "entity": "Conservatory break",
+        "volume": 2.2
+      }
+    },
+    {
+      "at": 0.0,
+      "visible": {
+        "entity": "Conservatory sash",
+        "on": false
+      }
+    },
+    {
+      "at": 0.0,
+      "visible": {
+        "entity": "Conservatory sash broken",
+        "on": true
+      }
+    },
+    {
+      "at": 0.0,
+      "particles": {
+        "effect": "Factory/Effects/glass_shards.effect.json",
+        "entity": "Conservatory break",
+        "count": 70
+      }
+    },
+    {
+      "at": 0.0,
+      "shake": {
+        "strength": 0.35,
+        "seconds": 0.4
+      }
+    },
+    {
+      "at": 0.0,
+      "event": "wake window"
+    },
+    {
+      "at": 0.08,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_glass_heavy_3.wav",
+        "entity": "Conservatory break",
+        "volume": 1.6
+      }
+    },
+    {
+      "at": 0.25,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_glass_light_2.wav",
+        "entity": "Conservatory break",
+        "volume": 1.2
+      }
+    },
+    {
+      "at": 0.3,
+      "event": "stinger"
+    }
+  ]
+}

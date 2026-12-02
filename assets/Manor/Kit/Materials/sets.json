@@ -99,5 +99,19 @@
       0.7
     ],
     "relief": 0.0
+  },
+  "books": {
+    "tile": [
+      1.0,
+      1.0
+    ],
+    "relief": 0.0
+  },
+  "velvet_plain": {
+    "tile": [
+      0.28,
+      0.28
+    ],
+    "relief": 0.0
   }
 }

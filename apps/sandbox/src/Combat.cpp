@@ -151,6 +151,10 @@ struct Zombie {
     const Breed* breed = &BreedOf({});
     /// Its pack: the others it calls when it sees the player (none: it hunts alone).
     std::string pack;
+    /// What wakes it, whether it still waits for that, and where it stands when it wakes (ADR-0162).
+    std::string wakes;
+    bool asleep = false;
+    std::optional<glm::vec3> wakesAt;
     /// Whether it called its pack on this step.
     bool calling = false;
     /// Whether its attack is a leap, and seconds before it leaps again.
@@ -338,6 +342,20 @@ void Alert(Zombie& zombie, const glm::vec3& playerFeet) {
     zombie.lastSeen = playerFeet;
     zombie.memory = kZombieMemory;
     zombie.timer = kZombieSearch;
+}
+
+// Out of its sleep (ADR-0162): seen, and standing where it was told to wake.
+void Rouse(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
+    ecs::World& world = scene.World();
+    zombie.asleep = false;
+    if (zombie.wakesAt.has_value() && !zombie.character.IsNull()) {
+        scene.Physics().SetCharacterPosition(zombie.character, *zombie.wakesAt);
+        zombie.feet = *zombie.wakesAt;
+        zombie.previousFeet = zombie.feet;
+    }
+    if (scene::RayVisibility* visibility = world.TryGet<scene::RayVisibility>(entity)) {
+        *visibility = {};
+    }
 }
 
 // No longer a walker: it does not block the way or the shots, and it thinks no more.
@@ -1405,6 +1423,12 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.ragdoll = std::move(setup.ragdoll);
     zombie.breed = &BreedOf(setup.creature);
     zombie.pack = std::move(setup.pack);
+    zombie.wakes = std::move(setup.wakes);
+    zombie.wakesAt = setup.wakesAt;
+    zombie.asleep = !zombie.wakes.empty();
+    if (zombie.asleep && !world.Has<scene::RayVisibility>(node)) {
+        world.Add<scene::RayVisibility>(node, scene::RayVisibility{false, false, false, false});
+    }
     zombie.health = zombie.breed->health;
     // Each zombie its own: its choices, where it searches.
     zombie.seed = static_cast<std::uint32_t>(node.Index()) * 2654435761u + 7u;
@@ -1509,6 +1533,24 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     }
 }
 
+void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view name) {
+    ecs::World& world = scene.World();
+    const glm::vec3 playerFeet = world.Get<Player>(playerEntity).feet;
+    std::vector<ecs::Entity> waiting;
+    world.Each<Zombie>([&](ecs::Entity entity, const Zombie& zombie) {
+        if (zombie.asleep && zombie.wakes == name) {
+            waiting.push_back(entity);
+        }
+    });
+    // Not inside Each: waking one touches other components.
+    for (const ecs::Entity entity : waiting) {
+        Zombie& zombie = world.Get<Zombie>(entity);
+        Rouse(scene, entity, zombie);
+        zombie.yaw = YawOf(playerFeet - zombie.feet);
+        Alert(zombie, playerFeet);
+    }
+}
+
 void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     // How lit the player is (ADR-0070): the lamps around, and their own flashlight, which shows them.
     const Player& player = scene.World().Get<Player>(playerEntity);
@@ -1520,7 +1562,12 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
         exposure = std::max(exposure, 0.8f);
     }
     std::vector<ecs::Entity> zombies;
-    scene.World().Each<Zombie>([&zombies](ecs::Entity entity, const Zombie& /*zombie*/) { zombies.push_back(entity); });
+    // Those still asleep (ADR-0162) are not there yet.
+    scene.World().Each<Zombie>([&zombies](ecs::Entity entity, const Zombie& zombie) {
+        if (!zombie.asleep) {
+            zombies.push_back(entity);
+        }
+    });
     // Not inside Each: a zombie that hurts the player touches other components.
     for (const ecs::Entity entity : zombies) {
         Think(scene, playerEntity, scene.World().Get<Zombie>(entity), step, exposure);
@@ -1551,6 +1598,9 @@ void SaveZombies(scene::Scene& scene, scene::SaveData& data) {
         data.Put(prefix + ".yaw", static_cast<double>(zombie.yaw));
         data.Put(prefix + ".health", static_cast<double>(zombie.health));
         data.Put(prefix + ".dead", zombie.state == ZombieState::Dying);
+        if (!zombie.wakes.empty()) {
+            data.Put(prefix + ".asleep", zombie.asleep);
+        }
         // A corpse lies as it fell, or as it was falling (ADR-0131).
         const std::vector<math::Transform> bones = scene::RagdollBones(scene.World(), zombie.model);
         for (std::size_t bone = 0; bone < bones.size(); ++bone) {
@@ -1598,6 +1648,10 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
         }
         Zombie& zombie = world.Get<Zombie>(entity);
         const std::string prefix = "zombie." + key->value;
+        // One that had woken when the game was saved is awake (ADR-0162): where the save has it, below.
+        if (zombie.asleep && !data.Flag(prefix + ".asleep").value_or(true)) {
+            Rouse(scene, entity, zombie);
+        }
         if (data.Flag(prefix + ".dead").value_or(false)) {
             // Dead where it fell, lying as it lay (ADR-0131); a save from before ragdolls plays the die clip.
             StopZombie(scene, zombie);
@@ -1625,6 +1679,9 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
 Threat ZombieThreat(scene::Scene& scene, const glm::vec3& feet) {
     Threat threat;
     scene.World().Each<Zombie>([&](ecs::Entity /*entity*/, const Zombie& zombie) {
+        if (zombie.asleep) {
+            return;
+        }
         const float distance = glm::distance(zombie.feet, feet);
         float tension = 0.0f;
         if (Hunting(zombie.state)) {

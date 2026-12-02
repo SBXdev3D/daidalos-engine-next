@@ -300,9 +300,9 @@
    "name": "velvet_green",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.1,
-     0.22,
-     0.13,
+     0.15,
+     0.31,
+     0.19,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -1549,15 +1549,15 @@
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/velvet_d.ktx2",
+   "uri": "../Materials/velvet_plain_d.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/velvet_mr.ktx2",
+   "uri": "../Materials/velvet_plain_mr.ktx2",
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/velvet_n.ktx2",
+   "uri": "../Materials/velvet_plain_n.ktx2",
    "mimeType": "image/ktx2"
   },
   {
