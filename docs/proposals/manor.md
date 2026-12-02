@@ -286,6 +286,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - **28.8 The house's front and the rest of the slice:** the front and the court (ADR-0174), then the dining room, corridor, kitchen, pantry and gallery (ADR-0175).
     - *Done: a stone front with a gabled hall bay, a pedimented portico, window surrounds, slate roofs and chimneys, symmetric where the plan is not; the court as wide as the front, with piers, a gate and a fountain on mossy cobbles; shells of their own for the five rooms; a plain shell by kind for seventeen other rooms, so that no grey box shows through a door. The library, nursery, attic and stairwells wait for Phase 29.*
   - **28.9 Finish** (ADR-0176): wear and grime, clutter staged again, performance at 1440p, a new tour.
+    - *Done: cracks, torn paper, damp, salts and leaves as drawn decals placed from the plan; fallen plaster and frames; panelled stair sides; portraits in the hall's upper frames; candle stands by the stairs; dead trees, a dead creeper and weeds in the court, lanterns on its gate; the first kit retired; a 132-second tour of the slice. The clutter was not staged again: it stands as the detail pass left it.*
 
 ### Phase 29: The whole house
 

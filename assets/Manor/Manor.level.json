@@ -24020,7 +24020,298 @@
       "id": 905
     },
     {
-      "name": "Hall suitcase #105",
+      "name": "Hall candle stand #105",
+      "model": "Props/Detail/torchere.gltf",
+      "transform": {
+        "translation": [
+          -2.9,
+          0.0,
+          -7.6
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 906
+    },
+    {
+      "name": "Hall candle stand flame #106",
+      "transform": {
+        "translation": [
+          -2.9,
+          1.625,
+          -7.6
+        ]
+      },
+      "particles": {
+        "effect": "../Factory/Effects/candle.effect.json"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 907
+    },
+    {
+      "name": "Hall candle stand light #107",
+      "transform": {
+        "translation": [
+          -2.9,
+          1.7,
+          -7.6
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "temperature": 2300,
+        "intensity": 0.9,
+        "range": 5.0,
+        "radius": 0.02,
+        "animation": {
+          "pattern": "flicker",
+          "rate": 0.8,
+          "depth": 0.15
+        }
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 908
+    },
+    {
+      "name": "Hall candle stand body #108",
+      "transform": {
+        "translation": [
+          -2.9,
+          0.0,
+          -7.6
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.7,
+          0.0
+        ],
+        "size": [
+          0.3,
+          1.4,
+          0.3
+        ],
+        "surface": "metal"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 909
+    },
+    {
+      "name": "Hall candle stand #109",
+      "model": "Props/Detail/torchere.gltf",
+      "transform": {
+        "translation": [
+          2.9,
+          0.0,
+          -7.6
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 910
+    },
+    {
+      "name": "Hall candle stand flame #110",
+      "transform": {
+        "translation": [
+          2.9,
+          1.625,
+          -7.6
+        ]
+      },
+      "particles": {
+        "effect": "../Factory/Effects/candle.effect.json"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 911
+    },
+    {
+      "name": "Hall candle stand light #111",
+      "transform": {
+        "translation": [
+          2.9,
+          1.7,
+          -7.6
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "temperature": 2300,
+        "intensity": 0.9,
+        "range": 5.0,
+        "radius": 0.02,
+        "animation": {
+          "pattern": "flicker",
+          "rate": 0.8,
+          "depth": 0.15
+        }
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 912
+    },
+    {
+      "name": "Hall candle stand body #112",
+      "transform": {
+        "translation": [
+          2.9,
+          0.0,
+          -7.6
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.7,
+          0.0
+        ],
+        "size": [
+          0.3,
+          1.4,
+          0.3
+        ],
+        "surface": "metal"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 913
+    },
+    {
+      "name": "Hall candle stand #113",
+      "model": "Props/Detail/torchere.gltf",
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          -13.3
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 914
+    },
+    {
+      "name": "Hall candle stand flame #114",
+      "transform": {
+        "translation": [
+          0.0,
+          1.625,
+          -13.3
+        ]
+      },
+      "particles": {
+        "effect": "../Factory/Effects/candle.effect.json"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 915
+    },
+    {
+      "name": "Hall candle stand light #115",
+      "transform": {
+        "translation": [
+          0.0,
+          1.7,
+          -13.3
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "temperature": 2300,
+        "intensity": 0.9,
+        "range": 5.0,
+        "radius": 0.02,
+        "animation": {
+          "pattern": "flicker",
+          "rate": 0.8,
+          "depth": 0.15
+        }
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 916
+    },
+    {
+      "name": "Hall candle stand body #116",
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          -13.3
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.7,
+          0.0
+        ],
+        "size": [
+          0.3,
+          1.4,
+          0.3
+        ],
+        "surface": "metal"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 917
+    },
+    {
+      "name": "Hall suitcase #117",
       "model": "Props/suitcase/suitcase.gltf",
       "transform": {
         "translation": [
@@ -24051,10 +24342,10 @@
           0.2392
         ]
       },
-      "id": 906
+      "id": 918
     },
     {
-      "name": "Hall cabinet vase #106",
+      "name": "Hall cabinet vase #118",
       "model": "Props/vase_ceramic_1/vase_ceramic_1.gltf",
       "transform": {
         "translation": [
@@ -24072,10 +24363,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 907
+      "id": 919
     },
     {
-      "name": "Hall cabinet vase #107",
+      "name": "Hall cabinet vase #119",
       "model": "Props/vase_ceramic_2/vase_ceramic_2.gltf",
       "transform": {
         "translation": [
@@ -24093,10 +24384,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 908
+      "id": 920
     },
     {
-      "name": "Hall sconce north #108",
+      "name": "Hall sconce north #120",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -24114,10 +24405,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 909
+      "id": 921
     },
     {
-      "name": "Hall sconce north flame #109",
+      "name": "Hall sconce north flame #121",
       "transform": {
         "translation": [
           -6.16,
@@ -24131,10 +24422,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 910
+      "id": 922
     },
     {
-      "name": "Hall sconce north flame #110",
+      "name": "Hall sconce north flame #122",
       "transform": {
         "translation": [
           -5.84,
@@ -24148,10 +24439,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 911
+      "id": 923
     },
     {
-      "name": "Hall sconce north light #111",
+      "name": "Hall sconce north light #123",
       "transform": {
         "translation": [
           -6.0,
@@ -24179,10 +24470,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 912
+      "id": 924
     },
     {
-      "name": "Hall sconce north #112",
+      "name": "Hall sconce north #124",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -24200,10 +24491,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 913
+      "id": 925
     },
     {
-      "name": "Hall sconce north flame #113",
+      "name": "Hall sconce north flame #125",
       "transform": {
         "translation": [
           -4.16,
@@ -24217,10 +24508,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 914
+      "id": 926
     },
     {
-      "name": "Hall sconce north flame #114",
+      "name": "Hall sconce north flame #126",
       "transform": {
         "translation": [
           -3.84,
@@ -24234,10 +24525,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 915
+      "id": 927
     },
     {
-      "name": "Hall sconce north light #115",
+      "name": "Hall sconce north light #127",
       "transform": {
         "translation": [
           -4.0,
@@ -24265,10 +24556,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 916
+      "id": 928
     },
     {
-      "name": "Hall blood #116",
+      "name": "Hall blood #128",
       "transform": {
         "translation": [
           -4.2,
@@ -24295,10 +24586,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 917
+      "id": 929
     },
     {
-      "name": "Hall blood #117",
+      "name": "Hall blood #129",
       "transform": {
         "translation": [
           -3.3,
@@ -24325,10 +24616,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 918
+      "id": 930
     },
     {
-      "name": "Stair drips #118",
+      "name": "Stair drips #130",
       "transform": {
         "translation": [
           0.4,
@@ -24355,10 +24646,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 919
+      "id": 931
     },
     {
-      "name": "Stair drips #119",
+      "name": "Stair drips #131",
       "transform": {
         "translation": [
           0.15,
@@ -24385,10 +24676,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 920
+      "id": 932
     },
     {
-      "name": "Stair drips #120",
+      "name": "Stair drips #132",
       "transform": {
         "translation": [
           -0.1,
@@ -24415,10 +24706,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 921
+      "id": 933
     },
     {
-      "name": "Hall cobweb #121",
+      "name": "Hall cobweb #133",
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
@@ -24436,10 +24727,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 922
+      "id": 934
     },
     {
-      "name": "Hall cobweb #122",
+      "name": "Hall cobweb #134",
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
@@ -24457,10 +24748,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 923
+      "id": 935
     },
     {
-      "name": "Hall damp #123",
+      "name": "Hall damp #135",
       "transform": {
         "translation": [
           -6.85,
@@ -24487,10 +24778,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 924
+      "id": 936
     },
     {
-      "name": "Hall window damp #124",
+      "name": "Hall window damp #136",
       "transform": {
         "translation": [
           -4.2,
@@ -24517,10 +24808,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 925
+      "id": 937
     },
     {
-      "name": "Hall window grime #125",
+      "name": "Hall window grime #137",
       "transform": {
         "translation": [
           -4.2,
@@ -24547,10 +24838,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 926
+      "id": 938
     },
     {
-      "name": "Hall window damp #126",
+      "name": "Hall window damp #138",
       "transform": {
         "translation": [
           4.2,
@@ -24577,10 +24868,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 927
+      "id": 939
     },
     {
-      "name": "Hall window grime #127",
+      "name": "Hall window grime #139",
       "transform": {
         "translation": [
           4.2,
@@ -24607,10 +24898,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 928
+      "id": 940
     },
     {
-      "name": "Hall hearth soot #128",
+      "name": "Hall hearth soot #140",
       "transform": {
         "translation": [
           5.7,
@@ -24637,10 +24928,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 929
+      "id": 941
     },
     {
-      "name": "Hall damp #129",
+      "name": "Hall damp #141",
       "transform": {
         "translation": [
           6.85,
@@ -24667,10 +24958,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 930
+      "id": 942
     },
     {
-      "name": "Dining tablecloth #130",
+      "name": "Dining tablecloth #142",
       "model": "Props/Detail/tablecloth.gltf",
       "transform": {
         "translation": [
@@ -24688,10 +24979,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 931
+      "id": 943
     },
     {
-      "name": "Dining place #131",
+      "name": "Dining place #143",
       "model": "Props/Detail/place_setting.gltf",
       "transform": {
         "translation": [
@@ -24709,10 +25000,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 932
+      "id": 944
     },
     {
-      "name": "Dining place #132",
+      "name": "Dining place #144",
       "model": "Props/Detail/place_setting.gltf",
       "transform": {
         "translation": [
@@ -24730,10 +25021,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 933
+      "id": 945
     },
     {
-      "name": "Dining goblets #133",
+      "name": "Dining goblets #145",
       "model": "Props/goblets/goblets.gltf",
       "transform": {
         "translation": [
@@ -24756,10 +25047,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 934
+      "id": 946
     },
     {
-      "name": "Dining place #134",
+      "name": "Dining place #146",
       "model": "Props/Detail/place_setting.gltf",
       "transform": {
         "translation": [
@@ -24777,10 +25068,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 935
+      "id": 947
     },
     {
-      "name": "Dining place #135",
+      "name": "Dining place #147",
       "model": "Props/Detail/place_setting.gltf",
       "transform": {
         "translation": [
@@ -24798,10 +25089,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 936
+      "id": 948
     },
     {
-      "name": "Dining goblets #136",
+      "name": "Dining goblets #148",
       "model": "Props/goblets/goblets.gltf",
       "transform": {
         "translation": [
@@ -24824,10 +25115,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 937
+      "id": 949
     },
     {
-      "name": "Dining place #137",
+      "name": "Dining place #149",
       "model": "Props/Detail/place_setting.gltf",
       "transform": {
         "translation": [
@@ -24845,10 +25136,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 938
+      "id": 950
     },
     {
-      "name": "Dining place #138",
+      "name": "Dining place #150",
       "model": "Props/Detail/place_setting.gltf",
       "transform": {
         "translation": [
@@ -24866,10 +25157,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 939
+      "id": 951
     },
     {
-      "name": "Dining goblets #139",
+      "name": "Dining goblets #151",
       "model": "Props/goblets/goblets.gltf",
       "transform": {
         "translation": [
@@ -24892,10 +25183,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 940
+      "id": 952
     },
     {
-      "name": "Dining place #140",
+      "name": "Dining place #152",
       "model": "Props/Detail/place_setting.gltf",
       "transform": {
         "translation": [
@@ -24913,10 +25204,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 941
+      "id": 953
     },
     {
-      "name": "Dining wine #141",
+      "name": "Dining wine #153",
       "model": "Props/wine_bottles/wine_bottles.gltf",
       "transform": {
         "translation": [
@@ -24939,10 +25230,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 942
+      "id": 954
     },
     {
-      "name": "Dining tea set #142",
+      "name": "Dining tea set #154",
       "model": "Props/tea_set/tea_set.gltf",
       "transform": {
         "translation": [
@@ -24965,10 +25256,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 943
+      "id": 955
     },
     {
-      "name": "Dining head chair #143",
+      "name": "Dining head chair #155",
       "model": "Props/gothic_chair/gothic_chair.gltf",
       "transform": {
         "translation": [
@@ -24999,10 +25290,10 @@
           0.6585
         ]
       },
-      "id": 944
+      "id": 956
     },
     {
-      "name": "Dining chair knocked over #144",
+      "name": "Dining chair knocked over #156",
       "model": "Props/gothic_chair/gothic_chair.gltf",
       "transform": {
         "translation": [
@@ -25033,10 +25324,10 @@
           0.6585
         ]
       },
-      "id": 945
+      "id": 957
     },
     {
-      "name": "Dining shards #145",
+      "name": "Dining shards #157",
       "model": "Props/Detail/shards.gltf",
       "transform": {
         "translation": [
@@ -25054,10 +25345,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 946
+      "id": 958
     },
     {
-      "name": "Dining plate dropped #146",
+      "name": "Dining plate dropped #158",
       "model": "Props/Detail/plate.gltf",
       "transform": {
         "translation": [
@@ -25075,10 +25366,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 947
+      "id": 959
     },
     {
-      "name": "Dining blood #147",
+      "name": "Dining blood #159",
       "transform": {
         "translation": [
           -10.6,
@@ -25105,10 +25396,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 948
+      "id": 960
     },
     {
-      "name": "Dining cloth blood #148",
+      "name": "Dining cloth blood #160",
       "transform": {
         "translation": [
           -11.6,
@@ -25135,10 +25426,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 949
+      "id": 961
     },
     {
-      "name": "Dining rug #149",
+      "name": "Dining rug #161",
       "model": "Props/Detail/rug_dining.gltf",
       "transform": {
         "translation": [
@@ -25156,10 +25447,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 950
+      "id": 962
     },
     {
-      "name": "Dining fire #150",
+      "name": "Dining fire #162",
       "transform": {
         "translation": [
           -16.0,
@@ -25178,10 +25469,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 951
+      "id": 963
     },
     {
-      "name": "Dining fire light #151",
+      "name": "Dining fire light #163",
       "transform": {
         "translation": [
           -16.0,
@@ -25209,10 +25500,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 952
+      "id": 964
     },
     {
-      "name": "Dining mirror #152",
+      "name": "Dining mirror #164",
       "model": "Props/mirror/mirror.gltf",
       "transform": {
         "translation": [
@@ -25243,10 +25534,10 @@
           0.026
         ]
       },
-      "id": 953
+      "id": 965
     },
     {
-      "name": "Dining mantel candlestick #153",
+      "name": "Dining mantel candlestick #165",
       "model": "Props/candlestick.gltf",
       "transform": {
         "translation": [
@@ -25264,10 +25555,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 954
+      "id": 966
     },
     {
-      "name": "Dining mantel flame #154",
+      "name": "Dining mantel flame #166",
       "transform": {
         "translation": [
           -16.7,
@@ -25281,10 +25572,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 955
+      "id": 967
     },
     {
-      "name": "Dining mantel candlestick #155",
+      "name": "Dining mantel candlestick #167",
       "model": "Props/candlestick.gltf",
       "transform": {
         "translation": [
@@ -25302,10 +25593,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 956
+      "id": 968
     },
     {
-      "name": "Dining mantel flame #156",
+      "name": "Dining mantel flame #168",
       "transform": {
         "translation": [
           -15.3,
@@ -25319,10 +25610,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 957
+      "id": 969
     },
     {
-      "name": "Dining mantel clock #157",
+      "name": "Dining mantel clock #169",
       "model": "Props/mantel_clock/mantel_clock.gltf",
       "transform": {
         "translation": [
@@ -25340,10 +25631,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 958
+      "id": 970
     },
     {
-      "name": "Dining commode #158",
+      "name": "Dining commode #170",
       "model": "Props/gothic_commode/gothic_commode.gltf",
       "transform": {
         "translation": [
@@ -25374,10 +25665,10 @@
           0.5807
         ]
       },
-      "id": 959
+      "id": 971
     },
     {
-      "name": "Dining candleholders #159",
+      "name": "Dining candleholders #171",
       "model": "Props/brass_candleholders/brass_candleholders.gltf",
       "transform": {
         "translation": [
@@ -25400,10 +25691,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 960
+      "id": 972
     },
     {
-      "name": "Dining jug #160",
+      "name": "Dining jug #172",
       "model": "Props/metal_jug/metal_jug.gltf",
       "transform": {
         "translation": [
@@ -25421,10 +25712,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 961
+      "id": 973
     },
     {
-      "name": "Dining frame #161",
+      "name": "Dining frame #173",
       "model": "Props/picture_frame_1/picture_frame_1.gltf",
       "transform": {
         "translation": [
@@ -25442,10 +25733,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 962
+      "id": 974
     },
     {
-      "name": "Dining display #162",
+      "name": "Dining display #174",
       "model": "Props/painted_cabinet/painted_cabinet.gltf",
       "transform": {
         "translation": [
@@ -25476,10 +25767,10 @@
           0.6166
         ]
       },
-      "id": 963
+      "id": 975
     },
     {
-      "name": "Dining sconce #163",
+      "name": "Dining sconce #175",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -25497,10 +25788,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 964
+      "id": 976
     },
     {
-      "name": "Dining sconce flame #164",
+      "name": "Dining sconce flame #176",
       "transform": {
         "translation": [
           -7.3865,
@@ -25514,10 +25805,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 965
+      "id": 977
     },
     {
-      "name": "Dining sconce flame #165",
+      "name": "Dining sconce flame #177",
       "transform": {
         "translation": [
           -7.3865,
@@ -25531,10 +25822,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 966
+      "id": 978
     },
     {
-      "name": "Dining sconce light #166",
+      "name": "Dining sconce light #178",
       "transform": {
         "translation": [
           -7.3865,
@@ -25562,10 +25853,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 967
+      "id": 979
     },
     {
-      "name": "Dining sconce #167",
+      "name": "Dining sconce #179",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -25583,10 +25874,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 968
+      "id": 980
     },
     {
-      "name": "Dining sconce flame #168",
+      "name": "Dining sconce flame #180",
       "transform": {
         "translation": [
           -7.3865,
@@ -25600,10 +25891,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 969
+      "id": 981
     },
     {
-      "name": "Dining sconce flame #169",
+      "name": "Dining sconce flame #181",
       "transform": {
         "translation": [
           -7.3865,
@@ -25617,10 +25908,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 970
+      "id": 982
     },
     {
-      "name": "Dining sconce light #170",
+      "name": "Dining sconce light #182",
       "transform": {
         "translation": [
           -7.3865,
@@ -25648,10 +25939,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 971
+      "id": 983
     },
     {
-      "name": "Dining clock #171",
+      "name": "Dining clock #183",
       "model": "Props/wall_clock/wall_clock.gltf",
       "transform": {
         "translation": [
@@ -25669,10 +25960,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 972
+      "id": 984
     },
     {
-      "name": "Dining cobweb #172",
+      "name": "Dining cobweb #184",
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
@@ -25690,10 +25981,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 973
+      "id": 985
     },
     {
-      "name": "Corridor sconce #173",
+      "name": "Corridor sconce #185",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -25711,10 +26002,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 974
+      "id": 986
     },
     {
-      "name": "Corridor sconce flame #174",
+      "name": "Corridor sconce flame #186",
       "transform": {
         "translation": [
           -10.24,
@@ -25728,10 +26019,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 975
+      "id": 987
     },
     {
-      "name": "Corridor sconce flame #175",
+      "name": "Corridor sconce flame #187",
       "transform": {
         "translation": [
           -10.56,
@@ -25745,10 +26036,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 976
+      "id": 988
     },
     {
-      "name": "Corridor sconce light #176",
+      "name": "Corridor sconce light #188",
       "transform": {
         "translation": [
           -10.4,
@@ -25776,10 +26067,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 977
+      "id": 989
     },
     {
-      "name": "Corridor sconce #177",
+      "name": "Corridor sconce #189",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -25797,10 +26088,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 978
+      "id": 990
     },
     {
-      "name": "Corridor sconce flame #178",
+      "name": "Corridor sconce flame #190",
       "transform": {
         "translation": [
           -17.74,
@@ -25814,10 +26105,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 979
+      "id": 991
     },
     {
-      "name": "Corridor sconce flame #179",
+      "name": "Corridor sconce flame #191",
       "transform": {
         "translation": [
           -18.06,
@@ -25831,10 +26122,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 980
+      "id": 992
     },
     {
-      "name": "Corridor sconce light #180",
+      "name": "Corridor sconce light #192",
       "transform": {
         "translation": [
           -17.9,
@@ -25862,10 +26153,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 981
+      "id": 993
     },
     {
-      "name": "Corridor sconce #181",
+      "name": "Corridor sconce #193",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -25883,10 +26174,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 982
+      "id": 994
     },
     {
-      "name": "Corridor sconce flame #182",
+      "name": "Corridor sconce flame #194",
       "transform": {
         "translation": [
           -12.16,
@@ -25900,10 +26191,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 983
+      "id": 995
     },
     {
-      "name": "Corridor sconce flame #183",
+      "name": "Corridor sconce flame #195",
       "transform": {
         "translation": [
           -11.84,
@@ -25917,10 +26208,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 984
+      "id": 996
     },
     {
-      "name": "Corridor sconce light #184",
+      "name": "Corridor sconce light #196",
       "transform": {
         "translation": [
           -12.0,
@@ -25948,10 +26239,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 985
+      "id": 997
     },
     {
-      "name": "Corridor clock #185",
+      "name": "Corridor clock #197",
       "model": "Props/wall_clock/wall_clock.gltf",
       "transform": {
         "translation": [
@@ -25969,10 +26260,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 986
+      "id": 998
     },
     {
-      "name": "Corridor chair #186",
+      "name": "Corridor chair #198",
       "model": "Props/dining_chair/dining_chair.gltf",
       "transform": {
         "translation": [
@@ -26003,10 +26294,10 @@
           0.5764
         ]
       },
-      "id": 987
+      "id": 999
     },
     {
-      "name": "Corridor frame #187",
+      "name": "Corridor frame #199",
       "model": "Props/picture_frame_2/picture_frame_2.gltf",
       "transform": {
         "translation": [
@@ -26024,10 +26315,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 988
+      "id": 1000
     },
     {
-      "name": "Corridor blood trail #188",
+      "name": "Corridor blood trail #200",
       "transform": {
         "translation": [
           -13.3,
@@ -26054,10 +26345,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 989
+      "id": 1001
     },
     {
-      "name": "Corridor blood trail #189",
+      "name": "Corridor blood trail #201",
       "transform": {
         "translation": [
           -13.9,
@@ -26084,10 +26375,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 990
+      "id": 1002
     },
     {
-      "name": "Corridor blood trail #190",
+      "name": "Corridor blood trail #202",
       "transform": {
         "translation": [
           -14.4,
@@ -26114,10 +26405,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 991
+      "id": 1003
     },
     {
-      "name": "Corridor blood trail #191",
+      "name": "Corridor blood trail #203",
       "transform": {
         "translation": [
           -14.9,
@@ -26144,10 +26435,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 992
+      "id": 1004
     },
     {
-      "name": "Corridor handprint #192",
+      "name": "Corridor handprint #204",
       "transform": {
         "translation": [
           -14.0,
@@ -26174,10 +26465,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 993
+      "id": 1005
     },
     {
-      "name": "Kitchen range #193",
+      "name": "Kitchen range #205",
       "model": "Props/masonry_heater/masonry_heater.gltf",
       "transform": {
         "translation": [
@@ -26208,10 +26499,10 @@
           1.3353
         ]
       },
-      "id": 994
+      "id": 1006
     },
     {
-      "name": "Kitchen dresser top #194",
+      "name": "Kitchen dresser top #206",
       "model": "Props/brass_pot/brass_pot.gltf",
       "transform": {
         "translation": [
@@ -26229,10 +26520,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 995
+      "id": 1007
     },
     {
-      "name": "Kitchen dresser top #195",
+      "name": "Kitchen dresser top #207",
       "model": "Props/enamel_pot/enamel_pot.gltf",
       "transform": {
         "translation": [
@@ -26250,10 +26541,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 996
+      "id": 1008
     },
     {
-      "name": "Kitchen dresser top #196",
+      "name": "Kitchen dresser top #208",
       "model": "Props/jug/jug.gltf",
       "transform": {
         "translation": [
@@ -26271,10 +26562,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 997
+      "id": 1009
     },
     {
-      "name": "Kitchen shelf #197",
+      "name": "Kitchen shelf #209",
       "model": "Props/Detail/jars_0.gltf",
       "transform": {
         "translation": [
@@ -26292,10 +26583,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 998
+      "id": 1010
     },
     {
-      "name": "Kitchen shelf #198",
+      "name": "Kitchen shelf #210",
       "model": "Props/Detail/bottles_0.gltf",
       "transform": {
         "translation": [
@@ -26313,10 +26604,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 999
+      "id": 1011
     },
     {
-      "name": "Kitchen shelf #199",
+      "name": "Kitchen shelf #211",
       "model": "Props/Detail/jars_1.gltf",
       "transform": {
         "translation": [
@@ -26334,10 +26625,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1000
+      "id": 1012
     },
     {
-      "name": "Kitchen shelf #200",
+      "name": "Kitchen shelf #212",
       "model": "Props/Detail/jars_2.gltf",
       "transform": {
         "translation": [
@@ -26355,10 +26646,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1001
+      "id": 1013
     },
     {
-      "name": "Kitchen shelf bowl #201",
+      "name": "Kitchen shelf bowl #213",
       "model": "Props/wooden_bowl/wooden_bowl.gltf",
       "transform": {
         "translation": [
@@ -26376,10 +26667,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1002
+      "id": 1014
     },
     {
-      "name": "Kitchen bowl #202",
+      "name": "Kitchen bowl #214",
       "model": "Props/wooden_bowl/wooden_bowl.gltf",
       "transform": {
         "translation": [
@@ -26397,10 +26688,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1003
+      "id": 1015
     },
     {
-      "name": "Kitchen board #203",
+      "name": "Kitchen board #215",
       "model": "Props/wooden_plate/wooden_plate.gltf",
       "transform": {
         "translation": [
@@ -26418,10 +26709,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1004
+      "id": 1016
     },
     {
-      "name": "Kitchen spoon #204",
+      "name": "Kitchen spoon #216",
       "model": "Props/wooden_spoon/wooden_spoon.gltf",
       "transform": {
         "translation": [
@@ -26439,10 +26730,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1005
+      "id": 1017
     },
     {
-      "name": "Kitchen jug #205",
+      "name": "Kitchen jug #217",
       "model": "Props/jug/jug.gltf",
       "transform": {
         "translation": [
@@ -26460,10 +26751,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1006
+      "id": 1018
     },
     {
-      "name": "Kitchen pot #206",
+      "name": "Kitchen pot #218",
       "model": "Props/ceramic_pot/ceramic_pot.gltf",
       "transform": {
         "translation": [
@@ -26481,10 +26772,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1007
+      "id": 1019
     },
     {
-      "name": "Kitchen hatchet #207",
+      "name": "Kitchen hatchet #219",
       "model": "Props/hatchet/hatchet.gltf",
       "transform": {
         "translation": [
@@ -26502,10 +26793,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1008
+      "id": 1020
     },
     {
-      "name": "Kitchen table blood #208",
+      "name": "Kitchen table blood #220",
       "transform": {
         "translation": [
           -14.8,
@@ -26532,10 +26823,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1009
+      "id": 1021
     },
     {
-      "name": "Kitchen stool #209",
+      "name": "Kitchen stool #221",
       "model": "Props/stool/stool.gltf",
       "transform": {
         "translation": [
@@ -26566,10 +26857,10 @@
           0.1831
         ]
       },
-      "id": 1010
+      "id": 1022
     },
     {
-      "name": "Kitchen stool over #210",
+      "name": "Kitchen stool over #222",
       "model": "Props/stool/stool.gltf",
       "transform": {
         "translation": [
@@ -26600,10 +26891,10 @@
           0.1831
         ]
       },
-      "id": 1011
+      "id": 1023
     },
     {
-      "name": "Kitchen work table #211",
+      "name": "Kitchen work table #223",
       "model": "Props/wooden_table/wooden_table.gltf",
       "transform": {
         "translation": [
@@ -26634,10 +26925,10 @@
           0.6572
         ]
       },
-      "id": 1012
+      "id": 1024
     },
     {
-      "name": "Kitchen pan #212",
+      "name": "Kitchen pan #224",
       "model": "Props/brass_pan/brass_pan.gltf",
       "transform": {
         "translation": [
@@ -26655,10 +26946,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1013
+      "id": 1025
     },
     {
-      "name": "Kitchen basket #213",
+      "name": "Kitchen basket #225",
       "model": "Props/wicker_basket/wicker_basket.gltf",
       "transform": {
         "translation": [
@@ -26676,10 +26967,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1014
+      "id": 1026
     },
     {
-      "name": "Kitchen utensils #214",
+      "name": "Kitchen utensils #226",
       "model": "Props/Detail/utensil_rail.gltf",
       "transform": {
         "translation": [
@@ -26697,10 +26988,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1015
+      "id": 1027
     },
     {
-      "name": "Kitchen bucket #215",
+      "name": "Kitchen bucket #227",
       "model": "Props/wooden_bucket/wooden_bucket.gltf",
       "transform": {
         "translation": [
@@ -26718,10 +27009,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1016
+      "id": 1028
     },
     {
-      "name": "Kitchen broom #216",
+      "name": "Kitchen broom #228",
       "model": "Props/broom/broom.gltf",
       "transform": {
         "translation": [
@@ -26739,10 +27030,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1017
+      "id": 1029
     },
     {
-      "name": "Kitchen crate #217",
+      "name": "Kitchen crate #229",
       "model": "Props/crate/crate.gltf",
       "transform": {
         "translation": [
@@ -26773,10 +27064,10 @@
           0.409
         ]
       },
-      "id": 1018
+      "id": 1030
     },
     {
-      "name": "Kitchen crate #218",
+      "name": "Kitchen crate #230",
       "model": "Props/crate/crate.gltf",
       "transform": {
         "translation": [
@@ -26807,10 +27098,10 @@
           0.409
         ]
       },
-      "id": 1019
+      "id": 1031
     },
     {
-      "name": "Kitchen barrel #219",
+      "name": "Kitchen barrel #231",
       "model": "Props/wine_barrel/wine_barrel.gltf",
       "transform": {
         "translation": [
@@ -26841,10 +27132,10 @@
           0.756
         ]
       },
-      "id": 1020
+      "id": 1032
     },
     {
-      "name": "Kitchen plate rack #220",
+      "name": "Kitchen plate rack #232",
       "model": "Props/Detail/plate_rack.gltf",
       "transform": {
         "translation": [
@@ -26862,10 +27153,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1021
+      "id": 1033
     },
     {
-      "name": "Kitchen plate rack #221",
+      "name": "Kitchen plate rack #233",
       "model": "Props/Detail/plate_rack.gltf",
       "transform": {
         "translation": [
@@ -26883,10 +27174,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1022
+      "id": 1034
     },
     {
-      "name": "Kitchen table lamp #222",
+      "name": "Kitchen table lamp #234",
       "model": "Props/oil_lamp/oil_lamp.gltf",
       "transform": {
         "translation": [
@@ -26904,10 +27195,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1023
+      "id": 1035
     },
     {
-      "name": "Kitchen table lamp light #223",
+      "name": "Kitchen table lamp light #235",
       "transform": {
         "translation": [
           -16.0,
@@ -26935,10 +27226,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1024
+      "id": 1036
     },
     {
-      "name": "Kitchen work lamp #224",
+      "name": "Kitchen work lamp #236",
       "model": "Props/oil_lamp/oil_lamp.gltf",
       "transform": {
         "translation": [
@@ -26956,10 +27247,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1025
+      "id": 1037
     },
     {
-      "name": "Kitchen work lamp light #225",
+      "name": "Kitchen work lamp light #237",
       "transform": {
         "translation": [
           -11.7,
@@ -26987,10 +27278,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1026
+      "id": 1038
     },
     {
-      "name": "Kitchen pot #226",
+      "name": "Kitchen pot #238",
       "model": "Props/enamel_pot/enamel_pot.gltf",
       "transform": {
         "translation": [
@@ -27008,10 +27299,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1027
+      "id": 1039
     },
     {
-      "name": "Kitchen bucket #227",
+      "name": "Kitchen bucket #239",
       "model": "Props/wooden_bucket/wooden_bucket.gltf",
       "transform": {
         "translation": [
@@ -27029,10 +27320,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1028
+      "id": 1040
     },
     {
-      "name": "Kitchen basket #228",
+      "name": "Kitchen basket #240",
       "model": "Props/wicker_basket/wicker_basket.gltf",
       "transform": {
         "translation": [
@@ -27050,10 +27341,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1029
+      "id": 1041
     },
     {
-      "name": "Kitchen crock #229",
+      "name": "Kitchen crock #241",
       "model": "Props/Detail/jars_2.gltf",
       "transform": {
         "translation": [
@@ -27071,10 +27362,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1030
+      "id": 1042
     },
     {
-      "name": "Kitchen blood #230",
+      "name": "Kitchen blood #242",
       "transform": {
         "translation": [
           -15.4,
@@ -27101,10 +27392,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1031
+      "id": 1043
     },
     {
-      "name": "Kitchen shards #231",
+      "name": "Kitchen shards #243",
       "model": "Props/Detail/shards.gltf",
       "transform": {
         "translation": [
@@ -27122,10 +27413,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1032
+      "id": 1044
     },
     {
-      "name": "Kitchen cobweb #232",
+      "name": "Kitchen cobweb #244",
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
@@ -27143,10 +27434,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1033
+      "id": 1045
     },
     {
-      "name": "Kitchen cobweb #233",
+      "name": "Kitchen cobweb #245",
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
@@ -27164,10 +27455,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1034
+      "id": 1046
     },
     {
-      "name": "Kitchen grime #234",
+      "name": "Kitchen grime #246",
       "transform": {
         "translation": [
           -15.0,
@@ -27194,10 +27485,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1035
+      "id": 1047
     },
     {
-      "name": "Pantry shelf west #235",
+      "name": "Pantry shelf west #247",
       "model": "Props/Detail/jars_1.gltf",
       "transform": {
         "translation": [
@@ -27215,10 +27506,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1036
+      "id": 1048
     },
     {
-      "name": "Pantry shelf west #236",
+      "name": "Pantry shelf west #248",
       "model": "Props/Detail/bottles_1.gltf",
       "transform": {
         "translation": [
@@ -27236,10 +27527,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1037
+      "id": 1049
     },
     {
-      "name": "Pantry shelf west #237",
+      "name": "Pantry shelf west #249",
       "model": "Props/Detail/jars_2.gltf",
       "transform": {
         "translation": [
@@ -27257,10 +27548,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1038
+      "id": 1050
     },
     {
-      "name": "Pantry shelf west #238",
+      "name": "Pantry shelf west #250",
       "model": "Props/Detail/bottles_2.gltf",
       "transform": {
         "translation": [
@@ -27278,10 +27569,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1039
+      "id": 1051
     },
     {
-      "name": "Pantry shelf west #239",
+      "name": "Pantry shelf west #251",
       "model": "Props/Detail/jars_0.gltf",
       "transform": {
         "translation": [
@@ -27299,10 +27590,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1040
+      "id": 1052
     },
     {
-      "name": "Pantry shelf east #240",
+      "name": "Pantry shelf east #252",
       "model": "Props/Detail/jars_1.gltf",
       "transform": {
         "translation": [
@@ -27320,10 +27611,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1041
+      "id": 1053
     },
     {
-      "name": "Pantry shelf east #241",
+      "name": "Pantry shelf east #253",
       "model": "Props/Detail/bottles_1.gltf",
       "transform": {
         "translation": [
@@ -27341,10 +27632,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1042
+      "id": 1054
     },
     {
-      "name": "Pantry shelf east #242",
+      "name": "Pantry shelf east #254",
       "model": "Props/Detail/jars_2.gltf",
       "transform": {
         "translation": [
@@ -27362,10 +27653,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1043
+      "id": 1055
     },
     {
-      "name": "Pantry shelf east #243",
+      "name": "Pantry shelf east #255",
       "model": "Props/Detail/bottles_2.gltf",
       "transform": {
         "translation": [
@@ -27383,10 +27674,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1044
+      "id": 1056
     },
     {
-      "name": "Pantry shelf east #244",
+      "name": "Pantry shelf east #256",
       "model": "Props/Detail/jars_0.gltf",
       "transform": {
         "translation": [
@@ -27404,10 +27695,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1045
+      "id": 1057
     },
     {
-      "name": "Pantry barrel #245",
+      "name": "Pantry barrel #257",
       "model": "Props/wine_barrel/wine_barrel.gltf",
       "transform": {
         "translation": [
@@ -27438,10 +27729,10 @@
           0.756
         ]
       },
-      "id": 1046
+      "id": 1058
     },
     {
-      "name": "Pantry barrel #246",
+      "name": "Pantry barrel #258",
       "model": "Props/wine_barrel/wine_barrel.gltf",
       "transform": {
         "translation": [
@@ -27472,10 +27763,10 @@
           0.756
         ]
       },
-      "id": 1047
+      "id": 1059
     },
     {
-      "name": "Pantry crate #247",
+      "name": "Pantry crate #259",
       "model": "Props/crate/crate.gltf",
       "transform": {
         "translation": [
@@ -27506,10 +27797,10 @@
           0.409
         ]
       },
-      "id": 1048
+      "id": 1060
     },
     {
-      "name": "Pantry basket #248",
+      "name": "Pantry basket #260",
       "model": "Props/wicker_basket/wicker_basket.gltf",
       "transform": {
         "translation": [
@@ -27527,10 +27818,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1049
+      "id": 1061
     },
     {
-      "name": "Pantry crate candlestick #249",
+      "name": "Pantry crate candlestick #261",
       "model": "Props/candlestick.gltf",
       "transform": {
         "translation": [
@@ -27548,10 +27839,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1050
+      "id": 1062
     },
     {
-      "name": "Pantry crate flame #250",
+      "name": "Pantry crate flame #262",
       "transform": {
         "translation": [
           -10.0,
@@ -27565,10 +27856,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1051
+      "id": 1063
     },
     {
-      "name": "Pantry blood #251",
+      "name": "Pantry blood #263",
       "transform": {
         "translation": [
           -9.4,
@@ -27595,10 +27886,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1052
+      "id": 1064
     },
     {
-      "name": "Pantry cobweb #252",
+      "name": "Pantry cobweb #264",
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
@@ -27616,7 +27907,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1053
+      "id": 1065
     },
     {
       "name": "Gallery portrait 1",
@@ -27642,10 +27933,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1054
+      "id": 1066
     },
     {
-      "name": "Gallery picture light #253",
+      "name": "Gallery picture light #265",
       "model": "Props/Detail/picture_light.gltf",
       "transform": {
         "translation": [
@@ -27668,7 +27959,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1055
+      "id": 1067
     },
     {
       "name": "Gallery portrait 2",
@@ -27694,10 +27985,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1056
+      "id": 1068
     },
     {
-      "name": "Gallery picture light #254",
+      "name": "Gallery picture light #266",
       "model": "Props/Detail/picture_light.gltf",
       "transform": {
         "translation": [
@@ -27720,7 +28011,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1057
+      "id": 1069
     },
     {
       "name": "Gallery portrait 3",
@@ -27746,10 +28037,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1058
+      "id": 1070
     },
     {
-      "name": "Gallery picture light #255",
+      "name": "Gallery picture light #267",
       "model": "Props/Detail/picture_light.gltf",
       "transform": {
         "translation": [
@@ -27772,7 +28063,7 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1059
+      "id": 1071
     },
     {
       "name": "Gallery portrait 4",
@@ -27798,10 +28089,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1060
+      "id": 1072
     },
     {
-      "name": "Gallery picture light #256",
+      "name": "Gallery picture light #268",
       "model": "Props/Detail/picture_light.gltf",
       "transform": {
         "translation": [
@@ -27824,10 +28115,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1061
+      "id": 1073
     },
     {
-      "name": "Gallery runner #257",
+      "name": "Gallery runner #269",
       "model": "Props/Detail/rug_runner.gltf",
       "transform": {
         "translation": [
@@ -27850,10 +28141,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1062
+      "id": 1074
     },
     {
-      "name": "Gallery sconce #258",
+      "name": "Gallery sconce #270",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -27871,10 +28162,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1063
+      "id": 1075
     },
     {
-      "name": "Gallery sconce flame #259",
+      "name": "Gallery sconce flame #271",
       "transform": {
         "translation": [
           -7.3865,
@@ -27888,10 +28179,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1064
+      "id": 1076
     },
     {
-      "name": "Gallery sconce flame #260",
+      "name": "Gallery sconce flame #272",
       "transform": {
         "translation": [
           -7.3865,
@@ -27905,10 +28196,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1065
+      "id": 1077
     },
     {
-      "name": "Gallery sconce light #261",
+      "name": "Gallery sconce light #273",
       "transform": {
         "translation": [
           -7.3865,
@@ -27936,10 +28227,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1066
+      "id": 1078
     },
     {
-      "name": "Gallery sconce #262",
+      "name": "Gallery sconce #274",
       "model": "Props/Detail/sconce.gltf",
       "transform": {
         "translation": [
@@ -27957,10 +28248,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1067
+      "id": 1079
     },
     {
-      "name": "Gallery sconce flame #263",
+      "name": "Gallery sconce flame #275",
       "transform": {
         "translation": [
           -7.3865,
@@ -27974,10 +28265,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1068
+      "id": 1080
     },
     {
-      "name": "Gallery sconce flame #264",
+      "name": "Gallery sconce flame #276",
       "transform": {
         "translation": [
           -7.3865,
@@ -27991,10 +28282,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1069
+      "id": 1081
     },
     {
-      "name": "Gallery sconce light #265",
+      "name": "Gallery sconce light #277",
       "transform": {
         "translation": [
           -7.3865,
@@ -28022,10 +28313,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1070
+      "id": 1082
     },
     {
-      "name": "Gallery cobweb #266",
+      "name": "Gallery cobweb #278",
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
@@ -28043,10 +28334,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1071
+      "id": 1083
     },
     {
-      "name": "Court statue #267",
+      "name": "Court statue #279",
       "model": "Props/gothic_statue/gothic_statue.gltf",
       "transform": {
         "translation": [
@@ -28077,10 +28368,10 @@
           1.5638
         ]
       },
-      "id": 1072
+      "id": 1084
     },
     {
-      "name": "Court statue #268",
+      "name": "Court statue #280",
       "model": "Props/gothic_statue/gothic_statue.gltf",
       "transform": {
         "translation": [
@@ -28111,10 +28402,10 @@
           1.5638
         ]
       },
-      "id": 1073
+      "id": 1085
     },
     {
-      "name": "Court urn #269",
+      "name": "Court urn #281",
       "model": "Props/vase_antique/vase_antique.gltf",
       "transform": {
         "translation": [
@@ -28137,10 +28428,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1074
+      "id": 1086
     },
     {
-      "name": "Court urn #270",
+      "name": "Court urn #282",
       "model": "Props/vase_antique/vase_antique.gltf",
       "transform": {
         "translation": [
@@ -28163,10 +28454,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1075
+      "id": 1087
     },
     {
-      "name": "Court lantern bracket #271",
+      "name": "Court lantern bracket #283",
       "transform": {
         "translation": [
           -6.6,
@@ -28193,10 +28484,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1076
+      "id": 1088
     },
     {
-      "name": "Court lantern bracket #272",
+      "name": "Court lantern bracket #284",
       "transform": {
         "translation": [
           -6.6,
@@ -28223,10 +28514,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1077
+      "id": 1089
     },
     {
-      "name": "Court lantern #273",
+      "name": "Court lantern #285",
       "model": "Props/lantern/lantern.gltf",
       "transform": {
         "translation": [
@@ -28249,10 +28540,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1078
+      "id": 1090
     },
     {
-      "name": "Court lantern light #274",
+      "name": "Court lantern light #286",
       "transform": {
         "translation": [
           -6.6,
@@ -28280,10 +28571,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1079
+      "id": 1091
     },
     {
-      "name": "Court lantern bracket #275",
+      "name": "Court lantern bracket #287",
       "transform": {
         "translation": [
           6.6,
@@ -28310,10 +28601,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1080
+      "id": 1092
     },
     {
-      "name": "Court lantern bracket #276",
+      "name": "Court lantern bracket #288",
       "transform": {
         "translation": [
           6.6,
@@ -28340,10 +28631,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1081
+      "id": 1093
     },
     {
-      "name": "Court lantern #277",
+      "name": "Court lantern #289",
       "model": "Props/lantern/lantern.gltf",
       "transform": {
         "translation": [
@@ -28366,10 +28657,10 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1082
+      "id": 1094
     },
     {
-      "name": "Court lantern light #278",
+      "name": "Court lantern light #290",
       "transform": {
         "translation": [
           6.6,
@@ -28397,10 +28688,244 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1083
+      "id": 1095
     },
     {
-      "name": "Court grime #279",
+      "name": "Gate lantern bracket #291",
+      "transform": {
+        "translation": [
+          -2.0,
+          2.95,
+          21.29
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.04,
+          0.04,
+          0.32
+        ],
+        "surface": "metal",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5,
+        "color": [
+          0.08,
+          0.08,
+          0.08
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1096
+    },
+    {
+      "name": "Gate lantern bracket #292",
+      "transform": {
+        "translation": [
+          -2.0,
+          2.75,
+          21.19
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.01,
+          0.2,
+          0.02
+        ],
+        "surface": "metal",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5,
+        "color": [
+          0.08,
+          0.08,
+          0.08
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1097
+    },
+    {
+      "name": "Gate lantern #293",
+      "model": "Props/lantern/lantern.gltf",
+      "transform": {
+        "translation": [
+          -2.0,
+          2.46,
+          21.19
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1098
+    },
+    {
+      "name": "Gate lantern light #294",
+      "transform": {
+        "translation": [
+          -2.0,
+          2.6,
+          21.19
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.95,
+          0.88
+        ],
+        "temperature": 2300,
+        "intensity": 3.0,
+        "range": 9.0,
+        "radius": 0.04,
+        "animation": {
+          "pattern": "flicker",
+          "rate": 0.8,
+          "depth": 0.25
+        }
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1099
+    },
+    {
+      "name": "Gate lantern bracket #295",
+      "transform": {
+        "translation": [
+          2.0,
+          2.95,
+          21.29
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.04,
+          0.04,
+          0.32
+        ],
+        "surface": "metal",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5,
+        "color": [
+          0.08,
+          0.08,
+          0.08
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1100
+    },
+    {
+      "name": "Gate lantern bracket #296",
+      "transform": {
+        "translation": [
+          2.0,
+          2.75,
+          21.19
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.01,
+          0.2,
+          0.02
+        ],
+        "surface": "metal",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5,
+        "color": [
+          0.08,
+          0.08,
+          0.08
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1101
+    },
+    {
+      "name": "Gate lantern #297",
+      "model": "Props/lantern/lantern.gltf",
+      "transform": {
+        "translation": [
+          2.0,
+          2.46,
+          21.19
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1102
+    },
+    {
+      "name": "Gate lantern light #298",
+      "transform": {
+        "translation": [
+          2.0,
+          2.6,
+          21.19
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.95,
+          0.88
+        ],
+        "temperature": 2300,
+        "intensity": 3.0,
+        "range": 9.0,
+        "radius": 0.04,
+        "animation": {
+          "pattern": "flicker",
+          "rate": 0.8,
+          "depth": 0.25
+        }
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1103
+    },
+    {
+      "name": "Court grime #299",
       "transform": {
         "translation": [
           0.0,
@@ -28427,7 +28952,5519 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1084
+      "id": 1104
+    },
+    {
+      "name": "Hall portrait geest frame #1",
+      "model": "Props/frame_geest.gltf",
+      "transform": {
+        "translation": [
+          -6.796,
+          4.9505,
+          -9.9882
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.7767195159313725,
+          1.7767195159313725,
+          1.7767195159313725
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1105
+    },
+    {
+      "name": "Hall portrait cemetery frame #2",
+      "model": "Props/frame_cemetery.gltf",
+      "transform": {
+        "translation": [
+          -6.796,
+          5.1909,
+          -5.6379
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.2096813725490196,
+          1.2096813725490196,
+          1.2096813725490196
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1106
+    },
+    {
+      "name": "Hall portrait margaretha frame #3",
+      "model": "Props/frame_margaretha.gltf",
+      "transform": {
+        "translation": [
+          -6.796,
+          4.9434,
+          -1.2876
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.792452830188679,
+          1.792452830188679,
+          1.792452830188679
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1107
+    },
+    {
+      "name": "Hall portrait old_man frame #4",
+      "model": "Props/frame_old_man.gltf",
+      "transform": {
+        "translation": [
+          6.796,
+          4.9434,
+          -12.4571
+        ],
+        "rotation": [
+          0.0238935,
+          -0.706703,
+          -0.0238935,
+          0.706703
+        ],
+        "scale": [
+          1.792452830188679,
+          1.792452830188679,
+          1.792452830188679
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1108
+    },
+    {
+      "name": "Hall portrait wanderer frame #5",
+      "model": "Props/frame_wanderer.gltf",
+      "transform": {
+        "translation": [
+          6.796,
+          4.9434,
+          -8.0
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.792452830188679,
+          1.792452830188679,
+          1.792452830188679
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1109
+    },
+    {
+      "name": "Hall portrait monk frame #6",
+      "model": "Props/frame_monk.gltf",
+      "transform": {
+        "translation": [
+          6.796,
+          5.2713,
+          -3.5429
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.248949579831933,
+          1.248949579831933,
+          1.248949579831933
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1110
+    },
+    {
+      "name": "Court dead tree #1",
+      "model": "Props/Outdoor/dead_tree_0.gltf",
+      "transform": {
+        "translation": [
+          -11.5,
+          0.0,
+          15.2
+        ],
+        "rotation": [
+          0.0,
+          0.3420201,
+          0.0,
+          0.9396926
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1111
+    },
+    {
+      "name": "Court dead tree trunk #2",
+      "transform": {
+        "translation": [
+          -11.5,
+          0.0,
+          15.2
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.4,
+          0.0
+        ],
+        "size": [
+          0.5,
+          2.8,
+          0.5
+        ],
+        "surface": "wood"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1112
+    },
+    {
+      "name": "Court weeds #3",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -11.9275,
+          0.0,
+          15.3365
+        ],
+        "rotation": [
+          0.0,
+          0.6906822,
+          0.0,
+          -0.7231584
+        ],
+        "scale": [
+          0.9996434754672067,
+          0.9996434754672067,
+          0.9996434754672067
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1113
+    },
+    {
+      "name": "Court weeds #4",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -11.0322,
+          0.0,
+          15.6345
+        ],
+        "rotation": [
+          0.0,
+          0.8399909,
+          0.0,
+          -0.5426005
+        ],
+        "scale": [
+          0.8778420229478642,
+          0.8778420229478642,
+          0.8778420229478642
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1114
+    },
+    {
+      "name": "Court weeds #5",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -11.9874,
+          0.0,
+          14.8911
+        ],
+        "rotation": [
+          0.0,
+          0.012424,
+          0.0,
+          -0.9999228
+        ],
+        "scale": [
+          1.15380339714092,
+          1.15380339714092,
+          1.15380339714092
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1115
+    },
+    {
+      "name": "Court dead tree #6",
+      "model": "Props/Outdoor/dead_tree_2.gltf",
+      "transform": {
+        "translation": [
+          11.8,
+          0.0,
+          15.6
+        ],
+        "rotation": [
+          0.0,
+          0.9848078,
+          0.0,
+          -0.1736482
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1116
+    },
+    {
+      "name": "Court dead tree trunk #7",
+      "transform": {
+        "translation": [
+          11.8,
+          0.0,
+          15.6
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.4,
+          0.0
+        ],
+        "size": [
+          0.5,
+          2.8,
+          0.5
+        ],
+        "surface": "wood"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1117
+    },
+    {
+      "name": "Court weeds #8",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          11.768,
+          0.0,
+          15.7164
+        ],
+        "rotation": [
+          0.0,
+          0.6618721,
+          0.0,
+          0.7496168
+        ],
+        "scale": [
+          0.875277818468901,
+          0.875277818468901,
+          0.875277818468901
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1118
+    },
+    {
+      "name": "Court weeds #9",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          11.8162,
+          0.0,
+          15.6105
+        ],
+        "rotation": [
+          0.0,
+          0.7928577,
+          0.0,
+          0.6094069
+        ],
+        "scale": [
+          0.7472014208343428,
+          0.7472014208343428,
+          0.7472014208343428
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1119
+    },
+    {
+      "name": "Court weeds #10",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          12.1393,
+          0.0,
+          15.8191
+        ],
+        "rotation": [
+          0.0,
+          0.8700887,
+          0.0,
+          -0.4928951
+        ],
+        "scale": [
+          1.0038891188450447,
+          1.0038891188450447,
+          1.0038891188450447
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1120
+    },
+    {
+      "name": "Court dead tree #11",
+      "model": "Props/Outdoor/dead_tree_1.gltf",
+      "transform": {
+        "translation": [
+          -17.2,
+          0.0,
+          7.6
+        ],
+        "rotation": [
+          0.0,
+          0.4226183,
+          0.0,
+          -0.9063078
+        ],
+        "scale": [
+          1.15,
+          1.15,
+          1.15
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1121
+    },
+    {
+      "name": "Court dead tree trunk #12",
+      "transform": {
+        "translation": [
+          -17.2,
+          0.0,
+          7.6
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.4,
+          0.0
+        ],
+        "size": [
+          0.5,
+          2.8,
+          0.5
+        ],
+        "surface": "wood"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1122
+    },
+    {
+      "name": "Court weeds #13",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -16.6766,
+          0.0,
+          7.7887
+        ],
+        "rotation": [
+          0.0,
+          0.3462903,
+          0.0,
+          -0.9381274
+        ],
+        "scale": [
+          0.8309130372254223,
+          0.8309130372254223,
+          0.8309130372254223
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1123
+    },
+    {
+      "name": "Court weeds #14",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -16.694,
+          0.0,
+          8.2048
+        ],
+        "rotation": [
+          0.0,
+          0.2488106,
+          0.0,
+          0.9685522
+        ],
+        "scale": [
+          0.9329973956764336,
+          0.9329973956764336,
+          0.9329973956764336
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1124
+    },
+    {
+      "name": "Court weeds #15",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -17.1831,
+          0.0,
+          7.4517
+        ],
+        "rotation": [
+          0.0,
+          0.9612477,
+          0.0,
+          -0.2756861
+        ],
+        "scale": [
+          0.8925840106716101,
+          0.8925840106716101,
+          0.8925840106716101
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1125
+    },
+    {
+      "name": "Court dead tree #16",
+      "model": "Props/Outdoor/dead_tree_0.gltf",
+      "transform": {
+        "translation": [
+          17.4,
+          0.0,
+          8.0
+        ],
+        "rotation": [
+          0.0,
+          0.9063078,
+          0.0,
+          0.4226183
+        ],
+        "scale": [
+          0.92,
+          0.92,
+          0.92
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1126
+    },
+    {
+      "name": "Court dead tree trunk #17",
+      "transform": {
+        "translation": [
+          17.4,
+          0.0,
+          8.0
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.4,
+          0.0
+        ],
+        "size": [
+          0.5,
+          2.8,
+          0.5
+        ],
+        "surface": "wood"
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1127
+    },
+    {
+      "name": "Court weeds #18",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          17.8216,
+          0.0,
+          8.4377
+        ],
+        "rotation": [
+          0.0,
+          0.2723396,
+          0.0,
+          -0.9622012
+        ],
+        "scale": [
+          0.9110637845761069,
+          0.9110637845761069,
+          0.9110637845761069
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1128
+    },
+    {
+      "name": "Court weeds #19",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          16.7253,
+          0.0,
+          7.3059
+        ],
+        "rotation": [
+          0.0,
+          0.5022822,
+          0.0,
+          -0.8647037
+        ],
+        "scale": [
+          1.119968454644554,
+          1.119968454644554,
+          1.119968454644554
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1129
+    },
+    {
+      "name": "Court weeds #20",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          17.3928,
+          0.0,
+          7.327
+        ],
+        "rotation": [
+          0.0,
+          0.1959525,
+          0.0,
+          0.9806134
+        ],
+        "scale": [
+          1.111833503067493,
+          1.111833503067493,
+          1.111833503067493
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1130
+    },
+    {
+      "name": "Court creeper #21",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          -13.0,
+          0.0,
+          0.2845
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.020333947100385,
+          1.020333947100385,
+          1.020333947100385
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1131
+    },
+    {
+      "name": "Court creeper #22",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          13.0,
+          0.0,
+          0.2863
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          0.9473391866226384,
+          0.9473391866226384,
+          0.9473391866226384
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1132
+    },
+    {
+      "name": "Court creeper #23",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          -18.6,
+          0.0,
+          0.2864
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          0.9432828250068087,
+          0.9432828250068087,
+          0.9432828250068087
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1133
+    },
+    {
+      "name": "Court creeper #24",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          -23.1249,
+          0.0,
+          6.9
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.9974767145629575,
+          0.9974767145629575,
+          0.9974767145629575
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1134
+    },
+    {
+      "name": "Court creeper #25",
+      "model": "Props/Outdoor/creeper_0.gltf",
+      "transform": {
+        "translation": [
+          -23.1236,
+          0.0,
+          12.3
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.9439645008480299,
+          0.9439645008480299,
+          0.9439645008480299
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1135
+    },
+    {
+      "name": "Court creeper #26",
+      "model": "Props/Outdoor/creeper_0.gltf",
+      "transform": {
+        "translation": [
+          -23.1228,
+          0.0,
+          18.4
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.9112310319122666,
+          0.9112310319122666,
+          0.9112310319122666
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1136
+    },
+    {
+      "name": "Court creeper #27",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          23.1238,
+          0.0,
+          6.9
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.9516986169388186,
+          0.9516986169388186,
+          0.9516986169388186
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1137
+    },
+    {
+      "name": "Court creeper #28",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          23.1225,
+          0.0,
+          18.4
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.9015969238357463,
+          0.9015969238357463,
+          0.9015969238357463
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1138
+    },
+    {
+      "name": "Court creeper #29",
+      "model": "Props/Outdoor/creeper_0.gltf",
+      "transform": {
+        "translation": [
+          -15.0,
+          0.0,
+          21.7221
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.8833988413907883,
+          0.8833988413907883,
+          0.8833988413907883
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1139
+    },
+    {
+      "name": "Court creeper #30",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          -4.9,
+          0.0,
+          21.7203
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.8136733016648106,
+          0.8136733016648106,
+          0.8136733016648106
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1140
+    },
+    {
+      "name": "Court creeper #31",
+      "model": "Props/Outdoor/creeper_1.gltf",
+      "transform": {
+        "translation": [
+          12.5,
+          0.0,
+          21.7246
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.9832027091958888,
+          0.9832027091958888,
+          0.9832027091958888
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1141
+    },
+    {
+      "name": "Court weeds #32",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -22.1756,
+          0.0,
+          0.6228
+        ],
+        "rotation": [
+          0.0,
+          0.9922548,
+          0.0,
+          -0.1242195
+        ],
+        "scale": [
+          1.0733011663235619,
+          1.0733011663235619,
+          1.0733011663235619
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1142
+    },
+    {
+      "name": "Court weeds #33",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          6.7605,
+          0.0,
+          0.6784
+        ],
+        "rotation": [
+          0.0,
+          0.9651289,
+          0.0,
+          -0.2617751
+        ],
+        "scale": [
+          0.7233410642132456,
+          0.7233410642132456,
+          0.7233410642132456
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1143
+    },
+    {
+      "name": "Court weeds #34",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          10.1116,
+          0.0,
+          0.5683
+        ],
+        "rotation": [
+          0.0,
+          0.2963345,
+          0.0,
+          0.9550842
+        ],
+        "scale": [
+          1.2417394178805037,
+          1.2417394178805037,
+          1.2417394178805037
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1144
+    },
+    {
+      "name": "Court weeds #35",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          8.9647,
+          0.0,
+          0.651
+        ],
+        "rotation": [
+          0.0,
+          0.0242312,
+          0.0,
+          -0.9997064
+        ],
+        "scale": [
+          0.6320480691448381,
+          0.6320480691448381,
+          0.6320480691448381
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1145
+    },
+    {
+      "name": "Court weeds #36",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          6.9115,
+          0.0,
+          0.4766
+        ],
+        "rotation": [
+          0.0,
+          0.5939863,
+          0.0,
+          0.8044751
+        ],
+        "scale": [
+          0.6335988021821691,
+          0.6335988021821691,
+          0.6335988021821691
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1146
+    },
+    {
+      "name": "Court weeds #37",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -16.4837,
+          0.0,
+          0.6528
+        ],
+        "rotation": [
+          0.0,
+          0.8279476,
+          0.0,
+          -0.5608055
+        ],
+        "scale": [
+          0.6315280753046331,
+          0.6315280753046331,
+          0.6315280753046331
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1147
+    },
+    {
+      "name": "Court weeds #38",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -13.8965,
+          0.0,
+          0.5184
+        ],
+        "rotation": [
+          0.0,
+          0.1370327,
+          0.0,
+          0.9905665
+        ],
+        "scale": [
+          1.16126808977581,
+          1.16126808977581,
+          1.16126808977581
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1148
+    },
+    {
+      "name": "Court weeds #39",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -16.2861,
+          0.0,
+          0.6294
+        ],
+        "rotation": [
+          0.0,
+          0.9770484,
+          0.0,
+          0.2130174
+        ],
+        "scale": [
+          0.9422792240368676,
+          0.9422792240368676,
+          0.9422792240368676
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1149
+    },
+    {
+      "name": "Court weeds #40",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          20.4423,
+          0.0,
+          0.7347
+        ],
+        "rotation": [
+          0.0,
+          0.9698329,
+          0.0,
+          -0.2437708
+        ],
+        "scale": [
+          0.7383047830792282,
+          0.7383047830792282,
+          0.7383047830792282
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1150
+    },
+    {
+      "name": "Court weeds #41",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -5.2714,
+          0.0,
+          0.5082
+        ],
+        "rotation": [
+          0.0,
+          0.9804154,
+          0.0,
+          -0.1969409
+        ],
+        "scale": [
+          1.211063434663911,
+          1.211063434663911,
+          1.211063434663911
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1151
+    },
+    {
+      "name": "Court weeds #42",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          8.1234,
+          0.0,
+          0.6247
+        ],
+        "rotation": [
+          0.0,
+          0.6865143,
+          0.0,
+          -0.7271163
+        ],
+        "scale": [
+          0.8266957949719097,
+          0.8266957949719097,
+          0.8266957949719097
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1152
+    },
+    {
+      "name": "Court weeds #43",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          12.5508,
+          0.0,
+          0.6191
+        ],
+        "rotation": [
+          0.0,
+          0.9075241,
+          0.0,
+          -0.4200001
+        ],
+        "scale": [
+          0.6661414232648148,
+          0.6661414232648148,
+          0.6661414232648148
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1153
+    },
+    {
+      "name": "Court weeds #44",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -20.6742,
+          0.0,
+          0.7649
+        ],
+        "rotation": [
+          0.0,
+          0.7427606,
+          0.0,
+          -0.6695571
+        ],
+        "scale": [
+          0.8580298440628858,
+          0.8580298440628858,
+          0.8580298440628858
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1154
+    },
+    {
+      "name": "Court weeds #45",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          8.635,
+          0.0,
+          0.7325
+        ],
+        "rotation": [
+          0.0,
+          0.8141459,
+          0.0,
+          0.5806603
+        ],
+        "scale": [
+          0.6120094565353463,
+          0.6120094565353463,
+          0.6120094565353463
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1155
+    },
+    {
+      "name": "Court weeds #46",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          17.8855,
+          0.0,
+          0.7062
+        ],
+        "rotation": [
+          0.0,
+          0.53991,
+          0.0,
+          0.8417228
+        ],
+        "scale": [
+          1.0387071326258352,
+          1.0387071326258352,
+          1.0387071326258352
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1156
+    },
+    {
+      "name": "Court weeds #47",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -20.1578,
+          0.0,
+          21.2941
+        ],
+        "rotation": [
+          0.0,
+          0.273064,
+          0.0,
+          -0.9619959
+        ],
+        "scale": [
+          0.815386766735341,
+          0.815386766735341,
+          0.815386766735341
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1157
+    },
+    {
+      "name": "Court weeds #48",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          10.7571,
+          0.0,
+          21.3169
+        ],
+        "rotation": [
+          0.0,
+          0.6257557,
+          0.0,
+          -0.7800191
+        ],
+        "scale": [
+          0.7684882206181245,
+          0.7684882206181245,
+          0.7684882206181245
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1158
+    },
+    {
+      "name": "Court weeds #49",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          8.6455,
+          0.0,
+          21.5455
+        ],
+        "rotation": [
+          0.0,
+          0.4116673,
+          0.0,
+          0.9113342
+        ],
+        "scale": [
+          0.64671298360014,
+          0.64671298360014,
+          0.64671298360014
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1159
+    },
+    {
+      "name": "Court weeds #50",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          2.7637,
+          0.0,
+          21.3324
+        ],
+        "rotation": [
+          0.0,
+          0.693695,
+          0.0,
+          -0.7202689
+        ],
+        "scale": [
+          1.150627481775011,
+          1.150627481775011,
+          1.150627481775011
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1160
+    },
+    {
+      "name": "Court weeds #51",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -4.4967,
+          0.0,
+          21.3854
+        ],
+        "rotation": [
+          0.0,
+          0.527702,
+          0.0,
+          0.8494296
+        ],
+        "scale": [
+          0.7850013644430387,
+          0.7850013644430387,
+          0.7850013644430387
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1161
+    },
+    {
+      "name": "Court weeds #52",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          5.5466,
+          0.0,
+          21.2527
+        ],
+        "rotation": [
+          0.0,
+          0.8673874,
+          0.0,
+          -0.4976335
+        ],
+        "scale": [
+          0.9317162163007265,
+          0.9317162163007265,
+          0.9317162163007265
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1162
+    },
+    {
+      "name": "Court weeds #53",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          15.3337,
+          0.0,
+          21.4221
+        ],
+        "rotation": [
+          0.0,
+          0.765009,
+          0.0,
+          0.6440195
+        ],
+        "scale": [
+          1.2294407719495883,
+          1.2294407719495883,
+          1.2294407719495883
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1163
+    },
+    {
+      "name": "Court weeds #54",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          17.759,
+          0.0,
+          21.3347
+        ],
+        "rotation": [
+          0.0,
+          0.9975669,
+          0.0,
+          -0.0697152
+        ],
+        "scale": [
+          0.6344396750602211,
+          0.6344396750602211,
+          0.6344396750602211
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1164
+    },
+    {
+      "name": "Court weeds #55",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -5.8472,
+          0.0,
+          21.3108
+        ],
+        "rotation": [
+          0.0,
+          0.3436032,
+          0.0,
+          -0.9391149
+        ],
+        "scale": [
+          0.986508906114887,
+          0.986508906114887,
+          0.986508906114887
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1165
+    },
+    {
+      "name": "Court weeds #56",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          11.964,
+          0.0,
+          21.4316
+        ],
+        "rotation": [
+          0.0,
+          0.8893616,
+          0.0,
+          -0.4572045
+        ],
+        "scale": [
+          1.1690937872440754,
+          1.1690937872440754,
+          1.1690937872440754
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1166
+    },
+    {
+      "name": "Court weeds #57",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -6.804,
+          0.0,
+          21.4478
+        ],
+        "rotation": [
+          0.0,
+          0.1066981,
+          0.0,
+          -0.9942915
+        ],
+        "scale": [
+          0.6932283974483703,
+          0.6932283974483703,
+          0.6932283974483703
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1167
+    },
+    {
+      "name": "Court weeds #58",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          22.3364,
+          0.0,
+          21.3707
+        ],
+        "rotation": [
+          0.0,
+          0.8419194,
+          0.0,
+          -0.5396033
+        ],
+        "scale": [
+          0.876241861140931,
+          0.876241861140931,
+          0.876241861140931
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1168
+    },
+    {
+      "name": "Court weeds #59",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -22.9397,
+          0.0,
+          7.0937
+        ],
+        "rotation": [
+          0.0,
+          0.1973012,
+          0.0,
+          -0.9803429
+        ],
+        "scale": [
+          0.9816307403489299,
+          0.9816307403489299,
+          0.9816307403489299
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1169
+    },
+    {
+      "name": "Court weeds #60",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -22.7049,
+          0.0,
+          9.393
+        ],
+        "rotation": [
+          0.0,
+          0.7889651,
+          0.0,
+          0.614438
+        ],
+        "scale": [
+          0.8744718274914728,
+          0.8744718274914728,
+          0.8744718274914728
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1170
+    },
+    {
+      "name": "Court weeds #61",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          22.7823,
+          0.0,
+          13.7464
+        ],
+        "rotation": [
+          0.0,
+          0.5097484,
+          0.0,
+          0.8603235
+        ],
+        "scale": [
+          0.9093866579930193,
+          0.9093866579930193,
+          0.9093866579930193
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1171
+    },
+    {
+      "name": "Court weeds #62",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -22.8466,
+          0.0,
+          7.2614
+        ],
+        "rotation": [
+          0.0,
+          0.4446274,
+          0.0,
+          0.8957156
+        ],
+        "scale": [
+          1.1804428900838126,
+          1.1804428900838126,
+          1.1804428900838126
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1172
+    },
+    {
+      "name": "Court weeds #63",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          22.9643,
+          0.0,
+          9.2339
+        ],
+        "rotation": [
+          0.0,
+          0.9954317,
+          0.0,
+          0.0954766
+        ],
+        "scale": [
+          1.1960251036917948,
+          1.1960251036917948,
+          1.1960251036917948
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1173
+    },
+    {
+      "name": "Court weeds #64",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -22.855,
+          0.0,
+          14.8187
+        ],
+        "rotation": [
+          0.0,
+          0.7997143,
+          0.0,
+          0.6003808
+        ],
+        "scale": [
+          1.1703789073185074,
+          1.1703789073185074,
+          1.1703789073185074
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1174
+    },
+    {
+      "name": "Court weeds #65",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -22.8661,
+          0.0,
+          4.6316
+        ],
+        "rotation": [
+          0.0,
+          0.7714329,
+          0.0,
+          0.6363107
+        ],
+        "scale": [
+          0.9872823213514679,
+          0.9872823213514679,
+          0.9872823213514679
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1175
+    },
+    {
+      "name": "Court weeds #66",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -22.771,
+          0.0,
+          18.1082
+        ],
+        "rotation": [
+          0.0,
+          0.9021767,
+          0.0,
+          0.4313666
+        ],
+        "scale": [
+          0.6332500098838855,
+          0.6332500098838855,
+          0.6332500098838855
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1176
+    },
+    {
+      "name": "Court weeds #67",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          22.8761,
+          0.0,
+          10.692
+        ],
+        "rotation": [
+          0.0,
+          0.530787,
+          0.0,
+          -0.8475053
+        ],
+        "scale": [
+          1.0042793356564887,
+          1.0042793356564887,
+          1.0042793356564887
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1177
+    },
+    {
+      "name": "Court weeds #68",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -22.9994,
+          0.0,
+          19.4369
+        ],
+        "rotation": [
+          0.0,
+          0.9673144,
+          0.0,
+          -0.2535801
+        ],
+        "scale": [
+          0.6435538319069859,
+          0.6435538319069859,
+          0.6435538319069859
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1178
+    },
+    {
+      "name": "Court weeds #69",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -22.7892,
+          0.0,
+          19.3303
+        ],
+        "rotation": [
+          0.0,
+          0.2325029,
+          0.0,
+          0.9725957
+        ],
+        "scale": [
+          0.7317150112188228,
+          0.7317150112188228,
+          0.7317150112188228
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1179
+    },
+    {
+      "name": "Court weeds #70",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -22.7904,
+          0.0,
+          18.8904
+        ],
+        "rotation": [
+          0.0,
+          0.4851101,
+          0.0,
+          -0.8744531
+        ],
+        "scale": [
+          0.622700532187309,
+          0.622700532187309,
+          0.622700532187309
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1180
+    },
+    {
+      "name": "Court weeds #71",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -22.8017,
+          0.0,
+          8.3411
+        ],
+        "rotation": [
+          0.0,
+          0.0659033,
+          0.0,
+          0.997826
+        ],
+        "scale": [
+          1.2221857437278763,
+          1.2221857437278763,
+          1.2221857437278763
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1181
+    },
+    {
+      "name": "Court weeds #72",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          22.7614,
+          0.0,
+          1.0625
+        ],
+        "rotation": [
+          0.0,
+          0.7736659,
+          0.0,
+          -0.6335938
+        ],
+        "scale": [
+          0.7268457895706283,
+          0.7268457895706283,
+          0.7268457895706283
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1182
+    },
+    {
+      "name": "Court weeds #73",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          22.9631,
+          0.0,
+          7.6732
+        ],
+        "rotation": [
+          0.0,
+          0.8505365,
+          0.0,
+          0.5259161
+        ],
+        "scale": [
+          1.060551869913574,
+          1.060551869913574,
+          1.060551869913574
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1183
+    },
+    {
+      "name": "Court weeds #74",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          22.9387,
+          0.0,
+          5.9904
+        ],
+        "rotation": [
+          0.0,
+          0.9555344,
+          0.0,
+          0.2948797
+        ],
+        "scale": [
+          1.2024959834468276,
+          1.2024959834468276,
+          1.2024959834468276
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1184
+    },
+    {
+      "name": "Court weeds #75",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          22.9316,
+          0.0,
+          13.3064
+        ],
+        "rotation": [
+          0.0,
+          0.811615,
+          0.0,
+          -0.5841926
+        ],
+        "scale": [
+          0.7103092639741401,
+          0.7103092639741401,
+          0.7103092639741401
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1185
+    },
+    {
+      "name": "Court weeds #76",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -22.8652,
+          0.0,
+          8.9906
+        ],
+        "rotation": [
+          0.0,
+          0.8940869,
+          0.0,
+          -0.4478936
+        ],
+        "scale": [
+          0.7896160189200582,
+          0.7896160189200582,
+          0.7896160189200582
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1186
+    },
+    {
+      "name": "Court weeds #77",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          2.3252,
+          0.0,
+          11.5833
+        ],
+        "rotation": [
+          0.0,
+          0.4917265,
+          0.0,
+          0.8707497
+        ],
+        "scale": [
+          1.0289380377472965,
+          1.0289380377472965,
+          1.0289380377472965
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1187
+    },
+    {
+      "name": "Court weeds #78",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          0.9022,
+          0.0,
+          13.2787
+        ],
+        "rotation": [
+          0.0,
+          0.7625835,
+          0.0,
+          -0.6468898
+        ],
+        "scale": [
+          1.1169220665983017,
+          1.1169220665983017,
+          1.1169220665983017
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1188
+    },
+    {
+      "name": "Court weeds #79",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -1.1304,
+          0.0,
+          8.9181
+        ],
+        "rotation": [
+          0.0,
+          0.9286667,
+          0.0,
+          0.3709154
+        ],
+        "scale": [
+          0.8293884609143486,
+          0.8293884609143486,
+          0.8293884609143486
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1189
+    },
+    {
+      "name": "Court weeds #80",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -2.5038,
+          0.0,
+          10.8316
+        ],
+        "rotation": [
+          0.0,
+          0.8936703,
+          0.0,
+          0.4487243
+        ],
+        "scale": [
+          0.6522499182164478,
+          0.6522499182164478,
+          0.6522499182164478
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1190
+    },
+    {
+      "name": "Court weeds #81",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -0.439,
+          0.0,
+          8.4955
+        ],
+        "rotation": [
+          0.0,
+          0.8745001,
+          0.0,
+          0.4850253
+        ],
+        "scale": [
+          0.9587033944053736,
+          0.9587033944053736,
+          0.9587033944053736
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1191
+    },
+    {
+      "name": "Court weeds #82",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          0.5179,
+          0.0,
+          8.6793
+        ],
+        "rotation": [
+          0.0,
+          0.8356623,
+          0.0,
+          0.5492436
+        ],
+        "scale": [
+          0.7948521517149754,
+          0.7948521517149754,
+          0.7948521517149754
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1192
+    },
+    {
+      "name": "Court weeds #83",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -1.196,
+          0.0,
+          9.0118
+        ],
+        "rotation": [
+          0.0,
+          0.0578518,
+          0.0,
+          -0.9983252
+        ],
+        "scale": [
+          0.8589074638226708,
+          0.8589074638226708,
+          0.8589074638226708
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1193
+    },
+    {
+      "name": "Court weeds #84",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          0.6006,
+          0.0,
+          13.2982
+        ],
+        "rotation": [
+          0.0,
+          0.0380923,
+          0.0,
+          -0.9992742
+        ],
+        "scale": [
+          0.7528809076335871,
+          0.7528809076335871,
+          0.7528809076335871
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1194
+    },
+    {
+      "name": "Court weeds #85",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          1.2592,
+          0.0,
+          13.0759
+        ],
+        "rotation": [
+          0.0,
+          0.8534949,
+          0.0,
+          0.5211012
+        ],
+        "scale": [
+          0.8870872027637359,
+          0.8870872027637359,
+          0.8870872027637359
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1195
+    },
+    {
+      "name": "Court weeds #86",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          0.9029,
+          0.13,
+          11.2668
+        ],
+        "rotation": [
+          0.0,
+          0.9907403,
+          0.0,
+          -0.1357705
+        ],
+        "scale": [
+          0.8795248823676356,
+          0.8795248823676356,
+          0.8795248823676356
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1196
+    },
+    {
+      "name": "Court weeds #87",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -0.9551,
+          0.13,
+          10.25
+        ],
+        "rotation": [
+          0.0,
+          0.9022263,
+          0.0,
+          0.4312629
+        ],
+        "scale": [
+          0.9807705568697669,
+          0.9807705568697669,
+          0.9807705568697669
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1197
+    },
+    {
+      "name": "Court weeds #88",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -0.5677,
+          0.13,
+          11.6801
+        ],
+        "rotation": [
+          0.0,
+          0.1851347,
+          0.0,
+          -0.9827131
+        ],
+        "scale": [
+          0.8237656697433334,
+          0.8237656697433334,
+          0.8237656697433334
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1198
+    },
+    {
+      "name": "Court weeds #89",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -0.6576,
+          0.13,
+          10.6438
+        ],
+        "rotation": [
+          0.0,
+          0.0804363,
+          0.0,
+          -0.9967597
+        ],
+        "scale": [
+          0.8396338887996228,
+          0.8396338887996228,
+          0.8396338887996228
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1199
+    },
+    {
+      "name": "Court weeds #90",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          4.7136,
+          0.0,
+          17.5305
+        ],
+        "rotation": [
+          0.0,
+          0.7333492,
+          0.0,
+          0.6798521
+        ],
+        "scale": [
+          1.1845817203639486,
+          1.1845817203639486,
+          1.1845817203639486
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1200
+    },
+    {
+      "name": "Court weeds #91",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -17.2664,
+          0.0,
+          7.8563
+        ],
+        "rotation": [
+          0.0,
+          0.9992976,
+          0.0,
+          -0.0374739
+        ],
+        "scale": [
+          0.8194231819005172,
+          0.8194231819005172,
+          0.8194231819005172
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1201
+    },
+    {
+      "name": "Court weeds #92",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -10.3909,
+          0.0,
+          7.7408
+        ],
+        "rotation": [
+          0.0,
+          0.0599823,
+          0.0,
+          0.9981994
+        ],
+        "scale": [
+          0.8368420792679124,
+          0.8368420792679124,
+          0.8368420792679124
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1202
+    },
+    {
+      "name": "Court weeds #93",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          15.8191,
+          0.0,
+          12.2573
+        ],
+        "rotation": [
+          0.0,
+          0.5052426,
+          0.0,
+          0.8629774
+        ],
+        "scale": [
+          1.2363920968794961,
+          1.2363920968794961,
+          1.2363920968794961
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1203
+    },
+    {
+      "name": "Court weeds #94",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -19.2633,
+          0.0,
+          11.7872
+        ],
+        "rotation": [
+          0.0,
+          0.3537028,
+          0.0,
+          0.9353579
+        ],
+        "scale": [
+          0.8982458581217752,
+          0.8982458581217752,
+          0.8982458581217752
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1204
+    },
+    {
+      "name": "Court weeds #95",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          -5.0687,
+          0.0,
+          8.6951
+        ],
+        "rotation": [
+          0.0,
+          0.4191066,
+          0.0,
+          0.9079371
+        ],
+        "scale": [
+          1.1478305942098914,
+          1.1478305942098914,
+          1.1478305942098914
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1205
+    },
+    {
+      "name": "Court weeds #96",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          17.3607,
+          0.0,
+          6.8779
+        ],
+        "rotation": [
+          0.0,
+          0.8377785,
+          0.0,
+          0.5460103
+        ],
+        "scale": [
+          0.9153061046891862,
+          0.9153061046891862,
+          0.9153061046891862
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1206
+    },
+    {
+      "name": "Court weeds #97",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          10.7331,
+          0.0,
+          16.3336
+        ],
+        "rotation": [
+          0.0,
+          0.9855555,
+          0.0,
+          -0.1693525
+        ],
+        "scale": [
+          0.862265025531923,
+          0.862265025531923,
+          0.862265025531923
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1207
+    },
+    {
+      "name": "Court weeds #98",
+      "model": "Props/Outdoor/weeds_1.gltf",
+      "transform": {
+        "translation": [
+          -6.4486,
+          0.0,
+          13.3615
+        ],
+        "rotation": [
+          0.0,
+          0.5825784,
+          0.0,
+          0.8127745
+        ],
+        "scale": [
+          1.231525840702794,
+          1.231525840702794,
+          1.231525840702794
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1208
+    },
+    {
+      "name": "Court weeds #99",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -3.3115,
+          0.0,
+          8.5802
+        ],
+        "rotation": [
+          0.0,
+          0.1928164,
+          0.0,
+          -0.9812348
+        ],
+        "scale": [
+          0.6977558288549331,
+          0.6977558288549331,
+          0.6977558288549331
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1209
+    },
+    {
+      "name": "Court weeds #100",
+      "model": "Props/Outdoor/weeds_2.gltf",
+      "transform": {
+        "translation": [
+          -10.0204,
+          0.0,
+          12.573
+        ],
+        "rotation": [
+          0.0,
+          0.1614602,
+          0.0,
+          -0.9868792
+        ],
+        "scale": [
+          0.91853651790945,
+          0.91853651790945,
+          0.91853651790945
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1210
+    },
+    {
+      "name": "Court weeds #101",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          9.1201,
+          0.0,
+          17.0113
+        ],
+        "rotation": [
+          0.0,
+          0.8563975,
+          0.0,
+          0.5163171
+        ],
+        "scale": [
+          0.7634136956526123,
+          0.7634136956526123,
+          0.7634136956526123
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1211
+    },
+    {
+      "name": "Court weeds #102",
+      "model": "Props/Outdoor/weeds_0.gltf",
+      "transform": {
+        "translation": [
+          4.5138,
+          0.0,
+          6.5034
+        ],
+        "rotation": [
+          0.0,
+          0.294202,
+          0.0,
+          -0.9557433
+        ],
+        "scale": [
+          0.6763613848809158,
+          0.6763613848809158,
+          0.6763613848809158
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1212
+    },
+    {
+      "name": "Entrance hall peel #1",
+      "transform": {
+        "translation": [
+          -5.866,
+          5.5792,
+          -15.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          0.8710026557155849,
+          1.2968440851294698,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_0.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1213
+    },
+    {
+      "name": "Entrance hall damp #2",
+      "transform": {
+        "translation": [
+          5.624,
+          6.9204,
+          -15.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.4243037108157854,
+          1.5592277691337573,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7810764439846922
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1214
+    },
+    {
+      "name": "Entrance hall bloom #3",
+      "transform": {
+        "translation": [
+          -1.231,
+          7.1174,
+          -15.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0554965397283456,
+          0.9652994073322277,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7479874043323633
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1215
+    },
+    {
+      "name": "Entrance hall mold #4",
+      "transform": {
+        "translation": [
+          4.5775,
+          0.338,
+          -15.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          0.9083465431757684,
+          0.6359784650933009,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.6495341742700627
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1216
+    },
+    {
+      "name": "Entrance hall peel #5",
+      "transform": {
+        "translation": [
+          6.2355,
+          5.5727,
+          -0.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.5110172036221252,
+          0.812542779123902,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_0.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1217
+    },
+    {
+      "name": "Entrance hall crack #6",
+      "transform": {
+        "translation": [
+          0.9317,
+          6.652,
+          -0.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.4609443308090653,
+          2.016014484456506,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_1.png",
+        "roughness": 0.85,
+        "opacity": 0.8617124081463714
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1218
+    },
+    {
+      "name": "Entrance hall peel #7",
+      "transform": {
+        "translation": [
+          -1.4937,
+          4.2753,
+          -0.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.726911734359824,
+          1.0500441229573192,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_0.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1219
+    },
+    {
+      "name": "Entrance hall bloom #8",
+      "transform": {
+        "translation": [
+          -1.484,
+          6.9478,
+          -0.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.84236360859983,
+          1.3044130775904996,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.7697495340394273
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1220
+    },
+    {
+      "name": "Entrance hall damp #9",
+      "transform": {
+        "translation": [
+          -6.8,
+          6.5769,
+          -2.7229
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.9561064398565806,
+          2.246141997484737,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.6603491185787822
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1221
+    },
+    {
+      "name": "Entrance hall crack #10",
+      "transform": {
+        "translation": [
+          -6.8,
+          6.8192,
+          -12.2404
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.0792149446110062,
+          1.681671741195939,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_2.png",
+        "roughness": 0.85,
+        "opacity": 0.8276595462754206
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1222
+    },
+    {
+      "name": "Entrance hall bloom #11",
+      "transform": {
+        "translation": [
+          -6.8,
+          0.6696,
+          -2.0434
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.1331770666455858,
+          0.8391990615630823,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7276984184778732
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1223
+    },
+    {
+      "name": "Entrance hall mold #12",
+      "transform": {
+        "translation": [
+          -6.8,
+          0.444,
+          -12.4255
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.915203929599093,
+          0.8479385882128294,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.4966860730691911
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1224
+    },
+    {
+      "name": "Entrance hall bloom #13",
+      "transform": {
+        "translation": [
+          -6.8,
+          7.0507,
+          -6.4013
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.2259161103045442,
+          1.0985478664950556,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.8423792928983747
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1225
+    },
+    {
+      "name": "Entrance hall crack #14",
+      "transform": {
+        "translation": [
+          6.8,
+          6.5619,
+          -5.4089
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.6074540937179413,
+          2.1962584509049896,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_1.png",
+        "roughness": 0.85,
+        "opacity": 0.9068446576908791
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1226
+    },
+    {
+      "name": "Entrance hall peel #15",
+      "transform": {
+        "translation": [
+          6.8,
+          6.3418,
+          -0.9586
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.861271257330966,
+          1.2027896197515582,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_1.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1227
+    },
+    {
+      "name": "Entrance hall bloom #16",
+      "transform": {
+        "translation": [
+          6.8,
+          7.1366,
+          -1.9291
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.267389191379119,
+          0.9268527843937983,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7722760235556988
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1228
+    },
+    {
+      "name": "Entrance hall bloom #17",
+      "transform": {
+        "translation": [
+          6.8,
+          7.0257,
+          -6.0889
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.227455253293986,
+          1.1486952821573957,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.715659066413981
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1229
+    },
+    {
+      "name": "Entrance hall peel #18",
+      "transform": {
+        "translation": [
+          6.8,
+          5.9476,
+          -5.3037
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.0480773999426582,
+          1.2343487394124448,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_0.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1230
+    },
+    {
+      "name": "Entrance hall ceiling damp #19",
+      "transform": {
+        "translation": [
+          -3.0103,
+          7.9,
+          -10.2914
+        ],
+        "rotation": [
+          0.7070726,
+          0.0069516,
+          -0.0069516,
+          0.7070726
+        ],
+        "scale": [
+          1.5589166455483845,
+          1.5589166455483845,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.5457938511100376
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1231
+    },
+    {
+      "name": "Entrance hall ceiling bloom #20",
+      "transform": {
+        "translation": [
+          -3.0103,
+          7.9,
+          -10.2914
+        ],
+        "rotation": [
+          0.7042018,
+          0.06403,
+          -0.06403,
+          0.7042018
+        ],
+        "scale": [
+          1.2471333164387077,
+          1.2471333164387077,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.6533186837618317
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1232
+    },
+    {
+      "name": "Entrance hall rubble #21",
+      "model": "Props/Detail/rubble_2.gltf",
+      "transform": {
+        "translation": [
+          -3.0103,
+          0.0,
+          -10.2914
+        ],
+        "rotation": [
+          0.0,
+          0.2503636,
+          0.0,
+          -0.9681519
+        ],
+        "scale": [
+          1.6698580090819433,
+          1.6698580090819433,
+          1.6698580090819433
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1233
+    },
+    {
+      "name": "Entrance hall ceiling damp #22",
+      "transform": {
+        "translation": [
+          3.5738,
+          7.9,
+          -4.2509
+        ],
+        "rotation": [
+          0.6420231,
+          0.2963213,
+          -0.2963213,
+          0.6420231
+        ],
+        "scale": [
+          1.7628019463629987,
+          1.7628019463629987,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.607252305697294
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1234
+    },
+    {
+      "name": "Entrance hall ceiling bloom #23",
+      "transform": {
+        "translation": [
+          3.5738,
+          7.9,
+          -4.2509
+        ],
+        "rotation": [
+          0.6854758,
+          0.1735596,
+          -0.1735596,
+          0.6854758
+        ],
+        "scale": [
+          1.410241557090399,
+          1.410241557090399,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.6758126357080427
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1235
+    },
+    {
+      "name": "Entrance hall rubble #24",
+      "model": "Props/Detail/rubble_1.gltf",
+      "transform": {
+        "translation": [
+          3.5738,
+          0.0,
+          -4.2509
+        ],
+        "rotation": [
+          0.0,
+          0.5732549,
+          0.0,
+          -0.8193771
+        ],
+        "scale": [
+          1.5067392752222972,
+          1.5067392752222972,
+          1.5067392752222972
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1236
+    },
+    {
+      "name": "Entrance hall ceiling damp #25",
+      "transform": {
+        "translation": [
+          -3.5878,
+          7.9,
+          -4.5244
+        ],
+        "rotation": [
+          0.1315163,
+          0.6947686,
+          -0.6947686,
+          0.1315163
+        ],
+        "scale": [
+          2.098041888284322,
+          2.098041888284322,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.42956605212730153
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1237
+    },
+    {
+      "name": "Entrance hall ceiling bloom #26",
+      "transform": {
+        "translation": [
+          -3.5878,
+          7.9,
+          -4.5244
+        ],
+        "rotation": [
+          -0.2020375,
+          0.6776289,
+          -0.6776289,
+          -0.2020375
+        ],
+        "scale": [
+          1.6784335106274577,
+          1.6784335106274577,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.6550651437553059
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1238
+    },
+    {
+      "name": "Entrance hall rubble #27",
+      "model": "Props/Detail/rubble_1.gltf",
+      "transform": {
+        "translation": [
+          -3.5878,
+          0.0,
+          -4.5244
+        ],
+        "rotation": [
+          0.0,
+          0.1135325,
+          0.0,
+          -0.9935343
+        ],
+        "scale": [
+          1.6797892022711751,
+          1.6797892022711751,
+          1.6797892022711751
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1239
+    },
+    {
+      "name": "Entrance hall ceiling damp #28",
+      "transform": {
+        "translation": [
+          -5.3795,
+          7.9,
+          -3.2495
+        ],
+        "rotation": [
+          -0.3699412,
+          0.6026139,
+          -0.6026139,
+          -0.3699412
+        ],
+        "scale": [
+          2.218762836618692,
+          2.218762836618692,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.43045880917071716
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1240
+    },
+    {
+      "name": "Entrance hall cobweb #29",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -6.54,
+          7.5309,
+          -0.46
+        ],
+        "rotation": [
+          0.0,
+          0.9238795,
+          0.0,
+          0.3826834
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1241
+    },
+    {
+      "name": "Entrance hall cobweb #30",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -6.54,
+          7.475,
+          -15.54
+        ],
+        "rotation": [
+          0.0,
+          0.3826834,
+          0.0,
+          0.9238795
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1242
+    },
+    {
+      "name": "Entrance hall cobweb #31",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          6.54,
+          7.551,
+          -15.54
+        ],
+        "rotation": [
+          0.0,
+          -0.3826834,
+          0.0,
+          0.9238795
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1243
+    },
+    {
+      "name": "Entrance hall fallen frame #32",
+      "model": "Props/picture_frame_2/picture_frame_2.gltf",
+      "transform": {
+        "translation": [
+          -6.692,
+          0.3764,
+          -8.7365
+        ],
+        "rotation": [
+          -0.0960802,
+          0.6969329,
+          0.0950776,
+          0.7042822
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1244
+    },
+    {
+      "name": "Dining room mold #33",
+      "transform": {
+        "translation": [
+          -11.1349,
+          0.4348,
+          -8.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.2151207143795983,
+          0.829667293351654,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.6367344808338041
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1245
+    },
+    {
+      "name": "Dining room peel #34",
+      "transform": {
+        "translation": [
+          -14.3552,
+          2.2682,
+          -8.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          0.49442292035125696,
+          0.7947836314442307,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_0.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1246
+    },
+    {
+      "name": "Dining room mold #35",
+      "transform": {
+        "translation": [
+          -8.6287,
+          0.5125,
+          -8.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.2074714908574558,
+          0.9850835722683521,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.4795920395665257
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1247
+    },
+    {
+      "name": "Dining room peel #36",
+      "transform": {
+        "translation": [
+          -18.8,
+          2.0964,
+          -6.2097
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.8533613810055609,
+          1.4185748663752582,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_0.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1248
+    },
+    {
+      "name": "Dining room mold #37",
+      "transform": {
+        "translation": [
+          -18.8,
+          0.3226,
+          -1.4371
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.8686611081740107,
+          0.605174415566761,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.4783707413508468
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1249
+    },
+    {
+      "name": "Dining room bloom #38",
+      "transform": {
+        "translation": [
+          -18.8,
+          2.7512,
+          -5.0337
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.083503712245958,
+          0.8976464660869747,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.5716720520012692
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1250
+    },
+    {
+      "name": "Dining room mold #39",
+      "transform": {
+        "translation": [
+          -7.2,
+          0.3234,
+          -2.4998
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.8381708651690892,
+          0.6067015958337163,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.44455605079307575
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1251
+    },
+    {
+      "name": "Dining room mold #40",
+      "transform": {
+        "translation": [
+          -7.2,
+          0.3559,
+          -6.795
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.3653025783715829,
+          0.6717633899237733,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.6505800875612928
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1252
+    },
+    {
+      "name": "Dining room peel #41",
+      "transform": {
+        "translation": [
+          -7.2,
+          2.5064,
+          -2.8464
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.5268693482293801,
+          0.8497163153805171,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/peel_1.png",
+        "roughness": 0.85,
+        "opacity": 1.0
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1253
+    },
+    {
+      "name": "Dining room ceiling damp #42",
+      "transform": {
+        "translation": [
+          -14.865,
+          3.5,
+          -1.8659
+        ],
+        "rotation": [
+          -0.2166722,
+          0.6730922,
+          -0.6730922,
+          -0.2166722
+        ],
+        "scale": [
+          1.8910334936264444,
+          1.8910334936264444,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.4377665270493274
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1254
+    },
+    {
+      "name": "Dining room ceiling bloom #43",
+      "transform": {
+        "translation": [
+          -14.865,
+          3.5,
+          -1.8659
+        ],
+        "rotation": [
+          -0.7054844,
+          0.0478729,
+          -0.0478729,
+          -0.7054844
+        ],
+        "scale": [
+          1.5128267949011556,
+          1.5128267949011556,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.6731438746042696
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1255
+    },
+    {
+      "name": "Dining room rubble #44",
+      "model": "Props/Detail/rubble_2.gltf",
+      "transform": {
+        "translation": [
+          -14.865,
+          0.0,
+          -1.8659
+        ],
+        "rotation": [
+          0.0,
+          0.8540166,
+          0.0,
+          0.5202458
+        ],
+        "scale": [
+          1.6939526399923537,
+          1.6939526399923537,
+          1.6939526399923537
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1256
+    },
+    {
+      "name": "Dining room ceiling damp #45",
+      "transform": {
+        "translation": [
+          -16.6892,
+          3.5,
+          -3.9004
+        ],
+        "rotation": [
+          -0.6773166,
+          0.2030818,
+          -0.2030818,
+          -0.6773166
+        ],
+        "scale": [
+          1.7265095033220368,
+          1.7265095033220368,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.677729558352884
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1257
+    },
+    {
+      "name": "Dining room ceiling damp #46",
+      "transform": {
+        "translation": [
+          -14.489,
+          3.5,
+          -7.2149
+        ],
+        "rotation": [
+          0.1560976,
+          0.6896619,
+          -0.6896619,
+          0.1560976
+        ],
+        "scale": [
+          2.117326148598715,
+          2.117326148598715,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.5912312924155476
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1258
+    },
+    {
+      "name": "Dining room cobweb #47",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -7.46,
+          3.0004,
+          -8.54
+        ],
+        "rotation": [
+          0.0,
+          -0.3826834,
+          0.0,
+          0.9238795
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1259
+    },
+    {
+      "name": "Dining room cobweb #48",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -18.54,
+          3.0516,
+          -8.54
+        ],
+        "rotation": [
+          0.0,
+          0.3826834,
+          0.0,
+          0.9238795
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1260
+    },
+    {
+      "name": "Dining room fallen frame #49",
+      "model": "Props/picture_frame_2/picture_frame_2.gltf",
+      "transform": {
+        "translation": [
+          -18.7169,
+          0.3819,
+          -2.7476
+        ],
+        "rotation": [
+          -0.0751398,
+          0.7029997,
+          0.0751175,
+          0.7032089
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1261
+    },
+    {
+      "name": "Servants' corridor crack #50",
+      "transform": {
+        "translation": [
+          -16.7935,
+          2.27,
+          -10.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.5448592273031736,
+          1.9800000000000002,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_2.png",
+        "roughness": 0.85,
+        "opacity": 0.7224537322342814
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1262
+    },
+    {
+      "name": "Servants' corridor crack #51",
+      "transform": {
+        "translation": [
+          -12.8941,
+          2.27,
+          -10.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.1371899214037382,
+          1.9800000000000002,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7221913443366635
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1263
+    },
+    {
+      "name": "Servants' corridor crack #52",
+      "transform": {
+        "translation": [
+          -9.4939,
+          2.27,
+          -9.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.1069911679700295,
+          1.9800000000000002,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7370434003945161
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1264
+    },
+    {
+      "name": "Servants' corridor bloom #53",
+      "transform": {
+        "translation": [
+          -9.0424,
+          0.8195,
+          -9.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.142503037794411,
+          1.138962016412584,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.8714165719844309
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1265
+    },
+    {
+      "name": "Servants' corridor crack #54",
+      "transform": {
+        "translation": [
+          -14.8767,
+          2.4877,
+          -9.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.8628251864486461,
+          1.544641770971094,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_1.png",
+        "roughness": 0.85,
+        "opacity": 0.8595044677818247
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1266
+    },
+    {
+      "name": "Servants' corridor crack #55",
+      "transform": {
+        "translation": [
+          -18.8,
+          2.4848,
+          -9.9606
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.855841572190162,
+          1.5504755354817095,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_0.png",
+        "roughness": 0.85,
+        "opacity": 0.7214221204189825
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1267
+    },
+    {
+      "name": "Servants' corridor mold #56",
+      "transform": {
+        "translation": [
+          -7.2,
+          0.5128,
+          -9.9747
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.042752160139385,
+          0.985507132837643,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.4601325825594436
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1268
+    },
+    {
+      "name": "Servants' corridor ceiling damp #57",
+      "transform": {
+        "translation": [
+          -12.1312,
+          3.5,
+          -9.9833
+        ],
+        "rotation": [
+          -0.069574,
+          0.7036757,
+          -0.7036757,
+          -0.069574
+        ],
+        "scale": [
+          1.8165857945132635,
+          1.8165857945132635,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.6263243658005323
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1269
+    },
+    {
+      "name": "Servants' corridor ceiling damp #58",
+      "transform": {
+        "translation": [
+          -10.4021,
+          3.5,
+          -10.0145
+        ],
+        "rotation": [
+          0.2823895,
+          0.6482717,
+          -0.6482717,
+          0.2823895
+        ],
+        "scale": [
+          1.7696983606601875,
+          1.7696983606601875,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.4085790374638532
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1270
+    },
+    {
+      "name": "Servants' corridor cobweb #59",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -18.54,
+          3.057,
+          -9.46
+        ],
+        "rotation": [
+          0.0,
+          0.9238795,
+          0.0,
+          0.3826834
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1271
+    },
+    {
+      "name": "Servants' corridor cobweb #60",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -7.46,
+          3.0875,
+          -9.46
+        ],
+        "rotation": [
+          0.0,
+          -0.9238795,
+          0.0,
+          0.3826834
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1272
+    },
+    {
+      "name": "Kitchen crack #61",
+      "transform": {
+        "translation": [
+          -13.9343,
+          2.3678,
+          -22.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0956372692156882,
+          1.7843555160973517,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7491171710712894
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1273
+    },
+    {
+      "name": "Kitchen damp #62",
+      "transform": {
+        "translation": [
+          -17.1115,
+          2.4,
+          -11.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.884470965219342,
+          1.8,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.7135281509543299
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1274
+    },
+    {
+      "name": "Kitchen crack #63",
+      "transform": {
+        "translation": [
+          -13.0572,
+          2.2837,
+          -11.2
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.2626855256803247,
+          1.952676286228547,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_1.png",
+        "roughness": 0.85,
+        "opacity": 0.7675788013963705
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1275
+    },
+    {
+      "name": "Kitchen crack #64",
+      "transform": {
+        "translation": [
+          -11.2,
+          2.5268,
+          -17.9031
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.8682101846674901,
+          1.4663061415364547,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_0.png",
+        "roughness": 0.85,
+        "opacity": 0.9466402916947704
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1276
+    },
+    {
+      "name": "Kitchen bloom #65",
+      "transform": {
+        "translation": [
+          -11.2,
+          2.7757,
+          -21.2519
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.7643091325650961,
+          0.8485397945833704,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.8357684440968238
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1277
+    },
+    {
+      "name": "Kitchen mold #66",
+      "transform": {
+        "translation": [
+          -11.2,
+          0.425,
+          -13.6943
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.8877552196991813,
+          0.8100404018127962,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "../Factory/Decals/mold.png",
+        "roughness": 0.85,
+        "opacity": 0.6530579688659506
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1278
+    },
+    {
+      "name": "Kitchen ceiling damp #67",
+      "transform": {
+        "translation": [
+          -15.4506,
+          3.5,
+          -13.8053
+        ],
+        "rotation": [
+          -0.5456303,
+          0.4497639,
+          -0.4497639,
+          -0.5456303
+        ],
+        "scale": [
+          1.9621077155930442,
+          1.9621077155930442,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.44502442126737385
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1279
+    },
+    {
+      "name": "Kitchen ceiling bloom #68",
+      "transform": {
+        "translation": [
+          -15.4506,
+          3.5,
+          -13.8053
+        ],
+        "rotation": [
+          -0.1452554,
+          0.6920266,
+          -0.6920266,
+          -0.1452554
+        ],
+        "scale": [
+          1.5696861724744355,
+          1.5696861724744355,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_0.png",
+        "roughness": 0.85,
+        "opacity": 0.6094517059551441
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1280
+    },
+    {
+      "name": "Kitchen rubble #69",
+      "model": "Props/Detail/rubble_1.gltf",
+      "transform": {
+        "translation": [
+          -15.4506,
+          0.0,
+          -13.8053
+        ],
+        "rotation": [
+          0.0,
+          0.9827434,
+          0.0,
+          -0.1849743
+        ],
+        "scale": [
+          1.6541140772999756,
+          1.6541140772999756,
+          1.6541140772999756
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1281
+    },
+    {
+      "name": "Kitchen ceiling damp #70",
+      "transform": {
+        "translation": [
+          -16.4826,
+          3.5,
+          -15.3544
+        ],
+        "rotation": [
+          -0.7005278,
+          0.0962332,
+          -0.0962332,
+          -0.7005278
+        ],
+        "scale": [
+          2.2523442128866527,
+          2.2523442128866527,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.44646050857180763
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1282
+    },
+    {
+      "name": "Kitchen ceiling bloom #71",
+      "transform": {
+        "translation": [
+          -16.4826,
+          3.5,
+          -15.3544
+        ],
+        "rotation": [
+          -0.5196611,
+          0.4795335,
+          -0.4795335,
+          -0.5196611
+        ],
+        "scale": [
+          1.8018753703093222,
+          1.8018753703093222,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.6606507088783564
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1283
+    },
+    {
+      "name": "Kitchen rubble #72",
+      "model": "Props/Detail/rubble_2.gltf",
+      "transform": {
+        "translation": [
+          -16.4826,
+          0.0,
+          -15.3544
+        ],
+        "rotation": [
+          0.0,
+          0.9136402,
+          0.0,
+          0.4065237
+        ],
+        "scale": [
+          1.4886890795862915,
+          1.4886890795862915,
+          1.4886890795862915
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1284
+    },
+    {
+      "name": "Kitchen ceiling damp #73",
+      "transform": {
+        "translation": [
+          -17.1708,
+          3.5,
+          -21.8016
+        ],
+        "rotation": [
+          0.3675405,
+          0.6040811,
+          -0.6040811,
+          0.3675405
+        ],
+        "scale": [
+          2.0764000495146897,
+          2.0764000495146897,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.42227780469315424
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1285
+    },
+    {
+      "name": "Kitchen cobweb #74",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -11.46,
+          3.141,
+          -22.54
+        ],
+        "rotation": [
+          0.0,
+          -0.3826834,
+          0.0,
+          0.9238795
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1286
+    },
+    {
+      "name": "Kitchen cobweb #75",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -18.54,
+          3.0235,
+          -22.54
+        ],
+        "rotation": [
+          0.0,
+          0.3826834,
+          0.0,
+          0.9238795
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1287
+    },
+    {
+      "name": "Pantry crack #76",
+      "transform": {
+        "translation": [
+          -10.8,
+          2.4804,
+          -13.8842
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          0.9674552373300954,
+          1.5591098970890664,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_0.png",
+        "roughness": 0.85,
+        "opacity": 0.7007241610362858
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1288
+    },
+    {
+      "name": "Pantry crack #77",
+      "transform": {
+        "translation": [
+          -7.2,
+          2.27,
+          -14.5487
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.2083708295853746,
+          1.9800000000000002,
+          0.09
+        ]
+      },
+      "decal": {
+        "texture": "Decals/crack_0.png",
+        "roughness": 0.85,
+        "opacity": 0.8271241836277782
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1289
+    },
+    {
+      "name": "Pantry ceiling damp #78",
+      "transform": {
+        "translation": [
+          -9.1658,
+          3.5,
+          -12.3779
+        ],
+        "rotation": [
+          -0.4754822,
+          0.5233705,
+          -0.5233705,
+          -0.4754822
+        ],
+        "scale": [
+          1.3119912185384508,
+          1.3119912185384508,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.43017938683675305
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1290
+    },
+    {
+      "name": "Pantry ceiling bloom #79",
+      "transform": {
+        "translation": [
+          -9.1658,
+          3.5,
+          -12.3779
+        ],
+        "rotation": [
+          0.2705953,
+          0.6532826,
+          -0.6532826,
+          0.2705953
+        ],
+        "scale": [
+          1.0495929748307606,
+          1.0495929748307606,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/bloom_1.png",
+        "roughness": 0.85,
+        "opacity": 0.6559162920270298
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1291
+    },
+    {
+      "name": "Pantry rubble #80",
+      "model": "Props/Detail/rubble_0.gltf",
+      "transform": {
+        "translation": [
+          -9.1658,
+          0.0,
+          -12.3779
+        ],
+        "rotation": [
+          0.0,
+          0.3224919,
+          0.0,
+          -0.9465722
+        ],
+        "scale": [
+          1.5811390148771585,
+          1.5811390148771585,
+          1.5811390148771585
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1292
+    },
+    {
+      "name": "Pantry cobweb #81",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -10.54,
+          3.1268,
+          -11.46
+        ],
+        "rotation": [
+          0.0,
+          0.9238795,
+          0.0,
+          0.3826834
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1293
+    },
+    {
+      "name": "Pantry cobweb #82",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -7.46,
+          3.1381,
+          -15.54
+        ],
+        "rotation": [
+          0.0,
+          -0.3826834,
+          0.0,
+          0.9238795
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1294
+    },
+    {
+      "name": "Portrait gallery ceiling damp #83",
+      "transform": {
+        "translation": [
+          -8.9643,
+          7.3,
+          -13.4588
+        ],
+        "rotation": [
+          0.3049582,
+          0.6379659,
+          -0.6379659,
+          0.3049582
+        ],
+        "scale": [
+          1.546021318779498,
+          1.546021318779498,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_1.png",
+        "roughness": 0.85,
+        "opacity": 0.48518666811367284
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1295
+    },
+    {
+      "name": "Portrait gallery ceiling damp #84",
+      "transform": {
+        "translation": [
+          -9.6409,
+          7.3,
+          -14.4591
+        ],
+        "rotation": [
+          -0.4714771,
+          0.5269813,
+          -0.5269813,
+          -0.4714771
+        ],
+        "scale": [
+          1.4877085232659477,
+          1.4877085232659477,
+          0.5
+        ]
+      },
+      "decal": {
+        "texture": "Decals/damp_0.png",
+        "roughness": 0.85,
+        "opacity": 0.5962287497469168
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1296
+    },
+    {
+      "name": "Portrait gallery cobweb #85",
+      "model": "Props/cobweb.gltf",
+      "transform": {
+        "translation": [
+          -7.46,
+          6.9255,
+          -11.46
+        ],
+        "rotation": [
+          0.0,
+          -0.9238795,
+          0.0,
+          0.3826834
+        ]
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1297
+    },
+    {
+      "name": "Hall leaves #86",
+      "transform": {
+        "translation": [
+          -0.5857,
+          0.0,
+          -1.5
+        ],
+        "rotation": [
+          0.418401,
+          0.5700356,
+          0.5700356,
+          -0.418401
+        ],
+        "scale": [
+          2.6,
+          2.6,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_0.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1298
+    },
+    {
+      "name": "Hall leaves #87",
+      "transform": {
+        "translation": [
+          1.9,
+          0.0,
+          -0.9
+        ],
+        "rotation": [
+          -0.6967698,
+          0.1204652,
+          0.1204652,
+          0.6967698
+        ],
+        "scale": [
+          1.6,
+          1.6,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_1.png",
+        "roughness": 0.9,
+        "opacity": 0.8
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1299
+    },
+    {
+      "name": "Court leaves #88",
+      "transform": {
+        "translation": [
+          -9.0,
+          0.0,
+          1.9
+        ],
+        "rotation": [
+          0.0450292,
+          0.7056716,
+          0.7056716,
+          -0.0450292
+        ],
+        "scale": [
+          3.8,
+          3.8,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_1.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1300
+    },
+    {
+      "name": "Court leaves #89",
+      "transform": {
+        "translation": [
+          9.5,
+          0.0,
+          1.8
+        ],
+        "rotation": [
+          -0.4908979,
+          0.5089394,
+          0.5089394,
+          0.4908979
+        ],
+        "scale": [
+          3.6,
+          3.6,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_0.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1301
+    },
+    {
+      "name": "Court leaves #90",
+      "transform": {
+        "translation": [
+          -17.0,
+          0.0,
+          2.0
+        ],
+        "rotation": [
+          -0.3076485,
+          0.6366729,
+          0.6366729,
+          0.3076485
+        ],
+        "scale": [
+          3.6,
+          3.6,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_1.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1302
+    },
+    {
+      "name": "Court leaves #91",
+      "transform": {
+        "translation": [
+          16.5,
+          0.0,
+          2.1
+        ],
+        "rotation": [
+          0.4416541,
+          0.5522152,
+          0.5522152,
+          -0.4416541
+        ],
+        "scale": [
+          3.8,
+          3.8,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_1.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1303
+    },
+    {
+      "name": "Court leaves #92",
+      "transform": {
+        "translation": [
+          -6.0,
+          0.0,
+          20.2
+        ],
+        "rotation": [
+          -0.0745322,
+          0.7031678,
+          0.7031678,
+          0.0745322
+        ],
+        "scale": [
+          3.8,
+          3.8,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_1.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1304
+    },
+    {
+      "name": "Court leaves #93",
+      "transform": {
+        "translation": [
+          7.5,
+          0.0,
+          20.4
+        ],
+        "rotation": [
+          -0.3985463,
+          0.5840898,
+          0.5840898,
+          0.3985463
+        ],
+        "scale": [
+          3.6,
+          3.6,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_0.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1305
+    },
+    {
+      "name": "Court leaves #94",
+      "transform": {
+        "translation": [
+          -3.6,
+          0.0,
+          2.6
+        ],
+        "rotation": [
+          0.2028559,
+          0.6773843,
+          0.6773843,
+          -0.2028559
+        ],
+        "scale": [
+          2.6,
+          2.6,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_0.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1306
+    },
+    {
+      "name": "Court leaves #95",
+      "transform": {
+        "translation": [
+          3.4,
+          0.0,
+          2.4
+        ],
+        "rotation": [
+          -0.1934157,
+          0.6801399,
+          0.6801399,
+          0.1934157
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          0.6
+        ]
+      },
+      "decal": {
+        "texture": "Decals/leaves_0.png",
+        "roughness": 0.9,
+        "opacity": 0.95
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 1307
     }
   ],
   "environment": {

@@ -49,7 +49,7 @@ The library, the nursery, the attic and the two stairwells wait for Phase 29: th
 - **Seen:** captures of the five rooms, of the drawing room, study, bedroom, upper corridor, cellar corridor, wine cellar, boiler room, chapel and boathouse, and of the garden.
 - **Tested:** the level's audit passes (216 checks), and `BlocksTest`'s manor tests.
 - **Size:** 23 room models, 203,000 triangles in all; the dining room's is 33,000. The kit is 258 MB, 37 MB more.
-- **GPU time** at native 1080p, High, dynamic resolution off, one run each:
+- **GPU time** at native 1080p, dynamic resolution off, one run each. The quality was Ultra, the setting saved on the owner's machine, and not High as first written here (found and corrected with ADR-0176, which measures both):
 
   | Place | Before (main) | Now |
   |---|---|---|

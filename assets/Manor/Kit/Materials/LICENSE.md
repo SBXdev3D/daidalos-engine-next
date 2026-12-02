@@ -24,6 +24,7 @@ From [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com),
 | painted_wall | Poly Haven: [beige_wall_001](https://polyhaven.com/a/beige_wall_001) | painted walls of the service rooms | 3.0 m | 0 mm |
 | cobbles | Poly Haven: [mossy_cobblestone](https://polyhaven.com/a/mossy_cobblestone) | the courts: mossy cobbles | 2.0 m | 20 mm |
 | ground | Poly Haven: [brown_mud_leaves_01](https://polyhaven.com/a/brown_mud_leaves_01) | the garden's ground: mud and dead leaves | 2.0 m | 20 mm |
+| bark | Poly Haven: [bark_brown_02](https://polyhaven.com/a/bark_brown_02) | the court's dead trees | 1.0 m | 20 mm |
 
 Made by the project (daidalos-engine-next-scripts/make_kit_textures.py), under its own licence (MIT OR Apache-2.0):
 
