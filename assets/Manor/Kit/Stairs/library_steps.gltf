@@ -67,67 +67,67 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 51390,
+   "count": 41863,
    "max": [
     1.069000005722046,
-    5.0289998054504395,
+    4.7242751121521,
     4.223999977111816
    ],
    "min": [
     -1.069000005722046,
     -0.004999999888241291,
-    -4.184000015258789
+    -4.010000228881836
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 51390,
+   "count": 41863,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 51390,
+   "count": 41863,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 193800,
+   "count": 155448,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 616680,
+   "byteLength": 502356,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 616680,
-   "byteOffset": 616680,
+   "byteLength": 502356,
+   "byteOffset": 502356,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 411120,
-   "byteOffset": 1233360,
+   "byteLength": 334904,
+   "byteOffset": 1004712,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 387600,
-   "byteOffset": 1644480,
+   "byteLength": 310896,
+   "byteOffset": 1339616,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 2032080,
+   "byteLength": 1650512,
    "uri": "library_steps.bin"
   }
  ],

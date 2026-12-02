@@ -32,3 +32,5 @@ Made by the project (daidalos-engine-next-scripts/make_kit_textures.py), under i
 |---|---|---|---|
 | damask | silk damask wallpaper, tone on tone: tinted by each room | 1.1 by 1.54 m | 0 mm |
 | runner | the stair carpet, across its width | 1.0 by 0.7 m | 0 mm |
+| books | book spines, one to a cell of an atlas (ADR-0162) | 1.0 by 1.0 m | 0 mm |
+| velvet_plain | Poly Haven's velour velvet (CC0) with its colour taken out, for the velvets that are not red | 0.28 by 0.28 m | 0 mm |

@@ -11,6 +11,7 @@
 #include <daidalos/scene/SaveGame.hpp>
 #include <daidalos/scene/Scene.hpp>
 
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -27,11 +28,15 @@ void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, co
 
 /// What a zombie is besides its model. ragdoll is the model's .ragdoll.json file under the asset root (ADR-0131):
 /// it falls as one when it dies, or plays its die clip without one. creature names its breed ("dog", or the dead:
-/// ADR-0149), and pack the others it calls when it sees the player.
+/// ADR-0149), and pack the others it calls when it sees the player. wakes names what wakes it (ADR-0162): until
+/// then it is nowhere, unseen and thinking of nothing; wakesAt is where it stands when it wakes, if not where it
+/// waited.
 struct ZombieSetup {
     std::string ragdoll;
     std::string creature;
     std::string pack;
+    std::string wakes;
+    std::optional<glm::vec3> wakesAt;
 };
 
 /// Makes a zombie of a level node standing on the floor, with its model as a child. patrol is the
@@ -51,6 +56,10 @@ void UpdateWeapons(daidalos::scene::Scene& scene, daidalos::ecs::Entity player,
 /// Fires the shot cues the level's sequences played (ADR-0129), as the player's weapon of that name would, from
 /// an unseen gun: heard where it is fired, landing as the player's shots land. It hurts no zombie.
 void FireCueShots(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
+
+/// Wakes the zombies that wait for this name (ADR-0162): each is seen from then on, where it was told to stand,
+/// and comes for the player.
+void WakeZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, std::string_view name);
 
 /// What the zombies see, decide and do, on every fixed step.
 void UpdateZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, float step);

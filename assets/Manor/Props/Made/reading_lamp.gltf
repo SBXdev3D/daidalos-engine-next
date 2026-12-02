@@ -1,0 +1,332 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_kit2.py (Blender)",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: see Kit/Materials/LICENSE.md."
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "reading_lamp"
+  }
+ ],
+ "materials": [
+  {
+   "name": "brass",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.52,
+     0.38,
+     0.17,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.46
+   },
+   "extras": {
+    "surface": "metal",
+    "age": 0.6
+   }
+  },
+  {
+   "name": "enamel_green",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.04,
+     0.16,
+     0.09,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.25
+   },
+   "extras": {
+    "surface": "glass",
+    "age": 0.4
+   }
+  },
+  {
+   "name": "ivory",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.62,
+     0.57,
+     0.44,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.5
+   },
+   "extras": {
+    "surface": "wood",
+    "age": 0.6
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "reading_lamp",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "TANGENT": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TEXCOORD_0": 7,
+      "TANGENT": 8
+     },
+     "indices": 9,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 10,
+      "NORMAL": 11,
+      "TEXCOORD_0": 12,
+      "TANGENT": 13
+     },
+     "indices": 14,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 178,
+   "max": [
+    0.08500000089406967,
+    0.3499999940395355,
+    0.08500000089406967
+   ],
+   "min": [
+    -0.08500000089406967,
+    0,
+    -0.08500000089406967
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 178,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 178,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 178,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 504,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 67,
+   "max": [
+    0.13500000536441803,
+    0.3919999897480011,
+    0.13500000536441803
+   ],
+   "min": [
+    -0.13500000536441803,
+    0.30000001192092896,
+    -0.13500000536441803
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 67,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 67,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 67,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 240,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 67,
+   "max": [
+    0.12999999523162842,
+    0.38600000739097595,
+    0.12999999523162842
+   ],
+   "min": [
+    -0.12999999523162842,
+    0.30000001192092896,
+    -0.12999999523162842
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 67,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 67,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 67,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5123,
+   "count": 240,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 2136,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2136,
+   "byteOffset": 2136,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1424,
+   "byteOffset": 4272,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2848,
+   "byteOffset": 5696,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1008,
+   "byteOffset": 8544,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 804,
+   "byteOffset": 9552,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 804,
+   "byteOffset": 10356,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 536,
+   "byteOffset": 11160,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1072,
+   "byteOffset": 11696,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 480,
+   "byteOffset": 12768,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 804,
+   "byteOffset": 13248,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 804,
+   "byteOffset": 14052,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 536,
+   "byteOffset": 14856,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1072,
+   "byteOffset": 15392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 480,
+   "byteOffset": 16464,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 16944,
+   "uri": "reading_lamp.bin"
+  }
+ ]
+}

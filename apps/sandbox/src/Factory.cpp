@@ -1789,7 +1789,11 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             AddZombie(scene, entity, placed->root, tags.Value("patrol"),
                       ZombieSetup{.ragdoll = std::move(ragdoll),
                                   .creature = std::string(tags.Value("creature")),
-                                  .pack = std::string(tags.Value("pack"))});
+                                  .pack = std::string(tags.Value("pack")),
+                                  .wakes = std::string(tags.Value("wakes")),
+                                  .wakesAt = tags.Value("wakes_at").empty()
+                                                 ? std::nullopt
+                                                 : std::optional<glm::vec3>(Vector(tags, "wakes_at"))});
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "item_box") {
@@ -2262,6 +2266,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             // The way out (ADR-0084): the level ends, as when the last zombie dies.
             if (event == "exit") {
                 world.Get<Player>(entity).escaped = true;
+            }
+            // What waited for this wakes (ADR-0162): "wake" and its name.
+            if (event.starts_with("wake ")) {
+                WakeZombies(scene, entity, std::string_view(event).substr(5));
             }
             // An ambush: a noise where the player is, loud enough for the zombies around to come.
             if (event == "ambush") {

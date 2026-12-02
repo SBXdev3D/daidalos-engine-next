@@ -6,6 +6,7 @@
 #include <daidalos/resources/ModelData.hpp>
 #include <daidalos/scene/Blocks.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/Sequence.hpp>
 
 #include <glm/geometric.hpp>
 #include <gtest/gtest.h>
@@ -13,7 +14,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <string>
 #include <utility>
@@ -256,6 +259,41 @@ TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
         EXPECT_LE(after, kLining) << name << ": the gap beside it";
         EXPECT_LE(under, kFloor) << name << ": the gap under it";
         EXPECT_GT(under, 0.0f) << name << ": it drags on the floor";
+    }
+}
+
+TEST(BlocksTest, WhatSleepsInTheManorHasSomethingToWakeIt) {
+    // ADR-0162: what waits for a name ("wakes") is nowhere until a sequence says "wake" and that name. Every such
+    // name is said by a sequence that one of the level's triggers plays, and none is said for nothing.
+    const std::filesystem::path manor = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor";
+    const core::Result<scene::Level> level = scene::LoadLevelFile(manor / "Manor.level.json");
+    ASSERT_TRUE(level.has_value()) << core::Format(level.error());
+    std::map<std::string, int, std::less<>> waiting;
+    std::map<std::string, int, std::less<>> woken;
+    for (const scene::LevelEntity& entity : level->entities) {
+        if (entity.game && entity.game->Has("wakes")) {
+            ++waiting[std::string(entity.game->Value("wakes"))];
+        }
+        if (!entity.trigger) {
+            continue;
+        }
+        std::ifstream file(manor / entity.trigger->sequence, std::ios::binary);
+        ASSERT_TRUE(file.is_open()) << entity.name << ": " << entity.trigger->sequence;
+        const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        const core::Result<scene::Sequence> sequence = scene::ParseSequence(text, entity.trigger->sequence);
+        ASSERT_TRUE(sequence.has_value()) << entity.name << ": " << core::Format(sequence.error());
+        for (const scene::Cue& cue : sequence->cues) {
+            if (cue.kind == scene::Cue::Kind::Event && cue.name.starts_with("wake ")) {
+                ++woken[cue.name.substr(5)];
+            }
+        }
+    }
+    EXPECT_FALSE(waiting.empty());
+    for (const auto& [name, count] : waiting) {
+        EXPECT_TRUE(woken.contains(name)) << count << " wait for '" << name << "', which nothing says";
+    }
+    for (const auto& [name, count] : woken) {
+        EXPECT_TRUE(waiting.contains(name)) << "'wake " << name << "' wakes nothing";
     }
 }
 
