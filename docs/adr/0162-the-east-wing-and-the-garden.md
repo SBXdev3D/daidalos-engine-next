@@ -73,7 +73,7 @@ The owner wants every room at the hall's finish: dense, old, used and abandoned,
 - **Known limits:**
   - the corner under the library's gallery, the west cages and the stairwells' lower flights are dark;
   - a picture hung on panelling must stand off it by the panelling's depth, or only its frame shows. The study's two do; the script does not check it;
-  - the garden's paving and the roofs shine pale under the sky at a low angle. The paving's tint went from 0.62 to 0.17, since the paths lay like snow, and an urn's plain white stone was replaced by a stained one; the sheen at a low angle stays;
+  - the garden's paving and the roofs shine pale under the sky at a low angle. The paving's tint went from 0.62 to 0.17, since the paths lay like snow, and the garden's dressed stone (kerbs, copings, the basin, benches, urns) is a stained set where the front's is plain; the sheen at a low angle stays;
   - the garden's dead trees are the court's, with the kerbs of their pits;
   - the kennels' dogs walk the aisle: no cage holds one;
   - a player who stands still by the conservatory's window dies in about five seconds, between the dog and the dead man already there. For the balance step (30.2);
