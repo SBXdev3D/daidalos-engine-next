@@ -169,6 +169,8 @@ struct Shell::State {
     /// tools' frame summary.
     void StartRecording(app::Application& app) {
         if (!app.RecordingAvailable()) {
+            // A flight whose frames are logged (ADR-0168) ends the game where it ends, as a filmed one does.
+            recordingSequence = app.LoggingFrames();
             return;
         }
 #if DAI_DEV_TOOLS

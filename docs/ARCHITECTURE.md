@@ -319,6 +319,8 @@ flowchart LR
     O --> R["Resources<br/>AssetLibrary::Describe"]
 ```
 
+Every build can also keep a log of its frames (`renderer.log_frames <file>`, ADR-0168): each frame's time on the clock, the GPU's, the render scale, the camera's place and what the frame's parts took on the CPU, written as CSV when the game stops, with a summary in the log. `scripts/profile_flight.py` flies sequences with it and sums the frames up by room.
+
 The console runs a command, shows a cvar, or sets one for this run; its log is a sink that keeps the last lines from every thread. Components have no reflection: each type the inspector shows has a small function that draws it, and games add their own components, windows and commands.
 
 ## Particles
@@ -375,9 +377,9 @@ A tag `vX.Y.Z` runs the Release workflow (ADR-0038): it builds the `*-shipping` 
 - Fog lit by many lights far from the camera is blotchy: a froxel rarely finds a panel next to it among hundreds of lights (ADR-0051). Boxes of fog do not shadow light, and the fog has no bounced light.
 - The view distance cuts the scene sharply where fog does not hide it, and a wide field of view stretches the weapon held in front of the camera, which has no field of view of its own.
 - Reflections show no glass, and shadows and indirect light go through glass untinted. Glass is smooth, and blurred reflections of metals are dark: the cache holds diffuse light only.
-- Sound passes through walls and doors: there is no occlusion.
+- Sound meets the level's static geometry as one mesh, made again when geometry is added (ADR-0168), and its doors as meshes that move; nothing is traced for a sound faded out by its distance. Reverb and the paths around corners come from a worker thread, a fraction of a second behind the listener.
 - Volumes are read at startup and cannot change during play.
-- Joint matrices are computed and uploaded for every skinned mesh, even out of view, and collisions use the bind pose of skinned meshes.
+- Joint matrices are computed and uploaded for every skeleton, once whatever the number of its parts (ADR-0168), even out of view; every skinned mesh is skinned and its acceleration structure refitted each frame, wherever it is. Collisions use the bind pose of skinned meshes.
 - Nothing culls: every `DrawItem` is drawn.
 - There are no text input events, so ImGui text fields do not work.
 - Creating a model's GPU objects still happens on the main thread: about 10 ms for the Factory level in Release, which is less than a frame at 60 Hz but more than one at 144 Hz.

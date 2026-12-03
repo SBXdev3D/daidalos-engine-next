@@ -113,5 +113,6 @@ The engine runs what every level needs: physics, particles, lights and their ani
 
 - `cmake --preset windows-msvc-shipping`, `cmake --build --preset windows-msvc-shipping`, then `cpack --preset windows-msvc-shipping` builds the archive (ADR-0038, ADR-0081). It holds the game, `assets/`, the settings files, the licences and the third-party notices, and leaves out the debug overlay, the editor, the tools and the tests.
 - A `vX.Y.Z` tag runs the release workflow. It builds the Windows and Linux archives and drafts a GitHub release. It also keeps the Windows PDBs apart, for crash reports of that build (`crash-report --symbols`, ADR-0080).
-- The archive is checked by unpacking it in a fresh folder and starting the game from there (`scripts/check_package.py`).
+- The archive is checked by unpacking it in a fresh folder and starting each game from there (`scripts/check_package.py`).
+- How a game runs is measured by flying it through sequences: `python scripts/profile_flight.py --sequences Manor/Sequences/hall_tour.sequence.json --build build/windows-msvc-shipping --run-from .` prints frames a second, the slowest hundredth, late frames, GPU time and render scale by room (ADR-0168).
 - When a player's game crashes, a report appears beside the dump in `crashdumps/` at the next start, and the menu says so. The player decides whether to send it: the engine sends nothing.

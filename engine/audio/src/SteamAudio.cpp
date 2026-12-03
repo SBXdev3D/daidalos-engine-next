@@ -50,6 +50,13 @@ IPLMaterial ToIpl(const AcousticMaterial& material) {
     return result;
 }
 
+/// Whether the voice still reaches the listener: at twice its maximum distance it has faded out (Scene::Placed),
+/// and nothing is traced for it.
+bool Heard(const Scene::Listener& listener, const Scene::Voice& voice) {
+    const float maximum = std::max(voice.maxDistance, voice.minDistance);
+    return maximum <= 0.0f || glm::distance(voice.position, listener.position) < 2.0f * maximum;
+}
+
 IPLCoordinateSpace3 ListenerSpace(const Scene::Listener& listener) {
     const glm::vec3 ahead = glm::normalize(listener.forward);
     const glm::vec3 right = glm::normalize(glm::cross(ahead, listener.up));
@@ -535,9 +542,9 @@ Scene::~Scene() {
         iplStaticMeshRelease(&movable.mesh);
         iplSceneRelease(&movable.subScene);
     }
-    for (IPLStaticMesh& mesh : m_static) {
-        iplStaticMeshRemove(mesh, m_scene);
-        iplStaticMeshRelease(&mesh);
+    if (m_static != nullptr) {
+        iplStaticMeshRemove(m_static, m_scene);
+        iplStaticMeshRelease(&m_static);
     }
     iplSimulatorRelease(&m_simulator);
     iplSceneRelease(&m_scene);
@@ -580,24 +587,78 @@ IPLStaticMesh Scene::MakeMesh(IPLScene scene, std::span<const glm::vec3> positio
 
 void Scene::AddStatic(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices,
                       const AcousticMaterial& material) {
-    // The scene changes only while the worker does not trace it.
-    const std::scoped_lock lock(m_simulation);
-    if (IPLStaticMesh mesh = MakeMesh(m_scene, positions, indices, material)) {
-        iplStaticMeshAdd(mesh, m_scene);
-        m_static.push_back(mesh);
-        HashGeometry(positions, indices);
-        // Triangles that face up are floors, where probes for pathing go.
-        for (std::size_t index = 0; index + 2 < indices.size(); index += 3) {
-            const glm::vec3& a = positions[indices[index]];
-            const glm::vec3& b = positions[indices[index + 1]];
-            const glm::vec3& c = positions[indices[index + 2]];
-            const glm::vec3 normal = glm::cross(b - a, c - a);
-            if (glm::length(normal) > 1e-6f && std::abs(glm::normalize(normal).y) > 0.8f) {
-                m_floors.insert(m_floors.end(), {a, b, c});
-            }
-        }
-        m_dirty = true;
+    if (indices.size() < 3) {
+        return;
     }
+    // The geometry changes only while the worker does not trace it.
+    const std::scoped_lock lock(m_simulation);
+    StaticGeometry& all = m_staticGeometry;
+    const auto known = std::ranges::find(all.materials, material);
+    const auto materialIndex = static_cast<IPLint32>(known - all.materials.begin());
+    if (known == all.materials.end()) {
+        all.materials.push_back(material);
+    }
+    const auto first = static_cast<IPLint32>(all.vertices.size());
+    all.vertices.reserve(all.vertices.size() + positions.size());
+    for (const glm::vec3& position : positions) {
+        all.vertices.push_back(ToIpl(position));
+    }
+    for (std::size_t index = 0; index + 2 < indices.size(); index += 3) {
+        all.triangles.push_back(
+            {{first + static_cast<IPLint32>(indices[index]), first + static_cast<IPLint32>(indices[index + 1]),
+              first + static_cast<IPLint32>(indices[index + 2])}});
+        all.materialIndices.push_back(materialIndex);
+        // Triangles that face up are floors, where probes for pathing go.
+        const glm::vec3& a = positions[indices[index]];
+        const glm::vec3& b = positions[indices[index + 1]];
+        const glm::vec3& c = positions[indices[index + 2]];
+        const glm::vec3 normal = glm::cross(b - a, c - a);
+        if (glm::length(normal) > 1e-6f && std::abs(glm::normalize(normal).y) > 0.8f) {
+            m_floors.insert(m_floors.end(), {a, b, c});
+        }
+    }
+    ++all.meshes;
+    m_triangles += indices.size() / 3;
+    HashGeometry(positions, indices);
+    m_staticChanged = true;
+}
+
+void Scene::MergeStatic() {
+    if (!m_staticChanged) {
+        return;
+    }
+    m_staticChanged = false;
+    const auto start = std::chrono::steady_clock::now();
+    StaticGeometry& all = m_staticGeometry;
+    std::vector<IPLMaterial> materials;
+    materials.reserve(all.materials.size());
+    for (const AcousticMaterial& material : all.materials) {
+        materials.push_back(ToIpl(material));
+    }
+    IPLStaticMeshSettings settings{};
+    settings.numVertices = static_cast<IPLint32>(all.vertices.size());
+    settings.numTriangles = static_cast<IPLint32>(all.triangles.size());
+    settings.numMaterials = static_cast<IPLint32>(materials.size());
+    settings.vertices = all.vertices.data();
+    settings.triangles = all.triangles.data();
+    settings.materialIndices = all.materialIndices.data();
+    settings.materials = materials.data();
+    IPLStaticMesh merged = nullptr;
+    if (iplStaticMeshCreate(m_scene, &settings, &merged) != IPL_STATUS_SUCCESS) {
+        // What was traced before goes on being traced.
+        DAI_LOG_WARNING(kModule, "Cannot make the mesh sound meets: {} triangles", all.triangles.size());
+        return;
+    }
+    if (m_static != nullptr) {
+        iplStaticMeshRemove(m_static, m_scene);
+        iplStaticMeshRelease(&m_static);
+    }
+    iplStaticMeshAdd(merged, m_scene);
+    m_static = merged;
+    m_dirty = true;
+    DAI_LOG_DEBUG(kModule, "Sound meets {} triangles, of {} meshes made one in {:.0f} ms", all.triangles.size(),
+                  all.meshes,
+                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
 }
 
 std::size_t Scene::AddMovable(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices,
@@ -780,6 +841,7 @@ void Scene::Simulate(const Listener& listener, std::span<const Voice> voices) {
         }
         return;
     }
+    MergeStatic();
     ApplyLocked();
     IPLSimulationSharedInputs shared{};
     shared.listener = ListenerSpace(listener);
@@ -791,13 +853,20 @@ void Scene::Simulate(const Listener& listener, std::span<const Voice> voices) {
             Place(listener, voice);
             continue;
         }
-        simulated.push_back(&voice);
         IPLSimulationInputs inputs{};
         inputs.flags = IPL_SIMULATIONFLAGS_DIRECT;
+        inputs.source = PointSpace(voice.position);
+        if (!Heard(listener, voice)) {
+            // Faded out by its distance: no ray for it, and what hid it stays as last found (ADR-0168). The
+            // simulator runs every source it was given, so this one is told to do nothing.
+            iplSourceSetInputs(voice.source, IPL_SIMULATIONFLAGS_DIRECT, &inputs);
+            Place(listener, voice);
+            continue;
+        }
+        simulated.push_back(&voice);
         inputs.directFlags = static_cast<IPLDirectSimulationFlags>(IPL_DIRECTSIMULATIONFLAGS_AIRABSORPTION |
                                                                    IPL_DIRECTSIMULATIONFLAGS_OCCLUSION |
                                                                    IPL_DIRECTSIMULATIONFLAGS_TRANSMISSION);
-        inputs.source = PointSpace(voice.position);
         inputs.airAbsorptionModel.type = IPL_AIRABSORPTIONTYPE_DEFAULT;
         // A source is a ball, not a point: occlusion fades in as a wall covers it.
         inputs.occlusionType = IPL_OCCLUSIONTYPE_VOLUMETRIC;
@@ -913,6 +982,8 @@ void Scene::SaveBake(IPLProbeBatch batch) const {
 void Scene::Bake() {
     const auto start = std::chrono::steady_clock::now();
     const std::scoped_lock lock(m_simulation);
+    // The level is whole when it asks for paths.
+    MergeStatic();
     iplSceneCommit(m_scene);
     if (IPLProbeBatch saved = LoadBake()) {
         iplSimulatorAddProbeBatch(m_simulator, saved);
@@ -984,6 +1055,12 @@ void Scene::Work() {
         }
         // Commits wait for the worker: what the game thread could not commit, the worker does.
         ApplyMoves();
+        // Static geometry still coming in, as while a level is built, waits for a round without any: each merge
+        // builds the whole tree again.
+        if (m_staticGeometry.meshes == m_staticAtLastRound) {
+            MergeStatic();
+        }
+        m_staticAtLastRound = m_staticGeometry.meshes;
         if (m_dirty) {
             iplSceneCommit(m_scene);
             iplSimulatorCommit(m_simulator);
@@ -1083,8 +1160,13 @@ void Scene::Work() {
                 if (std::ranges::find(m_added, voice.source) == m_added.end()) {
                     continue;
                 }
-                pathed.push_back(&voice);
                 IPLSimulationInputs inputs{};
+                if (!Heard(listener, voice)) {
+                    // Faded out by its distance: no path is sought for it.
+                    iplSourceSetInputs(voice.source, IPL_SIMULATIONFLAGS_PATHING, &inputs);
+                    continue;
+                }
+                pathed.push_back(&voice);
                 inputs.flags = IPL_SIMULATIONFLAGS_PATHING;
                 inputs.source = PointSpace(voice.position);
                 inputs.pathingProbes = m_probes;
