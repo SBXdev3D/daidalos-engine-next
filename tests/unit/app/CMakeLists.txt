@@ -3,6 +3,7 @@ dai_add_test(NAME daidalos_app_tests
         ApplicationTests.cpp
         ConsoleTests.cpp
         FrameLogTests.cpp
+        InputScriptTests.cpp
         QualityTests.cpp
     DEPS
         daidalos::app

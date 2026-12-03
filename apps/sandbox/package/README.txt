@@ -2,7 +2,7 @@ Daidalos Engine Next - the factory and the manor
 ================================================
 
 Two games built on Daidalos Engine Next: sandbox, a first-person shooter set in a dark underground factory,
-and manor, a third-person survival horror game in an old house.
+and manor, a first-person survival horror game in an old house.
 
 Requirements
 ------------
@@ -61,12 +61,12 @@ quiet rooms; "Continue", on the main menu and after a death, goes on from the la
   Mouse, right stick             Look
   W, A, S, D, left stick         Move
   Shift, left stick click        Run
-  C                              Crouch
-  Right button, left shoulder    Aim: the gun fires only while aiming
-  Left button, right trigger     Fire
+  Space, A button                Jump
+  C, B button                    Crouch, to go under what is low and to step quietly
+  Right button, left shoulder    Aim: the gun comes up to the eye, and its sights are the reticle
+  Left button, right trigger     Fire: wide from the hip, true from the eye held still
   R, right shoulder              Reload
   1, 2, Q, D-pad                 Change weapons
-  V                              Swap the camera's shoulder
   X, D-pad down                  Turn round
   E                              Use: doors, drawers, typewriters, what lies about
   Tab, Back                      Inventory
@@ -75,6 +75,10 @@ quiet rooms; "Continue", on the main menu and after a death, goes on from the la
   P, right stick click           Photo mode
   F12                            Screenshot, into Screenshots/
   Escape                         Pause
+
+The house is seen through her eyes. The run goes forward only, and lowers the gun: firing stops it. Options >
+Accessibility > Camera shake sets how much the head moves with her steps. "manor.third_person true" in
+manor.cfg, or "+manor.third_person true" after manor.exe, plays it seen from behind her instead.
 
 Its settings are manor.cfg and manor.user.cfg, its saves are in saves/manor/, its log is manor.log and its crash
 dumps go to crashdumps/manor/.

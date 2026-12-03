@@ -151,6 +151,8 @@ public:
     [[nodiscard]] bool InCinematic() const { return m_cinematic.has_value(); }
     /// Where the camera cue has the camera now, if one has it: for the game to open doors on its way (ADR-0120).
     [[nodiscard]] std::optional<glm::vec3> CinematicPosition() const;
+    /// What a camera cue's camera looks at, while it has it: a game that takes the view back knows where from.
+    [[nodiscard]] std::optional<glm::vec3> CinematicTarget() const;
     /// Gives the camera back at once, as when a player skips a cinematic (ADR-0086), and lifts a fade
     /// (ADR-0122). The sequence's other cues go on.
     void StopCinematic() {

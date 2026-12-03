@@ -90,6 +90,8 @@ void UpdateZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, 
 /// Draws the zombies between their last two fixed steps.
 void PlaceZombies(daidalos::scene::Scene& scene);
 
+/// Whether a body is a zombie's: a first person's weapon makes room for a wall, not for what it shoots (ADR-0177).
+[[nodiscard]] bool IsZombie(daidalos::scene::Scene& scene, daidalos::physics::BodyId body);
 /// Hides the weapons in hand, for a photo (ADR-0077); the next frame of play shows them again.
 void HideWeapons(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
 

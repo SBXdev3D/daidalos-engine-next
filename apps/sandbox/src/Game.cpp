@@ -170,8 +170,8 @@ public:
                                 "test (ADR-0167); 0 does not")
                 .Get());
         m_settings.rumble = &app.Rumble();
-        m_settings.walkSpeed = m_options.walkSpeed;
-        m_settings.runFactor = m_options.runFactor;
+        m_settings.movement.walkSpeed = m_options.walkSpeed;
+        m_settings.movement.runFactor = m_options.runFactor;
         DAI_TRY_ASSIGN(m_hud, sandbox::LoadHud(interfaceAssets));
         return {};
     }

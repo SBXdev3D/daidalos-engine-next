@@ -14,19 +14,9 @@
 
 #include <string_view>
 
-namespace manor {
+#include "Actions.hpp"
 
-/// The manor's own actions (ADR-0145), after the factory's: aiming, which alone lets the gun fire, swapping the
-/// camera's shoulder, and the quick turn. AimTrigger is the gamepad's left trigger.
-enum ManorAction : daidalos::input::Action {
-    Aim = 64,
-    SwapShoulder,
-    QuickTurn,
-    AimTrigger,
-    /// The inventory's screen (ADR-0150), and the map's (ADR-0151).
-    OpenInventory,
-    OpenMap,
-};
+namespace manor {
 
 /// The spring arm's place behind the shoulder (ADR-0144), from the pivot at the head and the way the camera looks.
 struct ArmPose {

@@ -148,6 +148,7 @@ sandbox.exe +window.fullscreen true +renderer.antialiasing off
 | `view.distance` | 150 | Meters: nothing farther is drawn or lit |
 | `audio.volume`, `audio.effects`, `audio.music` | 1 | Volumes, from 0 to 1, read at startup |
 | `record.directory` | | Record into this directory (ADR-0123): the sandbox writes its start sequence or tour as a numbered image per frame and `sound.wav`, then quits; the sound plays on no device meanwhile |
+| `input.script` | | A file of timed input played as the player's while a scene plays (ADR-0177): lines such as `1.0 down W`, `3.5 tap Space`, `4.0 look 600 -80 0.5`, made inside the program; with `record.directory`, a game films the script's play and quits at its end, and `input.script_quit true` quits there without filming |
 | `record.fps` | 60 | Frames per second of a recording, whatever each takes to draw |
 | `record.format` | `jpg` | `jpg` or `png` |
 | `record.quality` | 95 | JPEG quality, from 1 to 100 |

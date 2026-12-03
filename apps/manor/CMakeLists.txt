@@ -1,8 +1,11 @@
-# The Manor (docs/proposals/manor.md), a third-person survival horror demo, as rules of the shared game shell
-# (ADR-0140). The editor plays the manor's levels with them.
+# The Manor (docs/proposals/manor.md), a survival horror demo in first person (ADR-0177), as rules of the shared game
+# shell (ADR-0140). The editor plays the manor's levels with them.
 add_library(manor_game STATIC
     src/Manor.cpp
     src/Manor.hpp
+    src/FirstPerson.cpp
+    src/FirstPerson.hpp
+    src/Actions.hpp
     src/ThirdPerson.cpp
     src/ThirdPerson.hpp)
 target_include_directories(manor_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -78,10 +81,26 @@ set_tests_properties(manor.smoke.continue PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300 FIXTURES_REQUIRED manor_save
     PASS_REGULAR_EXPRESSION "Going on from a save made on the hard difficulty"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
-# Aiming, which no input reaches in a test: the aim held by a setting (ADR-0145).
+# Aiming with the aim held by a setting (ADR-0145), in the house: through her eyes, and from behind her as
+# manor.third_person still plays it (ADR-0177).
 add_test(NAME manor.smoke.aiming
          COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
-set_tests_properties(manor.smoke.aiming PROPERTIES
+add_test(NAME manor.smoke.third-person
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true
+                 +manor.third_person true
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.aiming manor.smoke.third-person PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# The first person's moves (ADR-0177), played by an input script in the test room: a walk, a run, a jump, a crouch,
+# the sights, shots, a reload and the quick turn. The run ends with the script.
+add_test(NAME manor.smoke.moves
+         COMMAND manor +renderer.validation true +manor.menu false +manor.scene "Manor/TestRoom.level.json"
+                 +manor.give "handgun_ammo:15" +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/moves.input"
+                 +input.script_quit true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.moves PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    PASS_REGULAR_EXPRESSION "input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")

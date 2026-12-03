@@ -1,9 +1,11 @@
 # The manor's logic that needs no window (ADR-0144): its camera's spring arm and its body's turning. And its story
 # (ADR-0166): the files its level gives to read, its four scenes and who they wake, against its text and its models.
-# And its balance (ADR-0167): the house played through, as its level holds it, on both difficulties.
+# And its balance (ADR-0167): the house played through, as its level holds it, on both difficulties. And its first
+# person (ADR-0177): the head's motion and the weapon's, as numbers.
 dai_add_test(NAME daidalos_manor_tests
     SOURCES
         BalanceTests.cpp
+        FirstPersonTests.cpp
         StoryTests.cpp
         ThirdPersonTests.cpp
     DEPS

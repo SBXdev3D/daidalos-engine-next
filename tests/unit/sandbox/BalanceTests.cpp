@@ -88,16 +88,20 @@ TEST(BalanceTest, APlaythroughStartsAsTheGameStartsThePlayerAndCountsItsShots) {
 }
 
 TEST(BalanceTest, WithoutRoundsThePlaythroughStopsWhereItRanDry) {
-    // Twelve rounds, five to each of the dead: the third is not finished, and its room's box comes too late.
-    const std::array rooms{Room(2), Room(1, 1)};
+    // A magazine of fifteen, five rounds to each of the dead: as many as it holds are finished, the next one is
+    // not, and its room's box comes too late.
+    const sandbox::WeaponNumbers handgun = sandbox::NumbersOf(sandbox::WeaponKind::Handgun);
+    const int each = (sandbox::BreedOf("").health + handgun.damage - 1) / handgun.damage;
+    const int finished = handgun.magazine / each;
+    const std::array rooms{Room(finished), Room(1, 1)};
     const Playthrough played = sandbox::PlayThrough(rooms, kSure, false);
     EXPECT_EQ(played.end, Playthrough::End::OutOfRounds);
     EXPECT_FALSE(played.Finished());
     EXPECT_EQ(played.room, "a room");
-    EXPECT_EQ(played.fought, 3);
+    EXPECT_EQ(played.fought, finished + 1);
     EXPECT_EQ(played.handgunRounds, 0);
     // The rifle, once found, is used when the handgun is empty.
-    std::array armed{Room(2), Room(1, 1)};
+    std::array armed{Room(finished), Room(1, 1)};
     armed[0].rifle = true;
     const Playthrough saved = sandbox::PlayThrough(armed, kSure, false);
     EXPECT_TRUE(saved.Finished());

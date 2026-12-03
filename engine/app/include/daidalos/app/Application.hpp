@@ -5,6 +5,7 @@
 #pragma once
 
 #include <daidalos/app/FrameLog.hpp>
+#include <daidalos/app/InputScript.hpp>
 #include <daidalos/app/Quality.hpp>
 #include <daidalos/core/CVarRegistry.hpp>
 #include <daidalos/core/FrameTimer.hpp>
@@ -163,6 +164,11 @@ public:
     core::Result<void> StartRecording();
     /// No more frames: those drawn are still written, then the sound; Recording turns false when all is.
     void StopRecording();
+    /// Whether an input script (input.script, ADR-0177) is still to play or playing: a game films its play.
+    [[nodiscard]] bool InputScriptPlays() const;
+    /// Holds the input script's clock, as a game does behind its loading screen: the script plays the game, not
+    /// the wait for it.
+    void HoldInputScript(bool held) noexcept { m_inputScriptHeld = held; }
     /// Whether a recording goes on or is still being written.
     [[nodiscard]] bool Recording() const noexcept { return m_recording.has_value(); }
     /// Whether renderer.log_frames names a file (ADR-0168): each frame of the level played is kept, with its time,
@@ -375,6 +381,12 @@ private:
     /// The sound plays on no device, for recordings to read.
     bool m_soundForRecording = false;
     std::optional<core::CVar<std::string>> m_recordDirectory;
+    /// Input played from a file (input.script, ADR-0177), while a scene plays.
+    std::optional<core::CVar<std::string>> m_inputScriptFile;
+    std::optional<InputScript> m_inputScript;
+    bool m_inputScriptHeld = false;
+    bool m_inputScriptEnded = false;
+    std::optional<core::CVar<bool>> m_inputScriptQuits;
     std::optional<core::CVar<std::int64_t>> m_recordFps;
     std::optional<core::CVar<std::string>> m_recordFormat;
     std::optional<core::CVar<std::int64_t>> m_recordQuality;
