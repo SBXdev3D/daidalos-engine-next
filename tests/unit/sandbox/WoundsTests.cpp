@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <glm/geometric.hpp>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -38,6 +39,48 @@ TEST(WoundsTest, TheNearestJointIsFound) {
     EXPECT_EQ(sandbox::NearestJoint(joints, {0.05f, 1.65f, 0.1f}), 0);
     EXPECT_EQ(sandbox::NearestJoint(joints, {0.2f, 0.6f, 0.0f}), 2);
     EXPECT_EQ(sandbox::NearestJoint({}, {0.0f, 0.0f, 0.0f}), -1);
+}
+
+TEST(WoundsTest, AShotFindsTheWeakPointThatFacesIt) {
+    // ADR-0165: a body standing at the origin, facing -z, with a sac on its chest, one on its back and one on its
+    // right shoulder, each facing out of the body.
+    using sandbox::WeakPoint;
+    const glm::vec3 north{0.0f, 0.0f, -1.0f};
+    const glm::vec3 south{0.0f, 0.0f, 1.0f};
+    const glm::vec3 east{1.0f, 0.0f, 0.0f};
+    const std::array points{WeakPoint{.middle = {0.0f, 1.5f, -0.3f}, .radius = 0.24f, .out = north},
+                            WeakPoint{.middle = {0.0f, 1.6f, 0.3f}, .radius = 0.24f, .out = south},
+                            WeakPoint{.middle = {0.45f, 1.9f, 0.0f}, .radius = 0.24f, .out = east}};
+    // From the front, the chest; the back's sac is on the shot's way too, but it faces away.
+    EXPECT_EQ(sandbox::WeakPointShot(points, {0.0f, 1.5f, -5.0f}, south), 0U);
+    EXPECT_EQ(sandbox::WeakPointShot(points, {0.2f, 1.5f, -5.0f}, south), 0U);
+    // From behind, the back.
+    EXPECT_EQ(sandbox::WeakPointShot(points, {0.0f, 1.6f, 5.0f}, north), 1U);
+    // The shoulder from the front, from behind and from its own side, not through the body from the other.
+    EXPECT_EQ(sandbox::WeakPointShot(points, {0.45f, 1.9f, -5.0f}, south), 2U);
+    EXPECT_EQ(sandbox::WeakPointShot(points, {0.45f, 1.9f, 5.0f}, north), 2U);
+    EXPECT_EQ(sandbox::WeakPointShot(points, {5.0f, 1.9f, 0.0f}, -east), 2U);
+    EXPECT_FALSE(sandbox::WeakPointShot(points, {-5.0f, 1.9f, 0.0f}, east).has_value());
+    // The chest from the side, and from a little behind the side, not from well behind.
+    EXPECT_EQ(sandbox::WeakPointShot(points, {5.0f, 1.5f, -0.3f}, -east), 0U);
+    const glm::vec3 slanted = glm::normalize(glm::vec3(-1.0f, 0.0f, -0.3f));
+    EXPECT_EQ(sandbox::WeakPointShot(points, glm::vec3(0.0f, 1.5f, -0.3f) - (slanted * 5.0f), slanted), 0U);
+    const glm::vec3 behind = glm::normalize(glm::vec3(-0.6f, 0.0f, -1.0f));
+    EXPECT_FALSE(
+        sandbox::WeakPointShot(std::span(points).first(1), glm::vec3(0.0f, 1.5f, -0.3f) - (behind * 5.0f), behind)
+            .has_value());
+    // A shot that passes too far from them all, and one fired away from them.
+    EXPECT_FALSE(sandbox::WeakPointShot(points, {-0.5f, 1.0f, -5.0f}, south).has_value());
+    EXPECT_FALSE(sandbox::WeakPointShot(points, {0.0f, 1.5f, -5.0f}, north).has_value());
+    // With only his back's sac left, no shot from the front finds one.
+    const std::array left{WeakPoint{}, points[1], WeakPoint{}};
+    EXPECT_FALSE(sandbox::WeakPointShot(left, {0.0f, 1.6f, -5.0f}, south).has_value());
+    EXPECT_EQ(sandbox::WeakPointShot(left, {0.0f, 1.6f, 5.0f}, north), 1U);
+    EXPECT_FALSE(sandbox::WeakPointShot({}, {0.0f, 1.6f, 5.0f}, north).has_value());
+    // One that faces no way is found from every side.
+    const std::array round{WeakPoint{.middle = {0.0f, 1.0f, 0.0f}, .radius = 0.2f}};
+    EXPECT_EQ(sandbox::WeakPointShot(round, {0.0f, 1.0f, -5.0f}, south), 0U);
+    EXPECT_EQ(sandbox::WeakPointShot(round, {0.0f, 1.0f, 5.0f}, north), 0U);
 }
 
 TEST(WoundsTest, BonesBelongToThePartsTheCuttingScriptMakes) {

@@ -39,6 +39,9 @@ constexpr float kArmLength = 2.4f;     // Meters behind the shoulder.
 constexpr float kShoulder = 0.45f;     // Meters right of the head.
 constexpr float kStandingHead = 1.55f; // The arm's pivot above the feet.
 constexpr float kCrouchingHead = 1.0f;
+// Metres behind the surface the camera's centre sees that a weak point's middle may lie: a body's capsule is wider
+// than the body.
+constexpr float kWeakPointDepth = 0.7f;
 constexpr float kWallMargin = 0.25f; // Meters the camera keeps from a wall.
 constexpr float kArmRegrow = 3.0f;   // Meters a second the arm lengthens again once a wall is passed.
 constexpr float kTurnRate = glm::radians(540.0f);
@@ -282,6 +285,11 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     const glm::vec3 view = camera.rotation * math::kForward;
     const std::optional<physics::RayHit> seen = physics.CastRay(camera.translation, view, kAimReach, self);
     player.aimPoint = seen.has_value() ? seen->position : camera.translation + (view * kAimReach);
+    // A weak point (ADR-0165) the centre passes near enough, before what it sees or just inside it: there.
+    if (const std::optional<glm::vec3> weak = sandbox::WeakPointSeen(
+            scene, camera.translation, view, (seen.has_value() ? seen->distance : kAimReach) + kWeakPointDepth)) {
+        player.aimPoint = *weak;
+    }
 
     // The pistol in her right hand: along the forearm, or at what she aims at.
     if (world.IsAlive(body.pistol) && animator != nullptr && placed != nullptr && !animator->ModelPose().empty()) {

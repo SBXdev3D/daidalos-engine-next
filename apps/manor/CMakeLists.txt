@@ -34,6 +34,15 @@ foreach(entry IN ITEMS "house=Manor/Manor.level.json" "test-room=Manor/TestRoom.
         LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
         FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 endforeach()
+# The boss (ADR-0165): started inside the chapel's trigger, its sequence must hold the door and wake him, and he must
+# be drawn, with his sacs, without an error.
+add_test(NAME manor.smoke.boss
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 300 +sandbox.start "0 -2.9 -37.6 0 0"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.boss PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    PASS_REGULAR_EXPRESSION "'wake boss' wakes 1 creature"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # Aiming, which no input reaches in a test: the aim held by a setting (ADR-0145).
 add_test(NAME manor.smoke.aiming
          COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true

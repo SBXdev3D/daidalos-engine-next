@@ -1,0 +1,64 @@
+{
+  "comment": "The chapel: its door shuts behind who came in and is held, and the house's master stands before the altar. Written by make_manor_greybox.py (ADR-0165).",
+  "cues": [
+    {
+      "at": 0.0,
+      "event": "seal valves"
+    },
+    {
+      "at": 0.0,
+      "event": "wake boss"
+    },
+    {
+      "at": 0.0,
+      "sound": {
+        "clip": "Factory/Sounds/door_stop.wav",
+        "entity": "Chapel door inside",
+        "volume": 2.6
+      }
+    },
+    {
+      "at": 0.0,
+      "shake": {
+        "strength": 0.4,
+        "seconds": 0.5
+      }
+    },
+    {
+      "at": 0.06,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_wood_heavy_1.wav",
+        "entity": "Chapel door inside",
+        "volume": 2.2
+      }
+    },
+    {
+      "at": 0.1,
+      "particles": {
+        "effect": "Factory/Effects/ceiling_dust.effect.json",
+        "entity": "Boss wakes",
+        "count": 60
+      }
+    },
+    {
+      "at": 0.3,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/scrape_concrete.wav",
+        "entity": "Boss wakes",
+        "volume": 2.0
+      }
+    },
+    {
+      "at": 0.5,
+      "event": "stinger"
+    },
+    {
+      "at": 1.4,
+      "particles": {
+        "effect": "Factory/Effects/ceiling_dust.effect.json",
+        "entity": "Boss wakes",
+        "count": 30
+      }
+    }
+  ]
+}

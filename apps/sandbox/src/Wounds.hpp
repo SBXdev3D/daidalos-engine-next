@@ -31,6 +31,19 @@ enum class BodyZone : std::uint8_t { Torso, Head, Arm, Leg };
 /// The joint nearest a point, among joints in the world: its index, or none when there are none.
 [[nodiscard]] std::int64_t NearestJoint(std::span<const glm::vec3> joints, const glm::vec3& point);
 
+/// A weak point on a body (ADR-0165): its middle, in the world, how near it a shot must pass, and the way it
+/// faces, out of the body, of length one (none: every way).
+struct WeakPoint {
+    glm::vec3 middle{0.0f};
+    float radius = 0.0f;
+    glm::vec3 out{0.0f};
+};
+
+/// The weak point a shot finds, fired from a point along a direction of length one: the first on its way among
+/// those it passes near enough. One that faces away from the shot is not found: the body is in the way.
+[[nodiscard]] std::optional<std::size_t> WeakPointShot(std::span<const WeakPoint> points, const glm::vec3& from,
+                                                       const glm::vec3& direction);
+
 /// The parts a shot can take off a body (ADR-0147), as the cutting script names its meshes: "<mesh>.<part>".
 enum class BodyPart : std::uint8_t {
     Head,

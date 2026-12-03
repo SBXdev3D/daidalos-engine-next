@@ -382,6 +382,7 @@ void Scene::UpdateTriggers() {
             state.inside = inside;
         });
     for (const std::string& sequence : fired) {
+        DAI_LOG_INFO(kModule, "A trigger plays '{}'", sequence);
         if (const core::Result<void> played = PlaySequenceFile(sequence); !played) {
             DAI_LOG_WARNING(kModule, "Trigger: {}", core::Format(played.error()));
         }

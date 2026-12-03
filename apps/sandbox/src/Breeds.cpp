@@ -47,18 +47,149 @@ constexpr Breed kDog{
     .groan = "caption.dog_growl",
 };
 
+// The manor's boss (ADR-0165): the master of the house, 2.4 m tall, in three breeds. He walks and swings his club
+// arm; at two thirds of his health he also charges; at one third he strides, nearly twice as fast, and charges
+// more often. His hide takes most of a shot: what counts is the three sacs grown through his skin. He never
+// leaves the chapel. Who he hunts walks at 1.2 m/s and runs at 4.3: his charge is the only thing that outruns her,
+// and he gathers himself long enough before it for her to step aside.
+//
+// His clips (Quaternius, on his long legs): the walk covers 2.19 m in 1.333 s, the jog 7.83 m in 0.933 s.
+constexpr float kBossWalkClip = 2.191f / 1.333f;
+constexpr float kBossRunClip = 7.826f / 0.933f;
+
+constexpr Breed kBossEnraged{
+    .radius = 0.5f,
+    .height = 2.3f,
+    .eye = 2.1f,
+    .walkSpeed = 2.2f,
+    .walkClipSpeed = kBossWalkClip,
+    .runClipSpeed = kBossRunClip,
+    .turnSpeed = glm::radians(170.0f),
+    .reach = 2.1f,
+    .damage = 35,
+    .swing = 1.0f,
+    .strikeAt = 0.5f,
+    .health = 600,
+    .leapRange = 11.0f,
+    .leapSpeed = 8.5f,
+    .leapTime = 1.7f,
+    .leapSprings = 0.35f,
+    .leapLands = 0.8f,
+    .leapRest = 4.0f,
+    .cunning = false,
+    .voicePitch = 0.5f,
+    .cry = "caption.boss_roar",
+    .groan = "caption.boss_growl",
+    .hide = 0.4f,
+    .weakDamage = 1.5f,
+    .weakRadius = 0.24f,
+    .flinches = false,
+    .nightSight = true,
+    .charges = true,
+    .chargeFrom = 4.5f,
+    .winded = 1.4f,
+    .leash = 9.5f,
+};
+
+constexpr Breed kBossCharging{
+    .radius = 0.5f,
+    .height = 2.3f,
+    .eye = 2.1f,
+    .walkSpeed = 1.4f,
+    .walkClipSpeed = kBossWalkClip,
+    .runClipSpeed = kBossRunClip,
+    .turnSpeed = glm::radians(130.0f),
+    .reach = 2.1f,
+    .damage = 30,
+    .swing = 1.2f,
+    .strikeAt = 0.5f,
+    .health = 600,
+    .leapRange = 11.0f,
+    .leapSpeed = 7.5f,
+    .leapTime = 2.0f,
+    .leapSprings = 0.4f,
+    .leapLands = 0.85f,
+    .leapRest = 6.0f,
+    .cunning = false,
+    .voicePitch = 0.55f,
+    .cry = "caption.boss_roar",
+    .groan = "caption.boss_growl",
+    .hide = 0.4f,
+    .weakDamage = 1.5f,
+    .weakRadius = 0.24f,
+    .flinches = false,
+    .nightSight = true,
+    .charges = true,
+    .chargeFrom = 4.5f,
+    .winded = 2.2f,
+    .leash = 9.5f,
+    .turnsAt = 200,
+    .turnsInto = &kBossEnraged,
+    .turning = 2.0f,
+};
+
+constexpr Breed kBoss{
+    .radius = 0.5f,
+    .height = 2.3f,
+    .eye = 2.1f,
+    .walkSpeed = 1.25f,
+    .walkClipSpeed = kBossWalkClip,
+    .runClipSpeed = kBossRunClip,
+    .turnSpeed = glm::radians(110.0f),
+    .reach = 2.1f,
+    .damage = 30,
+    .swing = 1.3f,
+    .strikeAt = 0.5f,
+    .health = 600,
+    .cunning = false,
+    .voicePitch = 0.6f,
+    .cry = "caption.boss_roar",
+    .groan = "caption.boss_growl",
+    .hide = 0.4f,
+    .weakDamage = 1.5f,
+    .weakRadius = 0.24f,
+    .flinches = false,
+    .nightSight = true,
+    .leash = 9.5f,
+    .rouses = 2.6f,
+    .turnsAt = 400,
+    .turnsInto = &kBossCharging,
+    .turning = 2.0f,
+};
+
 } // namespace
 
 const Breed& BreedOf(std::string_view creature) {
+    if (creature == "boss") {
+        return kBoss;
+    }
     return creature == "dog" ? kDog : kDead;
+}
+
+const Breed& BreedAt(const Breed& breed, int health) {
+    const Breed* now = &breed;
+    while (now->turnsInto != nullptr && health <= now->turnsAt) {
+        now = now->turnsInto;
+    }
+    return *now;
+}
+
+int ChangesBetween(const Breed& first, const Breed& now) {
+    int changes = 0;
+    for (const Breed* breed = &first; breed != nullptr; breed = breed->turnsInto, ++changes) {
+        if (breed == &now) {
+            return changes;
+        }
+    }
+    return 0;
 }
 
 float LeapPush(const Breed& breed, float share) {
     if (breed.leapTime <= 0.0f) {
         return 0.0f;
     }
-    // It springs at a fifth of the leap and lands at seven tenths.
-    return share >= 0.2f && share <= 0.7f ? 1.0f : 0.0f;
+    // A dog springs at a fifth of the leap and lands at seven tenths.
+    return share >= breed.leapSprings && share <= breed.leapLands ? 1.0f : 0.0f;
 }
 
 } // namespace sandbox

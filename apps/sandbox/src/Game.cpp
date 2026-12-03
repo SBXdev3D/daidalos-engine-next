@@ -387,8 +387,8 @@ public:
             return;
         }
         if (const sandbox::Player* player = FindPlayer(*scene)) {
-            DAI_LOG_INFO("sandbox", "Player's feet at {:.2f} {:.2f} {:.2f}", player->feet.x, player->feet.y,
-                         player->feet.z);
+            DAI_LOG_INFO("sandbox", "Player's feet at {:.2f} {:.2f} {:.2f}, health {}", player->feet.x, player->feet.y,
+                         player->feet.z, player->health);
         }
     }
 

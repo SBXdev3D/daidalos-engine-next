@@ -9,7 +9,8 @@
 namespace sandbox {
 
 /// What kind of creature a zombie is (ADR-0149): its body, its pace and how it attacks. The house's dead walk and
-/// strike; its dogs gallop, leap and bite, and hunt in packs.
+/// strike; its dogs gallop, leap and bite, and hunt in packs; its master (ADR-0165) is three breeds, one after the
+/// other as he is hurt.
 struct Breed {
     /// Its capsule, and where its eyes are, in metres.
     float radius = 0.3f;
@@ -35,6 +36,9 @@ struct Breed {
     float leapRange = 0.0f;
     float leapSpeed = 0.0f;
     float leapTime = 0.0f;
+    /// The shares of a leap at which it springs and at which it lands: before, it gathers itself where it stands.
+    float leapSprings = 0.2f;
+    float leapLands = 0.7f;
     float leapBiteAt = 0.6f;
     float leapRest = 0.0f;
     /// Whether it stalks, waits in ambush and hides when hurt, as the dead do; dogs only hunt.
@@ -43,10 +47,41 @@ struct Breed {
     float voicePitch = 1.0f;
     std::string_view cry = "caption.zombie_scream";
     std::string_view groan = "caption.zombie_groan";
+    /// How much of a shot's damage gets through its hide, away from its weak points (ADR-0165); how many times over
+    /// a shot in a weak point counts (none: it has no weak points); and how near a weak point's middle, in metres, a
+    /// shot must pass to find it.
+    float hide = 1.0f;
+    float weakDamage = 0.0f;
+    float weakRadius = 0.0f;
+    /// Whether a wound stops it for a moment, as it stops the dead.
+    bool flinches = true;
+    /// Whether it sees in the dark as far as in the light: the dead see who stands in the dark only up close
+    /// (ADR-0070).
+    bool nightSight = false;
+    /// Its leap is a charge (ADR-0165): it does not turn once it has sprung, strikes whoever it runs into, and
+    /// stands winded for a while where the charge ends. It does not charge from nearer than chargeFrom.
+    bool charges = false;
+    float chargeFrom = 0.0f;
+    float winded = 0.0f;
+    /// Metres from where the level put it that it goes (none: anywhere).
+    float leash = 0.0f;
+    /// Seconds it stands and cries, woken by a sequence (ADR-0162), before it comes.
+    float rouses = 0.0f;
+    /// At this health or under, it becomes another breed (ADR-0165), and the change stops it for a while.
+    int turnsAt = 0;
+    const Breed* turnsInto = nullptr;
+    float turning = 0.0f;
 };
 
-/// The breed a level's "creature" tag names: "dog", or the dead for anything else.
+/// The breed a level's "creature" tag names: "dog", "boss" (as it starts), or the dead for anything else.
 [[nodiscard]] const Breed& BreedOf(std::string_view creature);
+
+/// The breed a creature is at a health (ADR-0165): what its breed has turned into, through every change.
+[[nodiscard]] const Breed& BreedAt(const Breed& breed, int health);
+
+/// How many changes lie between a creature's first breed and another of its breeds: the boss's phase, from 0. None
+/// when the second is not one the first turns into.
+[[nodiscard]] int ChangesBetween(const Breed& first, const Breed& now);
 
 /// From 0 to 1: how much of its leap speed a breed has a share of the way through its leap. It springs, flies, and
 /// lands.

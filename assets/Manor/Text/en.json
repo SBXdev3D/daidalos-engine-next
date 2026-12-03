@@ -17,6 +17,8 @@
   "options.control.quick_turn": "Quick turn",
   "caption.dog_snarl": "A dog snarls",
   "caption.dog_growl": "Growling",
+  "caption.boss_growl": "The master growls",
+  "caption.boss_roar": "The master roars",
   "inventory.title": "Inventory",
   "inventory.box": "Item box",
   "inventory.empty": "-",
@@ -145,5 +147,6 @@
   "message.puzzle_done": "Nothing more to do here.",
   "message.puzzle_to_box": "No room: it went to the item box.",
   "message.locked.valves": "It won't move. Pipes run from it to the boiler room.",
+  "message.sealed": "It won't open. Something holds it shut.",
   "item.key.valves": "Boiler valves"
 }
