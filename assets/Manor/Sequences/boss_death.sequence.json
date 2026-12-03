@@ -1,0 +1,40 @@
+{
+  "comment": "The chapel: the house's master is dead, and what held the door lets go. Played by his death, from the assets' root. Written by make_manor_greybox.py (ADR-0165).",
+  "cues": [
+    {
+      "at": 0.6,
+      "shake": {
+        "strength": 0.3,
+        "seconds": 0.5
+      }
+    },
+    {
+      "at": 0.7,
+      "particles": {
+        "effect": "Factory/Effects/ceiling_dust.effect.json",
+        "entity": "Boss wakes",
+        "count": 40
+      }
+    },
+    {
+      "at": 3.0,
+      "event": "unseal valves"
+    },
+    {
+      "at": 3.0,
+      "sound": {
+        "clip": "Factory/Sounds/door_start.wav",
+        "entity": "Chapel door inside",
+        "volume": 2.2
+      }
+    },
+    {
+      "at": 3.5,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_wood_light_2.wav",
+        "entity": "Chapel door inside",
+        "volume": 1.6
+      }
+    }
+  ]
+}

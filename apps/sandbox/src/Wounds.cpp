@@ -75,6 +75,26 @@ std::int64_t NearestJoint(std::span<const glm::vec3> joints, const glm::vec3& po
     return nearest;
 }
 
+std::optional<std::size_t> WeakPointShot(std::span<const WeakPoint> points, const glm::vec3& from,
+                                         const glm::vec3& direction) {
+    // A shot that goes the way a weak point faces, to within some 70 degrees, comes through the body.
+    constexpr float kFromBehind = 0.35f;
+    std::optional<std::size_t> found;
+    float first = std::numeric_limits<float>::max();
+    for (std::size_t index = 0; index < points.size(); ++index) {
+        const WeakPoint& point = points[index];
+        const float along = glm::dot(point.middle - from, direction);
+        if (point.radius <= 0.0f || along <= 0.0f || along >= first ||
+            glm::distance(from + (direction * along), point.middle) > point.radius ||
+            glm::dot(point.out, direction) > kFromBehind) {
+            continue;
+        }
+        found = index;
+        first = along;
+    }
+    return found;
+}
+
 std::string_view PartName(BodyPart part) {
     constexpr std::array<std::string_view, kBodyParts> kNames{
         "head", "upperarm_l", "forearm_l", "upperarm_r", "forearm_r", "thigh_l", "shin_l", "thigh_r", "shin_r"};

@@ -66,7 +66,9 @@ struct Shell::State {
     core::Result<void> Start(app::Application& app) {
         core::CVarRegistry& cvars = app.CVars();
         frameLimit =
-            cvars.Obtain<std::int64_t>(Setting("frames"), 0, "Quit after this many frames; 0 runs until closed");
+            cvars.Obtain<std::int64_t>(Setting("frames"), 0,
+                                       "Quit after this many frames of the level, not counting those behind its "
+                                       "loading screen; 0 runs until closed");
         levelPath = cvars
                         .Obtain<std::string>(Setting("scene"), identity.level,
                                              "Level file or glTF model to load from the assets directory, or a level "
@@ -267,7 +269,12 @@ struct Shell::State {
             }
         }
         ++totalFrames;
-        if (frameLimit->Get() > 0 && totalFrames >= frameLimit->Get()) {
+        // The limit is for tests that play a level for a while: the frames behind its loading screen do not count,
+        // or a level that takes long to load would never be played (ADR-0165).
+        if (!loading) {
+            ++playedFrames;
+        }
+        if (frameLimit->Get() > 0 && playedFrames >= frameLimit->Get()) {
             Quit(app);
         }
 
@@ -683,6 +690,8 @@ struct Shell::State {
     std::optional<core::Error> failure;
     std::optional<core::CVar<std::int64_t>> frameLimit;
     std::int64_t totalFrames = 0;
+    /// Those with a level on the screen.
+    std::int64_t playedFrames = 0;
     int frames = 0;
     core::Seconds elapsed{};
 };

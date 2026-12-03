@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <charconv>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -20,6 +21,8 @@
 #include <map>
 #include <set>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -304,6 +307,7 @@ TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
     // ADR-0164: the same for the sequence a solved puzzle plays (the boiler's valves), and every clip and effect
     // a sequence names is a file under the assets' root. A trigger's sequence is a path beside its level; a
     // puzzle's is a tag the game hands to Scene::PlaySequenceFile as it is, a path under the assets' root.
+    // ADR-0165: so is the sequence a creature's death plays (the boss's, which lets the chapel's door go).
     const std::filesystem::path assets = std::filesystem::path(DAI_PROJECT_ASSET_DIR);
     const std::filesystem::path manor = assets / "Manor";
     const core::Result<scene::Level> level = scene::LoadLevelFile(manor / "Manor.level.json");
@@ -314,6 +318,7 @@ TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
     }
     int named = 0;
     int solved = 0;
+    int deaths = 0;
     for (const scene::LevelEntity& entity : level->entities) {
         std::string played;
         std::filesystem::path folder = manor;
@@ -323,6 +328,10 @@ TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
             played = std::string(entity.game->Value("sequence"));
             folder = assets;
             ++solved;
+        } else if (entity.game && entity.game->kind == "zombie" && entity.game->Has("dies")) {
+            played = std::string(entity.game->Value("dies"));
+            folder = assets;
+            ++deaths;
         } else {
             continue;
         }
@@ -349,6 +358,77 @@ TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
     }
     EXPECT_GT(named, 0);
     EXPECT_GT(solved, 0);
+    EXPECT_GT(deaths, 0);
+}
+
+TEST(BlocksTest, ADoorTheManorHoldsShutIsLetGoByADeath) {
+    // ADR-0165: a trigger's sequence that holds doors shut ("seal" and their key) wakes what must die for them
+    // to open again: a creature whose death plays a sequence that lets the same doors go ("unseal"). Without
+    // one, nobody would leave the room. What such a creature drops is a pickup the level has.
+    const std::filesystem::path assets = std::filesystem::path(DAI_PROJECT_ASSET_DIR);
+    const std::filesystem::path manor = assets / "Manor";
+    const core::Result<scene::Level> level = scene::LoadLevelFile(manor / "Manor.level.json");
+    ASSERT_TRUE(level.has_value()) << core::Format(level.error());
+    const auto events = [](const std::filesystem::path& path, std::string_view prefix) {
+        std::set<std::string, std::less<>> found;
+        std::ifstream file(path, std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        if (const core::Result<scene::Sequence> sequence = scene::ParseSequence(text, path.string())) {
+            for (const scene::Cue& cue : sequence->cues) {
+                if (cue.kind == scene::Cue::Kind::Event && cue.name.starts_with(prefix)) {
+                    found.insert(cue.name.substr(prefix.size()));
+                }
+            }
+        }
+        return found;
+    };
+    std::set<std::string, std::less<>> keys;
+    std::map<std::string, const scene::LevelEntity*, std::less<>> pickups;
+    for (const scene::LevelEntity& entity : level->entities) {
+        if (entity.game && entity.game->kind == "door" && entity.game->Has("key")) {
+            keys.insert(std::string(entity.game->Value("key")));
+        }
+        if (entity.game && entity.game->kind == "key") {
+            pickups[entity.name] = &entity;
+        }
+    }
+    int sealed = 0;
+    for (const scene::LevelEntity& trigger : level->entities) {
+        if (!trigger.trigger) {
+            continue;
+        }
+        const std::filesystem::path played = manor / trigger.trigger->sequence;
+        const std::set<std::string, std::less<>> woken = events(played, "wake ");
+        for (const std::string& key : events(played, "seal ")) {
+            ++sealed;
+            EXPECT_TRUE(keys.contains(key)) << trigger.name << " holds the doors of '" << key << "', which no door has";
+            bool letGo = false;
+            for (const scene::LevelEntity& creature : level->entities) {
+                if (!creature.game || creature.game->kind != "zombie" || !creature.game->Has("dies") ||
+                    !woken.contains(creature.game->Value("wakes"))) {
+                    continue;
+                }
+                letGo = letGo || events(assets / creature.game->Value("dies"), "unseal ").contains(key);
+                // What it carries is a key of the level's, kept out of reach until then: under the floor it
+                // wakes on.
+                ASSERT_TRUE(creature.game->Has("drops")) << creature.name;
+                const auto dropped = pickups.find(creature.game->Value("drops"));
+                ASSERT_NE(dropped, pickups.end()) << creature.name << " drops '" << creature.game->Value("drops")
+                                                  << "', which is no key of the level's";
+                ASSERT_TRUE(creature.game->Has("wakes_at")) << creature.name;
+                float floor = 0.0f;
+                const std::string_view at = creature.game->Value("wakes_at");
+                const std::size_t first = at.find(',');
+                ASSERT_NE(first, std::string_view::npos);
+                const std::string_view height = at.substr(first + 1, at.find(',', first + 1) - first - 1);
+                ASSERT_EQ(std::from_chars(height.data(), height.data() + height.size(), floor).ec, std::errc{});
+                EXPECT_LT(dropped->second->transform.translation.y, floor - 2.0f) << dropped->first;
+                EXPECT_LT(creature.transform.translation.y, floor - 2.0f) << creature.name;
+            }
+            EXPECT_TRUE(letGo) << trigger.name << " holds the doors of '" << key << "', and no death lets them go";
+        }
+    }
+    EXPECT_GT(sealed, 0);
 }
 
 TEST(BlocksTest, BlocksKeepTheirShapeInTheLevelFile) {

@@ -17,6 +17,8 @@
   "options.control.quick_turn": "Demi-tour",
   "caption.dog_snarl": "Un chien gronde",
   "caption.dog_growl": "Grognements",
+  "caption.boss_growl": "Le maître grogne",
+  "caption.boss_roar": "Le maître rugit",
   "inventory.title": "Inventaire",
   "inventory.box": "Malle",
   "inventory.empty": "-",
@@ -145,5 +147,6 @@
   "message.puzzle_done": "Plus rien à faire ici.",
   "message.puzzle_to_box": "Pas de place : c'est parti dans la malle.",
   "message.locked.valves": "Elle ne bouge pas. Des tuyaux la relient à la chaufferie.",
+  "message.sealed": "Elle ne s'ouvre pas. Quelque chose la retient.",
   "item.key.valves": "Vannes de la chaudière"
 }

@@ -203,6 +203,8 @@ struct Door {
     float radius = kDoorRadius;
     bool closable = true;
     bool locked = false;
+    /// Held shut by what happens in the room (ADR-0165): no key opens it until a sequence lets it go.
+    bool sealed = false;
     bool open = false;
     /// How far it has opened, from 0 to kDoorRise meters: up, or along travel.
     float rise = 0.0f;
@@ -904,6 +906,7 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     world.Each<Door, scene::SaveKey>([&data](ecs::Entity, const Door& door, const scene::SaveKey& key) {
         const std::string prefix = "door." + key.value;
         data.Put(prefix + ".locked", door.locked);
+        data.Put(prefix + ".sealed", door.sealed);
         data.Put(prefix + ".open", door.open);
         data.Put(prefix + ".rise", static_cast<double>(door.rise));
     });
@@ -942,6 +945,7 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     world.Each<Door, scene::SaveKey>([&data](ecs::Entity, Door& door, const scene::SaveKey& key) {
         const std::string prefix = "door." + key.value;
         door.locked = data.Flag(prefix + ".locked").value_or(door.locked);
+        door.sealed = data.Flag(prefix + ".sealed").value_or(false);
         door.open = data.Flag(prefix + ".open").value_or(door.open);
         door.rise = static_cast<float>(data.Number(prefix + ".rise").value_or(door.rise));
     });
@@ -1366,7 +1370,9 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         const float distance = glm::distance(door.middle, eye);
         const bool byHand = door.radius < 0.0f;
         if (!door.open && (byHand ? interact && distance < kDoorRadius : distance < door.radius)) {
-            if (door.locked && !(door.key.empty() ? player.hasRedCard : HasKey(player, door.key))) {
+            if (door.sealed) {
+                Say(player, "message.sealed");
+            } else if (door.locked && !(door.key.empty() ? player.hasRedCard : HasKey(player, door.key))) {
                 // A door with a key says which: message.locked.<key> (ADR-0141).
                 Say(player, door.key.empty() ? std::string("message.locked") : "message.locked." + door.key);
             } else {
@@ -1540,6 +1546,11 @@ void Teleport(scene::Scene& scene, ecs::Entity entity, const glm::vec3& eye) {
     player.previousFeet = player.feet;
     player.verticalSpeed = 0.0f;
     scene.Physics().SetCharacterPosition(player.character, player.feet);
+    // Its entity too, which moves with it only while it walks: in a cinematic, what follows the entity (the body
+    // seen from behind, the level's triggers) would stay where it was.
+    if (auto* transform = scene.World().TryGet<ecs::LocalTransform>(entity)) {
+        transform->translation = eye;
+    }
     scene.CutView();
 }
 
@@ -1793,7 +1804,12 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                   .wakes = std::string(tags.Value("wakes")),
                                   .wakesAt = tags.Value("wakes_at").empty()
                                                  ? std::nullopt
-                                                 : std::optional<glm::vec3>(Vector(tags, "wakes_at"))});
+                                                 : std::optional<glm::vec3>(Vector(tags, "wakes_at")),
+                                  .home = tags.Value("home").empty() ? std::nullopt
+                                                                     : std::optional<glm::vec3>(Vector(tags, "home")),
+                                  .drops = std::string(tags.Value("drops")),
+                                  .dropsLift = Number(tags, "drops_lift", 0.05f),
+                                  .dies = std::string(tags.Value("dies"))});
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "item_box") {
@@ -2270,6 +2286,22 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             // What waited for this wakes (ADR-0162): "wake" and its name.
             if (event.starts_with("wake ")) {
                 WakeZombies(scene, entity, std::string_view(event).substr(5));
+            }
+            // The doors a key names shut and stay shut, or are let go (ADR-0165): "seal" or "unseal", and the
+            // key's name.
+            if (event.starts_with("seal ") || event.starts_with("unseal ")) {
+                const bool seal = event.starts_with("seal ");
+                const std::string_view key = std::string_view(event).substr(seal ? 5 : 7);
+                DAI_LOG_INFO("sandbox", "The doors of '{}' are {}", key, seal ? "held shut" : "let go");
+                world.Each<Door>([&](ecs::Entity /*door*/, Door& door) {
+                    if (door.key == key) {
+                        door.sealed = seal;
+                        if (seal) {
+                            door.open = false;
+                            door.openedForCamera = false;
+                        }
+                    }
+                });
             }
             // An ambush: a noise where the player is, loud enough for the zombies around to come.
             if (event == "ambush") {

@@ -30,13 +30,19 @@ void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, co
 /// it falls as one when it dies, or plays its die clip without one. creature names its breed ("dog", or the dead:
 /// ADR-0149), and pack the others it calls when it sees the player. wakes names what wakes it (ADR-0162): until
 /// then it is nowhere, unseen and thinking of nothing; wakesAt is where it stands when it wakes, if not where it
-/// waited.
+/// waited. home is the middle of where a leashed breed stays (ADR-0165), if not where the level put it. drops names
+/// the level's entity that lies where it died from then on, its origin dropsLift metres over the floor, and dies the
+/// sequence its death plays, a file under the asset root.
 struct ZombieSetup {
     std::string ragdoll;
     std::string creature;
     std::string pack;
     std::string wakes;
     std::optional<glm::vec3> wakesAt;
+    std::optional<glm::vec3> home;
+    std::string drops;
+    float dropsLift = 0.05f;
+    std::string dies;
 };
 
 /// Makes a zombie of a level node standing on the floor, with its model as a child. patrol is the
@@ -56,6 +62,12 @@ void UpdateWeapons(daidalos::scene::Scene& scene, daidalos::ecs::Entity player,
 /// Fires the shot cues the level's sequences played (ADR-0129), as the player's weapon of that name would, from
 /// an unseen gun: heard where it is fired, landing as the player's shots land. It hurts no zombie.
 void FireCueShots(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
+
+/// The middle of the weak point (ADR-0165) a look finds, from a point along a direction of length one, no further
+/// than reach metres: the first on its way, on the side of its body that faces the look. A third-person camera
+/// aims there: its centre sees past a sac that stands out of the body, and the shot leaves from elsewhere.
+[[nodiscard]] std::optional<glm::vec3> WeakPointSeen(daidalos::scene::Scene& scene, const glm::vec3& from,
+                                                     const glm::vec3& direction, float reach);
 
 /// Wakes the zombies that wait for this name (ADR-0162): each is seen from then on, where it was told to stand,
 /// and comes for the player.
