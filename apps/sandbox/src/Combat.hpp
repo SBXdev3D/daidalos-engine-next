@@ -54,6 +54,13 @@ struct ZombieSetup {
 void AddZombie(daidalos::scene::Scene& scene, daidalos::ecs::Entity node, daidalos::ecs::Entity model,
                std::string_view patrol, ZombieSetup setup = {});
 
+/// What a weapon does, for those who count with it (ADR-0167): the damage of a shot, and the rounds it holds.
+struct WeaponNumbers {
+    int damage = 0;
+    int magazine = 0;
+};
+[[nodiscard]] WeaponNumbers NumbersOf(WeaponKind weapon);
+
 /// Gives the player the rifle, loaded. A second one only brings its rounds.
 void GiveRifle(Player& player);
 /// Adds rounds to what the player carries for a weapon, up to what can be carried.

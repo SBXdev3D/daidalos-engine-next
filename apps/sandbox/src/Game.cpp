@@ -20,6 +20,7 @@
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
 
+#include "Balance.hpp"
 #include "Combat.hpp"
 #include "Controls.hpp"
 #include "Factory.hpp"
@@ -42,6 +43,7 @@
 #include <span>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -125,14 +127,16 @@ public:
                                                    "Seconds a full flashlight battery lasts; 0 never runs down")
                                    .Get());
         m_settings.checkpointSave = game::SavePath(Identity().saves, "checkpoint.save");
-        // A game with an inventory has the difficulties (ADR-0152): on hard, saves take ink ribbons.
+        // A game with an inventory has the difficulties (ADR-0167). This one is what a game starts on without the
+        // menu, and what the menu's level is first built for: the menu asks, and a save keeps its own.
         if (m_options.inventory) {
-            m_hard = cvars
-                         .Obtain<std::string>(m_identity.prefix + ".difficulty", "normal",
-                                              "\"normal\", or \"hard\": saves at a typewriter take an ink ribbon, "
-                                              "and the ribbons are found in the house")
-                         .Get() == "hard";
-            m_settings.savesTakeRibbons = m_hard;
+            const std::string asked =
+                cvars
+                    .Obtain<std::string>(m_identity.prefix + ".difficulty", std::string(sandbox::kNormal),
+                                         "\"normal\", or \"hard\": the level holds less, a blow takes half as much "
+                                         "again, and a save at a typewriter takes an ink ribbon")
+                    .Get();
+            m_difficulty = asked == sandbox::kHard ? sandbox::kHard : sandbox::kNormal;
         }
         m_settings.classicMusic =
             cvars
@@ -159,6 +163,12 @@ public:
                          .Obtain<bool>("sandbox.showcase", false,
                                        "Put the effects of mesh particles and ribbons in front of the start")
                          .Get();
+        m_checkpointAfter = static_cast<float>(
+            cvars
+                .Obtain<double>("sandbox.checkpoint_after", 0.0,
+                                "Save the checkpoint after this many seconds of play, which no input does in a "
+                                "test (ADR-0167); 0 does not")
+                .Get());
         m_settings.rumble = &app.Rumble();
         m_settings.walkSpeed = m_options.walkSpeed;
         m_settings.runFactor = m_options.runFactor;
@@ -177,6 +187,7 @@ public:
     core::Result<void> Build(app::Application& app, scene::Scene& target, const core::Result<scene::Level>& level,
                              std::string_view levelPath, const input::ActionMap& actions) override {
         m_levelPath = levelPath;
+        m_endShown = false;
         if (levelPath == kCornellBox) {
             const renderer::CornellBox box = renderer::MakeCornellBox();
             DAI_TRY(BuildTestRoom(app, target, box.parts, {&box.light, 1}, 2.75f));
@@ -189,11 +200,22 @@ public:
             DAI_TRY(BuildTestRoom(app, target, corridor.parts, {}, 20.0f));
             m_settings.startWithFlashlight = true;
         } else if (level) {
+            // The difficulty asked for, or the one of the save this level is put back to (ADR-0167).
+            bool hard = m_difficulty == sandbox::kHard;
+            if (m_options.inventory && !m_settings.loadSave.empty()) {
+                if (const std::optional<sandbox::SaveSummary> saved = sandbox::ReadSaveSummary(m_settings.loadSave)) {
+                    hard = saved->hard;
+                    // It is the game's from here on: starting over keeps it, and the end's screen names it.
+                    m_difficulty = hard ? sandbox::kHard : sandbox::kNormal;
+                    DAI_LOG_INFO("sandbox", "Going on from a save made on the {} difficulty", m_difficulty);
+                }
+            }
+            m_settings.savesTakeRibbons = hard;
             core::Result<ecs::Entity> player = sandbox::BuildLevel(target, *level, levelPath,
                                                                    {.content = m_options.content,
                                                                     .cachePaths = m_options.cachePaths,
                                                                     .inventory = m_options.inventory,
-                                                                    .hard = m_hard});
+                                                                    .hard = hard});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -237,6 +259,20 @@ public:
 
     void Update(app::Application& app, float delta) override {
         m_settings.mouseSensitivity = app.MouseSensitivity();
+        // sandbox.checkpoint_after: a save made by the clock, once.
+        if (scene::Scene* current = app.CurrentScene();
+            m_checkpointAfter > 0.0f && current != nullptr && !current->IsPaused() && FindPlayer(*current) != nullptr) {
+            m_checkpointAfter -= delta;
+            if (m_checkpointAfter <= 0.0f) {
+                const core::Result<void> saved = sandbox::SaveGame(*current, m_settings.checkpointSave);
+                if (saved) {
+                    DAI_LOG_INFO("sandbox", "Saved the checkpoint, on the {} difficulty",
+                                 FindPlayer(*current)->hard ? sandbox::kHard : sandbox::kNormal);
+                } else {
+                    DAI_LOG_WARNING("sandbox", "Checkpoint: {}", core::Format(saved.error()));
+                }
+            }
+        }
         if (m_tourPlaying) {
             // Lighter while the tour flies, then back to the level's darkness over two seconds as it hands over.
             const bool flying = app.CurrentScene() != nullptr && app.CurrentScene()->InCinematic();
@@ -248,6 +284,20 @@ public:
     }
 
     void SetLoadSave(const std::filesystem::path& save) override { m_settings.loadSave = save; }
+
+    [[nodiscard]] std::span<const std::string_view> Difficulties() const override {
+        static constexpr std::array kDifficulties{sandbox::kNormal, sandbox::kHard};
+        return m_options.inventory ? std::span<const std::string_view>(kDifficulties)
+                                   : std::span<const std::string_view>();
+    }
+    [[nodiscard]] std::string_view Difficulty() const override { return m_difficulty; }
+    void SetDifficulty(std::string_view difficulty) override {
+        if (m_options.inventory) {
+            m_difficulty = difficulty == sandbox::kHard ? sandbox::kHard : sandbox::kNormal;
+        }
+    }
+    /// With typewriters (ADR-0152), a save is made at one.
+    [[nodiscard]] bool QuickSaves() const override { return !m_options.inventory; }
 
     core::Result<void> Save(scene::Scene& scene, const std::filesystem::path& file) override {
         return sandbox::SaveGame(scene, file);
@@ -345,12 +395,22 @@ public:
 
     [[nodiscard]] game::MenuChoice DrawEnd(ui::Context& ui, ui::Canvas& canvas, scene::Scene& scene,
                                            game::Ending ending, float playSeconds) override {
-        const sandbox::Player* player = FindPlayer(scene);
+        sandbox::Player* player = FindPlayer(scene);
         if (player == nullptr) {
             return game::MenuChoice::None;
         }
-        return ending == game::Ending::Dead ? sandbox::DrawDeathScreen(ui, canvas, m_hud, *player)
-                                            : sandbox::DrawCompleteScreen(ui, canvas, m_hud, *player, playSeconds);
+        if (ending == game::Ending::Dead) {
+            // The last save, to go on from (ADR-0167): read once, when the screen comes up.
+            if (!std::exchange(m_endShown, true)) {
+                m_lastSave = sandbox::ReadSaveSummary(m_settings.checkpointSave);
+            }
+            // The screen says it: the HUD's own line would lie over it.
+            player->messageTime = 0.0f;
+            return sandbox::DrawDeathScreen(ui, canvas, m_hud, *player, m_lastSave ? &*m_lastSave : nullptr);
+        }
+        return sandbox::DrawCompleteScreen(ui, canvas, m_hud, *player, playSeconds,
+                                           m_options.inventory ? (player->hard ? sandbox::kHard : sandbox::kNormal)
+                                                               : std::string_view{});
     }
 
     /// The game's part of the developer tools: its own window, and the player in the entity inspector.
@@ -491,7 +551,11 @@ private:
     sandbox::FactoryOptions m_options;
     sandbox::Settings m_settings;
     sandbox::HudAssets m_hud;
-    bool m_hard = false;
+    /// The difficulty a new game is built for (ADR-0167); empty where there is one way to play.
+    std::string_view m_difficulty;
+    /// The last save, as the death screen offers it, read when that screen comes up.
+    std::optional<sandbox::SaveSummary> m_lastSave;
+    bool m_endShown = false;
     sandbox::InventoryScreen m_inventory;
     sandbox::MapScreen m_map;
     sandbox::TypewriterScreen m_typewriter;
@@ -508,6 +572,8 @@ private:
     float m_levelDarkness = 1.0f;
     /// sandbox.showcase: the effects of mesh particles and ribbons in front of the start.
     bool m_showcase = false;
+    /// sandbox.checkpoint_after: seconds of play left before the checkpoint is saved; 0 when it is not.
+    float m_checkpointAfter = 0.0f;
 };
 
 class Sandbox final : public sandbox::Game {

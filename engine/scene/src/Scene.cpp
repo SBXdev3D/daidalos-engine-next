@@ -45,7 +45,11 @@ glm::quat RotationBetween(const glm::vec3& from, const glm::vec3& to) {
 } // namespace
 
 Scene::Scene(renderer::Renderer& renderer, std::filesystem::path assetRoot, audio::AudioEngine* audio)
-    : m_assets(renderer, assetRoot), m_assetRoot(assetRoot), m_sounds(audio, std::move(assetRoot)) {}
+    : m_assets(std::make_shared<AssetLibrary>(renderer, assetRoot)), m_assetRoot(assetRoot),
+      m_sounds(audio, std::move(assetRoot)) {}
+
+Scene::Scene(std::shared_ptr<AssetLibrary> assets, audio::AudioEngine* audio)
+    : m_assets(std::move(assets)), m_assetRoot(m_assets->Root()), m_sounds(audio, m_assets->Root()) {}
 
 void Scene::SetPaused(bool paused) {
     m_paused = paused;
@@ -94,7 +98,7 @@ void Scene::LoadPhysicsSounds(std::string_view directory, std::string_view dustE
         }
     }
     if (!dustEffect.empty()) {
-        if (core::Result<ParticleEffectAsset> dust = m_assets.LoadParticleEffect(dustEffect)) {
+        if (core::Result<ParticleEffectAsset> dust = m_assets->LoadParticleEffect(dustEffect)) {
             bank.dust = dust->effect;
         } else {
             DAI_LOG_WARNING(kModule, "{}", core::Format(dust.error()));
@@ -212,7 +216,7 @@ void Scene::RunFrame(core::Seconds delta, float fixedAlpha) {
 }
 
 void Scene::ReloadChangedParticleEffects() {
-    for (const ParticleEffectAsset& reloaded : m_assets.ReloadChangedParticleEffects()) {
+    for (const ParticleEffectAsset& reloaded : m_assets->ReloadChangedParticleEffects()) {
         m_world.Each<ParticleEmitter>([&](ecs::Entity /*entity*/, ParticleEmitter& emitter) {
             if (emitter.effect == reloaded.effect) {
                 emitter.emission = reloaded.emission;
@@ -470,7 +474,7 @@ void Scene::RunCue(const Cue& cue) {
         break;
     }
     case Cue::Kind::Particles: {
-        const core::Result<ParticleEffectAsset> effect = m_assets.LoadParticleEffect(cue.path);
+        const core::Result<ParticleEffectAsset> effect = m_assets->LoadParticleEffect(cue.path);
         const ecs::Entity entity = Named(cue.name);
         const std::optional<glm::vec3> at = entityPosition(entity);
         if (effect && at.has_value()) {

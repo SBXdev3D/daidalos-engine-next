@@ -51,6 +51,33 @@ set_tests_properties(manor.smoke.first PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
     PASS_REGULAR_EXPRESSION "One that lay at .* gets up"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# A game saved on the hard difficulty, then gone on with (ADR-0167): the level is built again for the save's
+# difficulty, whatever is asked for. The saves go under the build, away from a player's own.
+add_test(NAME manor.smoke.save
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 200 +manor.difficulty hard
+                 +sandbox.checkpoint_after 1 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.save PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300 FIXTURES_SETUP manor_save
+    PASS_REGULAR_EXPRESSION "Saved the checkpoint, on the hard difficulty"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# A new game on the hard difficulty, as the menu starts one: the level, first built for the normal one, is built
+# again, and the opening plays in it.
+add_test(NAME manor.smoke.new-game
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.new_game hard
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.new-game PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    PASS_REGULAR_EXPRESSION "A new game on the 'hard' difficulty: its level was built again"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+add_test(NAME manor.smoke.continue
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.difficulty normal
+                 +manor.continue true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.continue PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300 FIXTURES_REQUIRED manor_save
+    PASS_REGULAR_EXPRESSION "Going on from a save made on the hard difficulty"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # Aiming, which no input reaches in a test: the aim held by a setting (ADR-0145).
 add_test(NAME manor.smoke.aiming
          COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true

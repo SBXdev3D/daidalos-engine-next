@@ -163,5 +163,15 @@
   "credits.paintings": "Tableaux, dans le domaine public",
   "credits.typeface": "Police de caractères",
   "credits.libraries": "Construit avec",
-  "credits.tools": "Outils"
+  "credits.tools": "Outils",
+
+  "menu.start_over": "Recommencer du début",
+  "menu.last_save": "Dernière sauvegarde : {}, {}",
+  "menu.last_save_when": "Dernière sauvegarde : {}",
+  "menu.summary_difficulty": "Difficulté : {}",
+  "difficulty.title": "DIFFICULTÉ",
+  "difficulty.normal": "Normal",
+  "difficulty.hard": "Difficile",
+  "difficulty.normal.about": "Normal : la maison a de quoi faire, pour qui la fouille.",
+  "difficulty.hard.about": "Difficile : moins à trouver, chaque coup fait plus mal, et sauvegarder prend un ruban d'encre."
 }

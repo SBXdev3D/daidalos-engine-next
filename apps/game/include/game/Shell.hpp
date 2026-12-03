@@ -113,6 +113,16 @@ public:
 
     /// The save the next level is put back to once built; empty starts anew.
     virtual void SetLoadSave(const std::filesystem::path& /*save*/) {}
+    /// The difficulties a new game is started on (ADR-0167), as its text keys name them: difficulty.<name>, and
+    /// difficulty.<name>.about for a line on what it changes. None for a game with one way to play: the menu
+    /// then starts it without asking.
+    [[nodiscard]] virtual std::span<const std::string_view> Difficulties() const { return {}; }
+    /// The one the next level is built for, unless a save it is put back to says otherwise.
+    [[nodiscard]] virtual std::string_view Difficulty() const { return {}; }
+    virtual void SetDifficulty(std::string_view /*difficulty*/) {}
+    /// Whether the quick save key saves. Not where the game saves at places of its own, at a cost (ADR-0152): the
+    /// quick load key then loads the last of those saves.
+    [[nodiscard]] virtual bool QuickSaves() const { return true; }
     [[nodiscard]] virtual daidalos::core::Result<void> Save(daidalos::scene::Scene& /*scene*/,
                                                             const std::filesystem::path& /*file*/) {
         return {};

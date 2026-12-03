@@ -17,6 +17,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -104,28 +105,59 @@ ui::WidgetStyle MenuStyle(const InterfaceAssets& hud) {
     return style;
 }
 
-MenuChoice DrawMainMenu(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, std::string_view notice) {
+MenuChoice DrawMainMenu(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, std::string_view notice,
+                        bool canContinue) {
     DarkenScreen(canvas, 0.45f);
     DrawTitle(canvas, hud, T(hud, "menu.title"), 300.0f, 150.0f, kTitleRed);
     DrawLine(canvas, hud, T(hud, "menu.tagline"), 410.0f);
     if (!notice.empty()) {
-        DrawLine(canvas, hud, notice, 900.0f);
+        DrawLine(canvas, hud, notice, 960.0f);
     }
-    switch (MenuButtons(ui, canvas, 540.0f,
-                        std::array{T(hud, "menu.new_game"), T(hud, "menu.options"), T(hud, "menu.credits"),
-                                   T(hud, "menu.quit")})
-                .value_or(4)) {
-    case 0:
-        return MenuChoice::Play;
-    case 1:
-        return MenuChoice::Options;
-    case 2:
-        return MenuChoice::Credits;
-    case 3:
-        return MenuChoice::Quit;
-    default:
-        return MenuChoice::None;
+    // With a save to go on from, that comes first (ADR-0167).
+    std::vector<std::string_view> labels;
+    std::vector<MenuChoice> choices;
+    if (canContinue) {
+        labels.push_back(T(hud, "menu.continue"));
+        choices.push_back(MenuChoice::Continue);
     }
+    for (const auto& [key, choice] :
+         {std::pair{"menu.new_game", MenuChoice::Play}, std::pair{"menu.options", MenuChoice::Options},
+          std::pair{"menu.credits", MenuChoice::Credits}, std::pair{"menu.quit", MenuChoice::Quit}}) {
+        labels.push_back(T(hud, key));
+        choices.push_back(choice);
+    }
+    const std::optional<std::size_t> used = MenuButtons(ui, canvas, canContinue ? 500.0f : 540.0f, labels);
+    return used ? choices[*used] : MenuChoice::None;
+}
+
+std::optional<std::size_t> DrawDifficultyMenu(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud,
+                                              std::span<const std::string_view> difficulties) {
+    DarkenScreen(canvas, 0.6f);
+    DrawTitle(canvas, hud, T(hud, "difficulty.title"), 300.0f, 110.0f, glm::vec4(1.0f));
+    std::vector<std::string> keys;
+    keys.reserve(difficulties.size());
+    for (const std::string_view difficulty : difficulties) {
+        keys.push_back(std::format("difficulty.{}", difficulty));
+    }
+    std::vector<std::string_view> labels;
+    for (const std::string& key : keys) {
+        labels.push_back(T(hud, key));
+    }
+    labels.push_back(T(hud, "options.back"));
+    constexpr float kTop = 440.0f;
+    const std::optional<std::size_t> used = MenuButtons(ui, canvas, kTop, labels);
+    // What each changes, a line each under the buttons.
+    float y = kTop + (static_cast<float>(labels.size()) * (kButtonHeight + kGap)) + 50.0f;
+    for (const std::string& key : keys) {
+        canvas.DrawText(*hud.font, T(hud, key + ".about"), {canvas.Size().x * 0.5f, y},
+                        {.size = 30.0f,
+                         .color = {0.8f, 0.8f, 0.8f, 1.0f},
+                         .horizontal = ui::Align::Center,
+                         .vertical = ui::Align::Center,
+                         .shadowColor = kShadow});
+        y += 44.0f;
+    }
+    return used;
 }
 
 MenuChoice DrawPauseMenu(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud) {

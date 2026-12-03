@@ -36,9 +36,9 @@
 namespace daidalos::scene {
 
 /// A world and what it needs to run: its entities, its assets, its physics, its systems and the camera
-/// it is seen through (ADR-0017). Assets live exactly as long as the entities that use them, because they die
-/// together. A level is a glTF file loaded into the scene's library, plus the code that builds on it:
-/// there is no scene file format.
+/// it is seen through (ADR-0017). Assets live at least as long as the entities that use them: a scene holds its
+/// library, alone or with the scene that takes its place (ADR-0167). A level is a glTF file loaded into the
+/// scene's library, plus the code that builds on it: there is no scene file format.
 ///
 /// The renderer must outlive the scene. app::Application takes care of that for its current scene.
 class Scene {
@@ -46,11 +46,17 @@ public:
     /// Assets are found under the root.
     /// The audio engine is optional: without one, the scene is silent. It must outlive the scene.
     Scene(renderer::Renderer& renderer, std::filesystem::path assetRoot, audio::AudioEngine* audio = nullptr);
+    /// A scene that shares another's library (SharedAssets), for the same level built again: what is loaded is
+    /// found, not read and made a second time while the first scene is still shown (ADR-0167). The library lives
+    /// until the last scene holding it is gone.
+    Scene(std::shared_ptr<AssetLibrary> assets, audio::AudioEngine* audio = nullptr);
     Scene(const Scene&) = delete;
     Scene& operator=(const Scene&) = delete;
 
     [[nodiscard]] ecs::World& World() { return m_world; }
-    [[nodiscard]] AssetLibrary& Assets() { return m_assets; }
+    [[nodiscard]] AssetLibrary& Assets() { return *m_assets; }
+    /// The library, to give to the scene that takes this one's place.
+    [[nodiscard]] std::shared_ptr<AssetLibrary> SharedAssets() const { return m_assets; }
     /// Where its assets are found.
     [[nodiscard]] const std::filesystem::path& AssetRoot() const { return m_assetRoot; }
     [[nodiscard]] physics::PhysicsWorld& Physics() { return m_physics; }
@@ -203,7 +209,7 @@ public:
 
 private:
     // In this order, so that entities are gone before the assets they refer to.
-    AssetLibrary m_assets;
+    std::shared_ptr<AssetLibrary> m_assets;
     ecs::World m_world;
     bool m_physicsPaused = false;
     physics::PhysicsWorld m_physics;

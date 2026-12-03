@@ -33,8 +33,9 @@ namespace daidalos::rhi {
 inline constexpr std::string_view kModule = "rhi";
 /// Size of the g_textures array of shaders.
 inline constexpr std::uint32_t kMaxBindlessTextures = 4096;
-/// Size of the storage buffer arrays of shaders.
-inline constexpr std::uint32_t kMaxBindlessBuffers = 4096;
+/// Size of the storage buffer arrays of shaders. A mesh takes two or three, and the manor's house about 3000
+/// (ADR-0167): Device::Memory says how many are taken.
+inline constexpr std::uint32_t kMaxBindlessBuffers = 8192;
 /// Cube textures that shaders can sample at the same time.
 inline constexpr std::uint32_t kMaxBindlessCubes = 64;
 /// Storage textures that shaders can read and write at the same time. A resize holds twice the targets for

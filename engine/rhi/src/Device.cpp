@@ -1133,6 +1133,10 @@ MemoryStats Device::Memory() const {
     MemoryStats stats;
     stats.buffers = m_impl->buffers.Size();
     stats.textures = m_impl->textures.Size();
+    stats.bufferSlots = kMaxBindlessBuffers;
+    stats.bufferSlotsUsed = kMaxBindlessBuffers - m_impl->freeStorageIndices.size();
+    stats.textureSlots = kMaxBindlessTextures;
+    stats.textureSlotsUsed = kMaxBindlessTextures - m_impl->freeBindlessIndices.size();
     stats.pipelines = m_impl->pipelines.Size();
     stats.accelerationStructures = m_impl->accelerationStructures.Size();
     m_impl->accelerationStructures.ForEach(

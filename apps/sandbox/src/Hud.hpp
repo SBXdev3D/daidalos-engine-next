@@ -12,6 +12,8 @@
 #include <game/Interface.hpp>
 #include <game/Menus.hpp>
 
+#include <string_view>
+
 #include "Factory.hpp"
 
 namespace sandbox {
@@ -35,12 +37,16 @@ struct HudAssets : game::InterfaceAssets {
 /// flashlight icon at the top right and the crosshair in the middle, with the last message above it.
 void DrawHud(daidalos::ui::Canvas& canvas, const HudAssets& hud, const Player& player);
 
-/// Kills out of the level's zombies.
+/// Kills out of the level's zombies. With a last save (ADR-0167), where and when it was made, and the choice to go
+/// on from it or to start over; without one, to try again.
 [[nodiscard]] game::MenuChoice DrawDeathScreen(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas,
-                                               const HudAssets& hud, const Player& player);
+                                               const HudAssets& hud, const Player& player,
+                                               const SaveSummary* lastSave = nullptr);
 
-/// Every zombie is dead, or the player escaped: how long it took, in seconds of play.
+/// Every zombie is dead, or the player escaped: how long it took, in seconds of play, and on which difficulty, if
+/// the game has them.
 [[nodiscard]] game::MenuChoice DrawCompleteScreen(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas,
-                                                  const HudAssets& hud, const Player& player, float seconds);
+                                                  const HudAssets& hud, const Player& player, float seconds,
+                                                  std::string_view difficulty = {});
 
 } // namespace sandbox

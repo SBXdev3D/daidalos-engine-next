@@ -86,6 +86,12 @@ struct MemoryStats {
     std::uint64_t budgetBytes = 0;
     std::size_t buffers = 0;
     std::size_t textures = 0;
+    /// The slots shaders reach storage buffers and sampled textures through, taken and in all: a buffer or a
+    /// texture made when none is left fails. A destroyed one gives its slot back a few frames later.
+    std::size_t bufferSlotsUsed = 0;
+    std::size_t bufferSlots = 0;
+    std::size_t textureSlotsUsed = 0;
+    std::size_t textureSlots = 0;
     std::size_t pipelines = 0;
     std::size_t accelerationStructures = 0;
     /// Bytes held by acceleration structures, scratch memory excluded.

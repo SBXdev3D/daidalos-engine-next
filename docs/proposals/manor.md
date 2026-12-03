@@ -310,6 +310,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - Ammunition and healing counts per room, and two difficulties.
   - Playthroughs scripted to check that the house can be finished with what it holds.
   - The owner's own playthroughs for the feel.
+  - *Done: normal and hard, asked at "New game" and kept by the save: on hard the house holds less (12 boxes of handgun rounds and 5 first aid for 17 and 7), a blow takes half as much again, a save takes an ink ribbon. What each room holds is one table for both, and normal gained six boxes: as built, a player who lands 7 shots in 10 ran out of rounds in the kitchen. Thirteen playthroughs are counted from the level file by a model of three kinds of player, as a test. The main menu and the death screen have "Continue" from the last save. Restarting the house failed (two copies of it on the GPU) and now shares what is loaded: 5 s instead of 27. **Not done: the owner's playthroughs.** The counts say the house can be finished; the feel is theirs to judge, and the table is one file to change.*
 - **30.3 Release** (ADR-0168).
   - Performance at 1440p High on the RTX 3090, aiming for 60 fps with TAAU.
   - The release package with the factory, and a trailer recorded in the engine.

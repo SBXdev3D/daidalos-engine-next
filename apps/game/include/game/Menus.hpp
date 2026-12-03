@@ -21,7 +21,19 @@
 namespace game {
 
 /// The screens drawn over the game. None is playing. Dead and Complete are the game's own (Rules::DrawEnd).
-enum class Screen : std::uint8_t { None, Main, Pause, Options, Calibration, Dead, Complete, Photo, Game, Credits };
+enum class Screen : std::uint8_t {
+    None,
+    Main,
+    Pause,
+    Options,
+    Calibration,
+    Dead,
+    Complete,
+    Photo,
+    Game,
+    Credits,
+    Difficulty
+};
 
 /// The pages of the options screen, as tabs.
 enum class OptionsPage : std::uint8_t { Video, Sound, Controls, Accessibility };
@@ -37,8 +49,21 @@ struct OptionsState {
     bool rebound = false;
 };
 
-/// What the player picked on a screen this frame.
-enum class MenuChoice : std::uint8_t { None, Play, Resume, Restart, Options, Calibrate, Back, Quit, Credits };
+/// What the player picked on a screen this frame. Play starts a new game; Continue goes on from the last save
+/// (ADR-0167); Restart builds the level again as it was last started, and StartOver from its beginning.
+enum class MenuChoice : std::uint8_t {
+    None,
+    Play,
+    Resume,
+    Restart,
+    Options,
+    Calibrate,
+    Back,
+    Quit,
+    Credits,
+    Continue,
+    StartOver
+};
 
 /// The red of the loading gear, brighter for text: the main menu's title.
 inline constexpr glm::vec4 kTitleRed{0.85f, 0.12f, 0.1f, 1.0f};
@@ -56,9 +81,18 @@ void DrawLine(daidalos::ui::Canvas& canvas, const InterfaceAssets& hud, std::str
 [[nodiscard]] daidalos::ui::WidgetStyle MenuStyle(const InterfaceAssets& hud);
 
 /// The title is the text key menu.title, under it menu.tagline. notice, if not empty, is a line under the
-/// buttons: that the last run crashed, and where its report is.
+/// buttons: that the last run crashed, and where its report is. With a save to go on from, the first button
+/// continues it (ADR-0167).
 [[nodiscard]] MenuChoice DrawMainMenu(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas,
-                                      const InterfaceAssets& hud, std::string_view notice = {});
+                                      const InterfaceAssets& hud, std::string_view notice = {},
+                                      bool canContinue = false);
+
+/// The difficulties of a new game (ADR-0167): a button each, named by the text key difficulty.<name>, and under
+/// them a line each on what it changes, difficulty.<name>.about. Returns the one picked, by its place; Back by
+/// the size of the list; nothing otherwise.
+[[nodiscard]] std::optional<std::size_t> DrawDifficultyMenu(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas,
+                                                            const InterfaceAssets& hud,
+                                                            std::span<const std::string_view> difficulties);
 
 [[nodiscard]] MenuChoice DrawPauseMenu(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas,
                                        const InterfaceAssets& hud);

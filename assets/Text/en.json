@@ -163,5 +163,15 @@
   "credits.paintings": "Paintings, in the public domain",
   "credits.typeface": "Typeface",
   "credits.libraries": "Built with",
-  "credits.tools": "Tools"
+  "credits.tools": "Tools",
+
+  "menu.start_over": "Start over",
+  "menu.last_save": "Last save: {}, {}",
+  "menu.last_save_when": "Last save: {}",
+  "menu.summary_difficulty": "Difficulty: {}",
+  "difficulty.title": "DIFFICULTY",
+  "difficulty.normal": "Normal",
+  "difficulty.hard": "Hard",
+  "difficulty.normal.about": "Normal: the house holds enough for those who search it.",
+  "difficulty.hard.about": "Hard: less to find, every blow hurts more, and a save takes an ink ribbon."
 }
