@@ -1,0 +1,330 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_kit2.py (Blender)",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: see Kit/Materials/LICENSE.md."
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "altar"
+  }
+ ],
+ "materials": [
+  {
+   "name": "stone_weathered",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.4,
+     0.41,
+     0.36,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "stone",
+    "age": 1.0,
+    "height": 0.01
+   },
+   "normalTexture": {
+    "index": 2
+   },
+   "occlusionTexture": {
+    "index": 1
+   }
+  },
+  {
+   "name": "linen",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.62,
+     0.58,
+     0.5,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 3
+    },
+    "metallicRoughnessTexture": {
+     "index": 4
+    }
+   },
+   "extras": {
+    "surface": "cloth",
+    "age": 1.0
+   },
+   "normalTexture": {
+    "index": 5
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "altar",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "TANGENT": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TEXCOORD_0": 7,
+      "TANGENT": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 764,
+   "max": [
+    1.2599999904632568,
+    1,
+    0.5099999904632568
+   ],
+   "min": [
+    -1.2599999904632568,
+    0,
+    -0.5099999904632568
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 764,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 764,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 764,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 2544,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 432,
+   "max": [
+    0.550000011920929,
+    1.0119999647140503,
+    0.515999972820282
+   ],
+   "min": [
+    -0.550000011920929,
+    0.5,
+    -0.515999972820282
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 432,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 432,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 432,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 1692,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 9168,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 9168,
+   "byteOffset": 9168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6112,
+   "byteOffset": 18336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 12224,
+   "byteOffset": 24448,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5088,
+   "byteOffset": 36672,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5184,
+   "byteOffset": 41760,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5184,
+   "byteOffset": 46944,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3456,
+   "byteOffset": 52128,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6912,
+   "byteOffset": 55584,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3384,
+   "byteOffset": 62496,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 65880,
+   "uri": "altar.bin"
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 1
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 2
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 3
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 4
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 5
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "../../Kit/Materials/plaster_old_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/plaster_old_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/plaster_old_n.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/velvet_plain_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/velvet_plain_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/velvet_plain_n.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

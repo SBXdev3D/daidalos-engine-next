@@ -86,6 +86,22 @@
     "tile": 1.0,
     "relief": 0.02
   },
+  "bricks_cellar": {
+    "tile": 1.5,
+    "relief": 0.012
+  },
+  "bricks_white": {
+    "tile": 2.0,
+    "relief": 0.008
+  },
+  "brick_floor": {
+    "tile": 2.0,
+    "relief": 0.008
+  },
+  "planks_old": {
+    "tile": 2.0,
+    "relief": 0.0
+  },
   "damask": {
     "tile": [
       1.1,

@@ -295,6 +295,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
 - **29.2 The upper floor** (ADR-0163).
   - *Done: shells for the upper corridor, the master bedroom, the bathroom, the nursery, the linen room and the attic (rafters, ties, an open well over the nursery's stairs); real windows onto the court where the front's blind ones were; 36 pieces of furniture made by script; every room dressed, lit and worn; pickups on the furniture; the linen room's typewriter and chest; a maid who comes out of the bedroom's wardrobe when the player reaches the bath; a music box in the nursery; a 132-second tour.*
 - **29.3 The cellars and the chapel** (ADR-0164).
+  - *Done: shells for the cellar corridor, the wine cellar, the boiler room, the workshop, the chapel (pointed vaults on six columns), the tunnel and the boathouse (an open roof, two basins, gates onto a lake); four texture sets; 37 pieces of furniture made by script; every room dressed and lit; pickups on what is there; the workshop's typewriter and chest; the valves as gauges on their pipes, with steam and the chapel's lock heard when they are set; a 168-second tour. The cellars were not played with keys.*
 - **29.4 The boss** (ADR-0165): a CC-BY monster, or one made from MPFB2 and sculpted shapes. It has three phases in the chapel, weak points to shoot, and a ragdoll death.
 
 ### Phase 30: Story, balance and release

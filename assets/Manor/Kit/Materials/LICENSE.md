@@ -25,6 +25,10 @@ From [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com),
 | cobbles | Poly Haven: [mossy_cobblestone](https://polyhaven.com/a/mossy_cobblestone) | the courts: mossy cobbles | 2.0 m | 20 mm |
 | ground | Poly Haven: [brown_mud_leaves_01](https://polyhaven.com/a/brown_mud_leaves_01) | the garden's ground: mud and dead leaves | 2.0 m | 20 mm |
 | bark | Poly Haven: [bark_brown_02](https://polyhaven.com/a/bark_brown_02) | the court's dead trees | 1.0 m | 20 mm |
+| bricks_cellar | Poly Haven: [castle_brick_02_red](https://polyhaven.com/a/castle_brick_02_red) | the cellars' vaults and piers: old red brick | 1.5 m | 12 mm |
+| bricks_white | Poly Haven: [whitewashed_brick](https://polyhaven.com/a/whitewashed_brick) | the cellars' walls: brick under old whitewash | 2.0 m | 8 mm |
+| brick_floor | Poly Haven: [worn_brick_floor](https://polyhaven.com/a/worn_brick_floor) | the boiler room's and the workshop's floors | 2.0 m | 8 mm |
+| planks_old | Poly Haven: [old_planks_02](https://polyhaven.com/a/old_planks_02) | the boathouse's stage and walls | 2.0 m | 0 mm |
 
 Made by the project (daidalos-engine-next-scripts/make_kit_textures.py), under its own licence (MIT OR Apache-2.0):
 
