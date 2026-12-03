@@ -1,0 +1,82 @@
+{
+  "comment": "The arrival: the front court from over the gate, down to the investigator. The manor's opening. Written by make_manor_greybox.py (ADR-0166).",
+  "cues": [
+    {
+      "at": 0.0,
+      "camera": {
+        "path": "smooth",
+        "keys": [
+          {
+            "at": 0.0,
+            "position": [
+              7.5,
+              8.0,
+              21.0
+            ],
+            "target": [
+              0.0,
+              5.5,
+              0.0
+            ],
+            "aperture": 0,
+            "focus": 6
+          },
+          {
+            "at": 6.0,
+            "position": [
+              4.5,
+              3.2,
+              21.2
+            ],
+            "target": [
+              0.0,
+              4.0,
+              0.0
+            ],
+            "aperture": 0,
+            "focus": 6
+          },
+          {
+            "at": 11.5,
+            "position": [
+              0.55,
+              1.9,
+              21.0
+            ],
+            "target": [
+              0.0,
+              1.7,
+              0.0
+            ],
+            "aperture": 0,
+            "focus": 6
+          }
+        ]
+      }
+    },
+    {
+      "at": 1.0,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.arrival_1",
+        "seconds": 3.0
+      }
+    },
+    {
+      "at": 4.8,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.arrival_2",
+        "seconds": 3.8
+      }
+    },
+    {
+      "at": 9.2,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.arrival_3",
+        "seconds": 3.2
+      }
+    }
+  ]
+}

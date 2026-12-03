@@ -43,6 +43,14 @@ set_tests_properties(manor.smoke.boss PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
     PASS_REGULAR_EXPRESSION "'wake boss' wakes 1 creature"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# The first of the dead (ADR-0166): started inside the hall's trigger, its scene must get up who lies there.
+add_test(NAME manor.smoke.first
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 300 +sandbox.start "0 1.6 -2.2 0 0"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.first PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    PASS_REGULAR_EXPRESSION "One that lay at .* gets up"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # Aiming, which no input reaches in a test: the aim held by a setting (ADR-0145).
 add_test(NAME manor.smoke.aiming
          COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true

@@ -194,6 +194,11 @@ struct Player {
     bool wantsMap = false;
     /// The player sat down at a typewriter on the last step (ADR-0152).
     bool atTypewriter = false;
+    /// The files read (ADR-0166): notes and letters, by their names, the first found first. The player asked for
+    /// them on the last step, or read one, which the files' screen opens on.
+    std::vector<std::string> files;
+    bool wantsFiles = false;
+    std::string openFile;
     /// Last thing that happened, and how long it stays on screen, in seconds.
     std::string message;
     float messageTime = 0.0f;

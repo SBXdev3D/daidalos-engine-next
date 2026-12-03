@@ -8,6 +8,10 @@ add_library(sandbox_game STATIC
     src/Controls.hpp
     src/Factory.cpp
     src/Factory.hpp
+    src/Files.cpp
+    src/Files.hpp
+    src/FilesScreen.cpp
+    src/FilesScreen.hpp
     src/Game.cpp
     src/Game.hpp
     src/Hud.cpp
@@ -46,6 +50,8 @@ dai_add_app(NAME sandbox
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/assets/Factory" "${PROJECT_SOURCE_DIR}/assets/Fonts" "${PROJECT_SOURCE_DIR}/assets/Text" DESTINATION assets
     PATTERN "Source" EXCLUDE)
 install(FILES package/README.txt DESTINATION .)
+# The credits every game shows (ADR-0166).
+install(FILES "${PROJECT_SOURCE_DIR}/assets/credits.txt" DESTINATION assets)
 
 # Every scene the sandbox supports, played for a few seconds with the validation layers on (ADR-0074): the
 # same scenes run on Windows and Linux. A logged error or a crash fails the test. They take the GPU and a

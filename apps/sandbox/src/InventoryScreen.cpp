@@ -404,6 +404,15 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
         }
         buttons += kRowHeight + kRowGap;
     }
+    // The files read (ADR-0166).
+    if (!m_box && !player->files.empty()) {
+        if (ui.Button(T(hud, "inventory.files"),
+                      {{(size.x - kColumnWidth) * 0.5f, buttons}, {kColumnWidth, kRowHeight}})) {
+            player->wantsFiles = true;
+            return true;
+        }
+        buttons += kRowHeight + kRowGap;
+    }
     return ui.Button(T(hud, "inventory.close"),
                      {{(size.x - kColumnWidth) * 0.5f, buttons}, {kColumnWidth, kRowHeight}});
 }

@@ -154,6 +154,11 @@ struct Zombie {
     /// What wakes it, whether it still waits for that, and where it stands when it wakes (ADR-0162).
     std::string wakes;
     bool asleep = false;
+    /// Lying on the floor as one of the dead (ADR-0166), and whether the level laid it so; it gets up when the
+    /// player comes within risesWithin meters (0: never by that), is shot, or is woken by its name.
+    bool lying = false;
+    bool lies = false;
+    float risesWithin = 0.0f;
     std::optional<glm::vec3> wakesAt;
     /// Whether it called its pack on this step.
     bool calling = false;
@@ -374,6 +379,27 @@ void Rouse(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
     if (scene::RayVisibility* visibility = world.TryGet<scene::RayVisibility>(entity)) {
         *visibility = {};
     }
+}
+
+// One that lay as dead gets up (ADR-0166): it does nothing else for as long as its clip takes, then comes for the
+// player.
+void Rise(scene::Scene& scene, Zombie& zombie, const glm::vec3& playerFeet) {
+    ecs::World& world = scene.World();
+    if (!zombie.lying) {
+        return;
+    }
+    zombie.lying = false;
+    float seconds = 1.5f;
+    if (const auto* animator = world.TryGet<animation::Animator>(zombie.model)) {
+        if (const std::optional<std::size_t> clip = animator->Clips().Find("get_up")) {
+            seconds = animator->Clips().clips[*clip].duration;
+        }
+    }
+    zombie.stagger = std::max(zombie.stagger, seconds);
+    Play(world, zombie.model, "get_up", {.loop = false, .fade = 0.0f, .restart = true});
+    Alert(zombie, playerFeet);
+    DAI_LOG_INFO("sandbox", "One that lay at {:.1f} {:.1f} {:.1f} gets up", zombie.feet.x, zombie.feet.y,
+                 zombie.feet.z);
 }
 
 // No longer a walker: it does not block the way or the shots, and it thinks no more.
@@ -669,13 +695,8 @@ std::optional<BodyPart> PartOfBoneEntity(ecs::World& world, const Zombie& zombie
 }
 
 /// What a point on a zombie struck: its nearest bone, among those its clips move, in the pose last drawn.
-Strike StrikeOf(ecs::World& world, const Zombie& zombie, const glm::vec3& point) {
-    const auto* animator = world.TryGet<animation::Animator>(zombie.model);
-    const auto* placed = world.TryGet<ecs::WorldTransform>(zombie.model);
-    if (animator == nullptr || placed == nullptr || animator->ModelPose().empty()) {
-        return {};
-    }
-    const animation::ClipSet& clips = animator->Clips();
+// The nodes of a model that its clips move: its bones.
+std::vector<std::uint32_t> AnimatedBones(const animation::ClipSet& clips) {
     std::vector<std::uint32_t> bones;
     for (const animation::Clip& clip : clips.clips) {
         for (const std::uint32_t target : clip.targets) {
@@ -684,6 +705,35 @@ Strike StrikeOf(ecs::World& world, const Zombie& zombie, const glm::vec3& point)
             }
         }
     }
+    return bones;
+}
+
+// Where one that lies on the floor (ADR-0166) can be shot: its capsule stands over it, and a shot at the body on
+// the floor would pass it by. Each of its bones, as a point a shot finds from every side.
+constexpr float kLyingRadius = 0.2f;
+
+std::vector<WeakPoint> LyingPoints(ecs::World& world, const Zombie& zombie) {
+    std::vector<WeakPoint> points;
+    const auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    const auto* placed = world.TryGet<ecs::WorldTransform>(zombie.model);
+    if (animator == nullptr || placed == nullptr || animator->ModelPose().empty()) {
+        return points;
+    }
+    for (const std::uint32_t bone : AnimatedBones(animator->Clips())) {
+        points.push_back(
+            {.middle = glm::vec3(placed->matrix * animator->ModelPose()[bone][3]), .radius = kLyingRadius});
+    }
+    return points;
+}
+
+Strike StrikeOf(ecs::World& world, const Zombie& zombie, const glm::vec3& point) {
+    const auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    const auto* placed = world.TryGet<ecs::WorldTransform>(zombie.model);
+    if (animator == nullptr || placed == nullptr || animator->ModelPose().empty()) {
+        return {};
+    }
+    const animation::ClipSet& clips = animator->Clips();
+    const std::vector<std::uint32_t> bones = AnimatedBones(clips);
     std::vector<glm::vec3> joints;
     joints.reserve(bones.size());
     for (const std::uint32_t bone : bones) {
@@ -933,6 +983,8 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
         // A hide lets less through, but for a shot that finds a weak point (ADR-0165).
         const Breed& breed = *zombie.breed;
         const std::vector<WeakPoint> weak = WeakPointsOf(world, zombie);
+        // One that lies on the floor (ADR-0166) is shot where its body is, not where its capsule stands.
+        const std::vector<WeakPoint> lying = zombie.lying ? LyingPoints(world, zombie) : std::vector<WeakPoint>{};
         float damage = 0.0f;
         float flinch = 0.0f;
         for (const physics::RayHit& struck : hits) {
@@ -946,7 +998,16 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
             // A shot that passes the body by still finds a weak point that stands out of it (a sac on a shoulder,
             // on a chest bent forward), if it is before what the shot struck: it lands in that weak point.
             physics::RayHit hit = struck;
-            if (struck.body != zombie.body) {
+            if (zombie.lying) {
+                const std::optional<std::size_t> bone = WeakPointShot(lying, from, along);
+                if (!bone.has_value() || glm::dot(lying[*bone].middle - from, along) > reach + kLyingRadius) {
+                    continue;
+                }
+                hit = {.position = lying[*bone].middle,
+                       .normal = -along,
+                       .distance = glm::dot(lying[*bone].middle - from, along),
+                       .body = zombie.body};
+            } else if (struck.body != zombie.body) {
                 if (!found.has_value() || glm::dot(weak[*found].middle - from, along) > reach) {
                     continue;
                 }
@@ -1008,6 +1069,11 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
         // Hurt enough, it becomes another breed (ADR-0165).
         if (&BreedAt(*zombie.breed, zombie.health) != zombie.breed) {
             Turn(scene, zombie, arsenal, effects);
+        }
+        // One that lay as dead gets up (ADR-0166).
+        if (zombie.lying) {
+            Rise(scene, zombie, shooter);
+            return;
         }
         // A wound staggers it, a head shot longest: it stops for a moment, and comes for whoever shot it (ADR-0070).
         if (zombie.breed->flinches) {
@@ -1701,7 +1767,14 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.pack = std::move(setup.pack);
     zombie.wakes = std::move(setup.wakes);
     zombie.wakesAt = setup.wakesAt;
-    zombie.asleep = !zombie.wakes.empty();
+    // One that lies is seen where it lies: its wakes name only gets it up (ADR-0166).
+    zombie.lies = setup.lies;
+    zombie.lying = setup.lies;
+    zombie.risesWithin = setup.risesWithin;
+    if (zombie.lying) {
+        Play(world, model, "get_up", {.loop = false, .speed = 0.0f, .fade = 0.0f, .restart = true});
+    }
+    zombie.asleep = !zombie.wakes.empty() && !zombie.lying;
     if (zombie.asleep && !world.Has<scene::RayVisibility>(node)) {
         world.Add<scene::RayVisibility>(node, scene::RayVisibility{false, false, false, false});
     }
@@ -1821,7 +1894,7 @@ void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
     const glm::vec3 playerFeet = world.Get<Player>(playerEntity).feet;
     std::vector<ecs::Entity> waiting;
     world.Each<Zombie>([&](ecs::Entity entity, const Zombie& zombie) {
-        if (zombie.asleep && zombie.wakes == name) {
+        if ((zombie.asleep || zombie.lying) && zombie.wakes == name) {
             waiting.push_back(entity);
         }
     });
@@ -1829,6 +1902,11 @@ void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
     // Not inside Each: waking one touches other components.
     for (const ecs::Entity entity : waiting) {
         Zombie& zombie = world.Get<Zombie>(entity);
+        // One that lay as dead gets up (ADR-0166).
+        if (zombie.lying) {
+            Rise(scene, zombie, playerFeet);
+            continue;
+        }
         Rouse(scene, entity, zombie);
         zombie.yaw = YawOf(playerFeet - zombie.feet);
         Alert(zombie, playerFeet);
@@ -1859,12 +1937,25 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
         exposure = std::max(exposure, 0.8f);
     }
     std::vector<ecs::Entity> zombies;
-    // Those still asleep (ADR-0162) are not there yet.
-    scene.World().Each<Zombie>([&zombies](ecs::Entity entity, const Zombie& zombie) {
+    std::vector<ecs::Entity> rising;
+    // Those still asleep (ADR-0162) are not there yet. Those that lie as dead (ADR-0166) do nothing until the
+    // player comes near enough, on their floor.
+    scene.World().Each<Zombie>([&](ecs::Entity entity, const Zombie& zombie) {
+        if (zombie.lying) {
+            if (zombie.state != ZombieState::Dying && !player.dead && zombie.risesWithin > 0.0f &&
+                std::abs(player.feet.y - zombie.feet.y) < 1.5f &&
+                glm::distance(player.feet, zombie.feet) < zombie.risesWithin) {
+                rising.push_back(entity);
+            }
+            return;
+        }
         if (!zombie.asleep) {
             zombies.push_back(entity);
         }
     });
+    for (const ecs::Entity entity : rising) {
+        Rise(scene, scene.World().Get<Zombie>(entity), player.feet);
+    }
     // Not inside Each: a zombie that hurts the player touches other components.
     for (const ecs::Entity entity : zombies) {
         Think(scene, playerEntity, scene.World().Get<Zombie>(entity), step, exposure);
@@ -1897,6 +1988,9 @@ void SaveZombies(scene::Scene& scene, scene::SaveData& data) {
         data.Put(prefix + ".dead", zombie.state == ZombieState::Dying);
         if (!zombie.wakes.empty()) {
             data.Put(prefix + ".asleep", zombie.asleep);
+        }
+        if (zombie.lies) {
+            data.Put(prefix + ".lying", zombie.lying);
         }
         // A corpse lies as it fell, or as it was falling (ADR-0131).
         const std::vector<math::Transform> bones = scene::RagdollBones(scene.World(), zombie.model);
@@ -1949,6 +2043,11 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
         if (zombie.asleep && !data.Flag(prefix + ".asleep").value_or(true)) {
             Rouse(scene, entity, zombie);
         }
+        // One that had got up (ADR-0166) stands.
+        if (zombie.lying && !data.Flag(prefix + ".lying").value_or(true)) {
+            zombie.lying = false;
+            Play(world, zombie.model, "wait", {.fade = 0.0f, .restart = true});
+        }
         const bool dead = data.Flag(prefix + ".dead").value_or(false);
         if (dead) {
             // Dead where it fell, lying as it lay (ADR-0131); a save from before ragdolls plays the die clip.
@@ -1989,7 +2088,7 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
 Threat ZombieThreat(scene::Scene& scene, const glm::vec3& feet) {
     Threat threat;
     scene.World().Each<Zombie>([&](ecs::Entity /*entity*/, const Zombie& zombie) {
-        if (zombie.asleep) {
+        if (zombie.asleep || zombie.lying) {
             return;
         }
         const float distance = glm::distance(zombie.feet, feet);

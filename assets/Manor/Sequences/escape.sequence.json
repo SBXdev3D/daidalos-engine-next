@@ -1,16 +1,92 @@
 {
-  "comment": "The boathouse: the way out of the grey-box manor. Written by make_manor_greybox.py (ADR-0141).",
+  "comment": "The boathouse: the way out. The camera leaves her on the stage and goes out over the lake, and the game ends. Written by make_manor_greybox.py (ADR-0141, ADR-0166).",
   "cues": [
     {
       "at": 0.0,
-      "subtitle": {
-        "speaker": "speaker.you",
-        "text": "subtitle.manor.escape",
-        "seconds": 2.5
+      "camera": {
+        "path": "smooth",
+        "keys": [
+          {
+            "at": 0.0,
+            "position": [
+              1.2,
+              -2.5,
+              -76.4
+            ],
+            "target": [
+              0.4,
+              -3.2,
+              -84.0
+            ],
+            "aperture": 0,
+            "focus": 6
+          },
+          {
+            "at": 4.5,
+            "position": [
+              4.6,
+              -2.7,
+              -81.4
+            ],
+            "target": [
+              5.0,
+              -3.3,
+              -100.0
+            ],
+            "aperture": 0,
+            "focus": 6
+          },
+          {
+            "at": 11.0,
+            "position": [
+              5.4,
+              -2.3,
+              -91.0
+            ],
+            "target": [
+              2.0,
+              -3.4,
+              -140.0
+            ],
+            "aperture": 0,
+            "focus": 6
+          }
+        ]
       }
     },
     {
-      "at": 2.5,
+      "at": 0.6,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.escape",
+        "seconds": 2.6
+      }
+    },
+    {
+      "at": 4.0,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.escape_2",
+        "seconds": 3.2
+      }
+    },
+    {
+      "at": 7.8,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.escape_3",
+        "seconds": 3.2
+      }
+    },
+    {
+      "at": 9.6,
+      "fade": {
+        "to": 1.0,
+        "seconds": 1.4
+      }
+    },
+    {
+      "at": 11.0,
       "event": "exit"
     }
   ]

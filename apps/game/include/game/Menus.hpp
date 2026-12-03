@@ -21,7 +21,7 @@
 namespace game {
 
 /// The screens drawn over the game. None is playing. Dead and Complete are the game's own (Rules::DrawEnd).
-enum class Screen : std::uint8_t { None, Main, Pause, Options, Calibration, Dead, Complete, Photo, Game };
+enum class Screen : std::uint8_t { None, Main, Pause, Options, Calibration, Dead, Complete, Photo, Game, Credits };
 
 /// The pages of the options screen, as tabs.
 enum class OptionsPage : std::uint8_t { Video, Sound, Controls, Accessibility };
@@ -38,7 +38,7 @@ struct OptionsState {
 };
 
 /// What the player picked on a screen this frame.
-enum class MenuChoice : std::uint8_t { None, Play, Resume, Restart, Options, Calibrate, Back, Quit };
+enum class MenuChoice : std::uint8_t { None, Play, Resume, Restart, Options, Calibrate, Back, Quit, Credits };
 
 /// The red of the loading gear, brighter for text: the main menu's title.
 inline constexpr glm::vec4 kTitleRed{0.85f, 0.12f, 0.1f, 1.0f};

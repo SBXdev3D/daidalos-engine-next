@@ -1,6 +1,9 @@
-# The manor's logic that needs no window (ADR-0144): its camera's spring arm and its body's turning.
+# The manor's logic that needs no window (ADR-0144): its camera's spring arm and its body's turning. And its story
+# (ADR-0166): the files its level gives to read, its four scenes and who they wake, against its text and its models.
 dai_add_test(NAME daidalos_manor_tests
     SOURCES
+        StoryTests.cpp
         ThirdPersonTests.cpp
     DEPS
         manor_game)
+target_compile_definitions(daidalos_manor_tests PRIVATE DAI_PROJECT_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")

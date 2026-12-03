@@ -23,6 +23,7 @@
 #include "Combat.hpp"
 #include "Controls.hpp"
 #include "Factory.hpp"
+#include "FilesScreen.hpp"
 #include "Hud.hpp"
 #include "InventoryScreen.hpp"
 #include "MapScreen.hpp"
@@ -296,6 +297,12 @@ public:
             m_map.Open(scene);
             return true;
         }
+        // The files (ADR-0166), asked for from the inventory, or one just read.
+        if (std::exchange(player->wantsFiles, false)) {
+            m_screen = Screen::Files;
+            m_files.Open(std::exchange(player->openFile, {}));
+            return true;
+        }
         const bool box = std::exchange(player->atBox, false);
         const bool asked = std::exchange(player->wantsInventory, false);
         if (!box && !asked) {
@@ -317,6 +324,9 @@ public:
         }
         if (m_screen == Screen::Typewriter) {
             return m_typewriter.Draw(ui, canvas, m_hud, scene);
+        }
+        if (m_screen == Screen::Files) {
+            return m_files.Draw(ui, canvas, m_hud, scene);
         }
         // The inventory's map button closes it for the map, which opens on the next frame of play.
         return m_inventory.Draw(ui, canvas, m_hud, scene);
@@ -485,8 +495,9 @@ private:
     sandbox::InventoryScreen m_inventory;
     sandbox::MapScreen m_map;
     sandbox::TypewriterScreen m_typewriter;
+    sandbox::FilesScreen m_files;
     /// The game's own screen showing (ADR-0150..0152).
-    enum class Screen : std::uint8_t { Inventory, Map, Typewriter };
+    enum class Screen : std::uint8_t { Inventory, Map, Typewriter, Files };
     Screen m_screen = Screen::Inventory;
     std::string m_levelPath;
     std::string m_start;

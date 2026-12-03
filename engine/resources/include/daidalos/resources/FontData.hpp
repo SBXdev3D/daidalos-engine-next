@@ -77,11 +77,11 @@ struct FontBakeConfig {
     float size = 48.0f;
     /// Pixels of distance field around each glyph.
     int padding = 6;
-    /// Inclusive ranges of characters to bake. The default is printable ASCII and Latin-1, which covers
-    /// French, and a few typographic signs.
-    std::vector<std::pair<char32_t, char32_t>> ranges{{U' ', U'~'},           {U'\u00A0', U'\u00FF'},
-                                                      {U'\u2013', U'\u2014'}, {U'\u2018', U'\u201D'},
-                                                      {U'\u2026', U'\u2026'}, {U'\u20AC', U'\u20AC'}};
+    /// Inclusive ranges of characters to bake. The default is printable ASCII and Latin-1, with the ligature
+    /// Latin-1 lacks for French ("s\u0153ur", ADR-0166), and a few typographic signs.
+    std::vector<std::pair<char32_t, char32_t>> ranges{
+        {U' ', U'~'},           {U'\u00A0', U'\u00FF'}, {U'\u0152', U'\u0153'}, {U'\u2013', U'\u2014'},
+        {U'\u2018', U'\u201D'}, {U'\u2026', U'\u2026'}, {U'\u20AC', U'\u20AC'}};
 };
 
 /// Bakes a TrueType or OpenType (TrueType outlines) font held in memory. Characters the font does

@@ -44,9 +44,11 @@ struct PuzzleDial {
     std::string needs;
 };
 
-/// Something to look at (ADR-0153), from an entity tagged "examine": the interact key says its text, as a note.
+/// Something to look at (ADR-0153), from an entity tagged "examine": the interact key says its text, as a note. One
+/// with a "file" is a note or a letter to read (ADR-0166): the key opens the files' screen on it, and it is kept.
 struct Examine {
     std::string text;
+    std::string file;
 };
 
 /// Turns a dial's entity to a position, about its axis: a whole turn over its positions.

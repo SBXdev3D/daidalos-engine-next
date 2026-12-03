@@ -39,6 +39,7 @@
 #include <vector>
 
 #include "Combat.hpp"
+#include "Files.hpp"
 #include "Puzzles.hpp"
 
 using namespace daidalos;
@@ -690,6 +691,11 @@ std::string GiveItems(Player& player, std::string_view list) {
             player.visitedRooms.push_back(id.substr(5));
             continue;
         }
+        // A file read (ADR-0166).
+        if (id.starts_with("file.")) {
+            AddFile(player.files, id.substr(5));
+            continue;
+        }
         const int count = colon == std::string::npos ? 1 : std::max(std::atoi(word.c_str() + colon + 1), 1);
         if (player.inventory->Add(id, count) > 0) {
             left += (left.empty() ? "" : " ") + id;
@@ -885,6 +891,10 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     for (std::size_t index = 0; index < player.maps.size(); ++index) {
         data.Put(std::format("player.map.{}", index), static_cast<double>(player.maps[index]));
     }
+    // The files read (ADR-0166).
+    for (std::size_t index = 0; index < player.files.size(); ++index) {
+        data.Put(std::format("player.file.{}", index), player.files[index]);
+    }
     // The inventory and the item box (ADR-0150), slot by slot: "id*count".
     if (player.inventory.has_value()) {
         const auto put = [&data](std::string_view prefix, const Inventory& inventory) {
@@ -999,6 +1009,14 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
             break;
         }
         player.maps.push_back(static_cast<int>(*floor));
+    }
+    player.files.clear();
+    for (std::size_t index = 0;; ++index) {
+        const std::optional<std::string> read = data.Text(std::format("player.file.{}", index));
+        if (!read.has_value()) {
+            break;
+        }
+        player.files.push_back(*read);
     }
     if (player.inventory.has_value() && data.Has("player.inventory.slots")) {
         const auto read = [&data](std::string_view prefix, std::size_t least) {
@@ -1226,26 +1244,36 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     static std::minstd_rand random{std::random_device{}()};
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
 
+    // What the beam finds glints, now and then: nothing but the thing itself between the flashlight and the point.
+    const auto glint = [&](const glm::vec3& point) {
+        if (!beam) {
+            return;
+        }
+        const glm::vec3 toPoint = point - beamOrigin;
+        const float distance = glm::length(toPoint);
+        const float chance = kGlintRate * delta * (1.0f - distance / kGlintRange);
+        if (distance > 0.01f && glm::dot(toPoint / distance, beamAxis) > std::cos(kFlashlightOuterAngle) &&
+            unit(random) < chance) {
+            const std::optional<physics::RayHit> hit =
+                scene.Physics().CastRay(beamOrigin, toPoint / distance, distance, playerBody);
+            if (!hit.has_value() || hit->distance > distance - 0.3f) {
+                const glm::vec3 scatter{unit(random) - 0.5f, unit(random) - 0.5f, unit(random) - 0.5f};
+                scene.SpawnParticles(effects->glint, point + scatter * (2.0f * kGlintScatter), -toPoint / distance, 1);
+            }
+        }
+    };
+    // A file not yet read (ADR-0166) glints as an item does: a sheet among a table's things is found by it.
+    world.Each<Examine, ecs::WorldTransform>(
+        [&](ecs::Entity /*entity*/, const Examine& examine, const ecs::WorldTransform& placed) {
+            if (!examine.file.empty() && std::ranges::find(player.files, examine.file) == player.files.end()) {
+                glint(glm::vec3(placed.matrix[3]) + math::kUp * 0.05f);
+            }
+        });
+
     std::vector<ecs::Entity> taken;
     world.Each<Pickup, ecs::LocalTransform>(
         [&](ecs::Entity entity, const Pickup& pickup, const ecs::LocalTransform& transform) {
-            if (beam) {
-                const glm::vec3 point = transform.translation + math::kUp * pickup.glint;
-                const glm::vec3 toPoint = point - beamOrigin;
-                const float distance = glm::length(toPoint);
-                const float chance = kGlintRate * delta * (1.0f - distance / kGlintRange);
-                if (distance > 0.01f && glm::dot(toPoint / distance, beamAxis) > std::cos(kFlashlightOuterAngle) &&
-                    unit(random) < chance) {
-                    // Nothing but the item itself between the flashlight and the point.
-                    const std::optional<physics::RayHit> hit =
-                        scene.Physics().CastRay(beamOrigin, toPoint / distance, distance, playerBody);
-                    if (!hit.has_value() || hit->distance > distance - 0.3f) {
-                        const glm::vec3 scatter{unit(random) - 0.5f, unit(random) - 0.5f, unit(random) - 0.5f};
-                        scene.SpawnParticles(effects->glint, point + scatter * (2.0f * kGlintScatter),
-                                             -toPoint / distance, 1);
-                    }
-                }
-            }
+            glint(transform.translation + math::kUp * pickup.glint);
             if (glm::distance(transform.translation, eye) < kPickupRadius + kEyeHeight * 0.5f) {
                 if (!Collect(player, pickup)) {
                     return;
@@ -1287,7 +1315,16 @@ bool UsePuzzles(scene::Scene& scene, Player& player, const glm::vec3& eye, const
         return false;
     }
     if (const Examine* examine = world.TryGet<Examine>(nearest)) {
-        Say(player, examine->text);
+        if (examine->file.empty()) {
+            Say(player, examine->text);
+            return true;
+        }
+        // A note or a letter (ADR-0166): read on the files' screen, and kept.
+        if (AddFile(player.files, examine->file) && bank != nullptr) {
+            scene.Sounds().Play(bank->pickups[static_cast<std::size_t>(PickupKind::Key)], {.volume = 0.5f});
+        }
+        player.openFile = examine->file;
+        player.wantsFiles = true;
         return true;
     }
     const DialTurn turn = TurnDial(world, player, nearest);
@@ -1809,7 +1846,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                                                      : std::optional<glm::vec3>(Vector(tags, "home")),
                                   .drops = std::string(tags.Value("drops")),
                                   .dropsLift = Number(tags, "drops_lift", 0.05f),
-                                  .dies = std::string(tags.Value("dies"))});
+                                  .dies = std::string(tags.Value("dies")),
+                                  .lies = tags.Value("lies") == "true",
+                                  .risesWithin = Number(tags, "rises_within", 0.0f)});
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "item_box") {
@@ -1846,7 +1885,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             world.Add<PuzzleDial>(entity, std::move(dial));
             world.Add<scene::SaveKey>(entity, keyOf(entity));
         } else if (tags.kind == "examine") {
-            world.Add<Examine>(entity, Examine{std::string(tags.Value("text"))});
+            world.Add<Examine>(entity, Examine{std::string(tags.Value("text")), std::string(tags.Value("file"))});
         } else if (tags.kind == "map_room") {
             // A box of the level: its entity's place and size, as a unit cube scaled (ADR-0151).
             const glm::mat4& matrix = world.Get<ecs::WorldTransform>(entity).matrix;
@@ -1882,6 +1921,11 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             PlayForever(world, placed->root, random);
             world.Add<LoopedSound>(entity, bank.fan, 0.7f, 1.0f, 20.0f);
         } else if (tags.kind == "player") {
+            // What she carries as she comes (ADR-0166): the files named, already read.
+            std::istringstream carried{std::string(tags.Value("files"))};
+            for (std::string file; carried >> file;) {
+                AddFile(newPlayer.files, file);
+            }
             eye = position;
             if (const std::optional<physics::RayHit> floor = physics.CastRay(position, -math::kUp, 20.0f, playerBody)) {
                 eye = floor->position + math::kUp * kEyeHeight;

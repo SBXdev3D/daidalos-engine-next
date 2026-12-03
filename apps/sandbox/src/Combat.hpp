@@ -43,6 +43,10 @@ struct ZombieSetup {
     std::string drops;
     float dropsLift = 0.05f;
     std::string dies;
+    /// It lies on the floor as one of the dead (ADR-0166), seen, until the player comes within risesWithin meters,
+    /// shoots it, or a sequence says "wake" and its wakes name: it then gets up, and hunts.
+    bool lies = false;
+    float risesWithin = 0.0f;
 };
 
 /// Makes a zombie of a level node standing on the floor, with its model as a child. patrol is the
