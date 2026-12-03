@@ -145,5 +145,23 @@
   "photo.saving": "Saving...",
   "photo.saved": "Saved {} (PNG and EXR)",
   "photo.leave": "Back to the game",
-  "photo.help": "Tab frees the mouse, H hides this panel"
+  "photo.help": "Tab frees the mouse, H hides this panel",
+
+  "inventory.files": "Files",
+  "files.title": "FILES",
+  "files.none": "Nothing read yet.",
+  "files.next": "Next page",
+  "files.previous": "Previous page",
+  "menu.credits": "Credits",
+  "credits.title": "CREDITS",
+  "credits.back": "Back",
+  "credits.game": "A game by",
+  "credits.cc_by": "Models under CC BY 4.0, changed for these games",
+  "credits.characters": "People, clothes and hair",
+  "credits.animations": "Animations",
+  "credits.props": "Furniture, props and materials",
+  "credits.paintings": "Paintings, in the public domain",
+  "credits.typeface": "Typeface",
+  "credits.libraries": "Built with",
+  "credits.tools": "Tools"
 }

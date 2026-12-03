@@ -200,11 +200,15 @@ game::MenuChoice DrawCompleteScreen(daidalos::ui::Context& ui, daidalos::ui::Can
     game::DrawLine(canvas, hud, Tf(hud, "menu.summary_time", whole / 60, whole % 60), 420.0f);
     game::DrawLine(canvas, hud, Tf(hud, "menu.killed", player.kills, player.zombieCount), 470.0f);
     game::DrawLine(canvas, hud, Tf(hud, "menu.items", player.items, player.itemCount), 520.0f);
-    switch (
-        game::MenuButtons(ui, canvas, 620.0f, std::array{T(hud, "menu.play_again"), T(hud, "menu.quit")}).value_or(2)) {
+    // Out, the credits are due (ADR-0166).
+    switch (game::MenuButtons(ui, canvas, 620.0f,
+                              std::array{T(hud, "menu.play_again"), T(hud, "menu.credits"), T(hud, "menu.quit")})
+                .value_or(3)) {
     case 0:
         return game::MenuChoice::Restart;
     case 1:
+        return game::MenuChoice::Credits;
+    case 2:
         return game::MenuChoice::Quit;
     default:
         return game::MenuChoice::None;

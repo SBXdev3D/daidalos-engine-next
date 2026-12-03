@@ -4,6 +4,7 @@
 
 #include <daidalos/app/Application.hpp>
 
+#include <game/Credits.hpp>
 #include <game/Shell.hpp>
 #if DAI_DEV_TOOLS
 #include <daidalos/app/DevTools.hpp>
@@ -85,6 +86,8 @@ struct Shell::State {
                             .Get();
         menuAtStart =
             cvars.Obtain<bool>(Setting("menu"), true, "Show the main menu at the start; false plays at once").Get();
+        creditsAtStart =
+            cvars.Obtain<bool>(Setting("credits"), false, "Show the credits at the start, to look at them").Get();
         calibrated = cvars
                          .Obtain<bool>(Setting("calibrated"), false,
                                        "The brightness was calibrated; false shows its screen before the menu")
@@ -119,6 +122,7 @@ struct Shell::State {
         textSize = cvars.Obtain<double>("game.text_size", 1.0, "Size of subtitles and captions, 1 by default");
         cameraShake = cvars.Obtain<double>("view.camera_shake", 1.0, "How much the camera shakes, from 0 to 1");
         LoadText();
+        credits = LoadCredits(assetRoot);
         if (!options.embedded) {
             AddDevTools(app);
         }
@@ -157,8 +161,14 @@ struct Shell::State {
         // A recorded sequence (ADR-0123) ends the recording when it ends, and the game once it is written: its last
         // cue, and its camera's path.
         const scene::Scene* playing = app.CurrentScene();
-        if (recordingSequence &&
-            (playing == nullptr || (playing->PlayingSequences() == 0 && !playing->InCinematic()))) {
+        // One that ends the game (ADR-0166) is filmed to its end screen, which stays a moment: the game stands
+        // still behind that screen, and its sequences with it.
+        constexpr float kEndFilmed = 3.0f;
+        const bool ended = screen == Screen::Dead || screen == Screen::Complete;
+        endShown = ended ? endShown + delta : 0.0f;
+        creditsSeconds = screen == Screen::Credits ? creditsSeconds + delta : 0.0f;
+        if (recordingSequence && (playing == nullptr || (playing->PlayingSequences() == 0 && !playing->InCinematic()) ||
+                                  endShown >= kEndFilmed)) {
             recordingSequence = false;
             quitAfterRecording = true;
             app.StopRecording();
@@ -266,6 +276,8 @@ struct Shell::State {
                 CloseOptions(app);
             } else if (screen == Screen::Calibration) {
                 CloseCalibration(app);
+            } else if (screen == Screen::Credits) {
+                OpenScreen(app, creditsReturn);
             }
         }
         ++totalFrames;
@@ -389,6 +401,10 @@ struct Shell::State {
         } else {
             OpenScreen(app, menuAtStart ? Screen::Main : Screen::None);
         }
+        // The credits over whatever the game started with, once.
+        if (std::exchange(creditsAtStart, false)) {
+            OpenScreen(app, Screen::Credits);
+        }
     }
 
     /// Starts the level over in a new scene, which replaces this one once it is built.
@@ -412,6 +428,9 @@ struct Shell::State {
             widgets.Hold(false);
         } else if (next == Screen::Calibration) {
             calibrationReturn = screen;
+        } else if (next == Screen::Credits) {
+            creditsReturn = screen;
+            creditsSeconds = 0.0f;
         }
         screen = next;
         widgets.ResetFocus();
@@ -421,6 +440,8 @@ struct Shell::State {
         if (playing) {
             resumePending = true;
         } else {
+            // A screen opened before the game went on again keeps it stopped.
+            resumePending = false;
             // The pads go still with the game.
             app.Rumble().Stop();
             if (scene::Scene* current = app.CurrentScene()) {
@@ -510,8 +531,13 @@ struct Shell::State {
         case MenuChoice::Calibrate:
             OpenScreen(app, Screen::Calibration);
             break;
+        case MenuChoice::Credits:
+            OpenScreen(app, Screen::Credits);
+            break;
         case MenuChoice::Back:
-            if (screen == Screen::Calibration) {
+            if (screen == Screen::Credits) {
+                OpenScreen(app, creditsReturn);
+            } else if (screen == Screen::Calibration) {
                 CloseCalibration(app);
             } else {
                 CloseOptions(app);
@@ -601,6 +627,9 @@ struct Shell::State {
         case Screen::Calibration:
             choice = DrawCalibration(widgets, canvas, hud, app, settingsChanged);
             break;
+        case Screen::Credits:
+            choice = DrawCredits(widgets, canvas, hud, credits, creditsSeconds);
+            break;
         case Screen::Photo:
             if (current != nullptr && photo.Draw(widgets, canvas, hud, app, *current)) {
                 LeavePhotoMode(app);
@@ -673,6 +702,13 @@ struct Shell::State {
     Screen optionsReturn = Screen::Main;
     /// Where the brightness calibration goes back to.
     Screen calibrationReturn = Screen::Main;
+    /// Who made the games (ADR-0166), where that screen goes back to, and for how long it has been shown.
+    Credits credits;
+    Screen creditsReturn = Screen::Main;
+    float creditsSeconds = 0.0f;
+    bool creditsAtStart = false;
+    /// Seconds the end's screen has been shown.
+    float endShown = 0.0f;
     bool calibrated = false;
     bool settingsChanged = false;
     bool menuAtStart = true;

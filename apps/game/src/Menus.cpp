@@ -112,13 +112,16 @@ MenuChoice DrawMainMenu(ui::Context& ui, ui::Canvas& canvas, const InterfaceAsse
         DrawLine(canvas, hud, notice, 900.0f);
     }
     switch (MenuButtons(ui, canvas, 540.0f,
-                        std::array{T(hud, "menu.new_game"), T(hud, "menu.options"), T(hud, "menu.quit")})
-                .value_or(3)) {
+                        std::array{T(hud, "menu.new_game"), T(hud, "menu.options"), T(hud, "menu.credits"),
+                                   T(hud, "menu.quit")})
+                .value_or(4)) {
     case 0:
         return MenuChoice::Play;
     case 1:
         return MenuChoice::Options;
     case 2:
+        return MenuChoice::Credits;
+    case 3:
         return MenuChoice::Quit;
     default:
         return MenuChoice::None;

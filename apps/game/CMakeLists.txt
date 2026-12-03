@@ -3,12 +3,14 @@
 # its rules.
 add_library(game STATIC
     include/game/Controls.hpp
+    include/game/Credits.hpp
     include/game/Flashlight.hpp
     include/game/Interface.hpp
     include/game/Menus.hpp
     include/game/PhotoMode.hpp
     include/game/Shell.hpp
     src/Controls.cpp
+    src/Credits.cpp
     src/Flashlight.cpp
     src/Interface.cpp
     src/Menus.cpp

@@ -4,6 +4,7 @@ dai_add_test(NAME daidalos_sandbox_tests
     SOURCES
         BreedsTests.cpp
         ControlsTests.cpp
+        FilesTests.cpp
         InventoryTests.cpp
         MapTests.cpp
         PlayerItemsTests.cpp

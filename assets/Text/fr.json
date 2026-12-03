@@ -145,5 +145,23 @@
   "photo.saving": "Enregistrement...",
   "photo.saved": "{} enregistrée (PNG et EXR)",
   "photo.leave": "Retour au jeu",
-  "photo.help": "Tab libère la souris, H cache ce panneau"
+  "photo.help": "Tab libère la souris, H cache ce panneau",
+
+  "inventory.files": "Documents",
+  "files.title": "DOCUMENTS",
+  "files.none": "Rien lu pour l'instant.",
+  "files.next": "Page suivante",
+  "files.previous": "Page précédente",
+  "menu.credits": "Crédits",
+  "credits.title": "CRÉDITS",
+  "credits.back": "Retour",
+  "credits.game": "Un jeu de",
+  "credits.cc_by": "Modèles sous licence CC BY 4.0, modifiés pour ces jeux",
+  "credits.characters": "Personnages, vêtements et coiffures",
+  "credits.animations": "Animations",
+  "credits.props": "Mobilier, objets et matières",
+  "credits.paintings": "Tableaux, dans le domaine public",
+  "credits.typeface": "Police de caractères",
+  "credits.libraries": "Construit avec",
+  "credits.tools": "Outils"
 }

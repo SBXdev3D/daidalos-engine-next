@@ -1,0 +1,45 @@
+# The credits of the games (ADR-0166), shown from the main menu and when a game is finished.
+#
+# "[key]" starts a part under the heading of that text key (assets/Text/<language>.json). The other lines are
+# names, works and licences: they read the same in every language. Empty lines and lines that start with '#'
+# are left out.
+#
+# Every author whose licence asks for credit (CC BY) is named here with the work: the test
+# GameCreditsTest.EveryAuthorWhoseLicenceAsksForCreditIsNamed reads the assets' LICENSE.md files and fails
+# when one is missing.
+
+[credits.game]
+SBX
+
+[credits.cc_by]
+"Zombie Dog" – LostBoyz2078 – sketchfab.com/LostModels2025
+"Zombie Hazmat" – LxNazarov – sketchfab.com/LxNazarov
+creativecommons.org/licenses/by/4.0
+
+[credits.characters]
+MakeHuman and MPFB2 – makehumancommunity.org – CC0
+
+[credits.animations]
+Quaternius – quaternius.com – CC0
+Universal Animation Library 1 and 2 · Ultimate Animated Animal Pack
+
+[credits.props]
+Poly Haven and its artists – polyhaven.com – CC0
+ambientCG – ambientcg.com – CC0
+
+[credits.paintings]
+Arnold Böcklin · Thomas Burke after Henry Fuseli · Anthony van Dyck
+Caspar David Friedrich · Rembrandt · Jacob van Ruisdael
+Wikimedia Commons
+
+[credits.typeface]
+Rajdhani – Indian Type Foundry – SIL Open Font License 1.1
+
+[credits.libraries]
+SDL · Vulkan · volk · Vulkan Memory Allocator · Slang
+Jolt Physics · Recast Navigation · Steam Audio · miniaudio
+fastgltf · simdjson · KTX-Software · MikkTSpace · stb · GLM · spdlog
+AMD FidelityFX Super Resolution 3.1 · Dear ImGui · ImGuizmo
+
+[credits.tools]
+Blender · Claude Code

@@ -60,7 +60,9 @@ TEST(FontData, BakesMetricsThatSpanTheSize) {
 
 TEST(FontData, HasAsciiAndFrenchCharactersInOrder) {
     const FontData& font = Rajdhani();
-    for (const char32_t codepoint : {U'A', U'z', U'0', U'%', U'/', U'\u00E9', U'\u00E7', U'\u00C0'}) {
+    // With the ligature of "s\u0153ur" and the no-break space before French's double punctuation (ADR-0166).
+    for (const char32_t codepoint :
+         {U'A', U'z', U'0', U'%', U'/', U'\u00E9', U'\u00E7', U'\u00C0', U'\u0153', U'\u0152', U'\u00A0', U'\u00AB'}) {
         EXPECT_NE(font.Find(codepoint), nullptr) << static_cast<std::uint32_t>(codepoint);
     }
     EXPECT_TRUE(std::is_sorted(font.glyphs.begin(), font.glyphs.end(),

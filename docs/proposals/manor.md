@@ -305,6 +305,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
   - Notes and files in English and French.
   - Four short scenes: the arrival, the first zombie, the boss appearing, the escape. They are sequences with camera flights and captions.
   - The credits screen with every CC-BY author.
+  - *Done: eleven files in English and French, read on a screen of their own and kept, one carried from the start and ten on the furniture of ten rooms; three of the dead lie on the floor and get up; the arrival as the game's opening, the first of the dead getting up in the hall, the boss seen rising with her two lines, the escape out over the lake to a fade; a credits screen on the main menu and at the end, with a test that every CC BY author is named. The scenes were filmed with no key pressed, not played. The factory's free textures and sounds, whose origin is not recorded, are not in the credits.*
 - **30.2 Balance** (ADR-0167).
   - Ammunition and healing counts per room, and two difficulties.
   - Playthroughs scripted to check that the house can be finished with what it holds.

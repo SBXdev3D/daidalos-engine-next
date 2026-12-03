@@ -87,8 +87,9 @@ public:
         m_openScreen = app.CVars()
                            .Obtain<std::string>(
                                "manor.open_screen", "",
-                               "\"inventory\", \"box\", \"map\", \"typewriter\" or \"inspect:<slot>\": opens it at the "
-                               "start, for captures and tests that send no input (ADR-0150)")
+                               "\"inventory\", \"box\", \"map\", \"typewriter\", \"files\", \"file:<name>\" or "
+                               "\"inspect:<slot>\": opens it at the start, for captures and tests that send no input "
+                               "(ADR-0150)")
                            .Get();
         return m_factory->Start(app, interfaceAssets);
     }
@@ -141,6 +142,13 @@ public:
             scene.World().Each<sandbox::Player>(
                 [](ecs::Entity /*entity*/, sandbox::Player& player) { player.atTypewriter = true; });
         }
+        // The files (ADR-0166), or one of them: "files", "file:<name>".
+        if (open == "files" || open.starts_with("file:")) {
+            scene.World().Each<sandbox::Player>([&open](ecs::Entity /*entity*/, sandbox::Player& player) {
+                player.wantsFiles = true;
+                player.openFile = open.starts_with("file:") ? open.substr(5) : std::string{};
+            });
+        }
         if (actions.WasPressed(app.Input(), OpenMap) || open == "map") {
             scene.World().Each<sandbox::Player>(
                 [](ecs::Entity /*entity*/, sandbox::Player& player) { player.wantsMap = true; });
@@ -182,7 +190,8 @@ game::GameIdentity Identity() {
     return {.prefix = "manor",
             .title = "The Manor",
             .level = "Manor/Manor.level.json",
-            .opening = "",
+            // The arrival (ADR-0166): the court in the rain, down to her at the gate.
+            .opening = "Manor/Sequences/arrival.sequence.json",
             .gear = "Factory/gear.png",
             .textDirectory = "Manor",
             .saves = "saves/manor"};
