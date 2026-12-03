@@ -1,0 +1,191 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_kit2.py (Blender)",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: see Kit/Materials/LICENSE.md."
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "tomb"
+  }
+ ],
+ "materials": [
+  {
+   "name": "stone_weathered",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.4,
+     0.41,
+     0.36,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "stone",
+    "age": 1.0,
+    "height": 0.01
+   },
+   "normalTexture": {
+    "index": 2
+   },
+   "occlusionTexture": {
+    "index": 1
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "tomb",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "TANGENT": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1416,
+   "max": [
+    1.1799999475479126,
+    0.8849999904632568,
+    0.5550000071525574
+   ],
+   "min": [
+    -1.1799999475479126,
+    0,
+    -0.5550000071525574
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1416,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1416,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1416,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 4812,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 16992,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 16992,
+   "byteOffset": 16992,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 11328,
+   "byteOffset": 33984,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 22656,
+   "byteOffset": 45312,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 9624,
+   "byteOffset": 67968,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 77592,
+   "uri": "tomb.bin"
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 1
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 2
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "../../Kit/Materials/plaster_old_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/plaster_old_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../../Kit/Materials/plaster_old_n.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_kit2.py (Blender)",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: see Kit/Materials/LICENSE.md."
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "rope_coil"
+  }
+ ],
+ "materials": [
+  {
+   "name": "rope",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.34,
+     0.28,
+     0.18,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   },
+   "extras": {
+    "surface": "cloth",
+    "age": 0.8
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "rope_coil",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 806,
+   "max": [
+    0.5594819784164429,
+    0.2029232382774353,
+    0.23593255877494812
+   ],
+   "min": [
+    -0.24199999868869781,
+    -0.0010211303597316146,
+    -0.23593255877494812
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 806,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 806,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2208,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 9672,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 9672,
+   "byteOffset": 9672,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6448,
+   "byteOffset": 19344,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4416,
+   "byteOffset": 25792,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 30208,
+   "uri": "rope_coil.bin"
+  }
+ ]
+}

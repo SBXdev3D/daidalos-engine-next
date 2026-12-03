@@ -301,7 +301,11 @@ TEST(BlocksTest, WhatSleepsInTheManorHasSomethingToWakeIt) {
 TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
     // ADR-0163: a trigger's sequence finds what it plays on by name (the wardrobe that opens, the sash that
     // breaks, where a sound comes from). A name the level does not have would do nothing, and say nothing.
-    const std::filesystem::path manor = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor";
+    // ADR-0164: the same for the sequence a solved puzzle plays (the boiler's valves), and every clip and effect
+    // a sequence names is a file under the assets' root. A trigger's sequence is a path beside its level; a
+    // puzzle's is a tag the game hands to Scene::PlaySequenceFile as it is, a path under the assets' root.
+    const std::filesystem::path assets = std::filesystem::path(DAI_PROJECT_ASSET_DIR);
+    const std::filesystem::path manor = assets / "Manor";
     const core::Result<scene::Level> level = scene::LoadLevelFile(manor / "Manor.level.json");
     ASSERT_TRUE(level.has_value()) << core::Format(level.error());
     std::set<std::string, std::less<>> names;
@@ -309,16 +313,29 @@ TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
         names.insert(entity.name);
     }
     int named = 0;
+    int solved = 0;
     for (const scene::LevelEntity& entity : level->entities) {
-        if (!entity.trigger) {
+        std::string played;
+        std::filesystem::path folder = manor;
+        if (entity.trigger) {
+            played = entity.trigger->sequence;
+        } else if (entity.game && entity.game->kind == "puzzle" && entity.game->Has("sequence")) {
+            played = std::string(entity.game->Value("sequence"));
+            folder = assets;
+            ++solved;
+        } else {
             continue;
         }
-        std::ifstream file(manor / entity.trigger->sequence, std::ios::binary);
-        ASSERT_TRUE(file.is_open()) << entity.name << ": " << entity.trigger->sequence;
+        std::ifstream file(folder / played, std::ios::binary);
+        ASSERT_TRUE(file.is_open()) << entity.name << ": " << played;
         const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-        const core::Result<scene::Sequence> sequence = scene::ParseSequence(text, entity.trigger->sequence);
+        const core::Result<scene::Sequence> sequence = scene::ParseSequence(text, played);
         ASSERT_TRUE(sequence.has_value()) << entity.name << ": " << core::Format(sequence.error());
         for (const scene::Cue& cue : sequence->cues) {
+            if ((cue.kind == scene::Cue::Kind::Sound || cue.kind == scene::Cue::Kind::Particles) && !cue.path.empty()) {
+                EXPECT_TRUE(std::filesystem::exists(assets / cue.path))
+                    << played << " names " << cue.path << ", which is not there";
+            }
             const bool onAnEntity = cue.kind == scene::Cue::Kind::Sound || cue.kind == scene::Cue::Kind::Particles ||
                                     cue.kind == scene::Cue::Kind::Visible || cue.kind == scene::Cue::Kind::Light ||
                                     cue.kind == scene::Cue::Kind::Move;
@@ -327,10 +344,11 @@ TEST(BlocksTest, TheManorsTriggersNameWhatIsThere) {
             }
             ++named;
             EXPECT_TRUE(names.contains(cue.name))
-                << entity.trigger->sequence << " names '" << cue.name << "', which the level does not have";
+                << played << " names '" << cue.name << "', which the level does not have";
         }
     }
     EXPECT_GT(named, 0);
+    EXPECT_GT(solved, 0);
 }
 
 TEST(BlocksTest, BlocksKeepTheirShapeInTheLevelFile) {

@@ -1,0 +1,76 @@
+{
+  "comment": "The boiler room: the valves set, the way to the chapel opens. Written by make_manor_greybox.py (ADR-0164).",
+  "cues": [
+    {
+      "at": 0.0,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_metal_heavy_1.wav",
+        "entity": "Valve steam",
+        "volume": 2.0
+      }
+    },
+    {
+      "at": 0.0,
+      "shake": {
+        "strength": 0.25,
+        "seconds": 1.4
+      }
+    },
+    {
+      "at": 0.15,
+      "particles": {
+        "effect": "Factory/Effects/steam_vent.effect.json",
+        "entity": "Valve steam",
+        "count": 160
+      }
+    },
+    {
+      "at": 0.3,
+      "particles": {
+        "effect": "Factory/Effects/steam_vent.effect.json",
+        "entity": "Valve steam out",
+        "count": 45
+      }
+    },
+    {
+      "at": 0.15,
+      "sound": {
+        "clip": "Factory/Sounds/Ambience/steam.wav",
+        "entity": "Valve steam",
+        "volume": 1.4
+      }
+    },
+    {
+      "at": 0.5,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_metal_heavy_3.wav",
+        "entity": "Valve steam",
+        "volume": 1.6
+      }
+    },
+    {
+      "at": 0.9,
+      "particles": {
+        "effect": "Factory/Effects/steam_vent.effect.json",
+        "entity": "Valve steam",
+        "count": 160
+      }
+    },
+    {
+      "at": 1.1,
+      "particles": {
+        "effect": "Factory/Effects/steam_vent.effect.json",
+        "entity": "Valve steam out",
+        "count": 30
+      }
+    },
+    {
+      "at": 1.6,
+      "sound": {
+        "clip": "Factory/Sounds/door_stop.wav",
+        "entity": "Chapel door lock",
+        "volume": 2.2
+      }
+    }
+  ]
+}
