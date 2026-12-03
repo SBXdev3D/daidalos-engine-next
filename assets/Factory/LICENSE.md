@@ -7,6 +7,7 @@ These terms cover this directory. The author's own files are under the repositor
 | Geometry and animations (`Factory`, `zombie`, `fan` and `handgun`, `.gltf` and `.bin`) | Made by the project's author | Same as the repository |
 | `handgun_ammo_d.png` | Made by the project's author | Same as the repository |
 | `Weapons/pistol_9mm/`, the handgun: a compact 9 mm pistol of no make, its textures and its clips (ADR-0177) | Made for the project, modelled and baked by `make_pistol.py` | Same as the repository |
+| `Weapons/pistol_9mm/pistol_9mm_hands.*` and `textures/arms_*.ktx2`, the same pistol held by two hands (ADR-0178) | The arms: [MakeHuman](http://www.makehumancommunity.org/)'s base mesh and skin through [MPFB2](https://extensions.blender.org/add-ons/mpfb/), cut above the elbow, given gloves made from their own mesh, textured, posed on the pistol and animated by `make_hands.py`. The pistol: as above | Arms: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (MakeHuman's system assets, and MPFB2's output), and the project's work on them same as the repository. MPFB2 itself is GPL-3.0: a tool used in Blender, none of its code is here |
 | `particles.png`, the atlas of particle images | Made by the project's author | Same as the repository |
 | `hud.png`, `crosshair.png` and `gear.png`, the HUD's icons, crosshair and loading gear | Made by the project's author | Same as the repository |
 | Normal maps (`*_n.png`, `*n.png`) | Made by the project's author | Same as the repository |
