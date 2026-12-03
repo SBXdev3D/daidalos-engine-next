@@ -1,0 +1,597 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include "FirstPerson.hpp"
+
+#include <daidalos/ecs/Transform.hpp>
+#include <daidalos/math/Axes.hpp>
+#include <daidalos/math/Transform.hpp>
+#include <daidalos/scene/Components.hpp>
+
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <utility>
+
+#include "Actions.hpp"
+#include "Combat.hpp"
+#include "Controls.hpp"
+
+namespace manor {
+
+using namespace daidalos;
+
+namespace {
+
+// The body (ADR-0177): a walk, and a run that is the manor's own.
+constexpr float kWalkSpeed = 1.5f;
+constexpr float kRunSpeed = 4.35f;
+// The head in its steps, at a walk and at a run: meters up and down and to the side, degrees of roll and of nod.
+constexpr float kWalkRise = 0.015f;
+constexpr float kRunRise = 0.03f;
+constexpr float kWalkSway = 0.009f;
+constexpr float kRunSway = 0.015f;
+constexpr float kWalkRoll = 0.4f;
+constexpr float kRunRoll = 0.8f;
+constexpr float kWalkNod = 0.22f;
+constexpr float kRunNod = 0.55f;
+// A fall under this speed lands unfelt: a stair's step down is one.
+constexpr float kFeltLanding = 1.5f;
+// Aiming: slower on its feet and in its turns, the view drawn in, and how long held still steadies the hand.
+constexpr float kAimWalk = 0.6f;
+constexpr float kAimZoom = 0.2f;
+constexpr float kSteadyTime = 0.7f;
+constexpr float kQuickTurnTime = 0.3f;
+// Meters ahead of the eyes a wall starts to push the weapon back, and over which it does.
+constexpr float kWallReach = 0.62f;
+constexpr float kWallDepth = 0.3f;
+// Meters from the eyes a cutscene's last picture may be for the view to come back from it, not cut.
+constexpr float kHandoverReach = 6.0f;
+// The eyes catch up with a stair's step as fast as a stair rises under the feet (its slope, 0.62, times the pace),
+// so that stairs are a slope to the eye; faster the further behind they are, and at least this fast standing.
+constexpr float kStairSlope = 0.62f;
+constexpr float kStairGain = 5.0f;
+constexpr float kStairLeast = 0.5f;
+constexpr float kStairMost = 0.4f;
+// Turns a second of the spring that settles the eyes into a stance.
+constexpr float kStanceSpring = 2.3f;
+
+float Smooth(float amount) {
+    amount = std::clamp(amount, 0.0f, 1.0f);
+    return amount * amount * (3.0f - (2.0f * amount));
+}
+
+float Towards(float rate, float delta) {
+    return 1.0f - std::exp(-rate * delta);
+}
+
+/// From -1 to 1, the same each run.
+float Dice(std::uint32_t& seed) {
+    seed ^= seed << 13U;
+    seed ^= seed >> 17U;
+    seed ^= seed << 5U;
+    return (static_cast<float>(seed & 0xFFFFU) / 32767.5f) - 1.0f;
+}
+
+/// The first person's state, as a component of the player's entity.
+struct Eyes {
+    const input::InputState* input = nullptr;
+    const input::ActionMap* actions = nullptr;
+    bool holdAim = false;
+    ViewState state;
+    ViewOutput output;
+    // From the fixed steps: how the body moves, what the frame has not yet been told, and the stairs.
+    glm::vec3 velocity{0.0f};
+    float lastVertical = 0.0f;
+    bool grounded = true;
+    float landed = 0.0f;
+    bool jumped = false;
+    // From the last frame.
+    float lastYaw = 0.0f;
+    float lastPitch = 0.0f;
+    float lastSinceShot = 10.0f;
+    float lastHurtTime = 0.0f;
+    bool aiming = false;
+    /// Radians of a quick turn still to turn.
+    float turning = 0.0f;
+    /// A cutscene's last picture, and the way back from it to the eyes.
+    bool inCutscene = false;
+    glm::vec3 handover{0.0f};
+    float handoverYaw = 0.0f;
+    float handoverPitch = 0.0f;
+    float handoverTime = 0.0f;
+    float handoverLength = 0.0f;
+};
+
+glm::vec3 EyePosition(const scene::Scene& scene, const sandbox::Player& player) {
+    return glm::mix(player.previousFeet, player.feet, scene.FixedAlpha()) + (math::kUp * player.eyeHeight);
+}
+
+/// What puts the eyes where a cutscene's camera is, as what a view adds to them.
+void ViewFromCutscene(Eyes& eyes, const scene::Scene& scene, const sandbox::Player& player) {
+    const std::optional<glm::vec3> position = scene.CinematicPosition();
+    const std::optional<glm::vec3> target = scene.CinematicTarget();
+    eyes.handoverLength = 0.0f;
+    if (!position.has_value() || !target.has_value()) {
+        return;
+    }
+    const glm::vec3 offset = *position - EyePosition(scene, player);
+    const glm::vec3 toward = *target - *position;
+    const float distance = glm::length(offset);
+    if (distance > kHandoverReach || glm::length(toward) < 1e-4f) {
+        return;
+    }
+    const glm::vec3 direction = glm::normalize(toward);
+    eyes.handover = offset;
+    eyes.handoverYaw = std::remainder(std::atan2(-direction.x, -direction.z) - player.yaw, glm::two_pi<float>());
+    eyes.handoverPitch = std::asin(std::clamp(direction.y, -1.0f, 1.0f)) - player.pitch;
+    eyes.handoverTime = 0.0f;
+    // A second for three meters, and never a snap.
+    eyes.handoverLength = std::clamp(distance * 0.4f, 0.6f, 1.8f);
+}
+
+/// The way back from a cutscene's picture, added to a view: all of it at first, none at the end.
+void AddHandover(const Eyes& eyes, const sandbox::Player& player, sandbox::ViewMotion& view) {
+    if (eyes.handoverLength <= 0.0f) {
+        return;
+    }
+    const float left = 1.0f - Smooth(eyes.handoverTime / eyes.handoverLength);
+    view.offset += glm::inverse(math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f)) * (eyes.handover * left);
+    view.yaw += eyes.handoverYaw * left;
+    view.pitch += eyes.handoverPitch * left;
+}
+
+/// After the body moved, on a fixed step: what the frame is told of it, and the steps it takes.
+void StepBody(scene::Scene& scene, ecs::Entity playerEntity, float step) {
+    ecs::World& world = scene.World();
+    sandbox::Player& player = world.Get<sandbox::Player>(playerEntity);
+    Eyes& eyes = world.Get<Eyes>(playerEntity);
+    const bool grounded = scene.Physics().IsOnGround(player.character);
+    const glm::vec3 moved = player.feet - player.previousFeet;
+    eyes.velocity = moved / std::max(step, 1e-4f);
+
+    // The speed of the fall as it ended, which the game has set to nothing by now; and a jump as it starts.
+    if (eyes.lastVertical < -kFeltLanding && player.verticalSpeed >= 0.0f) {
+        eyes.landed = std::max(eyes.landed, -eyes.lastVertical);
+    }
+    if (eyes.lastVertical <= 0.01f && player.verticalSpeed > 1.5f) {
+        eyes.jumped = true;
+    }
+    eyes.lastVertical = player.verticalSpeed;
+
+    // A stair's step moves the feet at once: the eyes stay where they were, and catch up.
+    const float speed = glm::length(glm::vec2(moved.x, moved.z)) / std::max(step, 1e-4f);
+    player.previousEyeLag = player.eyeLag;
+    if (grounded && eyes.grounded && !player.dead) {
+        player.eyeLag -= moved.y;
+    }
+    player.eyeLag = std::clamp(StairLag(player.eyeLag, speed, step), -kStairMost, kStairMost);
+    eyes.grounded = grounded;
+
+    // The next steps, as long and as loud as the pace asks.
+    player.stride = StrideAt(speed, player.crouching);
+    player.stepVolume =
+        player.crouching ? 0.45f : glm::mix(0.7f, 1.0f, Smooth((speed - kWalkSpeed) / (kRunSpeed - kWalkSpeed)));
+}
+
+void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
+    ecs::World& world = scene.World();
+    sandbox::Player& player = world.Get<sandbox::Player>(playerEntity);
+    Eyes& eyes = world.Get<Eyes>(playerEntity);
+    player.showCrosshair = false;
+    player.aimPoint.reset();
+
+    // A cutscene has the camera: the weapon is not in its picture, and the view will come back from where it ends.
+    if (scene.InCinematic()) {
+        eyes.inCutscene = true;
+        eyes.aiming = false;
+        ViewFromCutscene(eyes, scene, player);
+        player.view = {};
+        player.hold = {};
+        AddHandover(eyes, player, player.view);
+        sandbox::HideWeapons(scene, playerEntity);
+        eyes.lastYaw = player.yaw;
+        eyes.lastPitch = player.pitch;
+        return;
+    }
+    eyes.inCutscene = false;
+
+    const input::InputState& input = *eyes.input;
+    const input::ActionMap& actions = *eyes.actions;
+    const bool free = !player.dead && !player.held.IsValid();
+    const bool wantsFire = actions.IsDown(input, sandbox::Fire) || actions.Value(input, sandbox::FireTrigger) > 0.5f;
+    eyes.aiming = free && (eyes.holdAim || actions.IsDown(input, Aim) || actions.Value(input, AimTrigger) > 0.5f);
+
+    // The quick turn: half a turn, fast, not at once.
+    if (free && actions.WasPressed(input, QuickTurn) && eyes.turning <= 0.0f) {
+        eyes.turning = glm::pi<float>();
+    }
+    if (eyes.turning > 0.0f) {
+        const float turned = std::min(eyes.turning, (glm::pi<float>() / kQuickTurnTime) * delta);
+        player.yaw += turned;
+        eyes.turning -= turned;
+    }
+
+    const glm::quat facing = math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f);
+    const glm::vec3 eye = EyePosition(scene, player);
+    const float across = glm::dot(eyes.velocity, facing * math::kRight);
+    const float ahead = glm::dot(eyes.velocity, facing * math::kForward);
+    const bool running = !player.crouching && player.mayRun && eyes.grounded && actions.IsDown(input, sandbox::Run) &&
+                         ahead > kWalkSpeed * 1.4f;
+
+    ViewInput told;
+    told.velocity = {across, ahead};
+    told.verticalSpeed = player.verticalSpeed;
+    told.grounded = eyes.grounded;
+    told.crouching = player.crouching;
+    told.dead = player.dead;
+    told.aiming = eyes.aiming && player.switching >= 0.3f;
+    told.running = running;
+    told.reloading = player.reloading;
+    told.gait = glm::mix(player.previousGait, player.gait, static_cast<double>(scene.FixedAlpha()));
+    told.turned = {std::remainder(player.yaw - eyes.lastYaw, glm::two_pi<float>()), player.pitch - eyes.lastPitch};
+    told.health = std::clamp(static_cast<float>(player.health) / 80.0f, 0.0f, 1.0f);
+    told.landed = std::exchange(eyes.landed, 0.0f);
+    told.jumped = std::exchange(eyes.jumped, false);
+    told.shot = player.sinceShot < eyes.lastSinceShot;
+    if (player.hurtTime > eyes.lastHurtTime + 1e-3f) {
+        // From the side it came from, or straight on.
+        glm::vec3 from = player.hurtFrom - eye;
+        from.y = 0.0f;
+        told.hurt = player.hurtFromKnown && glm::length(from) > 1e-3f
+                        ? glm::dot(glm::normalize(from), facing * math::kRight)
+                        : 0.0f;
+    }
+    // What stands in front of the weapon: a wall or a door, not what it shoots at, nor what a shot would push.
+    const glm::quat look = math::FromYawPitchRoll(player.yaw, player.pitch, 0.0f);
+    const physics::PhysicsWorld& physics = scene.Physics();
+    if (const std::optional<physics::RayHit> wall =
+            physics.CastRay(eye, look * math::kForward, 1.5f, physics.CharacterBody(player.character));
+        wall.has_value() && !physics.IsDynamic(wall->body) && !sandbox::IsZombie(scene, wall->body)) {
+        told.clearance = wall->distance;
+    }
+    told.shake = scene.ShakeScale();
+    eyes.lastYaw = player.yaw;
+    eyes.lastPitch = player.pitch;
+    eyes.lastSinceShot = player.sinceShot;
+    eyes.lastHurtTime = player.hurtTime;
+
+    eyes.output = StepView(eyes.state, told, delta);
+    player.view = eyes.output.view;
+    player.hold = eyes.output.hold;
+    if (eyes.handoverLength > 0.0f) {
+        AddHandover(eyes, player, player.view);
+        eyes.handoverTime += delta;
+        if (eyes.handoverTime >= eyes.handoverLength) {
+            eyes.handoverLength = 0.0f;
+        }
+    }
+    player.spreadScale = eyes.output.spread;
+    // Aiming walks, and a shot stops a run: the weapon carried at a run comes up before it fires.
+    player.speedScale = eyes.aiming ? kAimWalk : 1.0f;
+    player.mayRun = !eyes.aiming && !wantsFire && player.sinceShot > 0.4f;
+    // Nor does it fire pushed back by a wall, its muzzle up.
+    player.mayFire = eyes.state.carried.value < 0.3f && eyes.state.wall.value < 0.6f;
+    // The same turn of the hand turns the picture as far, drawn in or not.
+    player.lookScale = 1.0f / eyes.output.zoom;
+    if (scene::Camera* camera = world.TryGet<scene::Camera>(playerEntity)) {
+        camera->zoom = eyes.output.zoom;
+    }
+}
+
+} // namespace
+
+void Spring::Step(float target, float frequency, float damping, float delta) {
+    // In steps short enough for the stiffest spring here, whatever the frame lasts.
+    const int steps = std::clamp(static_cast<int>(std::ceil(delta * 240.0f)), 1, 48);
+    const float step = delta / static_cast<float>(steps);
+    const float pull = glm::two_pi<float>() * frequency;
+    for (int index = 0; index < steps; ++index) {
+        velocity += ((pull * pull * (target - value)) - (2.0f * damping * pull * velocity)) * step;
+        value += velocity * step;
+    }
+}
+
+sandbox::Movement FirstPersonMovement() {
+    return {.walkSpeed = kWalkSpeed,
+            .runFactor = kRunSpeed / kWalkSpeed,
+            .acceleration = 11.0f,
+            .braking = 14.0f,
+            .airControl = 0.25f,
+            .jumpSpeed = 3.1f,
+            .gravity = 9.81f,
+            .landingSpeed = 2.6f,
+            .runsForward = true};
+}
+
+float StairLag(float lag, float speed, float step) {
+    const float most = std::max({kStairLeast, kStairSlope * speed, kStairGain * std::abs(lag)}) * step;
+    return lag > 0.0f ? std::max(lag - most, 0.0f) : std::min(lag + most, 0.0f);
+}
+
+float StrideAt(float speed, bool crouching) {
+    const float stride = std::clamp(0.44f + (0.24f * speed), 0.5f, 1.6f);
+    return crouching ? stride * 0.85f : stride;
+}
+
+Bob HeadBob(double gait, float speed, bool crouching, float limp) {
+    const float run = Smooth((speed - kWalkSpeed) / (kRunSpeed - kWalkSpeed));
+    // Under a walk's pace the head moves less, down to not at all.
+    const float pace = std::clamp(speed / kWalkSpeed, 0.0f, 1.0f);
+    float rise = glm::mix(kWalkRise, kRunRise, run) * pace;
+    float sway = glm::mix(kWalkSway, kRunSway, run) * pace;
+    float roll = glm::radians(glm::mix(kWalkRoll, kRunRoll, run)) * pace;
+    const float nod = glm::radians(glm::mix(kWalkNod, kRunNod, run)) * pace;
+    if (crouching) {
+        rise *= 0.6f;
+        sway *= 1.5f;
+        roll *= 1.3f;
+    }
+    // Two steps, a left and a right, from 0 to 2.
+    const auto phase = static_cast<float>(gait - (std::floor(gait * 0.5) * 2.0));
+    const float pi = glm::pi<float>();
+    // 1 as a foot lands, 0 between two; a run comes down harder and floats longer than a walk.
+    const float strike = std::abs(std::cos(pi * phase));
+    const float side = std::sin(pi * phase);
+    Bob bob;
+    bob.offset.y = rise * (1.0f - (2.0f * std::pow(strike, glm::mix(2.0f, 3.4f, run))));
+    bob.offset.x = sway * side;
+    bob.roll = -roll * side;
+    // The nod comes a little after the foot.
+    bob.pitch = -nod * std::cos(2.0f * pi * (phase - 0.12f));
+    if (limp > 0.0f) {
+        const float bad = std::pow(std::max(std::cos(pi * phase), 0.0f), 2.0f);
+        bob.offset.y -= limp * 0.016f * pace * bad;
+        bob.roll -= limp * glm::radians(0.9f) * pace * bad;
+    }
+    return bob;
+}
+
+ViewOutput StepView(ViewState& state, const ViewInput& input, float delta) {
+    ViewOutput out;
+    delta = std::clamp(delta, 0.0f, 0.1f);
+    if (!state.started) {
+        state.started = true;
+        state.forward = input.velocity.y;
+    }
+    state.time += delta;
+    const float shake = std::clamp(input.shake, 0.0f, 1.0f);
+    state.speed = glm::mix(state.speed, glm::length(input.velocity), Towards(10.0f, delta));
+    state.moving = glm::mix(state.moving, input.grounded && !input.dead ? 1.0f : 0.0f, Towards(8.0f, delta));
+    const float run = Smooth((state.speed - kWalkSpeed) / (kRunSpeed - kWalkSpeed)) * state.moving;
+    const float limp = std::clamp((0.35f - input.health) / 0.35f, 0.0f, 1.0f);
+
+    // The steps. They wait in the air, where the gait waits.
+    Bob bob = HeadBob(input.gait, state.speed, input.crouching, limp);
+    bob.offset *= state.moving;
+    bob.pitch *= state.moving;
+    bob.roll *= state.moving;
+    out.view.offset.x += bob.offset.x * shake;
+    out.view.offset.y += bob.offset.y * shake;
+    out.view.pitch += bob.pitch * shake;
+    out.view.roll += bob.roll * shake;
+
+    // A landing bends the knees, and a jump pushes off them.
+    if (input.landed > kFeltLanding) {
+        state.landing.velocity -= std::min(0.25f + (0.95f * (input.landed - kFeltLanding)), 6.0f);
+    }
+    if (input.jumped) {
+        state.landing.velocity -= 0.35f;
+    }
+    state.landing.Step(0.0f, 2.4f, 0.6f, delta);
+    const float dip = state.landing.value * glm::mix(0.5f, 1.0f, shake);
+    out.view.offset.y += dip;
+    out.view.pitch += dip * 0.3f;
+
+    // Leaning: into a step to the side, forward into a run and as the pace picks up, back as it stops.
+    state.strafe.Step(-input.velocity.x * glm::radians(0.42f), 3.0f, 0.9f, delta);
+    out.view.roll += state.strafe.value * shake;
+    state.forward = glm::mix(state.forward, input.velocity.y, Towards(6.0f, delta));
+    const float gaining = input.velocity.y - state.forward;
+    state.lean.Step((-0.012f * gaining) - (run * glm::radians(0.5f)), 3.5f, 1.0f, delta);
+    out.view.pitch += state.lean.value * shake;
+    out.view.offset.z -= run * 0.015f * shake;
+
+    // Breath: slow at rest, short after a run or badly hurt.
+    state.exertion = std::clamp(state.exertion + (input.running ? delta / 8.0f : -delta / 12.0f), 0.0f, 1.0f);
+    const float winded = std::max(state.exertion, limp * 0.6f);
+    state.breath = std::fmod(state.breath + (glm::two_pi<float>() * glm::mix(0.24f, 0.62f, winded) * delta),
+                             glm::two_pi<float>() * 2.0f);
+    out.view.offset.y += std::sin(state.breath) * glm::mix(0.0016f, 0.0058f, winded) * shake;
+    out.view.pitch += std::sin(state.breath - 0.9f) * glm::radians(glm::mix(0.05f, 0.22f, winded)) * shake;
+
+    // A blow knocks the head away from where it came from, and down.
+    if (input.hurt.has_value()) {
+        state.hurtRoll.velocity += std::clamp(*input.hurt, -1.0f, 1.0f) * 1.9f;
+        state.hurtPitch.velocity -= 1.3f;
+        if (*input.hurt != 0.0f) {
+            state.fallSide = *input.hurt > 0.0f ? 1.0f : -1.0f;
+        }
+    }
+    state.hurtRoll.Step(0.0f, 3.0f, 0.45f, delta);
+    state.hurtPitch.Step(0.0f, 3.0f, 0.5f, delta);
+    const float blow = glm::mix(0.4f, 1.0f, shake);
+    out.view.roll += state.hurtRoll.value * blow;
+    out.view.pitch += state.hurtPitch.value * blow;
+
+    // Dying, the head goes over to the side the last blow sent it.
+    state.fallen.Step(input.dead ? 1.0f : 0.0f, 1.4f, 0.8f, delta);
+    out.view.roll += state.fallSide * glm::radians(42.0f) * state.fallen.value;
+    out.view.pitch -= glm::radians(8.0f) * state.fallen.value;
+
+    // The weapon. A wall in front of it pushes it back and up, and takes it off the eye.
+    state.wall.Step(Smooth((kWallReach - input.clearance) / kWallDepth), 4.0f, 1.0f, delta);
+    const float wall = std::clamp(state.wall.value, 0.0f, 1.0f);
+    state.aim.Step(input.aiming && !input.reloading ? 1.0f - wall : 0.0f, 3.4f, 0.82f, delta);
+    const float aim = std::clamp(state.aim.value, 0.0f, 1.0f);
+    out.hold.aim = aim;
+    state.carried.Step(input.running && !input.aiming && !input.reloading ? 1.0f : 0.0f, 2.8f, 0.9f, delta);
+    const float carried = std::clamp(state.carried.value, 0.0f, 1.0f);
+    state.crouched.Step(input.crouching ? 1.0f : 0.0f, 2.5f, 0.9f, delta);
+    state.reload.Step(input.reloading ? 1.0f : 0.0f, 3.0f, 0.9f, delta);
+    const float low = std::clamp(state.crouched.value, 0.0f, 1.0f) * (1.0f - aim);
+    // At the hip it moves freely; on the eye it is held.
+    const float loose = 1.0f - (0.82f * aim);
+
+    // It trails a turn of the view, and catches up.
+    const glm::vec2 turning = delta > 1e-5f ? input.turned / delta : glm::vec2(0.0f);
+    state.swayYaw.Step(std::clamp(-turning.x * 0.022f, -glm::radians(3.2f), glm::radians(3.2f)) * loose, 5.0f, 0.6f,
+                       delta);
+    state.swayPitch.Step(std::clamp(-turning.y * 0.022f, -glm::radians(2.4f), glm::radians(2.4f)) * loose, 5.0f, 0.6f,
+                         delta);
+    out.hold.turn.y += state.swayYaw.value;
+    out.hold.turn.x += state.swayPitch.value;
+    out.hold.offset.x -= state.swayYaw.value * 0.35f;
+    out.hold.offset.y += state.swayPitch.value * 0.3f;
+
+    // It swings with the steps, more than the head and behind it, and most carried at a run.
+    const float swing = loose * (1.0f + (1.2f * carried));
+    out.hold.offset.x += bob.offset.x * 0.7f * swing;
+    out.hold.offset.y -= bob.offset.y * 0.45f * swing;
+    out.hold.turn.z -= bob.roll * 1.5f * swing;
+
+    // It floats up in a fall, and comes down hard with the landing.
+    if (input.landed > kFeltLanding) {
+        state.lift.velocity -= std::min(input.landed * 0.11f, 0.9f);
+    }
+    if (input.jumped) {
+        state.lift.velocity -= 0.25f;
+    }
+    state.lift.Step(input.grounded ? 0.0f : std::clamp(-input.verticalSpeed * 0.006f, -0.02f, 0.03f), 3.0f, 0.55f,
+                    delta);
+    const float lifted = state.lift.value * (1.0f - (0.6f * aim));
+    out.hold.offset.y += lifted;
+    out.hold.turn.x += lifted * 1.2f;
+
+    // At the hip it points a little inwards, at what the eyes look at a few steps away.
+    out.hold.turn.y += glm::radians(2.2f) * (1.0f - aim);
+    out.hold.turn.x += glm::radians(0.8f) * (1.0f - aim);
+    // Carried at a run: low, across the body, its muzzle down. Crouched: closer, and canted.
+    out.hold.offset += glm::vec3(-0.045f, -0.055f, 0.03f) * carried;
+    out.hold.turn += glm::vec3(glm::radians(-16.0f), glm::radians(24.0f), glm::radians(10.0f)) * carried;
+    out.hold.offset += glm::vec3(-0.012f, 0.012f, 0.015f) * low;
+    out.hold.turn.z += glm::radians(7.0f) * low;
+    out.hold.offset += glm::vec3(-0.02f, -0.07f, 0.15f) * wall;
+    out.hold.turn.x += glm::radians(58.0f) * wall;
+    // A reload is done where it is seen: the weapon comes up in front of the eyes, its muzzle up and its grip
+    // turned in, against the game's own reload, which takes it down out of sight.
+    const float reload = std::clamp(state.reload.value, 0.0f, 1.0f);
+    out.hold.offset += glm::vec3(-0.035f, 0.1f, 0.02f) * reload;
+    out.hold.turn += glm::vec3(glm::radians(34.0f), glm::radians(8.0f), glm::radians(-14.0f)) * reload;
+
+    // A shot twists it in the hand, never twice the same; a blow shakes it.
+    state.sinceShot += delta;
+    if (input.shot) {
+        state.sinceShot = 0.0f;
+        state.kickYaw.velocity += Dice(state.seed) * 1.4f;
+        state.kickRoll.velocity += Dice(state.seed) * 2.2f;
+        state.focus *= 0.45f;
+    }
+    state.kickYaw.Step(0.0f, 6.0f, 0.5f, delta);
+    state.kickRoll.Step(0.0f, 6.0f, 0.5f, delta);
+    out.hold.turn.y += state.kickYaw.value * (1.0f - (0.5f * aim));
+    out.hold.turn.z += state.kickRoll.value + (state.hurtRoll.value * 1.5f);
+    out.hold.offset.y += state.hurtPitch.value * 0.05f;
+
+    // It breathes with the body; on the eye, the breath is what moves the sights.
+    out.hold.offset.y += std::sin(state.breath - 0.5f) * glm::mix(0.0012f, 0.004f, winded) * (1.0f - (0.5f * aim));
+    out.hold.turn.x += std::sin(state.breath + 1.3f) * glm::radians(glm::mix(0.05f, 0.35f, winded)) * aim;
+    out.hold.turn.y += std::sin((state.breath * 0.5f) + 0.4f) * glm::radians(glm::mix(0.04f, 0.28f, winded)) * aim;
+
+    // Held still on the eye, the hand steadies; a step or a turn of the view unsettles it.
+    const bool still = state.speed < 0.35f && glm::length(turning) < 0.9f && input.grounded;
+    if (input.aiming && aim > 0.6f) {
+        state.focus = std::clamp(state.focus + (still ? delta / kSteadyTime : -2.5f * delta), 0.0f, 1.0f);
+    } else {
+        state.focus = std::max(state.focus - (4.0f * delta), 0.0f);
+    }
+    const float hip = 1.5f + (1.2f * Smooth(state.speed / kRunSpeed)) + (input.grounded ? 0.0f : 1.5f);
+    const float raised = glm::mix(0.85f, 0.22f, state.focus) + (0.6f * Smooth(state.speed / kWalkSpeed));
+    out.spread = glm::mix(hip, raised, aim);
+    out.reticle = std::clamp((out.spread - 0.2f) / 3.0f, 0.0f, 1.0f);
+    out.zoom = 1.0f + (kAimZoom * Smooth(aim));
+    return out;
+}
+
+core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& setup) {
+    ecs::World& world = scene.World();
+    ecs::Entity playerEntity;
+    world.Each<sandbox::Player>([&playerEntity](ecs::Entity entity, const sandbox::Player&) { playerEntity = entity; });
+    if (playerEntity.IsNull()) {
+        return core::MakeError(core::ErrorCode::InvalidState, "manor", "No player to see through the eyes of");
+    }
+    if (setup.input == nullptr || setup.actions == nullptr) {
+        return core::MakeError(core::ErrorCode::InvalidArgument, "manor", "The first person needs input and actions");
+    }
+    sandbox::Player& player = world.Get<sandbox::Player>(playerEntity);
+    player.movement = FirstPersonMovement();
+    player.eyeSpring = kStanceSpring;
+    player.showCrosshair = false;
+    // The shot's flash is half a meter in front of the eyes here: in the fog it would be a white haze over the
+    // sights, long after the shot.
+    if (scene::Light* flash = world.TryGet<scene::Light>(player.muzzleFlash)) {
+        flash->flash = true;
+    }
+    Eyes eyes;
+    eyes.input = setup.input;
+    eyes.actions = setup.actions;
+    eyes.holdAim = setup.holdAim;
+    eyes.lastYaw = player.yaw;
+    eyes.lastPitch = player.pitch;
+    eyes.lastHurtTime = player.hurtTime;
+    world.Add<Eyes>(playerEntity, eyes);
+
+    // After the game's own: its movement on the fixed steps, its look and its weapons on the frames.
+    scene.FixedSystems().Add("First person body", [&scene, playerEntity](ecs::World& world, core::Seconds step) {
+        if (world.IsAlive(playerEntity) && world.Has<Eyes>(playerEntity) && !scene.InCinematic()) {
+            StepBody(scene, playerEntity, static_cast<float>(step.count()));
+        }
+    });
+    scene.FrameSystems().Add("First person", [&scene, playerEntity](ecs::World& world, core::Seconds delta) {
+        if (world.IsAlive(playerEntity) && world.Has<Eyes>(playerEntity)) {
+            Update(scene, playerEntity, static_cast<float>(delta.count()));
+        }
+    });
+    return {};
+}
+
+void DrawFirstPersonReticle(ui::Canvas& canvas, scene::Scene& scene) {
+    const Eyes* eyes = nullptr;
+    const sandbox::Player* player = nullptr;
+    scene.World().Each<Eyes, sandbox::Player>(
+        [&](ecs::Entity /*entity*/, const Eyes& found, const sandbox::Player& body) {
+            eyes = &found;
+            player = &body;
+        });
+    if (eyes == nullptr || player->dead || scene.InCinematic()) {
+        return;
+    }
+    // Gone as the sights come up: they are the reticle then.
+    const float shown = (1.0f - Smooth(eyes->output.hold.aim * 1.6f)) *
+                        (1.0f - std::clamp(eyes->state.carried.value * 1.5f, 0.0f, 1.0f));
+    if (shown <= 0.01f) {
+        return;
+    }
+    const glm::vec2 center = canvas.Size() * 0.5f;
+    const glm::vec4 color{1.0f, 1.0f, 1.0f, 0.8f * shown};
+    canvas.FillRect({center - glm::vec2(1.5f), glm::vec2(3.0f)}, color);
+    // With something in the hands there is nothing to aim.
+    if (player->held.IsValid()) {
+        return;
+    }
+    const float gap = 7.0f + (30.0f * eyes->output.reticle);
+    const glm::vec4 tick{1.0f, 1.0f, 1.0f, 0.55f * shown};
+    for (const glm::vec2 direction :
+         {glm::vec2(1.0f, 0.0f), glm::vec2(-1.0f, 0.0f), glm::vec2(0.0f, 1.0f), glm::vec2(0.0f, -1.0f)}) {
+        const glm::vec2 size = direction.x != 0.0f ? glm::vec2(8.0f, 2.0f) : glm::vec2(2.0f, 8.0f);
+        canvas.FillRect({center + (direction * (gap + 4.0f)) - (size * 0.5f), size}, tick);
+    }
+}
+
+} // namespace manor

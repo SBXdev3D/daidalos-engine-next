@@ -542,6 +542,12 @@ core::Result<void> Application::LoadConfiguration() {
             "start sequence or tour into it, then quits. Empty for none; set, the sound plays on no device");
         m_recordFps = m_cvars.Register<std::int64_t>(
             "record.fps", 60, "Frames per second of a recording, from 1 to 240, however long they take to draw");
+        m_inputScriptFile = m_cvars.Register<std::string>(
+            "input.script", "",
+            "A file of timed key presses, mouse buttons and looks played as the player's input while a scene plays "
+            "(ADR-0177), for recordings and tests, read at startup. Empty for none");
+        m_inputScriptQuits = m_cvars.Register<bool>("input.script_quit", false,
+                                                    "Quit once the input script has played to its end, for tests");
         m_recordFormat =
             m_cvars.Register<std::string>("record.format", "jpg", "Image files of a recording: jpg or png");
         m_recordQuality =
@@ -728,6 +734,14 @@ core::Result<std::filesystem::path> WriteCapture(const std::filesystem::path& ba
 }
 
 } // namespace
+
+bool Application::InputScriptPlays() const {
+    // The loop reads the file as it starts: until then, one named is yet to play.
+    if (!m_looping) {
+        return m_inputScriptFile.has_value() && !m_inputScriptFile->Get().empty();
+    }
+    return m_inputScript.has_value() && !m_inputScript->Done();
+}
 
 bool Application::RecordingAvailable() const {
     return m_recordDirectory.has_value() && !m_recordDirectory->Get().empty();
@@ -1345,6 +1359,21 @@ void Application::MainLoop(IApplicationHandler& handler) {
     core::FrameTimer timer(m_config.frameTimer);
     std::vector<platform::Event> events;
     auto previous = std::chrono::steady_clock::now();
+    // What the last frame lasted: an input script's clock runs at the game's pace.
+    double played = 0.0;
+    if (m_inputScriptFile.has_value() && !m_inputScriptFile->Get().empty()) {
+        const std::string& file = m_inputScriptFile->Get();
+        std::ifstream stream(file, std::ios::binary);
+        const std::string text{std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+        if (!stream.is_open()) {
+            DAI_LOG_ERROR(kModule, "input.script: '{}' cannot be read", file);
+        } else if (core::Result<InputScript> script = InputScript::Parse(text)) {
+            DAI_LOG_INFO(kModule, "input.script: playing '{}', {:.1f} s", file, script->Length());
+            m_inputScript = std::move(*script);
+        } else {
+            DAI_LOG_ERROR(kModule, "input.script: {}", core::Format(script.error()));
+        }
+    }
 
     m_looping = true;
     while (!m_quitRequested) {
@@ -1357,6 +1386,18 @@ void Application::MainLoop(IApplicationHandler& handler) {
                 m_platform->WaitEvents(kMinimizedWait, events);
             } else {
                 m_platform->PollEvents(events);
+            }
+            // A script's input (ADR-0177), after the window's own: while its scene plays, not in its pauses and
+            // its cinematics, which take no input.
+            if (m_inputScript.has_value() && !m_inputScriptHeld && m_currentScene && !m_currentScene->IsPaused() &&
+                !m_currentScene->InCinematic()) {
+                m_inputScript->Advance(played, m_window->Id(), events);
+                if (m_inputScript->Done() && !std::exchange(m_inputScriptEnded, true)) {
+                    DAI_LOG_INFO(kModule, "input.script: played to its end");
+                    if (m_inputScriptQuits.has_value() && m_inputScriptQuits->Get()) {
+                        RequestQuit();
+                    }
+                }
             }
             for (const platform::Event& event : events) {
 #if DAI_DEV_TOOLS
@@ -1411,6 +1452,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
         const core::FrameTime time = timer.Advance(m_recording.has_value() ? core::Seconds(1.0 / m_recording->fps)
                                                                            : core::Seconds(now - previous));
         previous = now;
+        played = time.delta.count();
         m_frameMilliseconds = time.unclampedDelta.count() * 1000.0;
         if (m_recording.has_value() && m_currentScene) {
             m_currentScene->Sounds().SetFixedStep(static_cast<float>(1.0 / m_recording->fps));

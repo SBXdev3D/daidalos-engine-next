@@ -80,6 +80,8 @@ struct Shell::State {
 
     core::Result<void> Start(app::Application& app) {
         core::CVarRegistry& cvars = app.CVars();
+        // Until the first level is shown.
+        app.HoldInputScript(true);
         frameLimit =
             cvars.Obtain<std::int64_t>(Setting("frames"), 0,
                                        "Quit after this many frames of the level, not counting those behind its "
@@ -206,6 +208,14 @@ struct Shell::State {
             (playing == nullptr || (playing->PlayingSequences() == 0 && !playing->InCinematic()) ||
              endShown >= kEndFilmed)) {
             recordingSequence = false;
+            quitAfterRecording = true;
+            app.StopRecording();
+        }
+        // An input script (ADR-0177) plays the level, not the wait for it.
+        app.HoldInputScript(loading || !levelShown);
+        // Its play is filmed to its last event.
+        if (recordingScript && !loading && !app.InputScriptPlays()) {
+            recordingScript = false;
             quitAfterRecording = true;
             app.StopRecording();
         }
@@ -457,6 +467,12 @@ struct Shell::State {
             OpenScreen(app, Screen::Calibration);
         } else {
             OpenScreen(app, menuAtStart ? Screen::Main : Screen::None);
+            // Played by an input script (ADR-0177), the game is filmed when record.directory says where, as a
+            // sequence is, and ends with the script.
+            if (!menuAtStart && app.InputScriptPlays() && app.RecordingAvailable()) {
+                StartRecording(app);
+                recordingScript = std::exchange(recordingSequence, false);
+            }
         }
         // The credits over whatever the game started with, once.
         if (std::exchange(creditsAtStart, false)) {
@@ -824,6 +840,7 @@ struct Shell::State {
     bool openingPlayed = false;
     // Recording the start sequence (ADR-0123), and quitting once it is written.
     bool recordingSequence = false;
+    bool recordingScript = false;
     bool quitAfterRecording = false;
     /// <prefix>.sequence: a sequence played at the start instead of the menu (ADR-0122).
     std::string startSequence;

@@ -37,6 +37,9 @@ struct Camera {
     /// Depth of field (ADR-0063): the lens's f-number, 0 for none, and the meters it is focused at.
     float aperture = 0.0f;
     float focusDistance = 3.0f;
+    /// How many times larger the view shows things than its field of view does: 1 as it is, more for a lens drawn
+    /// in, such as a weapon's sights raised to the eye. It narrows either field of view.
+    float zoom = 1.0f;
 };
 
 /// ECS component: draws a mesh at the entity's WorldTransform.
@@ -123,6 +126,9 @@ struct Light {
     LightAnimation animation;
     /// It moves with something, as a flashlight in a hand (renderer::Light::moves, ADR-0137). Not saved in levels.
     bool moves = false;
+    /// It is on for a few frames, as a shot's flash, and the fog leaves it out (renderer::Light::flash, ADR-0051).
+    /// Not saved in levels.
+    bool flash = false;
     [[nodiscard]] bool operator==(const Light&) const = default;
 };
 

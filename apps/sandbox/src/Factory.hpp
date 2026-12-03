@@ -47,6 +47,9 @@ using game::SwayFlashlight;
 enum class WeaponKind : std::uint8_t { Handgun, Rifle };
 inline constexpr std::size_t kWeaponKinds = 2;
 
+/// Rounds the handgun's magazine holds: a compact 9 mm pistol's (ADR-0177).
+inline constexpr int kHandgunMagazine = 15;
+
 /// Rounds in the weapon, and the ones the player carries for it.
 struct WeaponState {
     bool owned = false;
@@ -100,10 +103,50 @@ struct BodySurfaces {
     }
 };
 
-/// The player's state, as a component of the camera entity.
 /// Slots of the item box (ADR-0150).
 inline constexpr std::size_t kBoxSlots = 48;
 
+/// Meters walked between two footsteps, unless a view sets its own stride: the original demo's.
+inline constexpr float kStepDistance = 2.45f;
+
+/// What a first-person view adds to the player's eyes (ADR-0177): the head's own motion as the body walks, lands,
+/// breathes and is hit. The offset is in the space of the way the player faces: x to the right, y up, z back.
+/// Shots follow it, since they go where the eyes look.
+struct ViewMotion {
+    glm::vec3 offset{0.0f};
+    float yaw = 0.0f;
+    float pitch = 0.0f;
+    float roll = 0.0f;
+};
+
+/// What it adds to the weapon in hand, in the camera's space: meters, and radians of pitch, yaw and roll. aim is how
+/// far the weapon is raised to the eye, from 0 at the hip to 1 with its sights on the centre of the view.
+struct HoldMotion {
+    glm::vec3 offset{0.0f};
+    glm::vec3 turn{0.0f};
+    float aim = 0.0f;
+};
+
+/// How the player's body moves. The defaults are the factory's, after the original demo: a Doom pace, a speed reached
+/// at once and a slow fall.
+struct Movement {
+    /// Meters a second at a walk, and how much faster running is.
+    float walkSpeed = 3.5f;
+    float runFactor = 1.7f;
+    /// Meters a second gained each second towards the speed asked for, and lost when stopping (ADR-0177); 0 for at
+    /// once. airControl is the share of both in the air.
+    float acceleration = 0.0f;
+    float braking = 0.0f;
+    float airControl = 1.0f;
+    /// The speed a jump starts up at, what pulls it down, and the speed of a fall that is heard to land.
+    float jumpSpeed = 3.5f;
+    float gravity = 7.0f;
+    float landingSpeed = 4.0f;
+    /// Running goes forward: sideways it is slower, and backwards it is a walk.
+    bool runsForward = false;
+};
+
+/// The player's state, as a component of the camera entity.
 struct Player {
     daidalos::physics::CharacterHandle character;
     /// Where the feet were after the last two fixed steps: the camera draws in between.
@@ -122,7 +165,7 @@ struct Player {
     /// The hard difficulty (ADR-0167): a blow takes more. The level is built for it, and a save keeps it.
     bool hard = false;
     /// The handgun comes loaded, with nothing to reload it.
-    std::array<WeaponState, kWeaponKinds> weapons{{{true, 12, 0}, {}}};
+    std::array<WeaponState, kWeaponKinds> weapons{{{true, kHandgunMagazine, 0}, {}}};
     WeaponKind weapon = WeaponKind::Handgun;
     /// Seconds before the weapon can fire again, or finishes its reload or its switch.
     float weaponBusy = 0.0f;
@@ -175,6 +218,29 @@ struct Player {
     float spreadScale = 1.0f;
     float speedScale = 1.0f;
     bool showCrosshair = true;
+    /// What a first-person view changes (ADR-0177): the head's motion and the weapon's, how the body moves, running
+    /// or not, how fast the view turns, and how loud a step is. The factory leaves them.
+    ViewMotion view;
+    HoldMotion hold;
+    /// How the eyes come to a stance's height: as by a spring of this many turns a second (SettleEyes), or at the
+    /// factory's steady pace at 0. eyeVelocity is the spring's.
+    float eyeSpring = 0.0f;
+    float eyeVelocity = 0.0f;
+    /// Meters the eyes are still under, or over, where a stair's step put the feet: as after the last two fixed
+    /// steps, like the feet, so that the two cancel on the frame the step is taken.
+    float previousEyeLag = 0.0f;
+    float eyeLag = 0.0f;
+    std::optional<Movement> movement;
+    bool mayRun = true;
+    float lookScale = 1.0f;
+    float stepVolume = 1.0f;
+    /// Steps walked: the whole part counts the footsteps, the rest is how far through the next one the feet are, each
+    /// stride meters long. As it was after the last two fixed steps, like the feet.
+    double previousGait = 0.0;
+    double gait = 0.0;
+    float stride = kStepDistance;
+    /// How fast the body goes across the ground, which Movement::acceleration brings to the speed asked for.
+    glm::vec3 walkVelocity{0.0f};
     /// The keys the player carries, by name (ADR-0141), which open the doors that name them. With an inventory, they
     /// are its keys.
     std::vector<std::string> keys;
@@ -213,6 +279,17 @@ struct Player {
     /// Where the heartbeat the gamepad gives under tension is in its beat, from 0 to 1.
     float heartbeat = 0.0f;
 };
+
+/// The speed across the ground after a fixed step, from the one before towards the one asked for: at once without an
+/// acceleration, else by it, by the braking when slowing down, and by their share in the air.
+[[nodiscard]] glm::vec3 WalkVelocity(const glm::vec3& current, const glm::vec3& wanted, const Movement& movement,
+                                     bool grounded, float step);
+/// The eyes' height a moment later, pulled to a stance's as by a spring of frequency turns a second, damped enough
+/// to settle a little past it and come back (ADR-0177).
+void SettleEyes(float& height, float& velocity, float target, float frequency, float delta);
+/// The share of the run's extra speed a direction gets, from where the body faces: all of it everywhere, or, when
+/// running goes forward, all of it ahead and none sideways or back.
+[[nodiscard]] float RunShare(const glm::vec3& wish, const glm::vec3& facing, const Movement& movement);
 
 /// Whether the player carries a key.
 [[nodiscard]] inline bool HasKey(const Player& player, std::string_view key) {
@@ -271,10 +348,8 @@ struct Settings {
     /// The player's camera's lens (ADR-0063): an f-number, 0 for everything sharp, and its focus in meters.
     float aperture = 0.0f;
     float focusDistance = 3.0f;
-    /// Meters a second at a walk: the factory's Doom pace, slower for the manor's third person (ADR-0144).
-    float walkSpeed = 3.5f;
-    /// How much faster running is.
-    float runFactor = 1.7f;
+    /// How the player's body moves, unless the player's own view says (Player::movement).
+    Movement movement;
     /// The gamepads' motors (ADR-0076), or none for a game without them, as in tests.
     daidalos::input::RumbleMixer* rumble = nullptr;
     /// Each save at a typewriter takes an ink ribbon, on the hard difficulty (ADR-0152).

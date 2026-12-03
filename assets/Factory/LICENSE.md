@@ -6,6 +6,7 @@ These terms cover this directory. The author's own files are under the repositor
 |---|---|---|
 | Geometry and animations (`Factory`, `zombie`, `fan` and `handgun`, `.gltf` and `.bin`) | Made by the project's author | Same as the repository |
 | `handgun_ammo_d.png` | Made by the project's author | Same as the repository |
+| `Weapons/pistol_9mm/`, the handgun: a compact 9 mm pistol of no make, its textures and its clips (ADR-0177) | Made for the project, modelled and baked by `make_pistol.py` | Same as the repository |
 | `particles.png`, the atlas of particle images | Made by the project's author | Same as the repository |
 | `hud.png`, `crosshair.png` and `gear.png`, the HUD's icons, crosshair and loading gear | Made by the project's author | Same as the repository |
 | Normal maps (`*_n.png`, `*n.png`) | Made by the project's author | Same as the repository |

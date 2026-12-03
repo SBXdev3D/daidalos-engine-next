@@ -319,6 +319,13 @@ std::optional<glm::vec3> Scene::CinematicPosition() const {
     return CameraAt(m_cinematic->keys, m_cinematic->time, m_cinematic->path).position;
 }
 
+std::optional<glm::vec3> Scene::CinematicTarget() const {
+    if (!m_cinematic.has_value()) {
+        return std::nullopt;
+    }
+    return CameraAt(m_cinematic->keys, m_cinematic->time, m_cinematic->path).target;
+}
+
 core::Result<void> Scene::PlaySequenceFile(std::string_view path) {
     auto found = m_sequenceFiles.find(path);
     if (found == m_sequenceFiles.end()) {

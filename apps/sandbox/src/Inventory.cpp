@@ -24,7 +24,7 @@ const std::array<ItemDef, 8> kItems{{
     {.id = "handgun",
      .name = "item.handgun",
      .use = ItemUse::Weapon,
-     .model = "Factory/Showcase/service_pistol/service_pistol.gltf",
+     .model = "Factory/Weapons/pistol_9mm/pistol_9mm.gltf",
      .size = 0.25f},
     {.id = "rifle",
      .name = "item.rifle",

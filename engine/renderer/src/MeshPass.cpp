@@ -1223,6 +1223,12 @@ core::Result<MeshPass::FrameLights> MeshPass::PrepareLights(FrameSlot& slot, con
             }
         }
     }
+    // The lights come first, in the view's order, before the emissive triangles.
+    for (std::uint32_t index = 0; index < lightCount; ++index) {
+        if (view.lights[index].flash) {
+            fresh[index] |= kLightFlash;
+        }
+    }
     map.insert(map.end(), fresh.begin(), fresh.end());
     if (!map.empty()) {
         std::memcpy(m_device->Mapped(slot.lightMap).data(), map.data(), map.size() * sizeof(std::uint32_t));
@@ -1248,8 +1254,9 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
     const rhi::Extent targetExtent = targets.targetExtent.width > 0 ? targets.targetExtent : targets.extent;
     const float aspect = static_cast<float>(targetExtent.width) / static_cast<float>(std::max(targetExtent.height, 1U));
     // The renderer's field of view is across the view, so that wider windows see more to the sides.
-    const float verticalFov =
+    const float unzoomed =
         camera.verticalFov.value_or(2.0f * std::atan(std::tan(m_fieldOfView * 0.5f) / std::max(aspect, 0.01f)));
+    const float verticalFov = ZoomedFieldOfView(unzoomed, camera.zoom);
     const float farPlane = std::max(m_viewDistance, camera.nearPlane * 2.0f);
 
     FrameSlot& slot = m_frameSlots[m_nextFrameSlot];

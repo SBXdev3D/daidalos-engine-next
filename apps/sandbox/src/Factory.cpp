@@ -51,8 +51,6 @@ namespace {
 
 // The numbers of the original demo, whose units were 0.35 m.
 constexpr float kCrouchFactor = 0.6f;
-constexpr float kGravity = 7.0f;   // Meters per second squared.
-constexpr float kJumpSpeed = 3.5f; // Meters per second.
 constexpr float kClimbSpeed = 2.1f;
 constexpr float kLadderReach = 0.5f;       // Meters around a ladder that the player can hold it from.
 constexpr float kLadderTopMargin = 0.2f;   // Meters above a ladder that the player can climb to.
@@ -102,9 +100,7 @@ constexpr float kMuzzleFlashRange = 7.0f;
 constexpr float kAlarmSpeed = 70.0f; // Degrees per second, when the level does not say.
 
 // Sounds. Distances are the steps of the original, and a fall is heard from about 0.7 m high.
-constexpr float kStepDistance = 2.45f;   // Meters walked between two footsteps.
 constexpr float kLadderDistance = 1.05f; // Meters climbed between two sounds.
-constexpr float kLandingSpeed = 4.0f;    // Meters per second.
 constexpr float kMusicVolume = 0.35f;
 // The old demo's track under the score, low, all through play: the music of the place, which the score's
 // layers then add their danger to.
@@ -178,7 +174,6 @@ struct SoundBank {
     /// Seconds before the next stinger may play.
     float stingerCooldown = 0.0f;
     int hunting = 0;
-    float stepDistance = 0.0f;
     float ladderDistance = 0.0f;
     std::size_t lastStep = 0;
     std::minstd_rand random{std::random_device{}()};
@@ -712,28 +707,36 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     Player& player = world.Get<Player>(entity);
     ecs::LocalTransform& transform = world.Get<ecs::LocalTransform>(entity);
 
-    player.yaw -= input.MouseDelta().x * mouseSensitivity;
-    player.pitch -= input.MouseDelta().y * mouseSensitivity;
+    player.yaw -= input.MouseDelta().x * mouseSensitivity * player.lookScale;
+    player.pitch -= input.MouseDelta().y * mouseSensitivity * player.lookScale;
     for (const platform::GamepadId gamepad : input.Gamepads()) {
         using platform::GamepadAxis;
         const auto stick = [&](GamepadAxis axis) {
             const float value = input.Axis(gamepad, axis);
             return std::abs(value) < input::ActionMap::kDefaultDeadZone ? 0.0f : value;
         };
-        player.yaw -= stick(GamepadAxis::RightX) * kStickLookSpeed * delta;
-        player.pitch += stick(GamepadAxis::RightY) * kStickLookSpeed * delta;
+        player.yaw -= stick(GamepadAxis::RightX) * kStickLookSpeed * player.lookScale * delta;
+        player.pitch += stick(GamepadAxis::RightY) * kStickLookSpeed * player.lookScale * delta;
     }
     player.pitch = std::clamp(player.pitch, -kMaxPitch, kMaxPitch);
     // A shot kicks the view up, and it springs back over a quarter of a second (ADR-0085).
     player.recoil *= std::exp(-delta * 9.0f);
-    transform.rotation =
-        math::FromYawPitchRoll(player.yaw, std::clamp(player.pitch + player.recoil, -kMaxPitch, kMaxPitch), 0.0f);
+    // With what a first-person view adds to the eyes (ADR-0177): the head's own motion.
+    transform.rotation = math::FromYawPitchRoll(
+        player.yaw + player.view.yaw,
+        std::clamp(player.pitch + player.recoil + player.view.pitch, -kMaxPitch, kMaxPitch), player.view.roll);
 
     const float targetEye = player.dead ? kDeadEyeHeight : (player.crouching ? kCrouchEyeHeight : kEyeHeight);
-    const float eyeStep = kEyeSpeed * delta;
-    player.eyeHeight = std::clamp(targetEye, player.eyeHeight - eyeStep, player.eyeHeight + eyeStep);
+    if (player.eyeSpring > 0.0f) {
+        SettleEyes(player.eyeHeight, player.eyeVelocity, targetEye, player.eyeSpring, delta);
+    } else {
+        const float eyeStep = kEyeSpeed * delta;
+        player.eyeHeight = std::clamp(targetEye, player.eyeHeight - eyeStep, player.eyeHeight + eyeStep);
+    }
     transform.translation =
-        glm::mix(player.previousFeet, player.feet, scene.FixedAlpha()) + math::kUp * player.eyeHeight;
+        glm::mix(player.previousFeet, player.feet, scene.FixedAlpha()) +
+        math::kUp * (player.eyeHeight + glm::mix(player.previousEyeLag, player.eyeLag, scene.FixedAlpha())) +
+        math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f) * player.view.offset;
 
     player.jumpPressed = player.jumpPressed || actions.WasPressed(input, Jump);
     player.interactPressed = player.interactPressed || actions.WasPressed(input, Interact);
@@ -1114,50 +1117,101 @@ void UpdateHands(scene::Scene& scene, ecs::Entity entity, float step) {
     physics.SetBodyVelocity(player.held, velocity, glm::vec3(0.0f));
 }
 
-/// Footsteps go by the distance walked, so that they follow the speed of the player.
+/// Footsteps go by the distance walked, so that they follow the speed of the player: one each stride, where the
+/// player's gait passes a whole step. The gait goes on without sounds, for a view that moves with it (ADR-0177).
 void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, bool grounded) {
     ecs::World& world = scene.World();
+    Player& player = world.Get<Player>(entity);
     SoundBank* bank = world.TryGet<SoundBank>(entity);
-    if (bank == nullptr) {
-        return;
-    }
-    const Player& player = world.Get<Player>(entity);
     const glm::vec3 moved = player.feet - player.previousFeet;
+    player.previousGait = player.gait;
     if (climbing) {
+        if (bank == nullptr) {
+            return;
+        }
         bank->ladderDistance += std::abs(moved.y);
         if (bank->ladderDistance >= kLadderDistance) {
             bank->ladderDistance = 0.0f;
             scene.Sounds().Play(bank->ladder);
         }
-    } else if (grounded) {
-        bank->stepDistance += glm::length(glm::vec2(moved.x, moved.z));
-        if (bank->stepDistance >= kStepDistance) {
-            bank->stepDistance = 0.0f;
-            // Never the same one twice in a row.
-            const std::size_t offset = 1 + bank->random() % (bank->steps.size() - 1);
-            bank->lastStep = (bank->lastStep + offset) % bank->steps.size();
-            // The step of the surface underfoot, over the old step's thud.
-            const auto steps = bank->surfaceSteps.find(GroundSurface(scene, entity, player, *bank));
-            if (steps != bank->surfaceSteps.end() && !steps->second.empty()) {
-                scene.Sounds().Play(steps->second[bank->lastStep % steps->second.size()], {.volume = 0.7f});
-            }
-            scene.Sounds().Play(bank->steps[bank->lastStep], {.volume = 0.5f});
-            // A step carries a few meters, less crouching (ADR-0070).
-            scene.MakeNoise({.position = player.feet, .reach = player.crouching ? 1.5f : 6.0f, .maker = entity});
-            // In a puddle, the step rings the water (ADR-0061); elsewhere the ring shows on nothing.
-            scene.AddRipple(player.feet, 1.5f);
+        return;
+    }
+    // In the air, the step waits where it was.
+    if (!grounded) {
+        return;
+    }
+    player.gait += static_cast<double>(glm::length(glm::vec2(moved.x, moved.z)) / std::max(player.stride, 0.1f));
+    if (std::floor(player.gait) <= std::floor(player.previousGait)) {
+        return;
+    }
+    if (bank != nullptr) {
+        // Never the same one twice in a row.
+        const std::size_t offset = 1 + bank->random() % (bank->steps.size() - 1);
+        bank->lastStep = (bank->lastStep + offset) % bank->steps.size();
+        // The step of the surface underfoot, over the old step's thud.
+        const auto steps = bank->surfaceSteps.find(GroundSurface(scene, entity, player, *bank));
+        if (steps != bank->surfaceSteps.end() && !steps->second.empty()) {
+            scene.Sounds().Play(steps->second[bank->lastStep % steps->second.size()],
+                                {.volume = 0.7f * player.stepVolume});
         }
-    } else {
-        bank->stepDistance = 0.0f;
+        scene.Sounds().Play(bank->steps[bank->lastStep], {.volume = 0.5f * player.stepVolume});
+    }
+    // A step carries a few meters, less crouching (ADR-0070).
+    scene.MakeNoise({.position = player.feet, .reach = player.crouching ? 1.5f : 6.0f, .maker = entity});
+    // In a puddle, the step rings the water (ADR-0061); elsewhere the ring shows on nothing.
+    scene.AddRipple(player.feet, 1.5f);
+}
+
+} // namespace
+
+glm::vec3 WalkVelocity(const glm::vec3& current, const glm::vec3& wanted, const Movement& movement, bool grounded,
+                       float step) {
+    if (movement.acceleration <= 0.0f) {
+        return wanted;
+    }
+    const glm::vec3 change = wanted - current;
+    const float asked = glm::length(change);
+    // Speeding up, or turning, by the acceleration; slowing down by the braking, which is the acceleration without one.
+    const bool slowing = glm::dot(wanted, wanted) < glm::dot(current, current);
+    const float rate = slowing && movement.braking > 0.0f ? movement.braking : movement.acceleration;
+    const float most = rate * (grounded ? 1.0f : movement.airControl) * step;
+    return asked <= most ? wanted : current + (change * (most / asked));
+}
+
+void SettleEyes(float& height, float& velocity, float target, float frequency, float delta) {
+    constexpr float kDamping = 0.8f;
+    // In steps short enough for the spring, whatever the frame lasts.
+    const int steps = std::clamp(static_cast<int>(std::ceil(delta * 240.0f)), 1, 48);
+    const float step = delta / static_cast<float>(steps);
+    const float pull = glm::two_pi<float>() * frequency;
+    for (int index = 0; index < steps; ++index) {
+        velocity += ((pull * pull * (target - height)) - (2.0f * kDamping * pull * velocity)) * step;
+        height += velocity * step;
     }
 }
 
+float RunShare(const glm::vec3& wish, const glm::vec3& facing, const Movement& movement) {
+    if (!movement.runsForward) {
+        return 1.0f;
+    }
+    const float length = glm::length(wish);
+    if (length < 1e-4f) {
+        return 0.0f;
+    }
+    // All of it within 45 degrees of straight ahead, none of it sideways.
+    return std::clamp(glm::dot(wish / length, facing) / 0.7f, 0.0f, 1.0f);
+}
+
+namespace {
+
 /// What the player does on every fixed step: walking, jumping, crouching and climbing.
 void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState& input,
-                const input::ActionMap& actions, float step, float walkSpeed, float runFactor) {
+                const input::ActionMap& actions, float step, const Settings& settings) {
     ecs::World& world = scene.World();
     physics::PhysicsWorld& physics = scene.Physics();
     Player& player = world.Get<Player>(entity);
+    // The body moves as its own view says (ADR-0177), or as the game does.
+    const Movement& movement = player.movement.has_value() ? *player.movement : settings.movement;
 
     const bool wantsCrouch = actions.IsDown(input, Crouch) && !player.dead;
     if (wantsCrouch != player.crouching &&
@@ -1176,13 +1230,12 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     if (const float length = glm::length(wish); length > 1.0f) {
         wish /= length;
     }
-    float speed = walkSpeed * player.speedScale;
+    float speed = movement.walkSpeed * player.speedScale;
     if (player.crouching) {
         speed *= kCrouchFactor;
-    } else if (actions.IsDown(input, Run)) {
-        speed *= runFactor;
+    } else if (actions.IsDown(input, Run) && player.mayRun) {
+        speed *= 1.0f + ((movement.runFactor - 1.0f) * RunShare(wish, heading * math::kForward, movement));
     }
-    glm::vec3 velocity = wish * speed;
 
     const bool jump = player.jumpPressed;
     player.jumpPressed = false;
@@ -1191,6 +1244,8 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     const SoundBank* bank = world.TryGet<SoundBank>(entity);
     const std::optional<float> top = LadderTop(world, player.feet);
     const bool climbing = top.has_value() && !jump;
+    player.walkVelocity = WalkVelocity(player.walkVelocity, wish * speed, movement, onGround || climbing, step);
+    glm::vec3 velocity = player.walkVelocity;
     if (climbing) {
         player.verticalSpeed = forward * kClimbSpeed * (player.pitch < kLookDownOnLadder ? -1.0f : 1.0f);
         // The player waits just above the top, from where they can step off to any side.
@@ -1198,18 +1253,18 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
             player.verticalSpeed = std::min(player.verticalSpeed, 0.0f);
         }
     } else if (onGround) {
-        if (bank != nullptr && player.verticalSpeed <= -kLandingSpeed) {
+        if (bank != nullptr && player.verticalSpeed <= -movement.landingSpeed) {
             scene.Sounds().Play(bank->land);
         }
         const bool jumps = jump && !player.crouching;
         if (bank != nullptr && jumps) {
             scene.Sounds().Play(bank->jump);
         }
-        player.verticalSpeed = jumps ? kJumpSpeed : 0.0f;
+        player.verticalSpeed = jumps ? movement.jumpSpeed : 0.0f;
     } else {
         // A ceiling takes the speed away.
         player.verticalSpeed =
-            std::min(player.verticalSpeed, physics.CharacterVelocity(player.character).y) - kGravity * step;
+            std::min(player.verticalSpeed, physics.CharacterVelocity(player.character).y) - movement.gravity * step;
     }
     velocity.y = player.verticalSpeed;
 
@@ -2180,8 +2235,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
     ecs::Schedule& fixed = scene.FixedSystems();
     fixed.Add("Movement", [&, player](ecs::World& world, core::Seconds step) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity) && !scene.InCinematic()) {
-            MovePlayer(entity, scene, input, actions, static_cast<float>(step.count()), settings.walkSpeed,
-                       settings.runFactor);
+            MovePlayer(entity, scene, input, actions, static_cast<float>(step.count()), settings);
         }
     });
     fixed.Add("Hands", [&scene, player](ecs::World& world, core::Seconds step) {

@@ -59,7 +59,8 @@ void ExtractLights(ecs::World& world, renderer::SceneView& view) {
                  .profile = textures != nullptr ? textures->profile : rhi::TextureHandle{},
                  .cookie = textures != nullptr ? textures->cookie : rhi::TextureHandle{},
                  .up = glm::normalize(glm::vec3(transform.matrix[1])),
-                 .moves = light.moves});
+                 .moves = light.moves,
+                 .flash = light.flash});
         });
 }
 
@@ -289,7 +290,8 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
                                                    .verticalFov = camera.verticalFov,
                                                    .nearPlane = camera.nearPlane,
                                                    .aperture = camera.aperture,
-                                                   .focusDistance = camera.focusDistance};
+                                                   .focusDistance = camera.focusDistance,
+                                                   .zoom = camera.zoom};
             }
         });
 

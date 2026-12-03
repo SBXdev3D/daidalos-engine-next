@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "Factory.hpp"
+#include "FirstPerson.hpp"
 #include "Game.hpp"
 #include "ThirdPerson.hpp"
 
@@ -24,12 +25,13 @@ namespace {
 
 using namespace daidalos;
 
-/// The player's model (ADR-0143), and her pistol (the factory's until the manor's arms, 28.2).
+/// The player's model (ADR-0143), and her pistol (ADR-0177), for the view from behind.
 constexpr std::string_view kInvestigator = "Manor/Characters/investigator/investigator.gltf";
-constexpr std::string_view kPistol = "Factory/Showcase/service_pistol/service_pistol.gltf";
+constexpr std::string_view kPistol = "Factory/Weapons/pistol_9mm/pistol_9mm.gltf";
 
-// The manor's controls, after the factory's (ADR-0145): aiming, the camera's shoulder and the quick turn. On a
-// gamepad the left shoulder aims, as in the genre, and running moves to the left stick's click.
+// The manor's controls, after the factory's (ADR-0145): aiming, the quick turn, and the camera's shoulder for the
+// view from behind. On a gamepad the left shoulder aims, as in the genre, and running moves to the left stick's
+// click.
 // clang-format off
 constexpr std::array kManorControls{
     game::Control{"aim",           Aim,          game::ControlRole::Button, "MouseRight", "PadLeftShoulder"},
@@ -41,14 +43,15 @@ constexpr std::array kManorControls{
 // clang-format on
 
 /// The manor's rules (ADR-0144): the factory's, which still bring its doors, keys, pickups, stand-in monsters and
-/// saves, with the player seen from behind. They give way part by part to the manor's own (Phases 25 and 26).
+/// saves, seen through the player's eyes (ADR-0177), or from behind her by manor.third_person.
 class ManorRules final : public game::Rules {
 public:
     ManorRules()
         : m_factory(sandbox::MakeFactoryRules(Identity(), {.content = "Factory",
                                                            .cachePaths = true,
-                                                           // A walk, not the factory's Doom pace: 1.2 m/s, and
-                                                           // 4.3 running, mostly the jog's clip (5.4 m/s).
+                                                           // Seen from behind, a walk, not the factory's Doom
+                                                           // pace: 1.2 m/s, and 4.3 running, mostly the jog's clip
+                                                           // (5.4 m/s). The first person moves its own way.
                                                            .walkSpeed = 1.2f,
                                                            .runFactor = 3.6f,
                                                            // What she finds, she carries (ADR-0150).
@@ -82,6 +85,16 @@ public:
                         .Obtain<bool>("manor.hold_aim", false,
                                       "Aim as if the aim button were held, for captures and tests that send no input")
                         .Get();
+        // A parameter, not an option of the menu: the game is made for the first person (ADR-0177).
+        m_thirdPerson = app.CVars()
+                            .Obtain<bool>("manor.third_person", false,
+                                          "See the investigator from behind (ADR-0144), not through her eyes "
+                                          "(ADR-0177); read at startup")
+                            .Get();
+        if (!m_thirdPerson) {
+            // No shoulder to swap: the control leaves the options.
+            std::erase_if(m_controls, [](const game::Control& control) { return control.id == "swap_shoulder"; });
+        }
         m_give =
             app.CVars()
                 .Obtain<std::string>("manor.give", "",
@@ -110,11 +123,14 @@ public:
                 }
             });
         }
-        return AddThirdPerson(scene, {.model = kInvestigator,
-                                      .pistol = kPistol,
-                                      .input = &app.Input(),
-                                      .actions = &actions,
-                                      .holdAim = m_holdAim});
+        if (m_thirdPerson) {
+            return AddThirdPerson(scene, {.model = kInvestigator,
+                                          .pistol = kPistol,
+                                          .input = &app.Input(),
+                                          .actions = &actions,
+                                          .holdAim = m_holdAim});
+        }
+        return AddFirstPerson(scene, {.input = &app.Input(), .actions = &actions, .holdAim = m_holdAim});
     }
 
     [[nodiscard]] game::Instead PlayInsteadOfMenu(app::Application& app, scene::Scene& scene) override {
@@ -135,7 +151,11 @@ public:
     }
     void DrawHud(ui::Canvas& canvas, scene::Scene& scene) override {
         m_factory->DrawHud(canvas, scene);
-        DrawReticle(canvas, scene);
+        if (m_thirdPerson) {
+            DrawReticle(canvas, scene);
+        } else {
+            DrawFirstPersonReticle(canvas, scene);
+        }
     }
     [[nodiscard]] game::MenuChoice DrawEnd(ui::Context& ui, ui::Canvas& canvas, scene::Scene& scene,
                                            game::Ending ending, float playSeconds) override {
@@ -188,6 +208,7 @@ private:
     std::unique_ptr<game::Rules> m_factory;
     std::vector<game::Control> m_controls;
     bool m_holdAim = false;
+    bool m_thirdPerson = false;
     std::string m_give;
     std::string m_openScreen;
 };

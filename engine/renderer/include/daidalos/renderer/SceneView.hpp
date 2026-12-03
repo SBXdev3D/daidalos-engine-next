@@ -12,6 +12,8 @@
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -38,7 +40,15 @@ struct CameraView {
     /// full-frame sensor, 0 for none (everything sharp), and the distance in meters it is focused at.
     float aperture = 0.0f;
     float focusDistance = 3.0f;
+    /// How many times larger things show than the field of view makes them: 1, or more for a lens drawn in.
+    float zoom = 1.0f;
 };
+
+/// A field of view, in radians, seen through a zoom: things show that many times larger. A zoom under 1 widens it,
+/// never past a half turn.
+[[nodiscard]] inline float ZoomedFieldOfView(float fieldOfView, float zoom) {
+    return 2.0f * std::atan(std::tan(fieldOfView * 0.5f) / std::max(zoom, 0.05f));
+}
 
 /// Marks a draw that is not skinned.
 inline constexpr std::uint32_t kNoJoints = 0xFFFFFFFF;
@@ -249,6 +259,9 @@ struct Light {
     /// leaves it out from the first frame, and reads of the cache add its light fresh (ADR-0137). A point or
     /// spot light that moves once is treated so too.
     bool moves = false;
+    /// It is on for a few frames, as a shot's flash: the fog leaves it out (ADR-0051). The fog's history would
+    /// show a twentieth of a second of light as a third of a second of glowing haze in front of the camera.
+    bool flash = false;
 };
 
 /// What the renderer draws in one frame. It holds copies, so that rendering never touches the ECS

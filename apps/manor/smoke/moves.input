@@ -1,0 +1,20 @@
+# The first person's moves (ADR-0177), played by the manor.smoke.moves test in the test room: input.script reads
+# it. Seconds, then down, up or tap and a control, or look and the mouse's counts.
+0.3 down W               # a walk
+1.2 down LeftShift       # a run
+2.2 up LeftShift
+2.4 up W
+2.6 tap Space            # a jump
+3.6 down C               # crouched, and a step
+3.9 down S
+4.5 up S
+4.8 up C
+5.2 look 400 -40 0.4     # a look round
+5.8 down MouseRight      # the sights
+6.4 tap MouseLeft        # two shots from the eye
+6.9 tap MouseLeft
+7.3 up MouseRight
+7.6 tap MouseLeft        # one from the hip
+8.0 tap R                # a reload
+9.8 tap X                # the quick turn
+10.4 look 0 0            # the end

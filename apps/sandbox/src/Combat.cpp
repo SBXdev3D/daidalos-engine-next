@@ -69,20 +69,68 @@ struct WeaponSpec {
     float smoke;
     /// Degrees the model turns about up to point its barrel ahead: Poly Haven's weapons point along +x.
     float yaw;
-    /// How a shot moves the weapon in hand, which has no clip of its own: meters back, and degrees up.
+    /// How a shot moves the weapon in hand, besides its own clip: meters back, and degrees up.
     float kickBack;
     float kickPitch;
+    /// Its rear sight, in the model's space, and how far from the eye it is held when the weapon is raised to it
+    /// (ADR-0177): the sight is then on the centre of the view, and the barrel along it.
+    glm::vec3 sight;
+    float eyeRelief;
+    /// Where its cases leave it, in the model's space.
+    glm::vec3 port;
+    /// Puffs of smoke a shot leaves at its muzzle: none for a handgun's smokeless rounds, whose barrel gives a
+    /// wisp (the barrel's smoke) and no cloud.
+    std::uint32_t puffs;
 };
 
-// The weapons are Poly Haven's models, at their real size (daidalos-engine-next-scripts/fetch_showcase_props.py): a
-// service pistol and a bolt-action rifle, which replaced the legacy shotgun. The rifle holds five rounds, fires one at
-// a time, slowly, and kills a zombie with one hit. The sounds are still the legacy handgun's and shotgun's.
+// The handgun is the project's own (ADR-0177, daidalos-engine-next-scripts/make_pistol.py): a compact 9 mm pistol
+// with a magazine of fifteen, whose slide, trigger and magazine move by its clips. The rifle is Poly Haven's
+// (fetch_showcase_props.py), at its real size: a bolt action, which replaced the legacy shotgun. It holds five
+// rounds, fires one at a time, slowly, and kills a zombie with one hit. The sounds are still the legacy handgun's and
+// shotgun's.
 constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
-    {"Showcase/service_pistol/service_pistol.gltf", "handgun_fire.wav", "handgun_reload.wav", 12, 108, 10, 1, 0.025f,
-     0.35f, 1.5f, glm::vec3(0.11f, -0.165f, -0.27f), 1.0f, glm::vec3(0.174f, 0.062f, 0.0f), 1.5f, 90.0f, 0.03f, 7.0f},
-    {"Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf", "shotgun_fire.wav", "shotgun_reload.wav", 5, 30, 50,
-     1, 0.004f, 1.3f, 3.0f, glm::vec3(0.12f, -0.16f, -0.42f), 1.0f, glm::vec3(0.6f, 0.03f, 0.0f), 2.5f, 90.0f, 0.07f,
-     5.0f},
+    {.model = "Weapons/pistol_9mm/pistol_9mm.gltf",
+     .fireSound = "handgun_fire.wav",
+     .reloadSound = "handgun_reload.wav",
+     .magazine = kHandgunMagazine,
+     .maxReserve = 108,
+     .damage = 10,
+     .pellets = 1,
+     .spread = 0.025f,
+     .fireDelay = 0.35f,
+     .reloadTime = 1.5f,
+     .offset = glm::vec3(0.095f, -0.112f, -0.34f),
+     .scale = 1.0f,
+     .muzzle = glm::vec3(0.172f, 0.036f, 0.0f),
+     .smoke = 1.5f,
+     .yaw = 90.0f,
+     .kickBack = 0.025f,
+     .kickPitch = 6.0f,
+     .sight = glm::vec3(0.009f, 0.0546f, 0.0f),
+     .eyeRelief = 0.44f,
+     .port = glm::vec3(0.087f, 0.043f, 0.0135f),
+     .puffs = 0},
+    {.model = "Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
+     .fireSound = "shotgun_fire.wav",
+     .reloadSound = "shotgun_reload.wav",
+     .magazine = 5,
+     .maxReserve = 30,
+     .damage = 50,
+     .pellets = 1,
+     .spread = 0.004f,
+     .fireDelay = 1.3f,
+     .reloadTime = 3.0f,
+     .offset = glm::vec3(0.12f, -0.16f, -0.42f),
+     .scale = 1.0f,
+     .muzzle = glm::vec3(0.6f, 0.03f, 0.0f),
+     .smoke = 2.5f,
+     .yaw = 90.0f,
+     .kickBack = 0.07f,
+     .kickPitch = 5.0f,
+     .sight = glm::vec3(-0.205f, 0.118f, -0.007f),
+     .eyeRelief = 0.22f,
+     .port = glm::vec3(-0.2f, 0.06f, 0.02f),
+     .puffs = 6},
 }};
 // How fast a kick settles: per second.
 constexpr float kKickSettle = 9.0f;
@@ -267,6 +315,8 @@ struct Arsenal {
     std::array<ecs::Entity, kWeaponKinds> models;
     /// Emits the smoke of a hot barrel at the muzzle of the weapon in hand, as the camera's child.
     ecs::Entity barrelSmoke;
+    /// Whether each weapon shows its action held open on an empty magazine (ADR-0177), by its "empty" clip.
+    std::array<bool, kWeaponKinds> open{};
     std::minstd_rand random{std::random_device{}()};
 };
 
@@ -612,14 +662,26 @@ glm::quat HeldRotation(const WeaponSpec& spec) {
     return glm::angleAxis(glm::radians(spec.yaw), math::kUp);
 }
 
-// Where the muzzle is, from the eye: at the end of the barrel of the weapon held at rest.
-glm::vec3 MuzzleOffset(const WeaponSpec& spec) {
-    return spec.offset + HeldRotation(spec) * (spec.muzzle * spec.scale);
+// Where a point of a weapon's model is, from the eye: as the weapon is held this frame, at the hip or raised
+// (ADR-0177), or at rest without its model.
+glm::vec3 HeldPoint(const ecs::World& world, const Arsenal* arsenal, WeaponKind kind, const glm::vec3& point) {
+    const WeaponSpec& spec = kWeapons[static_cast<std::size_t>(kind)];
+    if (arsenal != nullptr) {
+        if (const auto* held = world.TryGet<ecs::LocalTransform>(arsenal->models[static_cast<std::size_t>(kind)])) {
+            return held->translation + held->rotation * (point * spec.scale);
+        }
+    }
+    return spec.offset + HeldRotation(spec) * (point * spec.scale);
 }
 
-// Where casings leave the weapon, and the way they go: out of its right side, up and a little back.
-constexpr glm::vec3 kEjectOffset{0.12f, -0.1f, -0.35f};
+// The way casings go: out of the weapon's right side, up and a little back.
 constexpr glm::vec3 kEjectDirection{0.8f, 0.55f, 0.25f};
+
+/// Whether a model has a clip.
+bool HasClip(const ecs::World& world, ecs::Entity model, std::string_view clip) {
+    const animation::Animator* animator = world.TryGet<animation::Animator>(model);
+    return animator != nullptr && animator->Clips().Find(clip).has_value();
+}
 
 // How long a shot lights the room, in seconds.
 constexpr float kMuzzleFlashTime = 0.06f;
@@ -1112,9 +1174,13 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
         scene.Sounds().Play(arsenal->fire[static_cast<std::size_t>(player.weapon)]);
         scene.MakeNoise({.position = player.feet, .reach = kGunshotNoise, .maker = playerEntity});
         const ecs::Entity model = arsenal->models[static_cast<std::size_t>(player.weapon)];
+        // The last round leaves the action held open (ADR-0177), by the weapon's "empty" clip.
+        const bool last = weapon.magazine == 0 && HasClip(world, model, "empty");
+        arsenal->open[static_cast<std::size_t>(player.weapon)] = last;
+        const std::string_view clip = last ? "empty" : "fire";
         // The clip must end before the next shot.
-        const float speed = std::max(1.0f, ClipLength(world, model, "fire") / spec.fireDelay);
-        Play(world, model, "fire", {.loop = false, .speed = speed, .fade = 0.0f, .restart = true});
+        const float speed = std::max(1.0f, ClipLength(world, model, clip) / spec.fireDelay);
+        Play(world, model, clip, {.loop = false, .speed = speed, .fade = 0.0f, .restart = true});
     }
 
     const ecs::LocalTransform& eye = world.Get<ecs::LocalTransform>(playerEntity);
@@ -1137,10 +1203,13 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
 
     // A flash and a puff of smoke at the muzzle.
     if (const ParticleEffects* effects = world.TryGet<ParticleEffects>(playerEntity)) {
-        const glm::vec3 muzzle = eye.translation + eye.rotation * MuzzleOffset(spec);
+        const glm::vec3 muzzle = eye.translation + eye.rotation * HeldPoint(world, arsenal, player.weapon, spec.muzzle);
         scene.SpawnParticles(effects->muzzleFlash, muzzle, aim, 3);
-        scene.SpawnParticles(effects->gunSmoke, muzzle, math::kUp, 6);
-        scene.SpawnParticles(effects->casings, eye.translation + eye.rotation * kEjectOffset,
+        if (spec.puffs > 0) {
+            scene.SpawnParticles(effects->gunSmoke, muzzle, math::kUp, spec.puffs);
+        }
+        scene.SpawnParticles(effects->casings,
+                             eye.translation + eye.rotation * HeldPoint(world, arsenal, player.weapon, spec.port),
                              eye.rotation * glm::normalize(kEjectDirection), 1);
     }
     LandShot(scene, playerEntity, spec, eye.translation, aim, hits);
@@ -1214,16 +1283,20 @@ void FireCueShots(scene::Scene& scene, ecs::Entity playerEntity) {
 
 namespace {
 
-void StartReload(scene::Scene& scene, Player& player, const Arsenal* arsenal) {
+void StartReload(scene::Scene& scene, Player& player, Arsenal* arsenal) {
     const WeaponSpec& spec = kWeapons[static_cast<std::size_t>(player.weapon)];
     player.reloading = true;
     player.weaponBusy = spec.reloadTime;
     if (arsenal != nullptr) {
-        scene.Sounds().Play(arsenal->reload[static_cast<std::size_t>(player.weapon)]);
-        const ecs::Entity model = arsenal->models[static_cast<std::size_t>(player.weapon)];
-        const float length = ClipLength(scene.World(), model, "reload");
+        const auto kind = static_cast<std::size_t>(player.weapon);
+        scene.Sounds().Play(arsenal->reload[kind]);
+        const ecs::Entity model = arsenal->models[kind];
+        // From an action held open, the clip that lets it go at the end (ADR-0177).
+        const bool open = std::exchange(arsenal->open[kind], false) && HasClip(scene.World(), model, "reload_empty");
+        const std::string_view clip = open ? "reload_empty" : "reload";
+        const float length = ClipLength(scene.World(), model, clip);
         const float speed = length > 0.0f ? length / spec.reloadTime : 1.0f;
-        Play(scene.World(), model, "reload", {.loop = false, .speed = speed, .fade = 0.1f, .restart = true});
+        Play(scene.World(), model, clip, {.loop = false, .speed = speed, .fade = open ? 0.0f : 0.1f, .restart = true});
     }
 }
 
@@ -1241,8 +1314,13 @@ void PlaceWeapons(ecs::World& world, const Player& player, const Arsenal& arsena
         glm::vec3 translation = spec.offset - math::kUp * drop;
         glm::quat rotation = HeldRotation(spec);
         if (kind == static_cast<std::size_t>(player.weapon) && !player.dead) {
-            // The models have no clips: a shot kicks the weapon back and its muzzle up, and it settles; a
-            // reload takes it down, turned, and brings it back.
+            // Raised to the eye (ADR-0177): its rear sight on the centre of the view, its barrel along it.
+            const glm::vec3 raised =
+                glm::vec3(0.0f, 0.0f, -spec.eyeRelief) - HeldRotation(spec) * (spec.sight * spec.scale);
+            translation = glm::mix(spec.offset, raised, std::clamp(player.hold.aim, 0.0f, 1.0f)) - math::kUp * drop +
+                          player.hold.offset;
+            // Whatever its clips move, a shot kicks the weapon back and its muzzle up, and it settles; a reload
+            // takes it down, turned, and brings it back.
             const float kick = std::exp(-kKickSettle * player.sinceShot);
             float reload = 0.0f;
             if (player.reloading && spec.reloadTime > 0.0f) {
@@ -1250,7 +1328,9 @@ void PlaceWeapons(ecs::World& world, const Player& player, const Arsenal& arsena
                     std::sin(glm::pi<float>() * std::clamp(1.0f - player.weaponBusy / spec.reloadTime, 0.0f, 1.0f));
             }
             translation += -math::kForward * (spec.kickBack * kick) - math::kUp * (kReloadDrop * reload);
-            rotation = glm::angleAxis(glm::radians(spec.kickPitch * kick - kReloadPitch * reload), math::kRight) *
+            // And what the player's view adds to it: its sway, its lag behind a turn, the way it is carried at a run.
+            rotation = math::FromYawPitchRoll(player.hold.turn.y, player.hold.turn.x, player.hold.turn.z) *
+                       glm::angleAxis(glm::radians(spec.kickPitch * kick - kReloadPitch * reload), math::kRight) *
                        glm::angleAxis(glm::radians(kReloadRoll * reload), math::kForward) * rotation;
         }
         transform->translation = translation;
@@ -1891,6 +1971,14 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
                 StartReload(scene, player, arsenal);
             }
         }
+        // A weapon found empty, as a save puts it back, shows its action held open (ADR-0177).
+        if (arsenal != nullptr && weapon.magazine == 0 && !player.reloading && player.weaponBusy <= 0.0f) {
+            const auto kind = static_cast<std::size_t>(player.weapon);
+            if (!arsenal->open[kind] && HasClip(world, arsenal->models[kind], "empty")) {
+                arsenal->open[kind] = true;
+                Play(world, arsenal->models[kind], "empty", {.loop = false, .fade = 0.0f, .restart = true});
+            }
+        }
     }
     if (arsenal != nullptr) {
         PlaceWeapons(world, player, *arsenal);
@@ -2110,6 +2198,12 @@ Threat ZombieThreat(scene::Scene& scene, const glm::vec3& feet) {
         threat.tension = std::max(threat.tension, tension);
     });
     return threat;
+}
+
+bool IsZombie(scene::Scene& scene, physics::BodyId body) {
+    bool found = false;
+    scene.World().Each<Zombie>([&](ecs::Entity, const Zombie& zombie) { found = found || zombie.body == body; });
+    return found;
 }
 
 void HideWeapons(scene::Scene& scene, ecs::Entity playerEntity) {
