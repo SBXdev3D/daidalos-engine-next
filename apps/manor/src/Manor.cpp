@@ -55,6 +55,10 @@ public:
                                                            .inventory = true})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
+        // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.
+        std::erase_if(m_controls, [](const game::Control& control) {
+            return control.id == "quick_save" || control.id == "quick_load";
+        });
         for (game::Control& control : m_controls) {
             if (control.id == "run") {
                 control.pad = "PadLeftStick";

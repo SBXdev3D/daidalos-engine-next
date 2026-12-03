@@ -36,6 +36,9 @@ enum class CameraPath : std::uint8_t {
     /// One smooth curve through every key, without stopping at them, turning the shorter way: a long flight
     /// of many keys. It starts and ends at rest.
     Smooth,
+    /// Straight between keys at an even pace, moving from its first frame to its last: a shot between two cuts,
+    /// as a trailer's (ADR-0168).
+    Steady,
 };
 
 /// One thing a sequence does at a time (ADR-0071). Entities are named as in the level (NodeName); paths are

@@ -210,7 +210,8 @@ public:
     Scene(const Scene&) = delete;
     Scene& operator=(const Scene&) = delete;
 
-    /// A mesh that never moves, already in world space.
+    /// A mesh that never moves, already in world space. The static meshes are traced as one (ADR-0168), made
+    /// when the next simulation commits, when pathing starts, or once no more has come for a round of the worker.
     void AddStatic(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices,
                    const AcousticMaterial& material);
     /// A mesh that moves, as doors do: its index, for Move.
@@ -268,6 +269,8 @@ private:
     void ApplyLocked();
     /// The doors' moves; with the simulation locked.
     void ApplyMoves();
+    /// Makes one mesh of all the static geometry when some was added; with the simulation locked.
+    void MergeStatic();
     void Work();
     void Bake();
     /// The probes and paths of the cache file, if it holds this geometry's; null otherwise.
@@ -284,7 +287,20 @@ private:
     const Context* m_context;
     IPLScene m_scene = nullptr;
     IPLSimulator m_simulator = nullptr;
-    std::vector<IPLStaticMesh> m_static;
+    /// The static geometry, kept to be traced as one mesh: Steam Audio's tracer tries every mesh of a scene in
+    /// turn for each ray, so a level given as thousands of meshes costs thousands of tests a ray (ADR-0168).
+    struct StaticGeometry {
+        std::vector<IPLVector3> vertices;
+        std::vector<IPLTriangle> triangles;
+        std::vector<IPLint32> materialIndices;
+        std::vector<AcousticMaterial> materials;
+        std::size_t meshes = 0;
+    };
+    StaticGeometry m_staticGeometry;
+    IPLStaticMesh m_static = nullptr;
+    bool m_staticChanged = false;
+    /// How many static meshes there were at the worker's last round: it merges once no more come.
+    std::size_t m_staticAtLastRound = 0;
     std::vector<Movable> m_movable;
     std::size_t m_triangles = 0;
     /// The static geometry's triangles that face up or down, three corners each: where probes may stand.

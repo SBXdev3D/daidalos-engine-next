@@ -346,6 +346,7 @@ core::Result<void> Application::Start(IApplicationHandler& handler) {
 }
 
 void Application::Stop() {
+    FinishFrameLog();
     // A recording cut short keeps the frames read back so far, and its sound.
     if (m_recording.has_value() && m_workers.has_value()) {
         m_recording->stopping = true;
@@ -421,6 +422,10 @@ core::Result<void> Application::LoadConfiguration() {
             "Lower the render size when the GPU cannot hold the target frame rate, and raise it back after");
         m_minRenderScale = m_cvars.Register<double>("renderer.min_render_scale", 0.5,
                                                     "Lowest render size over the window's with dynamic resolution");
+        m_logFrames = m_cvars.Register<std::string>(
+            "renderer.log_frames", "",
+            "A CSV file that gets each frame of the level played (its time, the GPU's, the render scale, the "
+            "camera's place) when the game stops, their summary going to the log; empty for none");
         m_logGpuTimes = m_cvars.Register<std::int64_t>(
             "renderer.log_gpu_times", 0,
             "Logs the GPU time of each group of passes, and of each pass with renderer.pass_times, once this many "
@@ -1098,6 +1103,45 @@ std::filesystem::path Application::PipelineCachePath() const {
     return file.is_relative() ? platform::ExecutableDirectory() / file : file;
 }
 
+bool Application::LoggingFrames() const {
+    return m_logFrames.has_value() && !m_logFrames->Get().empty();
+}
+
+void Application::LogFrame() {
+    // The first frames of a level make its pipelines and fill its histories: they say nothing of the play.
+    constexpr std::uint32_t kWarmupFrames = 60;
+    if (!LoggingFrames() || m_recording.has_value() || m_sceneFrames <= kWarmupFrames || m_currentScene->IsPaused()) {
+        return;
+    }
+    FrameSample sample;
+    sample.frameMilliseconds = m_frameMilliseconds;
+    m_frameLogSeconds += m_frameSamples.empty() ? 0.0 : m_frameMilliseconds / 1000.0;
+    sample.seconds = m_frameLogSeconds;
+    for (const renderer::PassTime& group : m_renderer->GpuTimes()) {
+        // Passes on the compute queue run beside the others (ADR-0095).
+        sample.gpuMilliseconds += group.beside ? 0.0 : group.milliseconds;
+    }
+    sample.renderScale = m_renderer->Stats().renderScale;
+    sample.eye = glm::vec3(glm::inverse(m_scene.camera->view)[3]);
+    // Kept by the loop, which knows what the frame's parts took.
+    m_frameSample = sample;
+}
+
+void Application::FinishFrameLog() {
+    if (m_frameSamples.empty() || !LoggingFrames()) {
+        return;
+    }
+    const double budget = 1000.0 / static_cast<double>(std::clamp<std::int64_t>(m_targetFps->Get(), 30, 240));
+    DAI_LOG_INFO(kModule, "Frames: {}", Describe(Summarize(m_frameSamples, budget), budget));
+    const std::filesystem::path file = m_logFrames->Get();
+    if (const core::Result<void> written = WriteFrameLog(file, m_frameSamples); !written) {
+        DAI_LOG_WARNING(kModule, "{}", core::Format(written.error()));
+    } else {
+        DAI_LOG_INFO(kModule, "Frame log written to '{}'", file.generic_string());
+    }
+    m_frameSamples.clear();
+}
+
 void Application::LogGpuTimes() {
     // Averages each pass over a hundred frames from the frame asked for, then logs them, slowest first.
     const std::int64_t from = m_logGpuTimes.has_value() ? m_logGpuTimes->Get() : 0;
@@ -1164,6 +1208,7 @@ void Application::AfterSceneFrame() {
     }
     ++m_sceneFrames;
     LogGpuTimes();
+    LogFrame();
     rhi::Device& device = m_renderer->Device();
     if (!device.PipelineCreationLocked()) {
         // Every pipeline is made by now: one made later stalls a frame (ADR-0052).
@@ -1366,10 +1411,16 @@ void Application::MainLoop(IApplicationHandler& handler) {
         const core::FrameTime time = timer.Advance(m_recording.has_value() ? core::Seconds(1.0 / m_recording->fps)
                                                                            : core::Seconds(now - previous));
         previous = now;
+        m_frameMilliseconds = time.unclampedDelta.count() * 1000.0;
         if (m_recording.has_value() && m_currentScene) {
             m_currentScene->Sounds().SetFixedStep(static_cast<float>(1.0 / m_recording->fps));
         }
 
+        // What the frame's parts take, for the frame log (ADR-0168).
+        const auto millisecondsSince = [](std::chrono::steady_clock::time_point from) {
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+        };
+        const auto fixedStart = std::chrono::steady_clock::now();
         {
             DAI_PROFILE_SCOPE("FixedUpdate");
             for (std::uint32_t step = 0; step < time.fixedSteps; ++step) {
@@ -1379,6 +1430,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
                 }
             }
         }
+        const double fixedMilliseconds = millisecondsSince(fixedStart);
         if (m_renderer.has_value()) {
             const platform::Extent pixels = m_window->PixelSize();
             m_canvas.Begin({pixels.width, pixels.height});
@@ -1388,6 +1440,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
             m_debugUi->BeginFrame(time.unclampedDelta, m_window->Size(), m_window->PixelSize());
         }
 #endif
+        const auto updateStart = std::chrono::steady_clock::now();
         {
             DAI_PROFILE_SCOPE("Update");
             handler.OnUpdate(*this, time);
@@ -1395,6 +1448,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
                 m_currentScene->RunFrame(time.delta, static_cast<float>(time.alpha));
             }
         }
+        const double updateMilliseconds = millisecondsSince(updateStart);
         if (const std::optional<input::RumbleLevel> rumble = m_rumble.Update(static_cast<float>(time.delta.count()));
             rumble.has_value() && m_platform.has_value()) {
             const float strength =
@@ -1411,9 +1465,17 @@ void Application::MainLoop(IApplicationHandler& handler) {
 #endif
         if (m_renderer.has_value()) {
             DAI_PROFILE_SCOPE("Render");
+            const auto renderStart = std::chrono::steady_clock::now();
             RecordFrame();
             RenderFrame(handler);
             WriteCaptures();
+            if (m_frameSample.has_value()) {
+                m_frameSample->fixedSteps = time.fixedSteps;
+                m_frameSample->fixedMilliseconds = fixedMilliseconds;
+                m_frameSample->updateMilliseconds = updateMilliseconds;
+                m_frameSample->renderMilliseconds = millisecondsSince(renderStart);
+                m_frameSamples.push_back(*std::exchange(m_frameSample, std::nullopt));
+            }
         }
         DAI_PROFILE_FRAME();
     }

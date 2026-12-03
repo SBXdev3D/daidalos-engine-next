@@ -185,6 +185,88 @@ TEST(ExtractScene, MissingJointFollowsTheSkinnedEntity) {
     EXPECT_EQ(glm::vec3(view.jointMatrices[0][3]), glm::vec3(5.0f, 0.0f, 0.0f));
 }
 
+TEST(ExtractScene, ThePartsOfABodyShareItsSkeleton) {
+    // A body is drawn as several parts with the same joints: their matrices are written once (ADR-0168).
+    ecs::World world;
+    const ecs::Entity hip = AddAt(world, {1.0f, 0.0f, 0.0f});
+    const ecs::Entity hand = AddAt(world, {2.0f, 0.0f, 0.0f});
+    const std::vector<ecs::Entity> joints{hip, hand};
+    auto inverseBind = std::make_shared<const std::vector<glm::mat4>>(std::vector<glm::mat4>(2, glm::mat4(1.0f)));
+    world.Add<scene::SkinnedMeshRenderer>(AddAt(world, {0.0f, 0.0f, 0.0f}), MeshHandle(3, 1),
+                                          renderer::MaterialHandle{}, joints, inverseBind);
+    world.Add<scene::SkinnedMeshRenderer>(AddAt(world, {0.0f, 0.0f, 0.0f}), MeshHandle(4, 1),
+                                          renderer::MaterialHandle{}, joints, inverseBind);
+    // Another body of the same model has joints of its own.
+    const ecs::Entity otherHip = AddAt(world, {7.0f, 0.0f, 0.0f});
+    const ecs::Entity otherHand = AddAt(world, {8.0f, 0.0f, 0.0f});
+    world.Add<scene::SkinnedMeshRenderer>(AddAt(world, {0.0f, 0.0f, 0.0f}), MeshHandle(5, 1),
+                                          renderer::MaterialHandle{}, std::vector<ecs::Entity>{otherHip, otherHand},
+                                          inverseBind);
+    // The same joints with another bind pose are another skin.
+    auto otherBind = std::make_shared<const std::vector<glm::mat4>>(
+        std::vector<glm::mat4>(2, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -1.0f, 0.0f))));
+    world.Add<scene::SkinnedMeshRenderer>(AddAt(world, {0.0f, 0.0f, 0.0f}), MeshHandle(6, 1),
+                                          renderer::MaterialHandle{}, joints, otherBind);
+    ecs::PropagateTransforms(world);
+
+    SceneView view;
+    scene::ExtractScene(world, view);
+
+    ASSERT_EQ(view.draws.size(), 4U);
+    const auto firstJointOf = [&view](std::uint32_t mesh) {
+        for (const renderer::DrawItem& draw : view.draws) {
+            if (draw.mesh == MeshHandle(mesh, 1)) {
+                return draw.firstJoint;
+            }
+        }
+        return renderer::kNoJoints;
+    };
+    EXPECT_EQ(view.jointMatrices.size(), 6U);
+    EXPECT_EQ(view.previousJointMatrices.size(), 6U);
+    EXPECT_EQ(firstJointOf(3), firstJointOf(4));
+    EXPECT_NE(firstJointOf(5), firstJointOf(3));
+    EXPECT_NE(firstJointOf(6), firstJointOf(3));
+    EXPECT_NE(firstJointOf(6), firstJointOf(5));
+    ASSERT_LT(firstJointOf(3) + 1, view.jointMatrices.size());
+    ASSERT_LT(firstJointOf(5) + 1, view.jointMatrices.size());
+    ASSERT_LT(firstJointOf(6) + 1, view.jointMatrices.size());
+    EXPECT_EQ(glm::vec3(view.jointMatrices[firstJointOf(3) + 1][3]), glm::vec3(2.0f, 0.0f, 0.0f));
+    EXPECT_EQ(glm::vec3(view.jointMatrices[firstJointOf(5)][3]), glm::vec3(7.0f, 0.0f, 0.0f));
+    EXPECT_EQ(glm::vec3(view.jointMatrices[firstJointOf(6)][3]), glm::vec3(1.0f, -1.0f, 0.0f));
+
+    // The frame after, a joint that moved gives every part its last place.
+    world.Get<ecs::LocalTransform>(hand).translation = glm::vec3(2.0f, 3.0f, 0.0f);
+    ecs::PropagateTransforms(world);
+    scene::ExtractScene(world, view);
+    EXPECT_EQ(view.jointMatrices.size(), 6U);
+    ASSERT_LT(firstJointOf(4) + 1, view.jointMatrices.size());
+    EXPECT_EQ(glm::vec3(view.jointMatrices[firstJointOf(4) + 1][3]), glm::vec3(2.0f, 3.0f, 0.0f));
+    EXPECT_EQ(glm::vec3(view.previousJointMatrices[firstJointOf(4) + 1][3]), glm::vec3(2.0f, 0.0f, 0.0f));
+}
+
+TEST(ExtractScene, PartsWithAMissingJointDoNotShareIt) {
+    // A joint that is gone stands where its part is: two parts in two places cannot share it.
+    ecs::World world;
+    const ecs::Entity gone = world.Create();
+    world.Destroy(gone);
+    world.Add<scene::SkinnedMeshRenderer>(AddAt(world, {5.0f, 0.0f, 0.0f}), MeshHandle(3, 1),
+                                          renderer::MaterialHandle{}, std::vector<ecs::Entity>{gone}, nullptr);
+    world.Add<scene::SkinnedMeshRenderer>(AddAt(world, {9.0f, 0.0f, 0.0f}), MeshHandle(4, 1),
+                                          renderer::MaterialHandle{}, std::vector<ecs::Entity>{gone}, nullptr);
+    ecs::PropagateTransforms(world);
+
+    SceneView view;
+    scene::ExtractScene(world, view);
+
+    ASSERT_EQ(view.draws.size(), 2U);
+    ASSERT_EQ(view.jointMatrices.size(), 2U);
+    EXPECT_NE(view.draws[0].firstJoint, view.draws[1].firstJoint);
+    for (const renderer::DrawItem& draw : view.draws) {
+        const float x = draw.mesh == MeshHandle(3, 1) ? 5.0f : 9.0f;
+        EXPECT_EQ(glm::vec3(view.jointMatrices[draw.firstJoint][3]), glm::vec3(x, 0.0f, 0.0f));
+    }
+}
+
 TEST(ExtractScene, RigidMeshHasNoJoints) {
     ecs::World world;
     world.Add<MeshRenderer>(AddAt(world, {0.0f, 0.0f, 0.0f}), MeshHandle(3, 1));
@@ -871,8 +953,11 @@ TEST(ExtractScene, AJointSharedByTwoSkinsGivesBothTheSamePreviousMatrix) {
     ecs::World world;
     const ecs::Entity hip = AddAt(world, {1.0f, 0.0f, 0.0f});
     for (int body = 0; body < 2; ++body) {
-        world.Add<scene::SkinnedMeshRenderer>(AddAt(world, {0.0f, 0.0f, 0.0f}), MeshHandle(3, 1),
-                                              renderer::MaterialHandle{}, std::vector<ecs::Entity>{hip}, nullptr);
+        // Two skins, each with its bind pose: parts of one skin would share the joint's matrices (ADR-0168).
+        world.Add<scene::SkinnedMeshRenderer>(
+            AddAt(world, {0.0f, 0.0f, 0.0f}), MeshHandle(3, 1), renderer::MaterialHandle{},
+            std::vector<ecs::Entity>{hip},
+            std::make_shared<const std::vector<glm::mat4>>(std::vector<glm::mat4>(1, glm::mat4(1.0f))));
     }
     ecs::PropagateTransforms(world);
     SceneView view;

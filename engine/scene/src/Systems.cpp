@@ -21,6 +21,7 @@
 #include <memory>
 #include <random>
 #include <span>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -231,7 +232,10 @@ void ExtractParticleForces(ecs::World& world, renderer::SceneView& view) {
 /// read several times in one extraction, as a joint of two skins, and must give the same previous matrix.
 class DrawnTransforms {
 public:
-    explicit DrawnTransforms(ecs::World& world) : m_world(&world) {}
+    explicit DrawnTransforms(ecs::World& world) : m_world(&world) {
+        // As many as were drawn the last time, most likely.
+        m_drawn.reserve(world.Count<DrawnTransform>());
+    }
 
     /// The matrix the entity had when the last view was extracted, or this one if it was not drawn.
     glm::mat4 Previous(ecs::Entity entity, const glm::mat4& current) {
@@ -306,11 +310,30 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
             }
         });
 
-    world.Each<ecs::WorldTransform, SkinnedMeshRenderer>(
-        [&](ecs::Entity entity, const ecs::WorldTransform& transform, const SkinnedMeshRenderer& component) {
-            const auto firstJoint = static_cast<std::uint32_t>(view.jointMatrices.size());
-            const glm::mat4 previousWorld = drawn.Previous(entity, transform.matrix);
-            const std::vector<glm::mat4>* inverseBind = component.inverseBindMatrices.get();
+    // A body is drawn as several parts with one skeleton: its joints' matrices are written once, for the first
+    // part met, and the other parts point at them (ADR-0168).
+    struct WrittenSkeleton {
+        const std::vector<ecs::Entity>* joints;
+        const std::vector<glm::mat4>* inverseBind;
+        std::uint32_t firstJoint;
+    };
+    std::unordered_map<std::uint64_t, WrittenSkeleton> skeletons;
+    world.Each<ecs::WorldTransform, SkinnedMeshRenderer>([&](ecs::Entity entity, const ecs::WorldTransform& transform,
+                                                             const SkinnedMeshRenderer& component) {
+        auto firstJoint = static_cast<std::uint32_t>(view.jointMatrices.size());
+        const glm::mat4 previousWorld = drawn.Previous(entity, transform.matrix);
+        const std::vector<glm::mat4>* inverseBind = component.inverseBindMatrices.get();
+        const std::uint64_t skeleton =
+            component.joints.empty() ? 0
+                                     : SceneIdOf(component.joints.front()) ^
+                                           (static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(inverseBind)) *
+                                            0x9E3779B97F4A7C15ULL);
+        const auto written = skeletons.find(skeleton);
+        if (!component.joints.empty() && written != skeletons.end() && written->second.inverseBind == inverseBind &&
+            *written->second.joints == component.joints) {
+            firstJoint = written->second.firstJoint;
+        } else {
+            bool whole = true;
             for (std::size_t index = 0; index < component.joints.size(); ++index) {
                 const ecs::WorldTransform* joint = world.TryGet<ecs::WorldTransform>(component.joints[index]);
                 const glm::mat4 bind =
@@ -319,21 +342,27 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
                     view.jointMatrices.push_back(joint->matrix * bind);
                     view.previousJointMatrices.push_back(drawn.Previous(component.joints[index], joint->matrix) * bind);
                 } else {
+                    // A joint that is gone stands where the part is: such a skeleton is this part's alone.
                     view.jointMatrices.push_back(transform.matrix * bind);
                     view.previousJointMatrices.push_back(previousWorld * bind);
+                    whole = false;
                 }
             }
-            view.draws.push_back({.mesh = component.mesh,
-                                  .world = transform.matrix,
-                                  .material = component.material,
-                                  .firstJoint = component.joints.empty() ? renderer::kNoJoints : firstJoint,
-                                  .castsShadows = component.castsShadows,
-                                  .previousWorld = previousWorld,
-                                  .id = SceneIdOf(entity)});
-            if (masked) {
-                SeeBy(view.draws.back(), RayVisibilityOf(world, entity));
+            if (whole && !component.joints.empty()) {
+                skeletons.try_emplace(skeleton, WrittenSkeleton{&component.joints, inverseBind, firstJoint});
             }
-        });
+        }
+        view.draws.push_back({.mesh = component.mesh,
+                              .world = transform.matrix,
+                              .material = component.material,
+                              .firstJoint = component.joints.empty() ? renderer::kNoJoints : firstJoint,
+                              .castsShadows = component.castsShadows,
+                              .previousWorld = previousWorld,
+                              .id = SceneIdOf(entity)});
+        if (masked) {
+            SeeBy(view.draws.back(), RayVisibilityOf(world, entity));
+        }
+    });
     drawn.Keep();
     ExtractLights(world, view);
     ExtractFogVolumes(world, view);

@@ -353,6 +353,73 @@ TEST_F(AudioTest, AWallMuffles) {
     EXPECT_LT(walled, open * 0.2f);
 }
 
+TEST_F(AudioTest, AWallAddedLaterJoinsTheOthers) {
+    // The static meshes are traced as one mesh (ADR-0168), made again when another comes: a wall out of the way
+    // hides nothing, and a wall added after it, of another material, muffles as it would alone.
+    if (!m_sounds->HearsGeometry()) {
+        GTEST_SKIP() << "Steam Audio did not start";
+    }
+    const ClipHandle clip = Clip("long.wav");
+    std::vector<glm::vec3> aside;
+    std::vector<std::uint32_t> asideIndices;
+    AddWall(aside, asideIndices, 30.0f);
+    m_sounds->AddAcousticMesh(aside, asideIndices, audio::AcousticMaterialOf("wood"));
+    const audio::VoiceHandle voice = m_sounds->Play(clip, {.position = glm::vec3(0.0f, 0.0f, -4.0f)});
+    m_sounds->Update();
+    Mix();
+    const float open = Mix().left;
+    m_sounds->Stop(voice);
+
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    AddWall(positions, indices, -2.0f);
+    m_sounds->AddAcousticMesh(positions, indices, audio::AcousticMaterialOf("concrete"));
+    m_sounds->Play(clip, {.position = glm::vec3(0.0f, 0.0f, -4.0f)});
+    m_sounds->Update();
+    Mix();
+    const float walled = Mix().left;
+    RecordProperty("open", std::to_string(open));
+    RecordProperty("walled", std::to_string(walled));
+    EXPECT_GT(open, 0.01f);
+    EXPECT_LT(walled, open * 0.2f);
+}
+
+TEST_F(AudioTest, ASoundOutOfHearingIsTracedAgainOnceItComesBack) {
+    // Nothing is traced for a sound faded out by its distance (ADR-0168). Brought back behind a wall, it is
+    // muffled at once: what hides it is found again.
+    if (!m_sounds->HearsGeometry()) {
+        GTEST_SKIP() << "Steam Audio did not start";
+    }
+    const ClipHandle clip = Clip("long.wav");
+    const glm::vec3 behindTheWall(0.0f, 0.0f, -4.0f);
+    const audio::PlayOptions inReach{.position = behindTheWall, .loop = true, .maxDistance = 10.0f};
+    const audio::VoiceHandle reference = m_sounds->Play(clip, inReach);
+    m_sounds->Update();
+    Mix();
+    const float open = Mix().left;
+    m_sounds->Stop(reference);
+
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    AddWall(positions, indices, -2.0f);
+    m_sounds->AddAcousticMesh(positions, indices, audio::AcousticMaterialOf("concrete"));
+    audio::PlayOptions outOfReach = inReach;
+    outOfReach.position = glm::vec3(0.0f, 0.0f, -60.0f);
+    const audio::VoiceHandle voice = m_sounds->Play(clip, outOfReach);
+    m_sounds->Update();
+    Mix();
+    EXPECT_FLOAT_EQ(Mix().left, 0.0f);
+
+    m_sounds->SetPosition(voice, behindTheWall);
+    m_sounds->Update();
+    Mix();
+    const float walled = Mix().left;
+    RecordProperty("open", std::to_string(open));
+    RecordProperty("walled", std::to_string(walled));
+    EXPECT_GT(open, 0.01f);
+    EXPECT_LT(walled, open * 0.2f);
+}
+
 TEST_F(AudioTest, ASoundBehindADoorIsMuffledUntilItOpens) {
     // The completion criterion of Phase 12 (ADR-0065): a closed metal door lets little through; swung out of
     // the way, the sound comes through.

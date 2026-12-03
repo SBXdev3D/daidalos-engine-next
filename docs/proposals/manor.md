@@ -314,6 +314,7 @@ The grey box's stand-ins are replaced by the real monsters as they arrive.
 - **30.3 Release** (ADR-0168).
   - Performance at 1440p High on the RTX 3090, aiming for 60 fps with TAAU.
   - The release package with the factory, and a trailer recorded in the engine.
+  - *Done: a frame log and a script that flies the tours and sums the frames up by room. They found one frame in ten late in the house, for two reasons on the CPU: Steam Audio tried each of the level's 1,000 static meshes for every ray, and every part of a body wrote its whole skeleton. The walls are now one mesh for sound, nothing is traced for a sound out of hearing, and a body's parts share its joints. The house runs at 79 frames a second at 1440p on High with dynamic resolution, 62 for the slowest hundredth, drawn at 0.77 of the size on average; 23 frames of 48,986 were late. The package holds both games and its check starts both. The trailer is a sequence of eighteen shots, filmed in the engine by `make_trailer.py --record` with a new steady camera path. Not done: no release is tagged, which is the owner's to do once the origin of the factory's free textures and sounds is recorded; bodies out of sight are still skinned; the house takes about 35 s to load.*
 
 ## Sizes
 

@@ -290,8 +290,10 @@ core::Result<Cue> ReadCue(std::string_view sequence, simdjson::dom::object cueOb
         DAI_TRY(reader.Text("path", path));
         if (path == "smooth") {
             cue.cameraPath = CameraPath::Smooth;
+        } else if (path == "steady") {
+            cue.cameraPath = CameraPath::Steady;
         } else if (path != "eased") {
-            return reader.Invalid("path", "must be \"eased\" or \"smooth\"");
+            return reader.Invalid("path", "must be \"eased\", \"smooth\" or \"steady\"");
         }
         simdjson::dom::array keys;
         if (body["keys"].get_array().get(keys) != simdjson::SUCCESS || keys.size() == 0) {
@@ -549,6 +551,8 @@ std::string WriteSequence(const Sequence& sequence) {
             }
             if (cue->cameraPath == CameraPath::Smooth) {
                 body.emplace("path", text("smooth"));
+            } else if (cue->cameraPath == CameraPath::Steady) {
+                body.emplace("path", text("steady"));
             }
             body.emplace("keys", Json{std::move(keys)});
             break;
@@ -679,9 +683,11 @@ CameraKey CameraAt(const std::vector<CameraKey>& keys, float time, CameraPath pa
             const CameraKey& a = keys[index - 1];
             const CameraKey& b = keys[index];
             const float span = std::max(b.at - a.at, 1e-4f);
-            // Eased in and out, as a camera operator moves.
+            // Eased in and out, as a camera operator moves; or at an even pace, as a shot cut into and out of.
             float t = std::clamp((time - a.at) / span, 0.0f, 1.0f);
-            t = t * t * (3.0f - 2.0f * t);
+            if (path != CameraPath::Steady) {
+                t = t * t * (3.0f - 2.0f * t);
+            }
             return {.at = time,
                     .position = glm::mix(a.position, b.position, t),
                     .target = glm::mix(a.target, b.target, t),

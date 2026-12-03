@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/app/FrameLog.hpp>
 #include <daidalos/app/Quality.hpp>
 #include <daidalos/core/CVarRegistry.hpp>
 #include <daidalos/core/FrameTimer.hpp>
@@ -164,6 +165,10 @@ public:
     void StopRecording();
     /// Whether a recording goes on or is still being written.
     [[nodiscard]] bool Recording() const noexcept { return m_recording.has_value(); }
+    /// Whether renderer.log_frames names a file (ADR-0168): each frame of the level played is kept, with its time,
+    /// the GPU's, the render scale and where the camera was, and written there when the application stops, their
+    /// summary to the log. Not while recording, whose frames take the time they take.
+    [[nodiscard]] bool LoggingFrames() const;
     /// Valid between OnStart and OnStop, when ApplicationConfig::rendering is set.
     [[nodiscard]] renderer::Renderer& Renderer();
     /// The game's interface for this frame, begun again before each frame's updates and drawn over the
@@ -265,6 +270,13 @@ private:
     std::optional<core::CVar<bool>> m_dynamicResolution;
     std::optional<core::CVar<double>> m_minRenderScale;
     std::optional<core::CVar<std::int64_t>> m_targetFps;
+    /// renderer.log_frames: the frames kept for the file it names, and the clock's time of the frame being drawn.
+    std::optional<core::CVar<std::string>> m_logFrames;
+    std::vector<FrameSample> m_frameSamples;
+    /// The frame being drawn, if it draws the level played: kept once its rendering is done.
+    std::optional<FrameSample> m_frameSample;
+    double m_frameMilliseconds = 0.0;
+    double m_frameLogSeconds = 0.0;
     /// renderer.log_gpu_times: the passes' GPU times, summed over the frames logged.
     std::optional<core::CVar<std::int64_t>> m_logGpuTimes;
     std::map<std::string, double> m_gpuTimes;
@@ -354,6 +366,9 @@ private:
     /// Hands the frames read back to workers, waiting for them when too many are being written, and ends a
     /// stopped recording once all is written.
     void WriteRecording();
+    /// Keeps the frame just drawn for the frame log, and writes the log with its summary.
+    void LogFrame();
+    void FinishFrameLog();
     /// Writes the sound and closes the recording.
     void FinishRecording();
     std::optional<ActiveRecording> m_recording;

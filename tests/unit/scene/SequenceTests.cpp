@@ -163,6 +163,40 @@ TEST(SequenceTest, ASmoothPathGoesThroughEveryKeyWithoutStopping) {
     EXPECT_NEAR(glm::distance(at(9.0f, CameraPath::Smooth), keys[2].position), 0.0f, 1e-4f);
 }
 
+TEST(SequenceTest, ASteadyPathMovesAtAnEvenPaceFromItsFirstFrame) {
+    // A shot between two cuts (ADR-0168): where the eased path starts and stops at rest, the steady one is as
+    // fast at its ends as in its middle.
+    const std::vector<scene::CameraKey> keys{
+        {.at = 0.0f, .position = {0.0f, 0.0f, 0.0f}, .target = {0.0f, 0.0f, -10.0f}, .focus = 2.0f},
+        {.at = 4.0f, .position = {8.0f, 0.0f, 0.0f}, .target = {4.0f, 0.0f, -10.0f}, .focus = 6.0f}};
+    const auto at = [&](float time) { return scene::CameraAt(keys, time, scene::CameraPath::Steady); };
+    EXPECT_NEAR(at(0.5f).position.x, 1.0f, 1e-5f);
+    EXPECT_NEAR(at(1.0f).position.x, 2.0f, 1e-5f);
+    EXPECT_NEAR(at(3.5f).position.x, 7.0f, 1e-5f);
+    EXPECT_NEAR(at(1.0f).target.x, 1.0f, 1e-5f);
+    EXPECT_NEAR(at(1.0f).focus, 3.0f, 1e-5f);
+    EXPECT_GT(at(0.5f).position.x, scene::CameraAt(keys, 0.5f, scene::CameraPath::Eased).position.x + 0.5f);
+    // Past its ends it stays at them.
+    EXPECT_EQ(at(-1.0f).position, keys[0].position);
+    EXPECT_EQ(at(9.0f).position, keys[1].position);
+
+    // It is read from a file and written back by its name.
+    const core::Result<scene::Sequence> sequence = scene::ParseSequence(R"({"cues": [
+        {"at": 0, "camera": {"path": "steady", "keys": [{"at": 0, "position": [0, 2, 0], "target": [0, 2, -1]},
+                                                         {"at": 3, "position": [1, 2, 0], "target": [0, 2, -1]}]}}]})");
+    ASSERT_TRUE(sequence.has_value()) << core::Format(sequence.error());
+    ASSERT_EQ(sequence->cues.size(), 1U);
+    EXPECT_EQ(sequence->cues[0].cameraPath, scene::CameraPath::Steady);
+    const std::string written = scene::WriteSequence(*sequence);
+    EXPECT_NE(written.find("steady"), std::string::npos) << written;
+    const core::Result<scene::Sequence> read = scene::ParseSequence(written);
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(*read, *sequence);
+    EXPECT_FALSE(scene::ParseSequence(R"({"cues": [{"at": 0, "camera": {"path": "wobbly", "keys": [
+        {"at": 0, "position": [0, 2, 0], "target": [0, 2, -1]}]}}]})")
+                     .has_value());
+}
+
 TEST(SequenceTest, ASmoothPathTurnsTheShorterWayAndNeverLooksStraightDown) {
     // Yaw is 0 towards -Z and grows to the left. The shorter way from 170 to -170 degrees is through 180,
     // towards +Z, not the long way round through 0.
