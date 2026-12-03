@@ -620,6 +620,8 @@ void DevTools::DrawResources() {
                          stats.particleEffects));
     TextLine(std::format("Device: {} buffers, {} textures, {} of video memory", memory.buffers, memory.textures,
                          Megabytes(memory.usedBytes)));
+    TextLine(std::format("Shader slots: {} of {} buffers, {} of {} textures", memory.bufferSlotsUsed,
+                         memory.bufferSlots, memory.textureSlotsUsed, memory.textureSlots));
     ImGui::Separator();
     scene::Scene* scene = m_app->CurrentScene();
     if (scene == nullptr) {

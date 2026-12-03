@@ -34,6 +34,7 @@
 #include <utility>
 #include <vector>
 
+#include "Balance.hpp"
 #include "Breeds.hpp"
 #include "Wounds.hpp"
 
@@ -327,6 +328,8 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     if (player.dead) {
         return;
     }
+    // On the hard difficulty a blow takes more (ADR-0167).
+    damage = BlowTaken(damage, player.hard);
     const Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity);
     // Armor takes half of each wound, for as long as it lasts.
     const int absorbed = std::min(player.armor, damage / 2);
@@ -1802,6 +1805,11 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.timer = Random(random, 0.0f, kZombieWait);
     zombie.groanTime = Random(random, 1.0f, 6.0f);
     world.Add<Zombie>(node, std::move(zombie));
+}
+
+WeaponNumbers NumbersOf(WeaponKind weapon) {
+    const WeaponSpec& spec = kWeapons[static_cast<std::size_t>(weapon)];
+    return {.damage = spec.damage * spec.pellets, .magazine = spec.magazine};
 }
 
 void GiveRifle(Player& player) {

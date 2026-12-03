@@ -1,5 +1,7 @@
 # The game, as a library: the sandbox runs it, and the editor plays levels with it in its own window (ADR-0110).
 add_library(sandbox_game STATIC
+    src/Balance.cpp
+    src/Balance.hpp
     src/Breeds.cpp
     src/Breeds.hpp
     src/Combat.cpp

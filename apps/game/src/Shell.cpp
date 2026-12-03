@@ -11,6 +11,7 @@
 #endif
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/platform/Platform.hpp>
+#include <daidalos/rhi/Device.hpp>
 #include <daidalos/scene/ModelBatch.hpp>
 
 #include <glm/gtc/quaternion.hpp>
@@ -24,6 +25,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -51,8 +53,20 @@ std::filesystem::path FindAssetRoot() {
     return kName; // The load then reports what is missing.
 }
 
+namespace {
+
+// game.save_directory: where the saves go instead of beside the executable, when not empty.
+std::filesystem::path& SaveRoot() {
+    static std::filesystem::path root;
+    return root;
+}
+
+} // namespace
+
 std::filesystem::path SavePath(std::string_view directory, std::string_view name) {
-    return platform::ExecutableDirectory() / std::filesystem::path(directory) / std::filesystem::path(name);
+    const std::filesystem::path& root = SaveRoot();
+    return (root.empty() ? platform::ExecutableDirectory() : root) / std::filesystem::path(directory) /
+           std::filesystem::path(name);
 }
 
 struct Shell::State {
@@ -88,6 +102,20 @@ struct Shell::State {
             cvars.Obtain<bool>(Setting("menu"), true, "Show the main menu at the start; false plays at once").Get();
         creditsAtStart =
             cvars.Obtain<bool>(Setting("credits"), false, "Show the credits at the start, to look at them").Get();
+        screenAtStart = cvars
+                            .Obtain<std::string>(Setting("screen"), "",
+                                                 "A menu shown at the start, to look at it: \"main\" or \"difficulty\"")
+                            .Get();
+        newGameAtStart = cvars
+                             .Obtain<std::string>(Setting("new_game"), "",
+                                                  "Start a new game on this difficulty once the level is there, as "
+                                                  "the menu does when asked, which no input does in a test")
+                             .Get();
+        // Where the saves go, when not beside the executable: a test's or a film's own, away from the player's.
+        SaveRoot() = cvars
+                         .Obtain<std::string>("game.save_directory", "",
+                                              "The directory the games' saves go under instead of the executable's")
+                         .Get();
         calibrated = cvars
                          .Obtain<bool>(Setting("calibrated"), false,
                                        "The brightness was calibrated; false shows its screen before the menu")
@@ -97,7 +125,7 @@ struct Shell::State {
             cvars.Obtain<bool>(Setting("continue"), false, "Start from the last checkpoint instead of the beginning")
                 .Get() &&
             std::filesystem::exists(SavePath(identity.saves, "checkpoint.save"), missing)) {
-            rules->SetLoadSave(SavePath(identity.saves, "checkpoint.save"));
+            LoadFrom(SavePath(identity.saves, "checkpoint.save"));
         }
         // The controls, as the player bound them (ADR-0076).
         RegisterControls(cvars, rules->Controls());
@@ -158,6 +186,10 @@ struct Shell::State {
     void Update(app::Application& app, const core::FrameTime& time) {
         const input::InputState& input = app.Input();
         const auto delta = static_cast<float>(time.delta.count());
+        // A restart asked for begins once a frame with the loading screen has been shown.
+        if (restartIn > 0 && --restartIn == 0) {
+            BeginRestart(app);
+        }
         // A recorded sequence (ADR-0123) ends the recording when it ends, and the game once it is written: its last
         // cue, and its camera's path.
         const scene::Scene* playing = app.CurrentScene();
@@ -167,14 +199,20 @@ struct Shell::State {
         const bool ended = screen == Screen::Dead || screen == Screen::Complete;
         endShown = ended ? endShown + delta : 0.0f;
         creditsSeconds = screen == Screen::Credits ? creditsSeconds + delta : 0.0f;
-        if (recordingSequence && (playing == nullptr || (playing->PlayingSequences() == 0 && !playing->InCinematic()) ||
-                                  endShown >= kEndFilmed)) {
+        // (Not while a level loads: what is filmed goes on in it.)
+        if (recordingSequence && !loading &&
+            (playing == nullptr || (playing->PlayingSequences() == 0 && !playing->InCinematic()) ||
+             endShown >= kEndFilmed)) {
             recordingSequence = false;
             quitAfterRecording = true;
             app.StopRecording();
         }
         if (quitAfterRecording && !app.Recording()) {
             app.RequestQuit();
+        }
+        // <prefix>.new_game: the menu's new game, without the menu.
+        if (!loading && levelShown && !newGameAtStart.empty()) {
+            BeginNewGame(app, std::exchange(newGameAtStart, {}));
         }
         // A menu closes in one frame and the game goes on in a later one, once the button that closed it
         // is released: the guns fire for as long as it is held.
@@ -224,12 +262,14 @@ struct Shell::State {
                     }
                 }
                 if (actions.WasPressed(input, keys.restart)) {
-                    rules->SetLoadSave({});
+                    LoadFrom({});
                     Restart(app);
                 }
                 // Saves (ADR-0072): one key saves where the player is, the other starts over as it was saved, or
-                // at the last checkpoint.
-                if (actions.WasPressed(input, keys.quickSave) && current != nullptr) {
+                // at the last checkpoint. Where the game saves at places of its own (ADR-0152), the first does
+                // nothing and the second loads the last of those saves.
+                const bool quickSaves = rules->QuickSaves();
+                if (quickSaves && actions.WasPressed(input, keys.quickSave) && current != nullptr) {
                     if (const core::Result<void> saved = rules->Save(*current, SavePath(identity.saves, "quick.save"));
                         !saved) {
                         DAI_LOG_WARNING(identity.prefix, "Save: {}", core::Format(saved.error()));
@@ -238,10 +278,11 @@ struct Shell::State {
                 if (actions.WasPressed(input, keys.quickLoad)) {
                     std::error_code missing;
                     const std::filesystem::path quick = SavePath(identity.saves, "quick.save");
-                    const std::filesystem::path save =
-                        std::filesystem::exists(quick, missing) ? quick : SavePath(identity.saves, "checkpoint.save");
+                    const std::filesystem::path save = quickSaves && std::filesystem::exists(quick, missing)
+                                                           ? quick
+                                                           : SavePath(identity.saves, "checkpoint.save");
                     if (std::filesystem::exists(save, missing)) {
-                        rules->SetLoadSave(save);
+                        LoadFrom(save);
                         Restart(app);
                     }
                 }
@@ -278,6 +319,8 @@ struct Shell::State {
                 CloseCalibration(app);
             } else if (screen == Screen::Credits) {
                 OpenScreen(app, creditsReturn);
+            } else if (screen == Screen::Difficulty) {
+                OpenScreen(app, Screen::Main);
             }
         }
         ++totalFrames;
@@ -364,11 +407,23 @@ struct Shell::State {
             Quit(app);
             return;
         }
+        // What the level takes of what there is: a level built while another is still held takes both.
+        const rhi::MemoryStats memory = app.Renderer().Device().Memory();
+        DAI_LOG_INFO(identity.prefix,
+                     "Level built: {} of {} buffer slots and {} of {} texture slots taken, {} MB of video memory",
+                     memory.bufferSlotsUsed, memory.bufferSlots, memory.textureSlotsUsed, memory.textureSlots,
+                     memory.usedBytes / (1024 * 1024));
         playSeconds = 0.0f;
         endSeconds = 0.0f;
         if (nextScene) {
             app.SetScene(std::move(nextScene));
             OpenScreen(app, Screen::None);
+            // A new game that had to be built again, for its difficulty (ADR-0167), opens as the first would have.
+            if (std::exchange(openingPending, false)) {
+                DAI_LOG_INFO(identity.prefix, "A new game on the '{}' difficulty: its level was built again",
+                             rules->Difficulty());
+                PlayOpening(target);
+            }
             return;
         }
         // The first level waits behind the main menu, and the first start begins with the brightness.
@@ -405,16 +460,66 @@ struct Shell::State {
         if (std::exchange(creditsAtStart, false)) {
             OpenScreen(app, Screen::Credits);
         }
+        if (screenAtStart == "main") {
+            OpenScreen(app, Screen::Main);
+        } else if (screenAtStart == "difficulty" && !rules->Difficulties().empty()) {
+            OpenScreen(app, Screen::Difficulty);
+        }
     }
 
-    /// Starts the level over in a new scene, which replaces this one once it is built.
-    void Restart(app::Application& app) {
+    /// The save the next level is put back to, or none to start anew.
+    void LoadFrom(const std::filesystem::path& save) {
+        rules->SetLoadSave(save);
+        loadsSave = !save.empty();
+    }
+
+    /// The opening, once.
+    void PlayOpening(scene::Scene& current) {
+        if (opening.empty() || std::exchange(openingPlayed, true)) {
+            return;
+        }
+        if (const core::Result<void> played = current.PlaySequenceFile(opening); !played) {
+            DAI_LOG_WARNING(identity.prefix, "The opening: {}", core::Format(played.error()));
+        }
+    }
+
+    /// A new game from the main menu, on a difficulty if the game has them (ADR-0167). The level that waits behind
+    /// the menu is played if it was built for that; otherwise it is built again.
+    void BeginNewGame(app::Application& app, std::string_view difficulty) {
+        if (rules->Difficulty() == difficulty && !loadsSave) {
+            OpenScreen(app, Screen::None);
+            if (scene::Scene* current = app.CurrentScene()) {
+                PlayOpening(*current);
+            }
+            return;
+        }
+        rules->SetDifficulty(difficulty);
+        LoadFrom({});
+        openingPending = true;
+        Restart(app);
+    }
+
+    /// Starts the level over in a new scene, which replaces this one once it is built. The new scene shares what
+    /// this one loaded (ADR-0167): the level is the same one, so nothing is read again, and nothing is held twice
+    /// on the GPU while both scenes are there.
+    void Restart(app::Application& /*app*/) {
         if (loading) {
             return;
         }
         screen = Screen::None;
         widgets.ResetFocus();
-        nextScene = std::make_unique<scene::Scene>(app.Renderer(), assetRoot, app.Audio());
+        // The loading screen is shown first: with nothing left to read, the level is built in one frame, which
+        // takes seconds for a large one.
+        loading = true;
+        loadingSeconds = 0.0f;
+        restartIn = 2;
+    }
+
+    void BeginRestart(app::Application& app) {
+        const scene::Scene* shown = app.CurrentScene();
+        nextScene = shown != nullptr && levelShown
+                        ? std::make_unique<scene::Scene>(shown->SharedAssets(), app.Audio())
+                        : std::make_unique<scene::Scene>(app.Renderer(), assetRoot, app.Audio());
         LoadLevel(app, *nextScene);
     }
 
@@ -431,6 +536,10 @@ struct Shell::State {
         } else if (next == Screen::Credits) {
             creditsReturn = screen;
             creditsSeconds = 0.0f;
+        } else if (next == Screen::Main) {
+            // A save to go on from (ADR-0167): the last one made, at a checkpoint or at a typewriter.
+            std::error_code missing;
+            canContinue = std::filesystem::exists(SavePath(identity.saves, "checkpoint.save"), missing);
         }
         screen = next;
         widgets.ResetFocus();
@@ -511,18 +620,27 @@ struct Shell::State {
         case MenuChoice::None:
             break;
         case MenuChoice::Play:
-            OpenScreen(app, Screen::None);
-            if (scene::Scene* current = app.CurrentScene();
-                current != nullptr && !opening.empty() && !std::exchange(openingPlayed, true)) {
-                if (const core::Result<void> played = current->PlaySequenceFile(opening); !played) {
-                    DAI_LOG_WARNING(identity.prefix, "The opening: {}", core::Format(played.error()));
-                }
+            // A game with difficulties asks which first (ADR-0167).
+            if (rules->Difficulties().empty()) {
+                BeginNewGame(app, rules->Difficulty());
+            } else {
+                OpenScreen(app, Screen::Difficulty);
             }
+            break;
+        case MenuChoice::Continue:
+            // From the last save, on the difficulty it was played on; the opening is not for a game under way.
+            openingPlayed = true;
+            LoadFrom(SavePath(identity.saves, "checkpoint.save"));
+            Restart(app);
             break;
         case MenuChoice::Resume:
             OpenScreen(app, Screen::None);
             break;
         case MenuChoice::Restart:
+            Restart(app);
+            break;
+        case MenuChoice::StartOver:
+            LoadFrom({});
             Restart(app);
             break;
         case MenuChoice::Options:
@@ -537,6 +655,8 @@ struct Shell::State {
         case MenuChoice::Back:
             if (screen == Screen::Credits) {
                 OpenScreen(app, creditsReturn);
+            } else if (screen == Screen::Difficulty) {
+                OpenScreen(app, Screen::Main);
             } else if (screen == Screen::Calibration) {
                 CloseCalibration(app);
             } else {
@@ -613,8 +733,20 @@ struct Shell::State {
                                                              : Tf(hud, "menu.crashed",
                                                                   (app.CrashReports().back().parent_path().filename() /
                                                                    app.CrashReports().back().filename())
-                                                                      .generic_string()));
+                                                                      .generic_string()),
+                                  canContinue);
             break;
+        case Screen::Difficulty: {
+            const std::span<const std::string_view> difficulties = rules->Difficulties();
+            if (const std::optional<std::size_t> picked = DrawDifficultyMenu(widgets, canvas, hud, difficulties)) {
+                if (*picked < difficulties.size()) {
+                    BeginNewGame(app, difficulties[*picked]);
+                } else {
+                    choice = MenuChoice::Back;
+                }
+            }
+            break;
+        }
         case Screen::Pause:
             choice = DrawPauseMenu(widgets, canvas, hud);
             break;
@@ -707,6 +839,15 @@ struct Shell::State {
     Screen creditsReturn = Screen::Main;
     float creditsSeconds = 0.0f;
     bool creditsAtStart = false;
+    /// <prefix>.screen: a menu shown at the start, to look at it.
+    std::string screenAtStart;
+    /// <prefix>.new_game: the difficulty of a new game started without the menu, until it has been.
+    std::string newGameAtStart;
+    /// The main menu offers to go on from the last save (ADR-0167); the level being built is put back to a save;
+    /// and the opening waits for a new game's level to be built again.
+    bool canContinue = false;
+    bool loadsSave = false;
+    bool openingPending = false;
     /// Seconds the end's screen has been shown.
     float endShown = 0.0f;
     bool calibrated = false;
@@ -718,6 +859,8 @@ struct Shell::State {
     float endSeconds = 0.0f;
     float loadingSeconds = 0.0f;
     bool loading = false;
+    /// Frames until a restart asked for begins; 0 when none is.
+    int restartIn = 0;
     /// The models of the level being loaded (ADR-0105).
     std::shared_ptr<scene::ModelBatch> batch;
     /// False until the first level is built: loading covers the screen until then.

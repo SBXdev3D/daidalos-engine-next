@@ -118,6 +118,10 @@ public:
     }
     void Update(app::Application& app, float delta) override { m_factory->Update(app, delta); }
     void SetLoadSave(const std::filesystem::path& save) override { m_factory->SetLoadSave(save); }
+    [[nodiscard]] std::span<const std::string_view> Difficulties() const override { return m_factory->Difficulties(); }
+    [[nodiscard]] std::string_view Difficulty() const override { return m_factory->Difficulty(); }
+    void SetDifficulty(std::string_view difficulty) override { m_factory->SetDifficulty(difficulty); }
+    [[nodiscard]] bool QuickSaves() const override { return m_factory->QuickSaves(); }
     core::Result<void> Save(scene::Scene& scene, const std::filesystem::path& file) override {
         return m_factory->Save(scene, file);
     }

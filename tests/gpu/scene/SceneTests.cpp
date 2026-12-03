@@ -4,6 +4,8 @@
 
 #include <daidalos/app/Application.hpp>
 #include <daidalos/ecs/Transform.hpp>
+#include <daidalos/rhi/Device.hpp>
+#include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/SaveGame.hpp>
@@ -111,6 +113,50 @@ TEST_F(ApplicationScene, SceneIsReplacedBetweenFrames) {
     };
     RUN_OR_SKIP(handler);
     EXPECT_TRUE(result.has_value());
+}
+
+TEST_F(ApplicationScene, ASceneThatTakesAnothersPlaceSharesWhatItLoaded) {
+    // ADR-0167: the same level built again finds its models, and they outlive the scene that loaded them. Nothing
+    // is made a second time on the GPU.
+    const scene::Model* loaded = nullptr;
+    const scene::Model* found = nullptr;
+    rhi::MemoryStats before;
+    rhi::MemoryStats after;
+    FunctionHandler handler;
+    handler.start = [&](app::Application& app) -> core::Result<void> {
+        app.SetScene(std::make_unique<scene::Scene>(app.Renderer(), DAI_TEST_ASSET_DIR));
+        DAI_TRY_ASSIGN(loaded, app.CurrentScene()->Assets().LoadModel(kModel));
+        DAI_TRY_ASSIGN(ecs::Entity placed, scene::Instantiate(app.CurrentScene()->World(), *loaded));
+        (void)placed;
+        return {};
+    };
+    handler.update = [&](app::Application& app, std::uint64_t frame) {
+        if (frame == 2) {
+            before = app.Renderer().Device().Memory();
+            auto next = std::make_unique<scene::Scene>(app.CurrentScene()->SharedAssets());
+            EXPECT_EQ(&next->Assets(), &app.CurrentScene()->Assets());
+            EXPECT_EQ(next->AssetRoot(), app.CurrentScene()->AssetRoot());
+            const core::Result<const scene::Model*> again = next->Assets().LoadModel(kModel);
+            ASSERT_TRUE(again.has_value());
+            found = *again;
+            EXPECT_TRUE(scene::Instantiate(next->World(), *found).has_value());
+            after = app.Renderer().Device().Memory();
+            app.SetScene(std::move(next));
+        } else if (frame == 8) {
+            // The first scene is long gone, and what it loaded is still there to draw.
+            EXPECT_EQ(app.CurrentScene()->Assets().ModelCount(), 1U);
+            EXPECT_EQ(app.CurrentScene()->Assets().LoadModel(kModel).value_or(nullptr), found);
+            app.RequestQuit();
+        }
+    };
+    RUN_OR_SKIP(handler);
+    EXPECT_TRUE(result.has_value());
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ(found, loaded);
+    EXPECT_GT(before.bufferSlotsUsed, 0U);
+    EXPECT_LT(before.bufferSlotsUsed, before.bufferSlots);
+    EXPECT_EQ(after.bufferSlotsUsed, before.bufferSlotsUsed);
+    EXPECT_EQ(after.textureSlotsUsed, before.textureSlotsUsed);
 }
 
 TEST_F(ApplicationScene, SystemsRunAndTheCurrentSceneIsDrawn) {

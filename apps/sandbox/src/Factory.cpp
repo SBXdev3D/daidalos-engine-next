@@ -38,6 +38,7 @@
 #include <utility>
 #include <vector>
 
+#include "Balance.hpp"
 #include "Combat.hpp"
 #include "Files.hpp"
 #include "Puzzles.hpp"
@@ -73,11 +74,8 @@ constexpr float kCameraDoorRadius = 6.0f;
 constexpr float kDoorOpenTime = 6.0f; // Seconds before it closes again.
 constexpr float kDoorRise = 2.3f;     // Meters.
 constexpr float kDoorSpeed = 2.3f;    // Meters per second.
-constexpr int kMaxHealth = 100;
 constexpr int kHealthBonus = 25;
 constexpr int kArmorBonus = 50;
-constexpr int kHandgunAmmoBonus = 12;
-constexpr int kRifleAmmoBonus = 10;
 constexpr float kDeadEyeHeight = 0.3f; // Above the floor, once the player is down.
 constexpr float kMaxPitch = glm::radians(89.0f);
 constexpr float kStickLookSpeed = 2.5f; // Radians per second.
@@ -803,7 +801,9 @@ std::optional<SaveSummary> ReadSaveSummary(const std::filesystem::path& file) {
     if (!data) {
         return std::nullopt;
     }
-    return SaveSummary{.room = data->Text("save.room").value_or(""), .when = data->Text("save.when").value_or("")};
+    return SaveSummary{.room = data->Text("save.room").value_or(""),
+                       .when = data->Text("save.when").value_or(""),
+                       .hard = data->Text("save.difficulty").value_or("") == kHard};
 }
 
 std::vector<MapDoor> MapDoors(scene::Scene& scene) {
@@ -864,6 +864,8 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
             data.Put("save.when", std::string(text.data()));
         }
     }
+    // The difficulty it is played on (ADR-0167): the level is built for it before this save is put back.
+    data.Put("save.difficulty", player.hard ? kHard : kNormal);
     data.Put("player.feet", player.feet);
     data.Put("player.yaw", static_cast<double>(player.yaw));
     data.Put("player.pitch", static_cast<double>(player.pitch));
@@ -1738,6 +1740,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     ecs::Entity playerEntity = world.Create();
     glm::vec3 eye{0.0f, kEyeHeight, 3.0f};
     Player& newPlayer = world.Add<Player>(playerEntity);
+    newPlayer.hard = options.hard;
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
     if (options.inventory) {
         newPlayer.inventory.emplace(kStartSlots);
@@ -1936,8 +1939,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         } else if (tags.kind == "ladder") {
             world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
         } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind);
-                   pickup.has_value() && tags.Value("difficulty") == "hard" && !options.hard) {
-            // Only on the hard difficulty (ADR-0152).
+                   pickup.has_value() && !OnDifficulty(tags.Value("difficulty"), options.hard)) {
+            // Only on the other difficulty (ADR-0167): the ink ribbons on the hard one, more rounds and first aid
+            // on the normal one.
             world.Destroy(entity);
         } else if (pickup.has_value()) {
             world.Add<Pickup>(entity,

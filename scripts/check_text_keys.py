@@ -6,7 +6,7 @@
 A key the code or a sequence names but the English table lacks shows as the key itself on screen. This collects
 the string literals of the games' sources (apps/game, apps/sandbox, apps/manor) and the sequences' text and caption
 fields that look like keys (menu., options., hud., message., caption., subtitle., speaker., language., photo.,
-inventory., item., map., room., typewriter., file., files., credits.) and reports the missing ones. The files a
+inventory., item., map., room., typewriter., file., files., credits., difficulty.) and reports the missing ones. The files a
 level gives to read (ADR-0166: an entity's "file" tag, and the player's "files") need their title and their body, and
 the credits' headings (assets/credits.txt) their text. A game's sequences may also use its own text: the manor's, under assets/Manor/Text, goes
 over the engine's assets/Text. A literal that ends with a dot is a prefix the code completes (message.key.<name>):
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KEY = re.compile(r'"((?:menu|options|hud|message|caption|subtitle|speaker|language|photo|inventory|item|map|room|typewriter|file|files|credits)\.[a-z0-9_.]+)"')
+KEY = re.compile(r'"((?:menu|options|hud|message|caption|subtitle|speaker|language|photo|inventory|item|map|room|typewriter|file|files|credits|difficulty)\.[a-z0-9_.]+)"')
 # The games with text of their own: their asset directory.
 GAME_TEXT = ["Manor"]
 

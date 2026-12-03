@@ -16,6 +16,7 @@
 #include <cmath>
 #include <format>
 #include <string>
+#include <string_view>
 
 using namespace daidalos;
 
@@ -175,10 +176,30 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player) {
 }
 
 game::MenuChoice DrawDeathScreen(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const HudAssets& hud,
-                                 const Player& player) {
+                                 const Player& player, const SaveSummary* lastSave) {
     game::DarkenScreen(canvas, 0.5f);
     game::DrawTitle(canvas, hud, T(hud, "menu.dead"), 330.0f, 130.0f, game::kTitleRed);
     game::DrawLine(canvas, hud, Tf(hud, "menu.killed", player.kills, player.zombieCount), 450.0f);
+    if (lastSave != nullptr) {
+        // A save to go on from (ADR-0167): where and when it was made, so that the player knows what comes back.
+        const std::string room = "room." + lastSave->room;
+        game::DrawLine(canvas, hud,
+                       lastSave->room.empty() ? Tf(hud, "menu.last_save_when", lastSave->when)
+                                              : Tf(hud, "menu.last_save", T(hud, room), lastSave->when),
+                       500.0f);
+        switch (game::MenuButtons(ui, canvas, 580.0f,
+                                  std::array{T(hud, "menu.continue"), T(hud, "menu.start_over"), T(hud, "menu.quit")})
+                    .value_or(3)) {
+        case 0:
+            return game::MenuChoice::Continue;
+        case 1:
+            return game::MenuChoice::StartOver;
+        case 2:
+            return game::MenuChoice::Quit;
+        default:
+            return game::MenuChoice::None;
+        }
+    }
     switch (
         game::MenuButtons(ui, canvas, 560.0f, std::array{T(hud, "menu.try_again"), T(hud, "menu.quit")}).value_or(2)) {
     case 0:
@@ -191,7 +212,7 @@ game::MenuChoice DrawDeathScreen(daidalos::ui::Context& ui, daidalos::ui::Canvas
 }
 
 game::MenuChoice DrawCompleteScreen(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const HudAssets& hud,
-                                    const Player& player, float seconds) {
+                                    const Player& player, float seconds, std::string_view difficulty) {
     game::DarkenScreen(canvas, 0.6f);
     // Out by the exit, or every zombie dead; then what it took (ADR-0084).
     const bool escaped = player.escaped && player.kills < player.zombieCount;
@@ -200,8 +221,13 @@ game::MenuChoice DrawCompleteScreen(daidalos::ui::Context& ui, daidalos::ui::Can
     game::DrawLine(canvas, hud, Tf(hud, "menu.summary_time", whole / 60, whole % 60), 420.0f);
     game::DrawLine(canvas, hud, Tf(hud, "menu.killed", player.kills, player.zombieCount), 470.0f);
     game::DrawLine(canvas, hud, Tf(hud, "menu.items", player.items, player.itemCount), 520.0f);
+    if (!difficulty.empty()) {
+        // What it was played on (ADR-0167).
+        const std::string name = std::format("difficulty.{}", difficulty);
+        game::DrawLine(canvas, hud, Tf(hud, "menu.summary_difficulty", T(hud, name)), 570.0f);
+    }
     // Out, the credits are due (ADR-0166).
-    switch (game::MenuButtons(ui, canvas, 620.0f,
+    switch (game::MenuButtons(ui, canvas, difficulty.empty() ? 620.0f : 660.0f,
                               std::array{T(hud, "menu.play_again"), T(hud, "menu.credits"), T(hud, "menu.quit")})
                 .value_or(3)) {
     case 0:

@@ -119,6 +119,8 @@ struct Player {
     float pitch = 0.0f;
     int health = 80;
     int armor = 0;
+    /// The hard difficulty (ADR-0167): a blow takes more. The level is built for it, and a save keeps it.
+    bool hard = false;
     /// The handgun comes loaded, with nothing to reload it.
     std::array<WeaponState, kWeaponKinds> weapons{{{true, 12, 0}, {}}};
     WeaponKind weapon = WeaponKind::Handgun;
@@ -286,6 +288,8 @@ struct Settings {
 struct SaveSummary {
     std::string room;
     std::string when;
+    /// The difficulty it was played on (ADR-0167): the level is built for it before the save is put back.
+    bool hard = false;
 };
 [[nodiscard]] std::optional<SaveSummary> ReadSaveSummary(const std::filesystem::path& file);
 
@@ -313,7 +317,8 @@ struct BuildOptions {
     bool cachePaths = false;
     /// The player carries what they pick up in an inventory, and uses it from there (ADR-0150).
     bool inventory = false;
-    /// The hard difficulty: the pickups tagged "difficulty": "hard" are only there then (ADR-0152).
+    /// The hard difficulty (ADR-0167): the pickups tagged "difficulty": "hard" are only there then, those tagged
+    /// "normal" are not, and a blow takes more from the player.
     bool hard = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
