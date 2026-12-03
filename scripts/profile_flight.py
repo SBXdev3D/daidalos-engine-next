@@ -5,12 +5,11 @@
                                      [--game manor] [--build build/windows-msvc] [--size 2560x1440]
                                      [--preset high] [--scale 1.0] [--dynamic true] [--fps 60]
                                      [--level assets/Manor/Manor.level.json] [--out build/profile/flight]
-                                     [--run-from .]
-                                     [--extra +name value ...]
+                                     [--from-root]
 
 Starts the game once per sequence, in a window of the size asked for, without vsync or the menu, on the preset,
 with dynamic resolution as asked. The shipping build looks for its assets where it runs from, and has none beside
-its executable before it is packaged: give it --run-from . to run it from the repository's root; the log it leaves
+its executable before it is packaged: give it --from-root to run it from the repository's root; the log it leaves
 there is removed. The game plays the sequence (<game>.sequence), keeps every frame's time,
 GPU time, render scale and camera place (renderer.log_frames), and stops where the flight ends. The script then
 finds each frame's room from the level's map cells (entities of the kind map_room) and prints a Markdown table, a
@@ -19,12 +18,16 @@ frames over the budget, the GPU's time and the render scale.
 
 The frame's time is the clock's, the CPU's part included; the GPU's time is of the last frame the GPU finished.
 A window larger than the display is shrunk by the system: the size must fit it. Windows only.
+
+What the game is started with is never what was typed: the game, the preset, the build and the sequences are picked
+from what exists, the numbers are read as numbers, and the frames are written under build/.
 """
 
 import argparse
 import csv
 import json
 import math
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -32,6 +35,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # A frame is late when it took this much of the budget, as the game's own summary counts (app::Summarize).
 LATE = 1.1
+GAMES = ("manor", "sandbox")
+PRESETS = ("low", "medium", "high", "ultra")
+
+
+def one_of(known, asked: str):
+    """The known thing that is the one asked for, or None: what goes on is the known one, not what was typed."""
+    return next((thing for thing in known if str(thing) == asked), None)
 
 
 def cells_of(level: Path) -> list[tuple[str, tuple[float, float, float], tuple[float, float, float]]]:
@@ -84,55 +94,88 @@ def line(name: str, numbers: dict) -> str:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--game", default="manor")
-    parser.add_argument("--build", default="build/windows-msvc")
+    parser.add_argument("--game", default="manor", choices=GAMES)
+    parser.add_argument("--build", default="build/windows-msvc", help="a build directory under build/")
     parser.add_argument("--sequences", required=True, help="sequence files under assets/, separated by commas")
     parser.add_argument("--size", default="2560x1440")
-    parser.add_argument("--preset", default="high")
-    parser.add_argument("--scale", default="", help="renderer.render_scale; the preset's when empty")
+    parser.add_argument("--preset", default="high", choices=PRESETS)
+    parser.add_argument("--scale", type=float, default=0.0, help="renderer.render_scale; the preset's when 0")
     parser.add_argument("--dynamic", default="true", choices=["true", "false"])
     parser.add_argument("--fps", type=int, default=60, help="the frame rate dynamic resolution holds")
     parser.add_argument("--level", default="assets/Manor/Manor.level.json")
-    parser.add_argument("--out", default="build/profile/flight")
+    parser.add_argument("--out", default="build/profile/flight", help="where the frames are kept, under build/")
     parser.add_argument("--timeout", type=float, default=900.0, help="seconds to wait for each flight")
-    parser.add_argument("--run-from", default="",
-                        help="the directory the game runs from, from the repository's root; the executable's when empty")
-    parser.add_argument("--extra", nargs=argparse.REMAINDER, default=[], help="more +name value settings")
+    parser.add_argument("--from-root", action="store_true",
+                        help="run the game from the repository's root instead of from beside its executable")
     args = parser.parse_args()
 
-    exe = ROOT / args.build / "apps" / args.game / "Release" / f"{args.game}.exe"
-    if not exe.exists():
-        print(f"No {exe}: build the Release {args.game} first", file=sys.stderr)
+    # Only what exists is started, and only with what is known: none of what was typed goes to the game as it is.
+    game = one_of(GAMES, args.game)
+    preset = one_of(PRESETS, args.preset)
+    builds = [entry for entry in (ROOT / "build").iterdir() if entry.is_dir()] if (ROOT / "build").is_dir() else []
+    build = next((entry for entry in builds if entry.name == Path(args.build).name), None)
+    assets = ROOT / "assets"
+    known = sorted(found.relative_to(assets).as_posix() for found in assets.rglob("*.sequence.json"))
+    sequences = [one_of(known, asked.strip().replace("\\", "/")) for asked in args.sequences.split(",")]
+    try:
+        width, height = (int(side) for side in args.size.lower().split("x"))
+    except ValueError:
+        width, height = 0, 0
+    out = (ROOT / args.out).resolve()
+    problems = []
+    if game is None or preset is None:
+        problems.append("the game or the preset is not one this script knows")
+    if build is None:
+        problems.append(f"no build directory {Path(args.build).name} under build/")
+    if None in sequences:
+        problems.append("a sequence is not a .sequence.json file under assets/")
+    if not (320 <= width <= 7680 and 200 <= height <= 4320):
+        problems.append("the size is not <width>x<height>")
+    if not (0.0 <= args.scale <= 1.0 and 1 <= args.fps <= 1000):
+        problems.append("the scale is from 0 to 1 and the frame rate from 1 to 1000")
+    if not out.is_relative_to(ROOT / "build"):
+        problems.append("--out is not under build/")
+    if problems:
+        print("; ".join(problems), file=sys.stderr)
         return 1
-    run_from = (ROOT / args.run_from).resolve() if args.run_from else exe.parent
-    width, height = args.size.lower().split("x")
-    out = ROOT / args.out
+
+    exe = build / "apps" / game / "Release" / f"{game}.exe"
+    if not exe.exists():
+        print(f"No {exe}: build the Release {game} first", file=sys.stderr)
+        return 1
+    run_from = ROOT if args.from_root else exe.parent
     out.mkdir(parents=True, exist_ok=True)
     rooms = cells_of(ROOT / args.level)
     budget = 1000.0 / args.fps
+    dynamic = "true" if args.dynamic == "true" else "false"
+    # The game writes its frames to a place of the script's own; they are kept under --out after.
+    written = ROOT / "build" / "profile" / "flight_frames.csv"
+    written.parent.mkdir(parents=True, exist_ok=True)
 
     rows: list[dict] = []
-    for sequence in args.sequences.split(","):
+    for sequence in sequences:
         frames = out / (Path(sequence).name.split(".")[0] + ".csv")
         frames.unlink(missing_ok=True)
-        command = [str(exe), "+window.fullscreen", "false", "+window.width", width, "+window.height", height,
-                   "+renderer.vsync", "false", f"+{args.game}.menu", "false", f"+{args.game}.calibrated", "true",
-                   "+renderer.quality", args.preset, "+renderer.dynamic_resolution", args.dynamic,
-                   "+renderer.target_fps", str(args.fps), f"+{args.game}.sequence", sequence,
-                   "+renderer.log_frames", str(frames)]
-        if args.scale:
-            command += ["+renderer.render_scale", args.scale]
-        log = run_from / f"{args.game}.log"
+        written.unlink(missing_ok=True)
+        command = [str(exe), "+window.fullscreen", "false", "+window.width", str(width), "+window.height",
+                   str(height), "+renderer.vsync", "false", f"+{game}.menu", "false", f"+{game}.calibrated", "true",
+                   "+renderer.quality", preset, "+renderer.dynamic_resolution", dynamic,
+                   "+renderer.target_fps", str(int(args.fps)), f"+{game}.sequence", sequence,
+                   "+renderer.log_frames", str(written)]
+        if args.scale > 0.0:
+            command += ["+renderer.render_scale", f"{float(args.scale):.3f}"]
+        log = run_from / f"{game}.log"
         kept = log.exists()
         try:
-            subprocess.run(command + args.extra, cwd=run_from, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, timeout=args.timeout, check=False)
+            subprocess.run(command, cwd=run_from, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=args.timeout, check=False)
         except subprocess.TimeoutExpired:
             print(f"{sequence}: still running after {args.timeout:.0f} s", file=sys.stderr)
             return 1
-        if not frames.exists():
+        if not written.exists():
             print(f"{sequence}: no frame log; see {log}", file=sys.stderr)
             return 1
+        shutil.move(written, frames)
         if run_from != exe.parent and not kept:
             log.unlink(missing_ok=True)
         with frames.open(encoding="utf-8", newline="") as opened:
@@ -150,9 +193,9 @@ def main() -> int:
     by_room: dict[str, list[dict]] = {}
     for row in rows:
         by_room.setdefault(row["room"], []).append(row)
-    print(f"\n{args.game}, {args.size}, {args.preset}"
-          f"{', render scale ' + args.scale if args.scale else ''}, dynamic resolution "
-          f"{'on' if args.dynamic == 'true' else 'off'}, {args.fps} fps asked\n")
+    print(f"\n{game}, {width}x{height}, {preset}"
+          f"{f', render scale {args.scale:g}' if args.scale > 0.0 else ''}, dynamic resolution "
+          f"{'on' if dynamic == 'true' else 'off'}, {args.fps} fps asked\n")
     print("| Room | Frames | fps | Slowest 1% | Over budget | GPU ms | GPU ms, 99% | Scale | Lowest |")
     print("|---|---|---|---|---|---|---|---|---|")
     for room in sorted(by_room, key=lambda name: summary(by_room[name], budget)["fps"]):

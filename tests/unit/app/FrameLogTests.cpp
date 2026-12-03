@@ -90,7 +90,8 @@ TEST(FrameLogTest, TheSummaryIsOneLine) {
 }
 
 TEST(FrameLogTest, TheFileHasAHeaderAndALineForEachFrame) {
-    const std::filesystem::path directory = std::filesystem::temp_directory_path() / "daidalos_frame_log_test";
+    // Beside the test, where it runs: a place of its own, not one every user of the machine can write to.
+    const std::filesystem::path directory = std::filesystem::current_path() / "daidalos_frame_log_test";
     const std::filesystem::path file = directory / "nested" / "frames.csv";
     std::filesystem::remove_all(directory);
     std::vector<app::FrameSample> frames{Frame(10.0, 8.0, 0.75f), Frame(12.5, 9.25, 1.0f)};
