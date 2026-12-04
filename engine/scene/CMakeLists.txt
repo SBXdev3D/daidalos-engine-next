@@ -23,6 +23,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/SaveGame.hpp
         include/daidalos/scene/Sequence.hpp
         include/daidalos/scene/Text.hpp
+        include/daidalos/scene/Decals.hpp
         include/daidalos/scene/ParticleEffectFile.hpp
         include/daidalos/scene/Scene.hpp
         include/daidalos/scene/Systems.hpp
@@ -31,6 +32,7 @@ dai_add_module(NAME scene
         src/AssetLibrary.cpp
         src/Blocks.cpp
         src/Bodies.cpp
+        src/Decals.cpp
         src/EffectDocument.cpp
         src/Level.cpp
         src/Perception.cpp

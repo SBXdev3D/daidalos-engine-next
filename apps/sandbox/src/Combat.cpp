@@ -240,6 +240,13 @@ struct Zombie {
     float limp = 0.0f;
     /// Wounds shown on its body, at most kMostWounds.
     int wounds = 0;
+    /// The wound that bleeds (ADR-0185): the bone it is in and where in that bone, the seconds it still bleeds and
+    /// those to its next drop; and, once it has fallen, the seconds until it lies in a pool (below 0: no pool to come).
+    ecs::Entity bleedBone;
+    glm::vec3 bleedAt{0.0f};
+    float bleed = 0.0f;
+    float bleedDrop = 0.0f;
+    float pool = -1.0f;
     /// Damage each part has taken, and the parts it has lost (ADR-0147).
     std::array<float, kBodyParts> partDamage{};
     std::array<bool, kBodyParts> severed{};
@@ -532,6 +539,18 @@ void Burst(scene::Scene& scene, Zombie& zombie, std::size_t index, const Particl
     }
 }
 
+// More blood (ADR-0185). A hit: the mist it raises, the drops thrown back out of the wound, and those thrown on out
+// of the body's far side. A wound bleeds for so many seconds, a drop falling so often. A body that fell lies in a
+// pool, which starts so long after its death and spreads to so many meters over so many seconds.
+constexpr std::uint32_t kHitMist = 36;
+constexpr std::uint32_t kHitDrops = 8;
+constexpr std::uint32_t kExitDrops = 12;
+constexpr float kBleedTime = 6.0f;
+constexpr float kBleedEvery = 0.4f;
+constexpr float kPoolAfter = 2.5f;
+constexpr float kPoolSize = 1.15f;
+constexpr float kPoolSpreads = 12.0f;
+
 // The body falls as a ragdoll, going on as it went (ADR-0131), heard as it hits what it falls on; or, for a model
 // without one, plays its die clip where it stands. Its weak points burst, what it carried lies where it fell, and
 // its death's sequence plays (ADR-0165).
@@ -545,6 +564,11 @@ void Kill(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal) {
         Burst(scene, zombie, index, effects);
     }
     PlaceDrop(scene, zombie);
+    // What bled goes on bleeding as it falls, and it will lie in a pool (ADR-0185).
+    if (scene.World().IsAlive(zombie.bleedBone)) {
+        zombie.bleed = std::max(zombie.bleed, kPoolAfter + 1.5f);
+        zombie.pool = kPoolAfter;
+    }
     if (!zombie.drops.empty() || !zombie.dies.empty()) {
         DAI_LOG_INFO("sandbox", "A creature dies at {:.2f} {:.2f} {:.2f}: it drops '{}' and plays '{}'", zombie.feet.x,
                      zombie.feet.y, zombie.feet.z, zombie.drops, zombie.dies);
@@ -621,18 +645,36 @@ void LeaveMark(scene::Scene& scene, physics::PhysicsWorld& physics, const Partic
                           .fade = 10.0f});
         return;
     }
-    // Through the zombie, onto the wall or the floor within reach.
+    // Through the zombie, onto the wall or the floor within reach: drawn out along the shot's way where it meets
+    // the surface at a slant, a round splash where it meets it square.
     const glm::vec3 through = hit.position + direction * 0.4f;
-    if (const std::optional<physics::RayHit> behind = physics.CastRay(through, direction, 2.5f, hit.body)) {
-        scene.SpawnDecal(
-            {.position = behind->position,
-             .normal = behind->normal,
-             .size = 0.6f + 0.4f * std::abs(std::sin(behind->position.x * 13.0f + behind->position.z * 7.0f)),
-             .depth = 0.3f,
-             .albedo = effects.bloodSplatter,
-             .roughness = 0.25f,
-             .lifetime = 180.0f,
-             .fade = 15.0f});
+    const std::optional<physics::RayHit> behind = physics.CastRay(through, direction, 2.5f, hit.body);
+    if (behind.has_value()) {
+        const bool square = std::abs(glm::dot(behind->normal, direction)) > 0.8f;
+        const float size = 0.7f + 0.5f * std::abs(std::sin(behind->position.x * 13.0f + behind->position.z * 7.0f));
+        // What is thrown at a slant starts where the shot meets the surface and goes on from there: the image's
+        // near edge is there, not its middle.
+        glm::vec3 at = behind->position;
+        if (!square) {
+            at += glm::normalize(direction - (behind->normal * glm::dot(direction, behind->normal))) * (size * 0.3f);
+        }
+        scene.SpawnDecal({.position = at,
+                          .normal = behind->normal,
+                          .along = direction,
+                          .size = size,
+                          .depth = 0.3f,
+                          .albedo = square || effects.bloodSpray.IsNull() ? effects.bloodSplatter : effects.bloodSpray,
+                          // Wet on a floor, where it lies. Soaked into a wall and dull: a wall is looked at square,
+                          // and a lamp held at the eye turns a smooth dark stain there white.
+                          .roughness = behind->normal.y > 0.7f ? 0.25f : 0.9f,
+                          .lifetime = 180.0f,
+                          .fade = 15.0f});
+    }
+    // And out of its far side (ADR-0185): drops that fly on, fall, and stain where they land. Not into a wall the
+    // body stands against.
+    if (!behind.has_value() || behind->distance > 0.3f) {
+        const float clear = behind.has_value() ? std::min(behind->distance * 0.5f, 0.2f) : 0.2f;
+        scene.SpawnParticles(effects.bloodDrops, through + (direction * clear), direction, kExitDrops);
     }
 }
 
@@ -640,7 +682,7 @@ void LeaveMark(scene::Scene& scene, physics::PhysicsWorld& physics, const Partic
 // chips from stone, dust and splinters from wood, shards from glass, and dust from what has no surface.
 std::vector<Impact> ImpactsOf(const ParticleEffects& effects, std::string_view surface) {
     if (surface == "flesh") {
-        return {{effects.blood, 20}};
+        return {{effects.blood, static_cast<int>(kHitMist)}, {effects.bloodDrops, static_cast<int>(kHitDrops)}};
     }
     if (surface == "metal") {
         return {{effects.sparks, 12}};
@@ -824,7 +866,8 @@ struct SeveredPiece {
 constexpr std::size_t kMostPieces = 24;
 constexpr float kPieceThrow = 4.0f;      // Meters a second, along the shot.
 constexpr float kPieceLift = 1.5f;       // Meters a second, up.
-constexpr std::uint32_t kGoreSpurt = 40; // Blood particles where a part comes off.
+constexpr std::uint32_t kGoreSpurt = 60; // Blood particles where a part comes off, and the drops thrown from it.
+constexpr std::uint32_t kGoreDrops = 18;
 
 /// The mesh entities of a model instance that show a part: the nodes named "<mesh>.<part>", and what holds their
 /// other primitives under them.
@@ -954,6 +997,7 @@ bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::Ra
     }
     if (effects != nullptr) {
         scene.SpawnParticles(effects->blood, hit.position, math::kUp, kGoreSpurt);
+        scene.SpawnParticles(effects->bloodDrops, hit.position + (math::kUp * 0.1f), math::kUp, kGoreDrops);
     }
     DAI_LOG_INFO("sandbox", "A zombie lost its {} ({} meshes)", PartName(part), hidden.size());
     return true;
@@ -996,6 +1040,80 @@ void AddWound(ecs::World& world, Zombie& zombie, const Strike& strike, const phy
         wound,
         scene::Decal{.color = glm::vec3(0.55f, 0.08f, 0.06f), .opacity = 0.95f, .roughness = 0.25f, .angleFade = 0.1f});
     world.Add<scene::DecalTextures>(wound, scene::DecalTextures{.albedo = blood});
+}
+
+/// A wound bleeds (ADR-0185): from where the shot went in, in the bone it struck, so that the blood falls from the
+/// body wherever it goes, for kBleedTime from the last wound.
+void StartBleeding(ecs::World& world, Zombie& zombie, ecs::Entity bone, const glm::vec3& at) {
+    const auto* placed = world.IsAlive(bone) ? world.TryGet<ecs::WorldTransform>(bone) : nullptr;
+    if (placed == nullptr) {
+        return;
+    }
+    zombie.bleedBone = bone;
+    zombie.bleedAt = glm::vec3(glm::inverse(placed->matrix) * glm::vec4(at, 1.0f));
+    zombie.bleed = kBleedTime;
+    zombie.bleedDrop = std::min(zombie.bleedDrop, 0.15f);
+}
+
+/// The floor under a wound of a body that fell. Not the body: while it still falls, a ray down meets its own parts
+/// first.
+std::optional<physics::RayHit> FloorUnder(scene::Scene& scene, const Zombie& zombie, const glm::vec3& wound) {
+    const std::span<const physics::BodyId> parts = CorpseParts(scene, zombie);
+    glm::vec3 from = wound + (math::kUp * 0.2f);
+    float reach = 2.0f;
+    physics::BodyId ignore = zombie.body;
+    for (int tries = 0; tries < 8 && reach > 0.0f; ++tries) {
+        const std::optional<physics::RayHit> hit = scene.Physics().CastRay(from, -math::kUp, reach, ignore);
+        if (!hit.has_value() || std::ranges::find(parts, hit->body) == parts.end()) {
+            return hit;
+        }
+        from = hit->position;
+        reach -= hit->distance;
+        ignore = hit->body;
+    }
+    return std::nullopt;
+}
+
+/// What a wound lets fall this step, and, under a body that fell, the pool it comes to lie in.
+void Bleed(scene::Scene& scene, Zombie& zombie, const ParticleEffects& effects, float step) {
+    if (zombie.bleed <= 0.0f && zombie.pool < 0.0f) {
+        return;
+    }
+    ecs::World& world = scene.World();
+    const auto* bone = world.IsAlive(zombie.bleedBone) ? world.TryGet<ecs::WorldTransform>(zombie.bleedBone) : nullptr;
+    if (bone == nullptr) {
+        zombie.bleed = 0.0f;
+        zombie.pool = -1.0f;
+        return;
+    }
+    const glm::vec3 wound = glm::vec3(bone->matrix * glm::vec4(zombie.bleedAt, 1.0f));
+    if (zombie.bleed > 0.0f) {
+        zombie.bleed -= step;
+        zombie.bleedDrop -= step;
+        if (zombie.bleedDrop <= 0.0f) {
+            zombie.bleedDrop = kBleedEvery;
+            scene.SpawnParticles(effects.bloodDrip, wound, -math::kUp, 2);
+        }
+    }
+    if (zombie.pool >= 0.0f) {
+        zombie.pool -= step;
+        if (zombie.pool < 0.0f) {
+            // On the floor under the wound, as the body lies now, and on what of the body lies in it.
+            const std::optional<physics::RayHit> floor = FloorUnder(scene, zombie, wound);
+            if (floor.has_value() && !effects.bloodPool.IsNull()) {
+                scene.SpawnDecal({.position = floor->position,
+                                  .normal = math::kUp,
+                                  .size = kPoolSize * zombie.breed->height / 1.6f,
+                                  .depth = 0.3f,
+                                  .albedo = effects.bloodPool,
+                                  .roughness = 0.12f,
+                                  .lifetime = 420.0f,
+                                  .fade = 30.0f,
+                                  .grow = kPoolSpreads,
+                                  .from = 0.12f});
+            }
+        }
+    }
 }
 
 // It becomes what its health makes it (ADR-0165): for each change the weak point hurt most bursts, and it staggers,
@@ -1112,6 +1230,7 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
             if (effects != nullptr) {
                 AddWound(world, zombie, strike, hit, effects->bloodSplatter);
             }
+            StartBleeding(world, zombie, strike.bone, hit.position);
         }
         if (damage <= 0.0f) {
             return;
@@ -2078,6 +2197,13 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     });
     for (const ecs::Entity entity : rising) {
         Rise(scene, scene.World().Get<Zombie>(entity), player.feet);
+    }
+    // Wounds bleed (ADR-0185), the dead's too, until they lie in their pool.
+    const ParticleEffects* effects = nullptr;
+    scene.World().Each<ParticleEffects>([&effects](ecs::Entity, const ParticleEffects& found) { effects = &found; });
+    if (effects != nullptr) {
+        scene.World().Each<Zombie>(
+            [&](ecs::Entity /*entity*/, Zombie& zombie) { Bleed(scene, zombie, *effects, step); });
     }
     // Not inside Each: a zombie that hurts the player touches other components.
     for (const ecs::Entity entity : zombies) {

@@ -352,6 +352,8 @@ ParticleEffects LoadParticleEffects(scene::Scene& scene, const std::string& dire
         return effect->effect;
     };
     return {.blood = load("blood"),
+            .bloodDrops = load("blood_drops"),
+            .bloodDrip = load("blood_drip"),
             .sparks = load("sparks"),
             .gunSmoke = load("gun_smoke"),
             .muzzleFlash = load("muzzle_flash"),
@@ -365,7 +367,9 @@ ParticleEffects LoadParticleEffects(scene::Scene& scene, const std::string& dire
             .hole = Decal(scene, directory, "bullet_hole.png", resources::TextureUse::Color),
             .holeNormal = Decal(scene, directory, "bullet_hole_normal.png", resources::TextureUse::Normal),
             .holeMetal = Decal(scene, directory, "bullet_hole_metal.png", resources::TextureUse::Color),
-            .bloodSplatter = Decal(scene, directory, "blood_splatter.png", resources::TextureUse::Color)};
+            .bloodSplatter = Decal(scene, directory, "blood_splatter.png", resources::TextureUse::Color),
+            .bloodSpray = Decal(scene, directory, "blood_spray.png", resources::TextureUse::Color),
+            .bloodPool = Decal(scene, directory, "blood_pool.png", resources::TextureUse::Color)};
 }
 
 std::optional<PickupKind> PickupOf(std::string_view kind) {

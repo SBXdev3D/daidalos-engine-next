@@ -1,0 +1,29 @@
+{
+    "comment": "Drops of blood thrown out of a wound: they fly, fall, and some leave a stain where they land.",
+    "texture": "../particles.png",
+    "columns": 4,
+    "cell": 0,
+    "color": [[0, [0.3, 0.01, 0.01, 0.95]], [1, [0.26, 0.008, 0.008, 0.95]]],
+    "fadeIn": 0,
+    "collision": "die",
+    "hitDecal": {
+        "texture": "../Decals/blood_drop.png",
+        "size": [0.1, 0.3],
+        "roughness": 0.85,
+        "lifetime": 150,
+        "fade": 20,
+        "spacing": 0.2,
+        "chance": 0.3,
+        "most": 24
+    },
+    "lifetime": [1.5, 2.5],
+    "size": [0.014, 0.03],
+    "orientation": "velocity",
+    "stretch": 0.012,
+    "spawnRadius": 0.03,
+    "spread": 30,
+    "speed": [1.2, 4.8],
+    "gravity": 1,
+    "drag": 0.15,
+    "softness": 0.01
+}

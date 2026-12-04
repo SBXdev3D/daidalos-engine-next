@@ -1292,6 +1292,10 @@ void Application::RenderFrame(IApplicationHandler& handler) {
         const QualitySettings emission = EffectiveQualitySettings();
         m_currentScene->SetEmission(static_cast<float>(std::clamp(emission.particleDensity, 0.0, 1.0)),
                                     FieldOfViewRadians(*m_fieldOfView));
+        // Where the particles of the last frames landed, some leave a mark (ADR-0185).
+        if (m_renderer.has_value()) {
+            m_currentScene->LeaveMarks(m_renderer->ParticleHits());
+        }
         m_currentScene->Extract(m_scene);
     }
     handler.OnRender(*this, m_scene);

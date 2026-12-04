@@ -210,6 +210,46 @@ core::Result<void> SubEmitter(Element value, std::string_view key, std::string& 
     return {};
 }
 
+// The mark its particles leave where they land.
+core::Result<ParticleHitDecal> HitDecal(Element value, std::string_view key) {
+    simdjson::dom::object object;
+    if (value.get_object().get(object) != simdjson::SUCCESS) {
+        return Invalid(key, "must be an object with \"texture\"");
+    }
+    ParticleHitDecal decal;
+    for (const auto [name, field] : object) {
+        const std::string path = std::format("{}.{}", key, name);
+        if (name == "texture") {
+            DAI_TRY_ASSIGN(std::string_view texture, Text(field, path));
+            decal.texture = texture;
+        } else if (name == "size") {
+            DAI_TRY_ASSIGN(decal.size, Range(field, path));
+        } else if (name == "roughness") {
+            DAI_TRY_ASSIGN(decal.roughness, Number(field, path));
+        } else if (name == "lifetime") {
+            DAI_TRY_ASSIGN(decal.lifetime, Number(field, path));
+        } else if (name == "fade") {
+            DAI_TRY_ASSIGN(decal.fade, Number(field, path));
+        } else if (name == "spacing") {
+            DAI_TRY_ASSIGN(decal.spacing, Number(field, path));
+        } else if (name == "chance") {
+            DAI_TRY_ASSIGN(decal.chance, Number(field, path));
+        } else if (name == "most") {
+            DAI_TRY_ASSIGN(decal.most, Count(field, path));
+        } else {
+            return Invalid(path, "is not a key of a hit decal");
+        }
+    }
+    if (decal.texture.empty()) {
+        return Invalid(std::format("{}.texture", key), "is required");
+    }
+    if (decal.size.x <= 0.0f || decal.lifetime <= 0.0f || decal.chance < 0.0f || decal.chance > 1.0f ||
+        decal.most == 0) {
+        return Invalid(key, "needs a size and a lifetime above 0, a chance from 0 to 1, and room for one mark");
+    }
+    return decal;
+}
+
 core::Result<ParticleBurst> Burst(Element value) {
     simdjson::dom::object object;
     if (value.get_object().get(object) != simdjson::SUCCESS) {
@@ -349,6 +389,8 @@ core::Result<void> Read(ParticleEffectFile& file, std::string_view key, Element 
         DAI_TRY(SubEmitter(value, key, file.deathEffect, desc.onDeath.count));
     } else if (key == "onHit") {
         DAI_TRY(SubEmitter(value, key, file.hitEffect, desc.onHit.count));
+    } else if (key == "hitDecal") {
+        DAI_TRY_ASSIGN(file.hitDecal, HitDecal(value, key));
     } else if (key == "anisotropy") {
         DAI_TRY_ASSIGN(desc.anisotropy, Number(value, key));
     } else if (key == "distortion") {
@@ -549,6 +591,13 @@ core::Result<ParticleEffectFile> ParseParticleEffect(std::string_view json) {
     }
     if (desc.turbulenceScale <= 0.0f) {
         return Invalid("turbulenceScale", "must be more than 0");
+    }
+    // A mark is left where a particle lands: it must land, and say where.
+    if (file.hitDecal.has_value()) {
+        if (desc.collision == renderer::ParticleCollision::None) {
+            return Invalid("hitDecal", "needs a \"collision\": particles that meet nothing leave no mark");
+        }
+        file.desc.reportHits = true;
     }
     return file;
 }

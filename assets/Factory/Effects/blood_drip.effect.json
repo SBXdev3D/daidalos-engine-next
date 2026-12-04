@@ -1,0 +1,27 @@
+{
+    "comment": "A drop that falls from a wound that bleeds, and stains the floor under it.",
+    "texture": "../particles.png",
+    "columns": 4,
+    "cell": 0,
+    "color": [[0, [0.3, 0.01, 0.01, 0.95]], [1, [0.26, 0.008, 0.008, 0.95]]],
+    "fadeIn": 0,
+    "collision": "die",
+    "hitDecal": {
+        "texture": "../Decals/blood_drop.png",
+        "size": [0.08, 0.16],
+        "roughness": 0.85,
+        "lifetime": 150,
+        "fade": 20,
+        "spacing": 0.22,
+        "most": 24
+    },
+    "lifetime": [2, 2.5],
+    "size": [0.014, 0.024],
+    "orientation": "velocity",
+    "stretch": 0.01,
+    "spawnRadius": 0.02,
+    "spread": 25,
+    "speed": [0.1, 0.6],
+    "gravity": 1,
+    "softness": 0.01
+}
