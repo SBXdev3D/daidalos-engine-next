@@ -53,7 +53,7 @@ std::vector<std::pair<std::string, std::string>> Rebind(const core::CVarRegistry
     return game::Rebind(cvars, kControls, control, button);
 }
 
-ActionMap MakeActions(const core::CVarRegistry& cvars) {
+ActionMap MakeActions(const core::CVarRegistry& cvars, bool backOpensMenu) {
     ActionMap actions;
     game::BindControls(actions, cvars, kControls);
     // Fixed: the sticks and the trigger, the menu, the mouse's capture and the restart.
@@ -62,7 +62,9 @@ ActionMap MakeActions(const core::CVarRegistry& cvars) {
     actions.BindAxis(FireTrigger, GamepadAxis::RightTrigger);
     actions.Bind(Menu, Key::Escape);
     actions.Bind(Menu, GamepadButton::Start);
-    actions.Bind(Menu, GamepadButton::Back);
+    if (backOpensMenu) {
+        actions.Bind(Menu, GamepadButton::Back);
+    }
     actions.Bind(MenuBack, GamepadButton::East);
     actions.Bind(ToggleMouse, Key::Tab);
     actions.Bind(Restart, Key::F5);

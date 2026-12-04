@@ -34,8 +34,10 @@ struct HudAssets : game::InterfaceAssets {
 [[nodiscard]] daidalos::core::Result<HudAssets> LoadHud(daidalos::scene::AssetLibrary& assets);
 
 /// The legacy demo's layout: health and armor at the bottom left, ammo at the bottom right, the
-/// flashlight icon at the top right and the crosshair in the middle, with the last message above it.
-void DrawHud(daidalos::ui::Canvas& canvas, const HudAssets& hud, const Player& player);
+/// flashlight icon at the top right and the crosshair in the middle, with the last message above it. Under the
+/// crosshair, what the action button would do now (ADR-0180), after the button's name.
+void DrawHud(daidalos::ui::Canvas& canvas, const HudAssets& hud, const Player& player,
+             std::string_view actionButton = {});
 
 /// Kills out of the level's zombies. With a last save (ADR-0167), where and when it was made, and the choice to go
 /// on from it or to start over; without one, to try again.

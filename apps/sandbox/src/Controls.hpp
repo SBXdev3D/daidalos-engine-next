@@ -68,7 +68,9 @@ void RegisterControls(daidalos::core::CVarRegistry& cvars);
                                                                       const Control& control,
                                                                       const daidalos::input::ActionMap::Button& button);
 
-/// The game's actions, from the controls' settings and the fixed bindings.
-[[nodiscard]] daidalos::input::ActionMap MakeActions(const daidalos::core::CVarRegistry& cvars);
+/// The game's actions, from the controls' settings and the fixed bindings. The gamepad's Back opens the menu, as
+/// Start does, unless a game has a screen of its own to bind it to.
+[[nodiscard]] daidalos::input::ActionMap MakeActions(const daidalos::core::CVarRegistry& cvars,
+                                                     bool backOpensMenu = true);
 
 } // namespace sandbox

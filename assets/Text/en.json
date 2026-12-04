@@ -109,6 +109,19 @@
   "message.dead": "You are dead.",
   "message.saved": "Game saved",
   "message.checkpoint": "Checkpoint",
+  "message.door_blocked": "Something is in the way.",
+
+  "prompt.open": "Open",
+  "prompt.close": "Close",
+  "prompt.take": "Take",
+  "prompt.item_box": "Open the box",
+  "prompt.typewriter": "Use the typewriter",
+  "prompt.turn": "Turn",
+  "prompt.examine": "Look",
+  "prompt.read": "Read",
+  "prompt.lift": "Lift",
+  "prompt.drop": "Put down",
+  "prompt.named": "{}: {}",
 
   "speaker.you": "You",
 

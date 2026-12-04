@@ -1,0 +1,69 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include "Use.hpp"
+
+#include <glm/geometric.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace sandbox {
+
+namespace {
+
+// Radians a meter nearer is worth, between two things as near the middle of the view.
+constexpr float kNearerCounts = 0.05f;
+
+} // namespace
+
+std::vector<std::size_t> InReach(std::span<const Usable> things, const glm::vec3& eye, const glm::vec3& look) {
+    std::vector<std::pair<float, std::size_t>> found;
+    for (std::size_t index = 0; index < things.size(); ++index) {
+        const Usable& thing = things[index];
+        const glm::vec3 to = thing.place - eye;
+        const float distance = glm::length(to);
+        if (thing.kind == UseKind::None || distance > thing.reach) {
+            continue;
+        }
+        // Inside the thing, any way is towards it.
+        float off = 0.0f;
+        if (distance > thing.radius) {
+            const float angle = std::acos(std::clamp(glm::dot(to / distance, look), -1.0f, 1.0f));
+            off = std::max(angle - std::asin(thing.radius / distance), 0.0f);
+        }
+        if (off <= kUseCone) {
+            found.emplace_back(off + (distance * kNearerCounts), index);
+        }
+    }
+    std::ranges::sort(found);
+    std::vector<std::size_t> order;
+    order.reserve(found.size());
+    for (const auto& [score, index] : found) {
+        order.push_back(index);
+    }
+    return order;
+}
+
+bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius) {
+    const float turned = std::abs(leaf.turned);
+    if (turned <= 0.0f) {
+        return false;
+    }
+    // Seen from above, with the leaf's shut way as x and the side it stands open on as y.
+    const glm::vec3 side = glm::cross(glm::vec3(0.0f, leaf.turned > 0.0f ? 1.0f : -1.0f, 0.0f), leaf.shut);
+    const glm::vec3 from = place - leaf.hinge;
+    const float x = glm::dot(from, leaf.shut);
+    const float y = glm::dot(from, side);
+    const float distance = std::sqrt((x * x) + (y * y));
+    if (distance > leaf.length + radius || y < -radius) {
+        return false;
+    }
+    // Behind the open leaf, it swings away from them.
+    const float margin = distance > radius ? std::asin(radius / distance) : 3.2f;
+    return std::atan2(y, x) <= turned + margin;
+}
+
+} // namespace sandbox

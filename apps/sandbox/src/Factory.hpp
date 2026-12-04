@@ -30,6 +30,7 @@
 #include "Controls.hpp"
 #include "Inventory.hpp"
 #include "Map.hpp"
+#include "Use.hpp"
 
 namespace sandbox {
 
@@ -161,6 +162,12 @@ struct Player {
     /// Presses last one frame, and fixed steps do not run on every frame: they wait here.
     bool jumpPressed = false;
     bool interactPressed = false;
+    /// What the action button would be used on now (ADR-0180), and the door it was just used on, which the doors'
+    /// step opens or closes.
+    Use use;
+    daidalos::ecs::Entity usedDoor;
+    /// What lies in the level is taken with the action button, not by walking up to it.
+    bool takesByHand = false;
     float yaw = 0.0f;
     float pitch = 0.0f;
     int health = 80;
@@ -398,6 +405,8 @@ struct BuildOptions {
     /// The hard difficulty (ADR-0167): the pickups tagged "difficulty": "hard" are only there then, those tagged
     /// "normal" are not, and a blow takes more from the player.
     bool hard = false;
+    /// What lies in the level is taken with the action button (ADR-0180), not by walking up to it.
+    bool takeByHand = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,

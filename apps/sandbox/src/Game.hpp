@@ -41,6 +41,10 @@ struct FactoryOptions {
     float runFactor = 1.7f;
     /// What the player picks up goes in an inventory, opened on its own screen, with item boxes (ADR-0150).
     bool inventory = false;
+    /// What lies in the level is taken with the action button (ADR-0180): the factory's pace takes it in passing.
+    bool takeByHand = false;
+    /// The gamepad's Back opens the menu, as Start does. A game with a screen of its own for it binds it there.
+    bool backOpensMenu = true;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms

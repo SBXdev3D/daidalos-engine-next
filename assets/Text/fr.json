@@ -109,6 +109,19 @@
   "message.dead": "Vous êtes mort.",
   "message.saved": "Partie sauvegardée",
   "message.checkpoint": "Point de sauvegarde",
+  "message.door_blocked": "Quelque chose gêne.",
+
+  "prompt.open": "Ouvrir",
+  "prompt.close": "Fermer",
+  "prompt.take": "Prendre",
+  "prompt.item_box": "Ouvrir la malle",
+  "prompt.typewriter": "Utiliser la machine à écrire",
+  "prompt.turn": "Tourner",
+  "prompt.examine": "Regarder",
+  "prompt.read": "Lire",
+  "prompt.lift": "Soulever",
+  "prompt.drop": "Poser",
+  "prompt.named": "{} : {}",
 
   "speaker.you": "Vous",
 

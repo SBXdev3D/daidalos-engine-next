@@ -29,6 +29,7 @@ constexpr float kIconSize = 48.0f;
 constexpr float kMargin = 40.0f;
 constexpr float kLabelSize = 40.0f;
 constexpr float kMessageSize = 34.0f;
+constexpr float kPromptSize = 28.0f;
 constexpr float kCrosshairSize = 32.0f;
 constexpr glm::vec4 kShadow{0.0f, 0.0f, 0.0f, 0.6f};
 
@@ -56,6 +57,35 @@ glm::vec4 StateColor(int value) {
     return {0.3f, 0.5f, 1.0f, 1.0f};
 }
 
+/// The text of what the action button would do (ADR-0180).
+std::string_view PromptOf(UseKind kind) {
+    switch (kind) {
+    case UseKind::Open:
+        return "prompt.open";
+    case UseKind::Close:
+        return "prompt.close";
+    case UseKind::Take:
+        return "prompt.take";
+    case UseKind::ItemBox:
+        return "prompt.item_box";
+    case UseKind::Typewriter:
+        return "prompt.typewriter";
+    case UseKind::Turn:
+        return "prompt.turn";
+    case UseKind::Examine:
+        return "prompt.examine";
+    case UseKind::Read:
+        return "prompt.read";
+    case UseKind::Lift:
+        return "prompt.lift";
+    case UseKind::Drop:
+        return "prompt.drop";
+    case UseKind::None:
+        break;
+    }
+    return {};
+}
+
 ui::TextStyle Label(glm::vec4 color, ui::Align horizontal) {
     return {.size = kLabelSize,
             .color = color,
@@ -74,7 +104,7 @@ core::Result<HudAssets> LoadHud(scene::AssetLibrary& assets) {
     return hud;
 }
 
-void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player) {
+void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std::string_view actionButton) {
     const glm::vec2 size = canvas.Size();
     if (size.x <= 0.0f) {
         return;
@@ -159,6 +189,23 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player) {
                         {.size = 28.0f,
                          .color = {1.0f, 0.15f, 0.1f, 1.0f},
                          .horizontal = ui::Align::End,
+                         .vertical = ui::Align::Center,
+                         .shadowColor = kShadow});
+    }
+
+    // What the action button would do (ADR-0180), and on what, when it has a name.
+    if (const std::string_view prompt = PromptOf(player.use.kind); !prompt.empty() && !player.dead) {
+        std::string text(T(hud, prompt));
+        if (!player.use.name.empty()) {
+            text = Tf(hud, "prompt.named", text, T(hud, player.use.name));
+        }
+        if (!actionButton.empty()) {
+            text = std::format("[{}]  {}", actionButton, text);
+        }
+        canvas.DrawText(*hud.font, text, {center.x, center.y + 96.0f},
+                        {.size = kPromptSize,
+                         .color = {1.0f, 1.0f, 1.0f, 0.9f},
+                         .horizontal = ui::Align::Center,
                          .vertical = ui::Align::Center,
                          .shadowColor = kShadow});
     }

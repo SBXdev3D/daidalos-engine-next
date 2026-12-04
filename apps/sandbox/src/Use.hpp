@@ -1,0 +1,78 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#pragma once
+
+#include <daidalos/ecs/Entity.hpp>
+
+#include <glm/vec3.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace sandbox {
+
+/// What the action button does to the thing it is used on (ADR-0180), which the screen says beside the button's name.
+enum class UseKind : std::uint8_t {
+    None,
+    /// A door used by hand: opened, or, a leaf on hinges that stands open, closed.
+    Open,
+    Close,
+    /// Something lying there, taken.
+    Take,
+    /// An item box and a typewriter (ADR-0150, ADR-0152).
+    ItemBox,
+    Typewriter,
+    /// A puzzle's dial, something to look at, and a note to read (ADR-0153, ADR-0166).
+    Turn,
+    Examine,
+    Read,
+    /// A loose object, lifted, and the one held, put down (ADR-0073).
+    Lift,
+    Drop,
+};
+
+/// Something the action button can be used on: where it is, how near the eyes must be to use it, and how big it is,
+/// which is how far off the middle of the view it may be.
+struct Usable {
+    UseKind kind = UseKind::None;
+    glm::vec3 place{0.0f};
+    float reach = 2.0f;
+    float radius = 0.15f;
+    daidalos::ecs::Entity entity;
+};
+
+/// Radians a thing's edge may be from the middle of the view to be the one used.
+inline constexpr float kUseCone = 0.45f;
+
+/// The things in reach of the eyes and before them, by their places in the list: first the one the view's middle is
+/// nearest to, with a little for the nearer of two as near it. look is a unit vector.
+[[nodiscard]] std::vector<std::size_t> InReach(std::span<const Usable> things, const glm::vec3& eye,
+                                               const glm::vec3& look);
+
+/// A leaf on hinges as it stands open (ADR-0170), seen from above: its hinge, the way it lies when shut (a unit
+/// vector along the floor), its length, and the radians it is turned from there about the upright, with the turn's
+/// sign.
+struct OpenLeaf {
+    glm::vec3 hinge{0.0f};
+    glm::vec3 shut{1.0f, 0.0f, 0.0f};
+    float length = 0.9f;
+    float turned = 0.0f;
+};
+
+/// Whether someone standing at a place, radius meters wide, is where the leaf passes as it closes.
+[[nodiscard]] bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius);
+
+/// What the player is about to use (ADR-0180): found on each step, shown as the prompt, and done on the action
+/// button. name is the text key of what it is, for the things that have one: an item's.
+struct Use {
+    UseKind kind = UseKind::None;
+    daidalos::ecs::Entity entity;
+    std::string name;
+};
+
+} // namespace sandbox
