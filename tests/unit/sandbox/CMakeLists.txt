@@ -7,6 +7,7 @@ dai_add_test(NAME daidalos_sandbox_tests
         BreedsTests.cpp
         ControlsTests.cpp
         FilesTests.cpp
+        HudTests.cpp
         InventoryTests.cpp
         MapTests.cpp
         MovementTests.cpp

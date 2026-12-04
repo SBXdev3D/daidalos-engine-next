@@ -84,14 +84,15 @@ constexpr float kMessageTime = 3.0f;    // Seconds.
 // it is exposed this many stops brighter, without its haze.
 constexpr float kBrightStops = 4.0f;
 constexpr glm::vec3 kFlashlightColor{1.06f, 1.0f, 0.86f};
-constexpr float kFlashlightCandela = 1090.0f; // As bright as before 4 m away.
+constexpr float kFlashlightCandela = 1090.0f; // As bright as before 4 m away; a game may give its own.
 constexpr float kFlashlightRange = 32.0f;     // Meters.
 // The beam's shape is its profile's (ADR-0058): the cone only bounds it.
 constexpr float kFlashlightInnerAngle = glm::radians(26.0f); // From the axis.
 constexpr float kFlashlightOuterAngle = glm::radians(30.0f);
-// The flashlight is in the left hand, the weapon in the right: from the eye, its shadows would all fall
-// straight behind what casts them, out of sight. It aims at what the player looks at, a few meters ahead.
-constexpr glm::vec3 kFlashlightHand{-0.3f, -0.15f, 0.0f};
+// The flashlight is held low and a little to the left, by the weapon: from the eye, its shadows would all fall
+// straight behind what casts them, out of sight. It aims at what the player looks at, a few meters ahead. It was
+// 30 cm to the left, which the owner found too far (ADR-0187).
+constexpr glm::vec3 kFlashlightHand{-0.12f, -0.15f, 0.0f};
 constexpr float kFlashlightAimDistance = 8.0f;
 // The light of a shot, after the legacy handgun's: 0.7 grey, 45 degrees, 0.7 m in front of the eye.
 constexpr glm::vec3 kMuzzleFlashColor{1.11f, 1.0f, 0.72f};
@@ -2228,6 +2229,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     Player& newPlayer = world.Add<Player>(playerEntity);
     newPlayer.hard = options.hard;
     newPlayer.takesByHand = options.takeByHand;
+    newPlayer.flashlightCandela = options.flashlightCandela > 0.0f ? options.flashlightCandela : kFlashlightCandela;
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
     if (options.inventory) {
         newPlayer.inventory.emplace(kStartSlots);
@@ -2242,7 +2244,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.flashlight = AddLight(world, playerEntity, kFlashlightHand, glm::quatLookAtRH(flashlightAim, math::kUp),
                                     {.type = renderer::LightType::Spot,
                                      .color = kFlashlightColor,
-                                     .intensity = kFlashlightCandela,
+                                     .intensity = newPlayer.flashlightCandela,
                                      .range = kFlashlightRange,
                                      .innerAngle = kFlashlightInnerAngle,
                                      .outerAngle = kFlashlightOuterAngle,
@@ -2957,7 +2959,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             if (scene::Light* flashlight = world.TryGet<scene::Light>(state->flashlight)) {
                 const float brightness = FlashlightBrightness(state->torch, scene.LightClock());
                 flashlight->enabled = state->flashlightOn && brightness > 0.0f;
-                flashlight->intensity = kFlashlightCandela * brightness;
+                flashlight->intensity = state->flashlightCandela * brightness;
             }
             if (ecs::LocalTransform* hand = world.TryGet<ecs::LocalTransform>(state->flashlight)) {
                 const glm::vec2 aim = FlashlightAim(state->torch) * scene.ShakeScale();

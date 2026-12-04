@@ -1,5 +1,5 @@
 {
-    "comment": "A candle's flame: a small flipbook flame standing up, and its small flickering light.",
+    "comment": "A candle's flame: a small flipbook flame standing up, and its small flickering light, of one candela, as a candle gives (ADR-0187).",
     "texture": "fire.ktx2",
     "columns": 8,
     "rows": 8,
@@ -59,7 +59,7 @@
     },
     "light": {
         "temperature": 1800,
-        "intensity": 3,
+        "intensity": 1,
         "range": 3,
         "radius": 0.02,
         "offset": [

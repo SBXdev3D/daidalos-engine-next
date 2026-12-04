@@ -7,6 +7,7 @@
 #include <daidalos/math/Axes.hpp>
 
 #include <game/Menus.hpp>
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -92,6 +93,23 @@ std::string_view PromptOf(UseKind kind) {
     return {};
 }
 
+// A wound (ADR-0187): the blood at the edges a blow brings, and what stays of it while the side it came from shows.
+constexpr float kBlowEdges = 0.8f;
+constexpr float kLingerEdges = 0.4f;
+// Below this health the edges stay red, up to this much of them at the last point.
+constexpr int kLowHealth = 35;
+constexpr float kLowHealthEdges = 0.6f;
+// How dark the view is in death, besides the blood.
+constexpr float kDeathShade = 0.3f;
+// The blot is this many heights of the view across, its heart this share of it past the edge.
+constexpr float kBlotSize = 1.3f;
+constexpr float kBlotOut = 0.22f;
+
+float Smooth(float x) {
+    x = std::clamp(x, 0.0f, 1.0f);
+    return x * x * (3.0f - (2.0f * x));
+}
+
 ui::TextStyle Label(glm::vec4 color, ui::Align horizontal) {
     return {.size = kLabelSize,
             .color = color,
@@ -107,7 +125,33 @@ core::Result<HudAssets> LoadHud(scene::AssetLibrary& assets) {
     DAI_TRY(game::LoadInterface(assets, "Factory/gear.png", hud));
     DAI_TRY_ASSIGN(hud.icons, assets.LoadTexture("Factory/hud.png"));
     DAI_TRY_ASSIGN(hud.crosshair, assets.LoadTexture("Factory/crosshair.png"));
+    DAI_TRY_ASSIGN(hud.hurtEdges, assets.LoadTexture("Factory/hurt_edges.png"));
+    DAI_TRY_ASSIGN(hud.hurtBlot, assets.LoadTexture("Factory/hurt_blot.png"));
     return hud;
+}
+
+WoundView WoundViewOf(const Player& player) {
+    WoundView view;
+    if (player.dead) {
+        view.edges = 1.0f;
+        return view;
+    }
+    // A blow brings the blood to the edges at once; it ebbs as the flash ends, and some stays while the blow's side
+    // shows. Low on health, it does not leave.
+    const float side = player.hurtFromKnown ? player.hurtMarker / kHurtMarker : 0.0f;
+    const float low = static_cast<float>(kLowHealth - player.health) / static_cast<float>(kLowHealth - 5);
+    view.edges = std::max({kBlowEdges * Smooth(player.hurtTime / kHurtFlash), kLingerEdges * side * side,
+                           player.health < kLowHealth ? kLowHealthEdges * Smooth(low) : 0.0f});
+    if (side > 0.0f) {
+        const glm::vec3 from = player.hurtFrom - player.feet;
+        if (glm::dot(glm::vec2(from.x, from.z), glm::vec2(from.x, from.z)) > 1e-6f) {
+            // Yaw 0 looks along -Z and grows to the left, as the player's does; on the canvas, up is ahead.
+            const float angle = std::atan2(-from.x, -from.z) - player.yaw;
+            view.toward = {-std::sin(angle), -std::cos(angle)};
+            view.blot = Smooth(side * 1.5f);
+        }
+    }
+    return view;
 }
 
 void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std::string_view actionButton) {
@@ -115,39 +159,26 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std
     if (size.x <= 0.0f) {
         return;
     }
-
-    // Red over everything for a moment after a wound, and for as long as the player is dead.
-    if (player.hurtTime > 0.0f || player.dead) {
-        const float strength = player.dead ? 0.35f : 0.45f * player.hurtTime / 0.35f;
-        canvas.FillRect({{0.0f, 0.0f}, size}, {0.7f, 0.0f, 0.0f, strength});
-    }
-
     const glm::vec2 center = size * 0.5f;
-    // Where the last wound came from: an arc of red marks around the crosshair, toward it (ADR-0085).
-    if (player.hurtMarker > 0.0f && player.hurtFromKnown && !player.dead) {
-        const glm::vec3 toward = player.hurtFrom - player.feet;
-        // Yaw 0 looks along -Z and grows to the left, as the player's does.
-        const float angle = std::atan2(-toward.x, -toward.z) - player.yaw;
-        const float alpha = std::min(player.hurtMarker, 1.0f) * 0.85f;
-        const float radius = std::min(size.x, size.y) * 0.22f;
-        for (int mark = -6; mark <= 6; ++mark) {
-            const float at = angle + (static_cast<float>(mark) * 0.045f);
-            const glm::vec2 point = center + (glm::vec2(-std::sin(at), -std::cos(at)) * radius);
-            const float side = 16.0f - (std::abs(static_cast<float>(mark)) * 1.6f);
-            canvas.FillRect({point - (side * 0.5f), glm::vec2(side)}, {0.9f, 0.05f, 0.0f, alpha});
-        }
+
+    // Wounds (ADR-0187): blood at the edges of the view, and a blot of it on the side the last blow came from, its
+    // heart past the edge of the view so that its uneven rim shows there.
+    const WoundView wounds = WoundViewOf(player);
+    if (player.dead) {
+        canvas.FillRect({{0.0f, 0.0f}, size}, {0.05f, 0.0f, 0.0f, kDeathShade});
     }
-    // A hit: four marks around the crosshair, red when it killed (ADR-0085).
-    if (player.hitTime > 0.0f && !player.dead) {
-        const glm::vec4 color =
-            player.hitKilled ? glm::vec4(1.0f, 0.15f, 0.1f, 1.0f) : glm::vec4(1.0f, 1.0f, 1.0f, 0.9f);
-        for (const glm::vec2 corner :
-             {glm::vec2(-1.0f, -1.0f), glm::vec2(1.0f, -1.0f), glm::vec2(-1.0f, 1.0f), glm::vec2(1.0f, 1.0f)}) {
-            for (int step = 0; step < 3; ++step) {
-                const glm::vec2 point = center + (corner * (14.0f + (static_cast<float>(step) * 4.0f)));
-                canvas.FillRect({point - 2.0f, glm::vec2(4.0f)}, color);
-            }
-        }
+    if (wounds.edges > 0.0f) {
+        canvas.DrawImage(hud.hurtEdges, {{0.0f, 0.0f}, size}, {.color = {1.0f, 1.0f, 1.0f, wounds.edges}});
+    }
+    if (wounds.blot > 0.0f) {
+        // Where the way from the middle leaves the view.
+        const glm::vec2 way = glm::abs(wounds.toward);
+        const float out = std::min(way.x > 1e-4f ? center.x / way.x : 1e9f, way.y > 1e-4f ? center.y / way.y : 1e9f);
+        const float across = size.y * kBlotSize;
+        const glm::vec2 heart = center + (wounds.toward * (out + (across * kBlotOut)));
+        canvas.DrawImage(
+            hud.hurtBlot, {heart - (across * 0.5f), glm::vec2(across)},
+            {.color = {1.0f, 1.0f, 1.0f, wounds.blot}, .rotation = std::atan2(wounds.toward.y, wounds.toward.x)});
     }
     if (!player.dead && player.showCrosshair) {
         canvas.DrawImage(hud.crosshair, {center - (kCrosshairSize * 0.5f), glm::vec2(kCrosshairSize)},

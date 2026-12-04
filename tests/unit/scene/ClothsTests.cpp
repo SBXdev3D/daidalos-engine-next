@@ -399,7 +399,7 @@ TEST(StepCloths, OnlyClothsNearTheEyeAndNotFarBehindItMove) {
 TEST(StepCloths, MoreClothsThanAFrameMovesTakeTurns) {
     ecs::World world;
     const physics::PhysicsWorld physics;
-    // Eight curtains of 700 points round the eye: a frame moves 3200 points.
+    // Eight curtains of 700 points round the eye: a frame moves 1600 points, two of them.
     const LevelCloth tall{.size = {1.3f, 6.3f}, .gather = 0.5f, .folds = 4, .weight = 0.3f};
     std::vector<ecs::Entity> cloths;
     for (int index = 0; index < 8; ++index) {
@@ -408,12 +408,12 @@ TEST(StepCloths, MoreClothsThanAFrameMovesTakeTurns) {
     const renderer::Atmosphere windy{.wind = {0.0f, 0.0f, 1.5f}};
     const scene::ClothEye eye{.position = {5.0f, 1.7f, 0.0f}};
     std::vector<int> moved(cloths.size(), 0);
-    for (int frame = 0; frame < 6; ++frame) {
+    for (int frame = 0; frame < 8; ++frame) {
         ecs::PropagateTransforms(world);
         const scene::ClothStats stats =
             scene::StepCloths(world, physics, windy, eye, kFrame, static_cast<float>(frame) * kFrame);
         EXPECT_GE(stats.stepped, 1U);
-        EXPECT_LE(stats.points, 3200U);
+        EXPECT_LE(stats.points, 1600U);
         for (std::size_t index = 0; index < cloths.size(); ++index) {
             moved[index] += world.Get<JointMatrices>(cloths[index]).before.empty() ? 0 : 1;
         }
@@ -445,7 +445,7 @@ TEST(StepCloths, ARoomOfCurtainsInADraughtIsMovedWithinTheFramesPoints) {
         ecs::PropagateTransforms(world);
         const scene::ClothStats stats =
             scene::StepCloths(world, physics, {}, eye, kFrame, 1.0f + (static_cast<float>(frame) * kFrame));
-        EXPECT_LE(stats.points, 3200U);
+        EXPECT_LE(stats.points, 1600U);
         EXPECT_EQ(stats.asleep, 0U);
         points += stats.points;
     }

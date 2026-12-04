@@ -35,11 +35,12 @@ constexpr std::uint32_t kMostColumns = 40;
 constexpr std::uint32_t kMostRows = 28;
 
 // Meters from the eye within which cloths move, in front of it and behind it, and how many points of them at
-// most in a frame, the nearest first: some five curtains. Those left out of a frame come first in the next, and
-// are moved by the time of both, so that all of them move, less often.
+// most in a frame, the nearest first: some three curtains (halved after the owner's second play, ADR-0187). Those
+// left out the longest come first in the next, and are moved by the time they waited, two frames' at most, so
+// that all of them move, less often, and at their pace.
 constexpr float kReach = 18.0f;
 constexpr float kReachBehind = 5.0f;
-constexpr std::size_t kMostPoints = 3200;
+constexpr std::size_t kMostPoints = 1600;
 constexpr float kMostOwed = 1.0f / 30.0f;
 // Meters a second under which a cloth hangs still, and the seconds of that after which it is left to.
 constexpr float kStill = 0.02f;
@@ -297,6 +298,7 @@ ClothStats StepCloths(ecs::World& world, const physics::PhysicsWorld& physics, c
     }
     DAI_PROFILE_SCOPE("scene::StepCloths");
     struct Near {
+        int waited;
         float distance;
         ecs::Entity entity;
         glm::mat4 rail;
@@ -327,16 +329,20 @@ ClothStats StepCloths(ecs::World& world, const physics::PhysicsWorld& physics, c
             // Behind the eye, only those close enough to be heard of: in a shadow, in a mirror, at a turn of the head.
             const bool behind = glm::dot(((lowest + highest) * 0.5f) - eye.position, eye.forward) < -1.0f;
             if (distance < (behind ? kReachBehind : kReach)) {
-                // Those a frame left out are before the others, whatever their distance.
-                near.push_back({hung.owed > 0.0f ? distance - kReach : distance, entity, rail});
+                near.push_back({hung.waited, distance, entity, rail});
             } else {
                 hung.owed = 0.0f;
+                hung.waited = 0;
             }
         });
     if (seconds <= 0.0f) {
         return stats;
     }
-    std::ranges::sort(near, {}, &Near::distance);
+    // Those frames left out the longest first, whatever their distance, so that all of them take turns; then the
+    // nearest.
+    std::ranges::sort(near, [](const Near& a, const Near& b) {
+        return a.waited != b.waited ? a.waited > b.waited : a.distance < b.distance;
+    });
 
     const AirField air = AirOf(world, atmosphere);
     const bool windy = glm::dot(air.wind, air.wind) > 1e-6f;
@@ -347,11 +353,13 @@ ClothStats StepCloths(ecs::World& world, const physics::PhysicsWorld& physics, c
     for (const Near& one : near) {
         HungCloth& hung = world.Get<HungCloth>(one.entity);
         physics::Cloth& cloth = *hung.cloth;
-        // The nearest are stepped, as many as the frame's points allow, and one at least.
+        // As many are stepped, in that order, as the frame's points allow, and one at least.
         if (stats.stepped > 0 && stats.points + cloth.Points().size() > kMostPoints) {
             hung.owed = std::min(hung.owed + seconds, kMostOwed);
+            ++hung.waited;
             continue;
         }
+        hung.waited = 0;
         // The boxes of wind that reach it, and the characters that may.
         const glm::vec3 middle = (cloth.Lowest() + cloth.Highest()) * 0.5f;
         const float radius = glm::distance(cloth.Lowest(), cloth.Highest()) * 0.5f;

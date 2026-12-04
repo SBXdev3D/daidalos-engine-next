@@ -217,7 +217,8 @@ public:
                                                                     .cachePaths = m_options.cachePaths,
                                                                     .inventory = m_options.inventory,
                                                                     .hard = hard,
-                                                                    .takeByHand = m_options.takeByHand});
+                                                                    .takeByHand = m_options.takeByHand,
+                                                                    .flashlightCandela = m_options.flashlightCandela});
             if (!player) {
                 return tl::unexpected(player.error());
             }
