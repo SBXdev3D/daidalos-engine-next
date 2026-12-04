@@ -29,6 +29,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -117,6 +118,8 @@ public:
     struct DecalSpawn {
         glm::vec3 position{0.0f};
         glm::vec3 normal{0.0f, 1.0f, 0.0f};
+        /// The way the image's X lies on the surface (ADR-0185), for a mark thrown one way; none for any angle.
+        std::optional<glm::vec3> along;
         /// Meters across, and how deep it reaches into the surface and out of it.
         float size = 0.1f;
         float depth = 0.1f;
@@ -127,6 +130,10 @@ public:
         float metallic = 0.0f;
         float lifetime = 60.0f;
         float fade = 5.0f;
+        /// Seconds over which it spreads to its size from `from` of it (ADR-0185), as a pool does; 0 for a mark that
+        /// is whole at once.
+        float grow = 0.0f;
+        float from = 0.2f;
     };
     static constexpr std::size_t kMaxTransientDecals = 96;
     /// Rings on still water (ADR-0061): a step in a puddle, a shot into it. The 16 most recent show.
@@ -176,6 +183,10 @@ public:
     [[nodiscard]] std::span<const Noise> Noises() const { return m_noises; }
     void SpawnDecal(const DecalSpawn& spawn);
     [[nodiscard]] std::size_t TransientDecalCount() const { return m_transientDecals.size(); }
+    /// Leaves the marks of the particles that landed (ADR-0185): for each impact of an effect whose file gives a
+    /// "hitDecal", a decal there, unless another of its image is within its spacing. The application gives the
+    /// renderer's impacts each frame.
+    void LeaveMarks(std::span<const renderer::ParticleHit> hits);
 
     void SetPaused(bool paused);
     [[nodiscard]] bool IsPaused() const { return m_paused; }
@@ -277,10 +288,14 @@ private:
         float age = 0.0f;
         float lifetime = 0.0f;
         float fade = 0.0f;
+        float grow = 0.0f;
+        float from = 1.0f;
     };
     std::deque<TransientDecal> m_transientDecals;
     std::deque<renderer::Ripple> m_ripples;
     std::uint32_t m_decalSeed = 0x9e3779b9U;
+    /// From 0 to 1, the next of the decals' own numbers.
+    [[nodiscard]] float DecalRandom();
     /// The blasts' spin, the same in every run (ADR-0127).
     std::uint32_t m_blastSeed = 0x2545f491U;
     PowerCircuits m_power;

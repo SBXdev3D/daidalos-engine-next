@@ -136,6 +136,8 @@ public:
     /// updated. A file that no longer reads keeps its effect as it was, with a warning. For hot reload in
     /// development builds.
     std::vector<ParticleEffectAsset> ReloadChangedParticleEffects();
+    /// The mark an effect's particles leave where they land (ADR-0185), or null: most leave none.
+    [[nodiscard]] const ParticleHitDecal* HitDecalOf(renderer::ParticleEffectHandle effect) const;
 
     /// Returns a texture, loading it the first time, such as the image of particles. The handle lives as
     /// long as the library.
@@ -245,6 +247,8 @@ private:
     std::vector<renderer::ParticleEffectHandle> m_particleEffects;
     /// Effects loaded from files, by identity.
     std::unordered_map<std::string, EffectFile> m_effectFiles;
+    /// The marks of the effects that leave one, by effect.
+    std::unordered_map<renderer::ParticleEffectHandle, ParticleHitDecal> m_hitDecals;
     std::unordered_map<std::string, PrefabFile> m_prefabFiles;
     /// Ribbons loaded from files, by identity.
     std::unordered_map<std::string, RibbonFile> m_ribbonFiles;

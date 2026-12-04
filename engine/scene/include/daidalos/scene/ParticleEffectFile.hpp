@@ -6,12 +6,38 @@
 
 #include <daidalos/core/Result.hpp>
 #include <daidalos/renderer/Particles.hpp>
+#include <daidalos/rhi/Types.hpp>
 #include <daidalos/scene/Components.hpp>
 
+#include <glm/vec2.hpp>
+
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
 namespace daidalos::scene {
+
+/// The mark an effect's particles leave where they land (ADR-0185): a decal that comes and goes, as the stain of a
+/// drop of blood, of oil, of rain on dust.
+struct ParticleHitDecal {
+    /// The image's path, relative to the effect file's directory, and the image once the library has read it.
+    std::string texture;
+    rhi::TextureHandle image;
+    /// Meters across, picked between the two.
+    glm::vec2 size{0.1f, 0.1f};
+    float roughness = 0.6f;
+    /// Seconds it stays, over the last of which it fades.
+    float lifetime = 60.0f;
+    float fade = 5.0f;
+    /// No mark within this many meters of another of the same image: drops that land together leave one stain.
+    float spacing = 0.0f;
+    /// From 0 to 1: the share of the impacts that leave a mark.
+    float chance = 1.0f;
+    /// The most marks of this image at a time: one more takes the oldest away. The renderer draws only so many
+    /// decals (ADR-0060), and a fight must not take them all.
+    std::uint32_t most = 24;
+};
 
 /// A particle effect as a file describes it (ADR-0053): what its particles look like and how they move,
 /// the image they use, and how its emitters emit unless they say otherwise.
@@ -28,6 +54,8 @@ struct ParticleEffectFile {
     /// The six-way light maps, or empty.
     std::string lightPositive;
     std::string lightNegative;
+    /// What its particles leave where they land, or nothing.
+    std::optional<ParticleHitDecal> hitDecal;
     ParticleEmission emission;
 };
 
@@ -43,6 +71,9 @@ struct ParticleEffectFile {
 ///   "line", and "collision" "none", "bounce", "stick" or "die";
 /// - "onDeath" and "onHit" are objects with "effect", the path of another effect file relative to this
 ///   one's directory, and "count";
+/// - "hitDecal" is an object that gives ParticleHitDecal: "texture", the image's path relative to this file's
+///   directory, "size", a number or the two it is picked between, "roughness", "lifetime", "fade", "spacing",
+///   "chance" and "most"; an effect that has one reports its hits;
 /// - "emitter" gives ParticleEmission: "rate", "ratePerMeter", "bursts", a list of objects with "time",
 ///   "count", "interval" and "repeats", and "distance" and "radius", within which it may be seen;
 /// - "lightMaps" is the paths of the two six-way light maps, positive then negative;

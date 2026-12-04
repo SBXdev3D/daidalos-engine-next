@@ -20,6 +20,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <system_error>
 #include <tuple>
 #include <utility>
 
@@ -334,6 +335,14 @@ core::Result<ParticleEffectFile> AssetLibrary::ReadParticleEffect(const std::str
             *handle = *map;
         }
     }
+    if (parsed->hitDecal.has_value()) {
+        core::Result<rhi::TextureHandle> image = LoadTexture(directory + parsed->hitDecal->texture);
+        if (!image) {
+            return core::MakeError(image.error().code, kModule,
+                                   std::format("'{}': its hit decal: {}", identity, image.error().message));
+        }
+        parsed->hitDecal->image = *image;
+    }
     // The effects it spawns, loaded first; an effect that leads back to itself would never end.
     m_effectsReading.push_back(identity);
     struct Done {
@@ -370,9 +379,17 @@ core::Result<ParticleEffectAsset> AssetLibrary::LoadParticleEffect(std::string_v
     const std::filesystem::file_time_type written = std::filesystem::last_write_time(file, error);
     DAI_TRY_ASSIGN(ParticleEffectFile read, ReadParticleEffect(identity, file));
     DAI_TRY_ASSIGN(renderer::ParticleEffectHandle effect, CreateParticleEffect(read.desc));
+    if (read.hitDecal.has_value()) {
+        m_hitDecals[effect] = std::move(*read.hitDecal);
+    }
     const ParticleEffectAsset asset{effect, std::move(read.emission)};
     m_effectFiles.emplace(std::move(identity), EffectFile{asset, std::move(file), written});
     return asset;
+}
+
+const ParticleHitDecal* AssetLibrary::HitDecalOf(renderer::ParticleEffectHandle effect) const {
+    const auto found = m_hitDecals.find(effect);
+    return found != m_hitDecals.end() ? &found->second : nullptr;
 }
 
 bool AssetLibrary::UpdateMaterial(const Model& model, std::uint32_t index, const resources::MaterialData& values) {
@@ -473,6 +490,11 @@ std::vector<ParticleEffectAsset> AssetLibrary::ReloadChangedParticleEffects() {
             continue;
         }
         m_renderer->UpdateParticleEffect(loaded.asset.effect, read->desc);
+        if (read->hitDecal.has_value()) {
+            m_hitDecals[loaded.asset.effect] = std::move(*read->hitDecal);
+        } else {
+            m_hitDecals.erase(loaded.asset.effect);
+        }
         loaded.asset.emission = std::move(read->emission);
         reloaded.push_back(loaded.asset);
         DAI_LOG_INFO(kModule, "Reloaded particle effect '{}'", identity);

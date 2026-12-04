@@ -85,7 +85,8 @@ void EachPath(scene::Level& level, const std::function<void(std::string& path, c
 }
 
 /// The string keys of an effect file that name other files, relative to it.
-constexpr std::array<const char*, 4> kEffectPaths{"texture", "mesh", "onDeath.effect", "onHit.effect"};
+constexpr std::array<const char*, 5> kEffectPaths{"texture", "mesh", "onDeath.effect", "onHit.effect",
+                                                  "hitDecal.texture"};
 
 /// Each file under the root a reference may be in, by its path under the root.
 void EachFile(const std::filesystem::path& root, const std::function<void(const std::string& file)>& visit) {

@@ -6,6 +6,7 @@
 #include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
+#include <daidalos/scene/Decals.hpp>
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/Scene.hpp>
 #include <daidalos/scene/Systems.hpp>
@@ -286,6 +287,10 @@ void Scene::Extract(renderer::SceneView& view) {
         renderer::Decal decal = transient.decal;
         const float left = transient.lifetime - transient.age;
         decal.opacity *= transient.fade > 0.0f ? std::clamp(left / transient.fade, 0.0f, 1.0f) : 1.0f;
+        // One that spreads (ADR-0185) is as wide as its age makes it; its depth is its own.
+        const float grown = DecalGrowth(transient.age, transient.grow, transient.from);
+        decal.world[0] *= grown;
+        decal.world[1] *= grown;
         view.decals.push_back(decal);
     }
     ExtractRibbons(m_world, m_frameDelta, view);
@@ -619,21 +624,13 @@ void Scene::SpawnDecal(const DecalSpawn& spawn) {
     if (spawn.albedo.IsNull()) {
         return;
     }
-    // A frame on the surface: Z out of it, the image turned by a random angle about it.
-    const glm::vec3 out = glm::normalize(spawn.normal);
-    const glm::vec3 helper = std::abs(out.y) < 0.95f ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
-    glm::vec3 right = glm::normalize(glm::cross(helper, out));
-    glm::vec3 up = glm::cross(out, right);
-    m_decalSeed = m_decalSeed * 1664525U + 1013904223U;
-    const float angle = static_cast<float>(m_decalSeed >> 8U) / static_cast<float>(1U << 24U) * 6.2831853f;
-    const glm::vec3 turnedRight = right * std::cos(angle) + up * std::sin(angle);
-    up = glm::cross(out, turnedRight);
-    right = turnedRight;
+    // A frame on the surface: Z out of it, the image along the way it was thrown, or turned by a random angle.
+    const glm::mat3 frame = DecalFrame(spawn.normal, spawn.along, DecalRandom() * 6.2831853f);
     // The box projects along its -Z, which points into the surface.
     glm::mat4 world(1.0f);
-    world[0] = glm::vec4(right * spawn.size, 0.0f);
-    world[1] = glm::vec4(up * spawn.size, 0.0f);
-    world[2] = glm::vec4(out * spawn.depth, 0.0f);
+    world[0] = glm::vec4(frame[0] * spawn.size, 0.0f);
+    world[1] = glm::vec4(frame[1] * spawn.size, 0.0f);
+    world[2] = glm::vec4(frame[2] * spawn.depth, 0.0f);
     world[3] = glm::vec4(spawn.position, 1.0f);
     if (m_transientDecals.size() >= kMaxTransientDecals) {
         m_transientDecals.pop_front();
@@ -646,7 +643,48 @@ void Scene::SpawnDecal(const DecalSpawn& spawn) {
                                            .metallic = spawn.metallic,
                                            .angleFade = 0.2f},
                                  .lifetime = spawn.lifetime,
-                                 .fade = spawn.fade});
+                                 .fade = spawn.fade,
+                                 .grow = spawn.grow,
+                                 .from = spawn.from});
+}
+
+float Scene::DecalRandom() {
+    m_decalSeed = m_decalSeed * 1664525U + 1013904223U;
+    return static_cast<float>(m_decalSeed >> 8U) / static_cast<float>(1U << 24U);
+}
+
+void Scene::LeaveMarks(std::span<const renderer::ParticleHit> hits) {
+    for (const renderer::ParticleHit& hit : hits) {
+        const ParticleHitDecal* mark = m_assets->HitDecalOf(hit.effect);
+        if (mark == nullptr || mark->image.IsNull() || DecalRandom() >= mark->chance) {
+            continue;
+        }
+        // Drops that land together are one stain: no mark where one of the same image already is.
+        std::vector<glm::vec3> same;
+        for (const TransientDecal& transient : m_transientDecals) {
+            if (transient.decal.albedo == mark->image) {
+                same.emplace_back(transient.decal.world[3]);
+            }
+        }
+        if (mark->spacing > 0.0f && !ClearOfMarks(same, hit.position, mark->spacing)) {
+            continue;
+        }
+        // And only so many of them: the oldest makes room.
+        if (same.size() >= mark->most) {
+            const auto oldest = std::ranges::find_if(m_transientDecals, [mark](const TransientDecal& transient) {
+                return transient.decal.albedo == mark->image;
+            });
+            m_transientDecals.erase(oldest);
+        }
+        SpawnDecal({.position = hit.position,
+                    .normal = hit.normal,
+                    .size = glm::mix(mark->size.x, mark->size.y, DecalRandom()),
+                    .depth = 0.12f,
+                    .albedo = mark->image,
+                    .roughness = mark->roughness,
+                    .lifetime = mark->lifetime,
+                    .fade = mark->fade});
+    }
 }
 
 void Scene::AddRipple(const glm::vec3& position, float strength) {

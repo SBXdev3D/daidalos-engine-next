@@ -62,6 +62,10 @@ struct WeaponState {
 /// (ADR-0053), as a component of the camera entity. The level's emitters name their own files.
 struct ParticleEffects {
     daidalos::renderer::ParticleEffectHandle blood;
+    /// Drops thrown out of a wound, and those that fall from one that bleeds (ADR-0185): they stain where they land,
+    /// by their files' "hitDecal".
+    daidalos::renderer::ParticleEffectHandle bloodDrops;
+    daidalos::renderer::ParticleEffectHandle bloodDrip;
     daidalos::renderer::ParticleEffectHandle sparks;
     daidalos::renderer::ParticleEffectHandle gunSmoke;
     daidalos::renderer::ParticleEffectHandle muzzleFlash;
@@ -81,6 +85,9 @@ struct ParticleEffects {
     daidalos::rhi::TextureHandle holeNormal;
     daidalos::rhi::TextureHandle holeMetal;
     daidalos::rhi::TextureHandle bloodSplatter;
+    /// What a shot throws on a wall behind, drawn out along its way, and what a body that fell lies in (ADR-0185).
+    daidalos::rhi::TextureHandle bloodSpray;
+    daidalos::rhi::TextureHandle bloodPool;
 };
 
 /// What the level's bodies are made of, by body, from their materials' surface (ADR-0053): "concrete",

@@ -206,6 +206,48 @@ std::string RibbonErrorOf(std::string_view json) {
 
 } // namespace
 
+TEST(ParseParticleEffect, AHitDecalIsTheMarkItsParticlesLeaveAndMakesItReportItsHits) {
+    const core::Result<ParticleEffectFile> parsed = ParseParticleEffect(R"({
+        "texture": "drop.png", "collision": "die",
+        "hitDecal": {"texture": "../Decals/stain.png", "size": [0.05, 0.2], "roughness": 0.2, "lifetime": 90,
+                     "fade": 12, "spacing": 0.15, "chance": 0.5, "most": 12}})");
+    ASSERT_TRUE(parsed.has_value()) << parsed.error().message;
+    ASSERT_TRUE(parsed->hitDecal.has_value());
+    const scene::ParticleHitDecal& mark = *parsed->hitDecal;
+    EXPECT_EQ(mark.texture, "../Decals/stain.png");
+    EXPECT_FLOAT_EQ(mark.size.x, 0.05f);
+    EXPECT_FLOAT_EQ(mark.size.y, 0.2f);
+    EXPECT_FLOAT_EQ(mark.roughness, 0.2f);
+    EXPECT_FLOAT_EQ(mark.lifetime, 90.0f);
+    EXPECT_FLOAT_EQ(mark.fade, 12.0f);
+    EXPECT_FLOAT_EQ(mark.spacing, 0.15f);
+    EXPECT_FLOAT_EQ(mark.chance, 0.5f);
+    EXPECT_EQ(mark.most, 12U);
+    // Its image is the library's to read.
+    EXPECT_TRUE(mark.image.IsNull());
+    // The file did not ask for its hits: the mark does.
+    EXPECT_TRUE(parsed->desc.reportHits);
+    // Most effects leave nothing.
+    EXPECT_FALSE(ParseParticleEffect(R"({"texture": "a.png"})")->hitDecal.has_value());
+}
+
+TEST(ParseParticleEffect, AHitDecalNeedsAnImageAndParticlesThatLand) {
+    EXPECT_NE(
+        ErrorOf(R"({"texture": "a.png", "collision": "die", "hitDecal": {"size": 0.1}})").find("hitDecal.texture"),
+        std::string::npos);
+    EXPECT_NE(ErrorOf(R"({"texture": "a.png", "hitDecal": {"texture": "b.png"}})").find("collision"),
+              std::string::npos);
+    EXPECT_NE(ErrorOf(R"({"texture": "a.png", "collision": "die", "hitDecal": {"texture": "b.png", "chance": 2}})")
+                  .find("hitDecal"),
+              std::string::npos);
+    EXPECT_NE(ErrorOf(R"({"texture": "a.png", "collision": "die", "hitDecal": {"texture": "b.png", "most": 0}})")
+                  .find("hitDecal"),
+              std::string::npos);
+    EXPECT_NE(ErrorOf(R"({"texture": "a.png", "collision": "die", "hitDecal": {"texture": "b.png", "colour": 1}})")
+                  .find("hitDecal.colour"),
+              std::string::npos);
+}
+
 TEST(ParseRibbonEffect, ReadsEveryKey) {
     const core::Result<scene::RibbonEffectFile> parsed = scene::ParseRibbonEffect(R"({
         "comment": "An arc.",
