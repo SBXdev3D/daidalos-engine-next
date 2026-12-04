@@ -28,6 +28,8 @@ using namespace daidalos;
 /// The player's model (ADR-0143), and her pistol (ADR-0177), for the view from behind.
 constexpr std::string_view kInvestigator = "Manor/Characters/investigator/investigator.gltf";
 constexpr std::string_view kPistol = "Factory/Weapons/pistol_9mm/pistol_9mm.gltf";
+/// The same pistol with the hands that hold it (ADR-0178), for the first person.
+constexpr std::string_view kHands = "Factory/Weapons/pistol_9mm/pistol_9mm_hands.gltf";
 
 // The manor's controls, after the factory's (ADR-0145): aiming, the quick turn, and the camera's shoulder for the
 // view from behind. On a gamepad the left shoulder aims, as in the genre, and running moves to the left stick's
@@ -130,7 +132,8 @@ public:
                                           .actions = &actions,
                                           .holdAim = m_holdAim});
         }
-        return AddFirstPerson(scene, {.input = &app.Input(), .actions = &actions, .holdAim = m_holdAim});
+        return AddFirstPerson(
+            scene, {.input = &app.Input(), .actions = &actions, .holdAim = m_holdAim, .hands = std::string(kHands)});
     }
 
     [[nodiscard]] game::Instead PlayInsteadOfMenu(app::Application& app, scene::Scene& scene) override {

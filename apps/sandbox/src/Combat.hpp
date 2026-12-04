@@ -26,6 +26,13 @@ namespace sandbox {
 /// in the level's directory. Missing models leave the weapons invisible, with a warning.
 void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, const std::string& directory);
 
+/// Holds a weapon as another model (ADR-0178): the weapon with the hands that hold it, for a first person. The model
+/// stands where the weapon's own did, in the weapon's space, and plays the clips of the same names. path is under the
+/// asset root. Returns the model's root, which carries its animator; a null entity when the model cannot be loaded,
+/// which leaves the weapon as it was.
+daidalos::ecs::Entity HoldWeaponAs(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, WeaponKind weapon,
+                                   const std::string& path);
+
 /// What a zombie is besides its model. ragdoll is the model's .ragdoll.json file under the asset root (ADR-0131):
 /// it falls as one when it dies, or plays its die clip without one. creature names its breed ("dog", or the dead:
 /// ADR-0149), and pack the others it calls when it sees the player. wakes names what wakes it (ADR-0162): until

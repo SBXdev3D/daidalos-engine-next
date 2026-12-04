@@ -1323,7 +1323,7 @@ void PlaceWeapons(ecs::World& world, const Player& player, const Arsenal& arsena
             // takes it down, turned, and brings it back.
             const float kick = std::exp(-kKickSettle * player.sinceShot);
             float reload = 0.0f;
-            if (player.reloading && spec.reloadTime > 0.0f) {
+            if (player.reloading && spec.reloadTime > 0.0f && !player.hold.reloads) {
                 reload =
                     std::sin(glm::pi<float>() * std::clamp(1.0f - player.weaponBusy / spec.reloadTime, 0.0f, 1.0f));
             }
@@ -1732,7 +1732,53 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
     }
 }
 
+/// A model in the player's hands: an instance of it, as the eyes' child. A null entity when it cannot be.
+ecs::Entity HeldModel(scene::Scene& scene, ecs::Entity playerEntity, const std::string& path) {
+    ecs::World& world = scene.World();
+    core::Result<const scene::Model*> model = scene.Assets().LoadModel(path);
+    if (!model) {
+        DAI_LOG_WARNING("sandbox", "No model for a weapon: {}", core::Format(model.error()));
+        return {};
+    }
+    core::Result<ecs::Entity> instance = scene::Instantiate(world, **model);
+    if (!instance || !world.SetParent(*instance, playerEntity)) {
+        DAI_LOG_WARNING("sandbox", "Cannot hold the weapon '{}'", path);
+        if (instance) {
+            world.Destroy(*instance);
+        }
+        return {};
+    }
+    // Held right in front of the flashlight, a weapon would cast a shadow over half the room.
+    world.Each<scene::MeshRenderer>([&world, root = *instance](ecs::Entity entity, scene::MeshRenderer& renderer) {
+        renderer.castsShadows = renderer.castsShadows && !world.IsDescendantOf(entity, root);
+    });
+    world.Each<scene::SkinnedMeshRenderer>(
+        [&world, root = *instance](ecs::Entity entity, scene::SkinnedMeshRenderer& renderer) {
+            renderer.castsShadows = renderer.castsShadows && !world.IsDescendantOf(entity, root);
+        });
+    return *instance;
+}
+
 } // namespace
+
+ecs::Entity HoldWeaponAs(scene::Scene& scene, ecs::Entity playerEntity, WeaponKind weapon, const std::string& path) {
+    ecs::World& world = scene.World();
+    Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity);
+    if (arsenal == nullptr) {
+        return {};
+    }
+    const ecs::Entity model = HeldModel(scene, playerEntity, path);
+    if (model.IsNull()) {
+        return {};
+    }
+    // The player's components may have moved as the model's were added.
+    arsenal = world.TryGet<Arsenal>(playerEntity);
+    const auto kind = static_cast<std::size_t>(weapon);
+    world.Destroy(std::exchange(arsenal->models[kind], model));
+    arsenal->open[kind] = false;
+    PlaceWeapons(world, world.Get<Player>(playerEntity), *arsenal);
+    return model;
+}
 
 void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, const std::string& directory) {
     ecs::World& world = scene.World();
@@ -1750,26 +1796,7 @@ void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, const std::strin
 
     for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
         const std::string file = kWeapons[kind].model;
-        const std::string path = directory.empty() ? file : directory + "/" + file;
-        core::Result<const scene::Model*> model = scene.Assets().LoadModel(path);
-        if (!model) {
-            DAI_LOG_WARNING("sandbox", "No model for a weapon: {}", core::Format(model.error()));
-            continue;
-        }
-        core::Result<ecs::Entity> instance = scene::Instantiate(world, **model);
-        if (!instance || !world.SetParent(*instance, playerEntity)) {
-            DAI_LOG_WARNING("sandbox", "Cannot hold the weapon '{}'", path);
-            continue;
-        }
-        arsenal.models[kind] = *instance;
-        // Held right in front of the flashlight, a weapon would cast a shadow over half the room.
-        world.Each<scene::MeshRenderer>([&world, root = *instance](ecs::Entity entity, scene::MeshRenderer& renderer) {
-            renderer.castsShadows = renderer.castsShadows && !world.IsDescendantOf(entity, root);
-        });
-        world.Each<scene::SkinnedMeshRenderer>(
-            [&world, root = *instance](ecs::Entity entity, scene::SkinnedMeshRenderer& renderer) {
-                renderer.castsShadows = renderer.castsShadows && !world.IsDescendantOf(entity, root);
-            });
+        arsenal.models[kind] = HeldModel(scene, playerEntity, directory.empty() ? file : directory + "/" + file);
     }
     if (const ParticleEffects* effects = world.TryGet<ParticleEffects>(playerEntity)) {
         arsenal.barrelSmoke = world.Create();
