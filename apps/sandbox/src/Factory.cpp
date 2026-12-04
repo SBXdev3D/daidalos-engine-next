@@ -94,6 +94,9 @@ constexpr float kFlashlightOuterAngle = glm::radians(30.0f);
 // 30 cm to the left, which the owner found too far (ADR-0187).
 constexpr glm::vec3 kFlashlightHand{-0.12f, -0.15f, 0.0f};
 constexpr float kFlashlightAimDistance = 8.0f;
+// The lens of the flashlight lying in a level (ADR-0189), the vintage one both games have: it lies along its +Z, its
+// glass 15 cm out and 11 cm up.
+constexpr glm::vec3 kLyingFlashlightLens{0.0f, 0.106f, 0.165f};
 // The light of a shot, after the legacy handgun's: 0.7 grey, 45 degrees, 0.7 m in front of the eye.
 constexpr glm::vec3 kMuzzleFlashColor{1.11f, 1.0f, 0.72f};
 constexpr float kMuzzleFlashCandela = 150.0f; // As bright as before 2 m away.
@@ -124,6 +127,8 @@ struct Pickup {
     /// Whether it is laid on what is drawn under it when the level is built (ADR-0181): not with the level's
     /// "rests" tag at "false", for what is pinned to a wall or kept out of the level until it is given.
     bool rests = true;
+    /// The light of a flashlight left on (ADR-0189), a child of the pickup's entity; null for the rest.
+    ecs::Entity beam;
 };
 
 /// Where the item boxes are (ADR-0150): an entity tagged "item_box", opened with the interact key.
@@ -164,13 +169,33 @@ struct LoopedSound {
     bool followsLight = false;
 };
 
+/// The surfaces steps were recorded on (ADR-0189), and how many steps of each.
+constexpr std::array<std::pair<std::string_view, int>, 7> kStepSounds{
+    {{"wood", 6}, {"stone", 6}, {"concrete", 6}, {"gravel", 4}, {"cloth", 6}, {"metal", 6}, {"water", 6}}};
+/// A walking step's volume (ADR-0189). The files are all as loud (make_recorded_sounds.py): a step's loudest 50 ms
+/// stand about as high over a room's own sound as the room's own peaks do (the hall's fire, the rain), where the
+/// old steps stood 10 to 13 dB over it.
+constexpr float kStepVolume = 0.5f;
+/// A wooden door opening or closing (ADR-0189): its creak and its thud, spread over a second or two, as loud as the
+/// old motor's sounds were.
+constexpr float kHingedDoorVolume = 2.0f;
+/// Its handle tried while locked, and its key: short and sharp, they stand out at far less.
+constexpr float kDoorHandleVolume = 0.7f;
+/// Seconds a key takes to turn in a wooden door's lock before the door opens (ADR-0189): the recordings' length.
+constexpr float kKeyTurnSeconds = 1.0f;
+
 /// The sounds of the game, with the player's entity.
 struct SoundBank {
-    std::array<audio::ClipHandle, 4> steps;
-    /// Footsteps and impacts by what the surface is made of (ADR-0067), from make_surface_sounds.py in
-    /// daidalos-engine-next-scripts.
+    /// Footsteps by what the surface is made of (ADR-0067), recorded (ADR-0189: make_recorded_sounds.py in
+    /// daidalos-engine-next-scripts), and impacts, made by make_surface_sounds.py there.
     std::map<std::string, std::vector<audio::ClipHandle>, std::less<>> surfaceSteps;
     std::map<std::string, std::vector<audio::ClipHandle>, std::less<>> surfaceImpacts;
+    /// A wooden door on hinges (ADR-0189), recorded: opening, closing (it meets the frame 1 s in, as a leaf
+    /// does), tried while locked, unlocked by its key, and slammed by a scene.
+    std::vector<audio::ClipHandle> hingedOpen;
+    std::vector<audio::ClipHandle> hingedClose;
+    std::vector<audio::ClipHandle> hingedLocked;
+    std::vector<audio::ClipHandle> hingedUnlock;
     /// The mix the player's state asks for (ADR-0067): 0 normal, 1 hurt, 2 dead.
     int mixState = 0;
     std::array<audio::ClipHandle, kPickupKinds> pickups;
@@ -197,9 +222,6 @@ struct SoundBank {
     audio::ClipHandle hum;
     /// The thunder that follows a storm's strikes (ADR-0158): make_ambience_sounds.py.
     std::vector<audio::ClipHandle> thunder;
-    /// Seconds before the next stinger may play.
-    float stingerCooldown = 0.0f;
-    int hunting = 0;
     float ladderDistance = 0.0f;
     std::size_t lastStep = 0;
     std::minstd_rand random{std::random_device{}()};
@@ -257,7 +279,12 @@ struct Door {
     /// Meters from its hinge to its free edge, for a leaf on hinges: what stands there keeps it from closing
     /// (ADR-0180).
     float leafLength = 0.0f;
+    /// Seconds before an opened leaf moves: its key turns first (ADR-0189).
+    float wait = 0.0f;
 };
+
+/// What a door is heard doing (ADR-0189).
+enum class DoorSound { Open, Close, Locked, Unlock };
 
 /// The second leaf of a pair (ADR-0170): it swings as the door of its id does, on its own hinge.
 struct DoorLeaf {
@@ -434,8 +461,6 @@ void Say(Player& player, std::string message) {
 SoundBank LoadSounds(scene::Scene& scene) {
     const auto start = std::chrono::steady_clock::now();
     SoundBank bank;
-    bank.steps = {LoadSound(scene, "footstep1.wav"), LoadSound(scene, "footstep2.wav"),
-                  LoadSound(scene, "footstep3.wav"), LoadSound(scene, "footstep4.wav")};
     bank.pickups[static_cast<std::size_t>(PickupKind::Health)] = LoadSound(scene, "health_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Armor)] = LoadSound(scene, "armor_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::HandgunAmmo)] = LoadSound(scene, "handgun_ammo.wav");
@@ -447,11 +472,23 @@ SoundBank LoadSounds(scene::Scene& scene) {
     bank.pickups[static_cast<std::size_t>(PickupKind::Pouch)] = LoadSound(scene, "armor_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Item)] = LoadSound(scene, "misc_bonus.wav");
     bank.pickups[static_cast<std::size_t>(PickupKind::Map)] = LoadSound(scene, "misc_bonus.wav");
-    for (const char* surface : {"concrete", "metal", "wood", "tile", "water"}) {
-        for (int n = 1; n <= 4; ++n) {
-            bank.surfaceSteps[surface].push_back(LoadSound(scene, std::format("Surfaces/step_{}_{}.wav", surface, n)));
+    for (const auto& [surface, count] : kStepSounds) {
+        for (int n = 1; n <= count; ++n) {
+            bank.surfaceSteps[std::string(surface)].push_back(
+                LoadSound(scene, std::format("Surfaces/step_{}_{}.wav", surface, n)));
         }
     }
+    const auto doorSounds = [&scene](std::string_view kind, int count) {
+        std::vector<audio::ClipHandle> clips;
+        for (int n = 1; n <= count; ++n) {
+            clips.push_back(LoadSound(scene, std::format("Doors/{}_{}.wav", kind, n)));
+        }
+        return clips;
+    };
+    bank.hingedOpen = doorSounds("open", 3);
+    bank.hingedClose = doorSounds("close", 4);
+    bank.hingedLocked = doorSounds("locked", 4);
+    bank.hingedUnlock = doorSounds("unlock", 2);
     for (const char* surface : {"concrete", "metal", "wood", "tile", "glass", "flesh"}) {
         for (int n = 1; n <= 3; ++n) {
             bank.surfaceImpacts[surface].push_back(
@@ -821,6 +858,14 @@ std::optional<float> LadderTop(ecs::World& world, const glm::vec3& feet) {
     return top;
 }
 
+/// The recorded steps a surface sounds like (ADR-0189): tiles, ceramic, plaster, brick and glass as stone; the
+/// rest without steps of their own (plastic, rubber) as concrete.
+std::string_view StepSurface(std::string_view surface) {
+    return surface == "tile" || surface == "ceramic" || surface == "plaster" || surface == "brick" || surface == "glass"
+               ? std::string_view("stone")
+               : surface;
+}
+
 /// What the player stands on, for the sound of a step (ADR-0067): water where it pools, else the surface of
 /// the body under the feet; what has no surface or no sound of its own sounds like concrete.
 std::string_view GroundSurface(scene::Scene& scene, ecs::Entity entity, const Player& player, const SoundBank& bank) {
@@ -843,7 +888,7 @@ std::string_view GroundSurface(scene::Scene& scene, ecs::Entity entity, const Pl
         physics.CastRay(player.feet + math::kUp * 0.3f, -math::kUp, 1.0f, physics.CharacterBody(player.character));
     const BodySurfaces* surfaces = world.TryGet<BodySurfaces>(entity);
     const std::string_view surface =
-        hit.has_value() && surfaces != nullptr ? surfaces->Of(hit->body) : std::string_view{};
+        StepSurface(hit.has_value() && surfaces != nullptr ? surfaces->Of(hit->body) : std::string_view{});
     return bank.surfaceSteps.contains(surface) ? surface : std::string_view("concrete");
 }
 
@@ -1222,16 +1267,13 @@ void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, 
         return;
     }
     if (bank != nullptr) {
-        // Never the same one twice in a row.
-        const std::size_t offset = 1 + bank->random() % (bank->steps.size() - 1);
-        bank->lastStep = (bank->lastStep + offset) % bank->steps.size();
-        // The step of the surface underfoot, over the old step's thud.
+        // The step of the surface underfoot (ADR-0189), never the same one twice in a row.
         const auto steps = bank->surfaceSteps.find(GroundSurface(scene, entity, player, *bank));
-        if (steps != bank->surfaceSteps.end() && !steps->second.empty()) {
-            scene.Sounds().Play(steps->second[bank->lastStep % steps->second.size()],
-                                {.volume = 0.7f * player.stepVolume});
+        if (steps != bank->surfaceSteps.end() && steps->second.size() > 1) {
+            const std::size_t count = steps->second.size();
+            bank->lastStep = (bank->lastStep + 1 + (bank->random() % (count - 1))) % count;
+            scene.Sounds().Play(steps->second[bank->lastStep], {.volume = kStepVolume * player.stepVolume});
         }
-        scene.Sounds().Play(bank->steps[bank->lastStep], {.volume = 0.5f * player.stepVolume});
     }
     // A step carries a few meters, less crouching (ADR-0070).
     scene.MakeNoise({.position = player.feet, .reach = player.crouching ? 1.5f : 6.0f, .maker = entity});
@@ -1734,17 +1776,47 @@ void UpdateUse(scene::Scene& scene, ecs::Entity playerEntity) {
 
 void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     ecs::World& world = scene.World();
-    const SoundBank* bank = world.TryGet<SoundBank>(playerEntity);
-    const auto playAt = [&](audio::ClipHandle(SoundBank::* clip), const glm::vec3& position) {
-        if (bank != nullptr) {
-            scene.Sounds().Play(bank->*clip, {.position = position});
+    SoundBank* bank = world.TryGet<SoundBank>(playerEntity);
+    // A wooden leaf on hinges is heard as one (ADR-0189), recorded: its latch and hinges as it opens, the frame it
+    // meets as it closes (the recording a second long to it, as the leaf), its handle tried while locked, its key.
+    // A door that rises or slides is heard by its motor as it starts and as it stops.
+    const auto play = [&](const Door& door, DoorSound sound, float delay = 0.0f) {
+        if (bank == nullptr) {
+            return;
         }
-    };
-    // Each door sound with its caption (ADR-0075).
-    const auto playAtCaptioned = [&](audio::ClipHandle(SoundBank::* clip), const glm::vec3& position,
-                                     std::string_view caption) {
-        playAt(clip, position);
-        scene.ShowCaption({.text = std::string(caption), .seconds = 2.0f, .position = position, .reach = 15.0f});
+        const auto any = [bank](const std::vector<audio::ClipHandle>& clips) {
+            return clips.empty() ? audio::ClipHandle{} : clips[bank->random() % clips.size()];
+        };
+        const bool wooden = door.swing > 0.0f;
+        audio::ClipHandle clip;
+        switch (sound) {
+        case DoorSound::Open:
+            clip = wooden ? any(bank->hingedOpen) : bank->doorStart;
+            break;
+        case DoorSound::Close:
+            clip = wooden ? any(bank->hingedClose) : bank->doorStart;
+            break;
+        case DoorSound::Locked:
+            clip = wooden ? any(bank->hingedLocked) : audio::ClipHandle{};
+            break;
+        case DoorSound::Unlock:
+            clip = wooden ? any(bank->hingedUnlock) : audio::ClipHandle{};
+            break;
+        }
+        if (clip) {
+            const bool handle = sound == DoorSound::Locked || sound == DoorSound::Unlock;
+            const float volume = !wooden ? 1.0f : handle ? kDoorHandleVolume : kHingedDoorVolume;
+            scene.Sounds().Play(clip, {.position = door.middle, .volume = volume, .delay = delay});
+        }
+        // Each with its caption (ADR-0075).
+        static constexpr std::array<std::string_view, 4> kCaptions{"caption.door_open", "caption.door_close",
+                                                                   "caption.door_locked", "caption.door_unlock"};
+        if (clip || sound == DoorSound::Open || sound == DoorSound::Close) {
+            scene.ShowCaption({.text = std::string(kCaptions.at(static_cast<std::size_t>(sound))),
+                               .seconds = 2.0f,
+                               .position = door.middle,
+                               .reach = 15.0f});
+        }
     };
     Player& player = world.Get<Player>(playerEntity);
     const glm::vec3 eye = world.Get<ecs::LocalTransform>(playerEntity).translation;
@@ -1799,12 +1871,18 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             } else {
                 door.open = false;
                 door.openedForCamera = false;
-                playAtCaptioned(&SoundBank::doorStart, door.middle, "caption.door_close");
+                play(door, DoorSound::Close);
             }
         } else if (!door.open && (byHand ? used : distance < door.radius)) {
+            const bool shut =
+                door.sealed || (door.locked && !(door.key.empty() ? player.hasRedCard : HasKey(player, door.key)));
+            if (shut && used) {
+                // Its handle, tried (ADR-0189).
+                play(door, DoorSound::Locked);
+            }
             if (door.sealed) {
                 Say(player, "message.sealed");
-            } else if (door.locked && !(door.key.empty() ? player.hasRedCard : HasKey(player, door.key))) {
+            } else if (shut) {
                 // A door with a key says which: message.locked.<key> (ADR-0141).
                 Say(player, door.key.empty() ? std::string("message.locked") : "message.locked." + door.key);
             } else {
@@ -1814,6 +1892,12 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                     player.keys = player.inventory->Keys();
                     Say(player, "message.key_discarded." + door.key);
                 }
+                // A wooden door's key turns before it opens (ADR-0189).
+                const bool keyTurns = door.locked && door.swing > 0.0f;
+                if (keyTurns) {
+                    play(door, DoorSound::Unlock);
+                    door.wait = kKeyTurnSeconds;
+                }
                 door.locked = false;
                 door.open = true;
                 door.openedForCamera = false;
@@ -1821,7 +1905,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                 if (door.rise == 0.0f) {
                     door.openedFrom = eye;
                 }
-                playAtCaptioned(&SoundBank::doorStart, door.middle, "caption.door_open");
+                play(door, DoorSound::Open, keyTurns ? kKeyTurnSeconds : 0.0f);
             }
         }
         // A cinematic camera flies through the doors a player walks through (ADR-0120): those that open by
@@ -1835,7 +1919,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
                 if (door.rise == 0.0f) {
                     door.openedFrom = *camera;
                 }
-                playAtCaptioned(&SoundBank::doorStart, door.middle, "caption.door_open");
+                play(door, DoorSound::Open);
             }
             door.timeLeft = std::max(door.timeLeft, door.openedForCamera ? 1.0f : kDoorOpenTime);
         }
@@ -1845,13 +1929,18 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             if (door.timeLeft <= 0.0f && distance >= kDoorRadius) {
                 door.open = false;
                 door.openedForCamera = false;
-                playAtCaptioned(&SoundBank::doorStart, door.middle, "caption.door_close");
+                play(door, DoorSound::Close);
             }
+        }
+        if (door.wait > 0.0f) {
+            door.wait = std::max(door.wait - delta, 0.0f);
+            return;
         }
         const float step = kDoorSpeed * delta;
         const float rise = std::clamp(door.rise + (door.open ? step : -step), 0.0f, kDoorRise);
-        if (rise != door.rise && (rise == 0.0f || rise == kDoorRise)) {
-            playAt(&SoundBank::doorStop, door.middle);
+        // A motor stops; a wooden leaf's recordings end where it does.
+        if (rise != door.rise && (rise == 0.0f || rise == kDoorRise) && door.swing <= 0.0f && bank != nullptr) {
+            scene.Sounds().Play(bank->doorStop, {.position = door.middle});
         }
         if (door.swing > 0.0f) {
             // A leaf on hinges (ADR-0170): it swings away from who opened it.
@@ -2043,6 +2132,10 @@ void FillFurniture(ecs::World& world, const scene::MeshPicker& picker) {
                 world.Add<Inside>(thing);
                 for (const ecs::Entity drawn : scene::MeshPicker::Drawn(world, thing)) {
                     world.Remove<scene::MeshRenderer>(drawn);
+                }
+                // A flashlight put away does not shine out of its drawer (ADR-0189).
+                if (Pickup* pickup = world.TryGet<Pickup>(thing); pickup != nullptr) {
+                    world.Destroy(std::exchange(pickup->beam, {}));
                 }
             }
         }
@@ -2455,6 +2548,26 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                      std::string(tags.Value("item")), static_cast<int>(Number(tags, "floor", 0.0f)),
                                      tags.Value("rests") != "false"});
             ++world.Get<Player>(playerEntity).itemCount;
+            // A flashlight left anywhere is on (ADR-0189): it is found by its own beam, in the dark, until taken. It
+            // is the player's own light, from its lens; it goes out in an instant, so the radiance cache, which lags,
+            // leaves it out as it does the one carried (ADR-0137).
+            if (*pickup == PickupKind::Flashlight) {
+                const Player& state = world.Get<Player>(playerEntity);
+                const ecs::Entity beam =
+                    AddLight(world, entity, kLyingFlashlightLens, glm::angleAxis(glm::pi<float>(), math::kUp),
+                             {.type = renderer::LightType::Spot,
+                              .color = kFlashlightColor,
+                              .intensity = state.flashlightCandela,
+                              .range = kFlashlightRange,
+                              .innerAngle = kFlashlightInnerAngle,
+                              .outerAngle = kFlashlightOuterAngle,
+                              .radius = 0.02f,
+                              .moves = true});
+                if (const scene::LightTextures* textures = world.TryGet<scene::LightTextures>(state.flashlight)) {
+                    world.Add<scene::LightTextures>(beam, *textures);
+                }
+                world.Get<Pickup>(entity).beam = beam;
+            }
             world.Add<scene::SaveKey>(entity, keyOf(entity));
         } else if (tags.kind == "door" || tags.kind == "door_leaf") {
             // A door, or the second leaf of a pair (ADR-0170), which swings with the door of its id.
@@ -2834,7 +2947,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                         StartLoopedSounds(scene, player(), settings.classicMusic, settings.tour);
                     }
                 });
-    // The score follows the danger, and a stinger marks the moment a zombie starts the hunt (ADR-0068).
+    // The score follows the danger (ADR-0068); a stinger only where a sequence asks for one (ADR-0189).
     systems.Add("Tension", [&scene, &settings, player](ecs::World& world, core::Seconds delta) {
         const ecs::Entity entity = player();
         SoundBank* bank = world.IsAlive(entity) ? world.TryGet<SoundBank>(entity) : nullptr;
@@ -2886,7 +2999,6 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 scene.Sounds().Play(bank->stingers[bank->random() % bank->stingers.size()],
                                     {.volume = 0.6f, .bus = audio::Bus::Interface, .ducking = 0.6f});
                 scene.ShowCaption({.text = "caption.stinger", .seconds = 3.0f});
-                bank->stingerCooldown = 25.0f;
             }
         }
         if (!bank->tourMusic.IsNull() && !scene.InCinematic()) {
@@ -2941,14 +3053,8 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 {.low = fear > 0.0f ? (0.12f + (0.33f * fear)) * HeartbeatLevel(felt.heartbeat) : 0.0f});
         }
         world.Get<Player>(entity).kick = {};
-        bank->stingerCooldown = std::max(bank->stingerCooldown - static_cast<float>(delta.count()), 0.0f);
-        if (threat.hunting > 0 && bank->hunting == 0 && bank->stingerCooldown <= 0.0f && !bank->stingers.empty()) {
-            scene.Sounds().Play(bank->stingers[bank->random() % bank->stingers.size()],
-                                {.volume = 0.6f, .bus = audio::Bus::Interface, .ducking = 0.6f});
-            scene.ShowCaption({.text = "caption.stinger", .seconds = 3.0f});
-            bank->stingerCooldown = 25.0f;
-        }
-        bank->hunting = threat.hunting;
+        // A zombie that starts hunting plays no stinger (ADR-0189): it is heard by its own sounds, and the score's
+        // layers rise with the tension. A sequence still plays one where a scene wants it.
     });
     systems.Add("Lights", [&, player, handedOver = false](ecs::World& world, core::Seconds delta) mutable {
         const float seconds = static_cast<float>(delta.count());

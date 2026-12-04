@@ -246,6 +246,21 @@ TEST_F(AudioTest, PausedVoicesHoldTheirPlaceAndGoOn) {
     EXPECT_FALSE(m_sounds->IsPlaying(voice));
 }
 
+TEST_F(AudioTest, ALoopPlayedWhilePausedWaitsForThePauseToEnd) {
+    // A level's sounds are made while it is built behind a menu (ADR-0189): none is heard until the game goes on.
+    m_sounds->SetPaused(true);
+    const audio::VoiceHandle loop = m_sounds->Play(Clip("long.wav"), {.loop = true});
+    EXPECT_TRUE(loop);
+    EXPECT_FALSE(m_sounds->Play(Clip("short.wav")));
+    for (int block = 0; block < 10; ++block) {
+        EXPECT_FLOAT_EQ(Mix().left, 0.0f);
+    }
+    m_sounds->Update();
+    EXPECT_TRUE(m_sounds->IsPlaying(loop));
+    m_sounds->SetPaused(false);
+    EXPECT_GT(Mix().left, 0.1f);
+}
+
 TEST_F(AudioTest, DestroyingTheWorldSilencesIt) {
     m_sounds->Play(Clip("long.wav"), {.loop = true});
     EXPECT_GT(Mix().left, 0.1f);

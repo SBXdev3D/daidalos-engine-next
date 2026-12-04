@@ -24399,9 +24399,9 @@
         ],
         "rotation": [
           0.0,
-          0.6691306,
+          0.819152,
           0.0,
-          0.7431448
+          -0.5735764
         ]
       },
       "model": "../Factory/Showcase/vintage_flashlight/vintage_flashlight.gltf",
@@ -27059,7 +27059,7 @@
         "clip": "../Factory/Sounds/Ambience/fire.wav",
         "min_distance": 1.5,
         "max_distance": 12.0,
-        "volume": 0.7
+        "volume": 0.35
       },
       "id": 1007,
       "editor": {
@@ -27130,9 +27130,9 @@
       },
       "sound": {
         "clip": "../Factory/Sounds/Ambience/rain.wav",
-        "min_distance": 6.0,
+        "min_distance": 12.0,
         "max_distance": 30.0,
-        "volume": 0.8
+        "volume": 1.0
       },
       "id": 1010,
       "editor": {
@@ -27198,9 +27198,9 @@
       },
       "sound": {
         "clip": "../Factory/Sounds/Ambience/rain.wav",
-        "min_distance": 7.0,
+        "min_distance": 10.0,
         "max_distance": 26.0,
-        "volume": 0.8
+        "volume": 1.0
       },
       "id": 1013,
       "editor": {
@@ -29239,7 +29239,7 @@
         "clip": "../Factory/Sounds/Ambience/fire.wav",
         "min_distance": 1.0,
         "max_distance": 9.0,
-        "volume": 0.5
+        "volume": 0.35
       },
       "editor": {
         "folder": "Slice"

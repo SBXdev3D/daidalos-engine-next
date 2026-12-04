@@ -14,6 +14,7 @@ These terms cover this directory. The author's own files are under the repositor
 | `Sky/`, the six faces of the sky seen through the level's openings | Made by the project's author | Same as the repository |
 | Other textures (`*_d.png`, `*d.png` and the rest) | Free textures from a website | Free licence that allows commercial use |
 | `Source/`, the 2048 px albedo, normal, roughness, metalness and height maps provided in November 2026, and the `*.ktx2` files encoded from them | Provided by the project's author; origin not recorded yet | To be recorded |
+| `Sounds/Doors/` and the footsteps `Sounds/Surfaces/step_*.wav` (ADR-0189) | Recordings on [Freesound](https://freesound.org), cut and levelled by `make_recorded_sounds.py`: [Sounds/RECORDINGS.md](Sounds/RECORDINGS.md) lists each with its author | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `Sounds/` | Free sounds, and `enter_the_maze.ogg` converted from the original WAV | Free licence that allows commercial use |
 
 The source site and the exact licences of the free assets are not recorded yet. The author confirmed the terms above from memory, so check them before releasing the demo, and add any attribution they require. On 8 November 2026 the author confirmed that screenshots showing the textures can be published on Patreon.

@@ -12,9 +12,9 @@
     {
       "at": 0.0,
       "sound": {
-        "clip": "Factory/Sounds/door_stop.wav",
+        "clip": "Factory/Sounds/Doors/slam.wav",
         "entity": "Chapel door inside",
-        "volume": 2.6
+        "volume": 2.5
       }
     },
     {
@@ -25,11 +25,11 @@
       }
     },
     {
-      "at": 0.06,
+      "at": 0.6,
       "sound": {
-        "clip": "Factory/Sounds/Physics/hit_wood_heavy_1.wav",
+        "clip": "Factory/Sounds/Doors/unlock_2.wav",
         "entity": "Chapel door inside",
-        "volume": 2.2
+        "volume": 1.2
       }
     },
     {
@@ -47,10 +47,6 @@
         "entity": "Boss wakes",
         "volume": 2.0
       }
-    },
-    {
-      "at": 0.5,
-      "event": "stinger"
     },
     {
       "at": 1.4,

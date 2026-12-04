@@ -27,6 +27,11 @@ Universal Animation Library 1 and 2 · Ultimate Animated Animal Pack
 Poly Haven and its artists – polyhaven.com – CC0
 ambientCG – ambientcg.com – CC0
 
+[credits.sounds]
+Freesound and its recordists – freesound.org – CC0
+CastIronCarousel · pushkin · Fission9 · SecureSubset · conleec
+IENBA · j1987 · IPaddeh · DesignDean
+
 [credits.paintings]
 Arnold Böcklin · Thomas Burke after Henry Fuseli · Anthony van Dyck
 Caspar David Friedrich · Rembrandt · Jacob van Ruisdael

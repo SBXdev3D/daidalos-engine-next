@@ -360,7 +360,9 @@ VoiceHandle SoundWorld::Play(ClipHandle clip, const PlayOptions& options) {
     State& state = *m_state;
     ma_engine* engine = state.Engine();
     State::Clip* found = state.clips.TryGet(clip);
-    if (engine == nullptr || found == nullptr || state.paused || state.voices.Size() >= kMaxVoices) {
+    // Paused, a loop waits for the pause to end (a level's sounds, made while it is built behind a menu); a sound
+    // played once is not heard.
+    if (engine == nullptr || found == nullptr || (state.paused && !options.loop) || state.voices.Size() >= kMaxVoices) {
         return {};
     }
 
@@ -420,7 +422,7 @@ VoiceHandle SoundWorld::Play(ClipHandle clip, const PlayOptions& options) {
         const std::array<VoiceHandle, 1> just{handle};
         state.Simulate(just);
     }
-    if (ma_sound_start(state.voices.Get(handle).sound->Get()) != MA_SUCCESS) {
+    if (!state.paused && ma_sound_start(state.voices.Get(handle).sound->Get()) != MA_SUCCESS) {
         state.voices.Remove(handle);
         return {};
     }

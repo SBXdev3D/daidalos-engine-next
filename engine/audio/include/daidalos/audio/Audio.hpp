@@ -151,8 +151,8 @@ public:
     [[nodiscard]] core::Result<ClipHandle> Load(std::string_view path, const ClipOptions& options = {});
     [[nodiscard]] std::size_t ClipCount() const;
 
-    /// Returns a null voice if the clip is null, when silent, when paused, or when too many sounds are
-    /// playing.
+    /// Returns a null voice if the clip is null, when silent, when too many sounds are playing, or when paused
+    /// for a sound played once. A loop played while paused starts when the pause ends.
     VoiceHandle Play(ClipHandle clip, const PlayOptions& options = {});
     /// A voice that ended, or a null one, is ignored.
     void Stop(VoiceHandle voice);
@@ -175,7 +175,7 @@ public:
     [[nodiscard]] std::size_t VoiceCount() const;
 
     /// Holds every voice where it is, for a game's pause menu, and lets them go on when unpaused. New
-    /// voices do not start while paused.
+    /// voices do not start while paused: loops wait, sounds played once are dropped.
     void SetPaused(bool paused);
     [[nodiscard]] bool IsPaused() const;
 
