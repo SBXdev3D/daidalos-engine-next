@@ -26,6 +26,9 @@ enum class UseKind : std::uint8_t {
     Take,
     /// A piece of furniture, searched for what is in it (ADR-0182).
     Search,
+    /// A switch on a wall, and the lights of its circuit with it (ADR-0183).
+    SwitchOn,
+    SwitchOff,
     /// An item box and a typewriter (ADR-0150, ADR-0152).
     ItemBox,
     Typewriter,

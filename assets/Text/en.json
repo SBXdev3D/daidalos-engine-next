@@ -116,6 +116,8 @@
   "prompt.close": "Close",
   "prompt.take": "Take",
   "prompt.search": "Search",
+  "prompt.switch_on": "Switch on",
+  "prompt.switch_off": "Switch off",
   "prompt.item_box": "Open the box",
   "prompt.typewriter": "Use the typewriter",
   "prompt.turn": "Turn",

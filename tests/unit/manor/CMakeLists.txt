@@ -2,12 +2,13 @@
 # (ADR-0166): the files its level gives to read, its four scenes and who they wake, against its text and its models.
 # And its balance (ADR-0167): the house played through, as its level holds it, on both difficulties. And its first
 # person (ADR-0177): the head's motion and the weapon's, as numbers. And its controls (ADR-0180): the gamepad's buttons
-# for the inventory and the map.
+# for the inventory and the map. And its electric light (ADR-0183): the switches and the lights its level holds.
 dai_add_test(NAME daidalos_manor_tests
     SOURCES
         BalanceTests.cpp
         ControlsTests.cpp
         FirstPersonTests.cpp
+        LightsTests.cpp
         StoryTests.cpp
         ThirdPersonTests.cpp
     DEPS
