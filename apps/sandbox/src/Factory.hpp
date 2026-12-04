@@ -125,6 +125,9 @@ struct HoldMotion {
     glm::vec3 offset{0.0f};
     glm::vec3 turn{0.0f};
     float aim = 0.0f;
+    /// The view takes the weapon through a reload itself (ADR-0178), where its hands are seen at work: the game adds
+    /// no dip of its own.
+    bool reloads = false;
 };
 
 /// How the player's body moves. The defaults are the factory's, after the original demo: a Doom pace, a speed reached

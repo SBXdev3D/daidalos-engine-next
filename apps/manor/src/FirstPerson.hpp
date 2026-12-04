@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include "Factory.hpp"
 
@@ -74,6 +75,8 @@ struct ViewInput {
     /// The run is held and the body runs.
     bool running = false;
     bool reloading = false;
+    /// The weapon in hand is held by hands that are seen (ADR-0178): they take it through a reload.
+    bool hands = false;
     double gait = 0.0;
     /// Radians the view turned this frame, to the left and up.
     glm::vec2 turned{0.0f};
@@ -147,6 +150,8 @@ struct FirstPersonSetup {
     const daidalos::input::ActionMap* actions = nullptr;
     /// Aims as if the aim were held: for captures and tests, which send no input.
     bool holdAim = false;
+    /// The handgun with the hands that hold it (ADR-0178), a model under the asset root; empty for the handgun alone.
+    std::string hands;
 };
 
 /// Gives the scene's player its first-person view (ADR-0177): the head's motion and the weapon's, the body's own

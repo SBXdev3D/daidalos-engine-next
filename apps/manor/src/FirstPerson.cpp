@@ -4,6 +4,7 @@
 
 #include "FirstPerson.hpp"
 
+#include <daidalos/animation/Animation.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/math/Transform.hpp>
@@ -17,6 +18,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <utility>
 
 #include "Actions.hpp"
@@ -61,6 +63,11 @@ constexpr float kStairLeast = 0.5f;
 constexpr float kStairMost = 0.4f;
 // Turns a second of the spring that settles the eyes into a stance.
 constexpr float kStanceSpring = 2.3f;
+// With hands on the weapon (ADR-0178), it is held at the hip a little higher and nearer the middle of the view,
+// where more of them is seen. The hands' clips are made for this place (make_hands_clips_in_blender.py).
+constexpr glm::vec3 kHandsOffset{-0.012f, 0.02f, 0.0f};
+// Seconds the finger stays on the trigger after a shot from the hip.
+constexpr float kFingerStays = 1.2f;
 
 float Smooth(float amount) {
     amount = std::clamp(amount, 0.0f, 1.0f);
@@ -108,6 +115,37 @@ struct Eyes {
     float handoverTime = 0.0f;
     float handoverLength = 0.0f;
 };
+
+/// The hands on the handgun (ADR-0178), as a component of the player's entity: the model that has them, and the
+/// layer that plays the finger that fires over what the rest of them do.
+struct Hands {
+    ecs::Entity model;
+    std::size_t finger = 0;
+    bool onTrigger = false;
+    float lastSwitching = 10.0f;
+};
+
+/// What the game does not ask of the hands itself: the left hand that comes to a weapon drawn, and the finger, on the
+/// trigger to fire and with the sights on the eye, along the frame the rest of the time.
+void MoveHands(ecs::World& world, const sandbox::Player& player, Hands& hands, bool shot, float aim) {
+    animation::Animator* animator = world.TryGet<animation::Animator>(hands.model);
+    if (animator == nullptr) {
+        return;
+    }
+    const bool inHand = player.weapon == sandbox::WeaponKind::Handgun && !player.dead;
+    if (inHand && player.switching < hands.lastSwitching) {
+        animator->Play("draw", {.loop = false, .fade = 0.0f, .restart = true});
+    }
+    hands.lastSwitching = player.switching;
+    if (shot && inHand) {
+        animator->Play("finger_pull", {.loop = false, .fade = 0.0f, .restart = true}, hands.finger);
+    }
+    const bool wanted = inHand && !player.reloading && (aim > 0.4f || player.sinceShot < kFingerStays);
+    if (wanted != hands.onTrigger) {
+        hands.onTrigger = wanted;
+        animator->SetLayerWeight(hands.finger, wanted ? 1.0f : 0.0f, wanted ? (shot ? 0.0f : 0.1f) : 0.3f);
+    }
+}
 
 glm::vec3 EyePosition(const scene::Scene& scene, const sandbox::Player& player) {
     return glm::mix(player.previousFeet, player.feet, scene.FixedAlpha()) + (math::kUp * player.eyeHeight);
@@ -234,6 +272,8 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     told.aiming = eyes.aiming && player.switching >= 0.3f;
     told.running = running;
     told.reloading = player.reloading;
+    Hands* hands = world.TryGet<Hands>(playerEntity);
+    told.hands = hands != nullptr && player.weapon == sandbox::WeaponKind::Handgun;
     told.gait = glm::mix(player.previousGait, player.gait, static_cast<double>(scene.FixedAlpha()));
     told.turned = {std::remainder(player.yaw - eyes.lastYaw, glm::two_pi<float>()), player.pitch - eyes.lastPitch};
     told.health = std::clamp(static_cast<float>(player.health) / 80.0f, 0.0f, 1.0f);
@@ -265,6 +305,9 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     eyes.output = StepView(eyes.state, told, delta);
     player.view = eyes.output.view;
     player.hold = eyes.output.hold;
+    if (hands != nullptr) {
+        MoveHands(world, player, *hands, told.shot, eyes.output.hold.aim);
+    }
     if (eyes.handoverLength > 0.0f) {
         AddHandover(eyes, player, player.view);
         eyes.handoverTime += delta;
@@ -482,8 +525,15 @@ ViewOutput StepView(ViewState& state, const ViewInput& input, float delta) {
     // A reload is done where it is seen: the weapon comes up in front of the eyes, its muzzle up and its grip
     // turned in, against the game's own reload, which takes it down out of sight.
     const float reload = std::clamp(state.reload.value, 0.0f, 1.0f);
-    out.hold.offset += glm::vec3(-0.035f, 0.1f, 0.02f) * reload;
-    out.hold.turn += glm::vec3(glm::radians(34.0f), glm::radians(8.0f), glm::radians(-14.0f)) * reload;
+    if (input.hands) {
+        // With hands on it (ADR-0178) the reload is theirs: their clip brings the weapon up to where the hand that
+        // brings the magazine is seen to put it in, and neither the view nor the game moves it.
+        out.hold.reloads = true;
+        out.hold.offset += kHandsOffset * (1.0f - aim);
+    } else {
+        out.hold.offset += glm::vec3(-0.035f, 0.1f, 0.02f) * reload;
+        out.hold.turn += glm::vec3(glm::radians(34.0f), glm::radians(8.0f), glm::radians(-14.0f)) * reload;
+    }
 
     // A shot twists it in the hand, never twice the same; a blow shakes it.
     state.sinceShot += delta;
@@ -546,6 +596,18 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
     eyes.lastPitch = player.pitch;
     eyes.lastHurtTime = player.hurtTime;
     world.Add<Eyes>(playerEntity, eyes);
+    if (!setup.hands.empty()) {
+        // The handgun, held by hands. Without the model the handgun stays as it was, alone.
+        const ecs::Entity model = sandbox::HoldWeaponAs(scene, playerEntity, sandbox::WeaponKind::Handgun, setup.hands);
+        if (animation::Animator* animator = world.TryGet<animation::Animator>(model)) {
+            Hands hands;
+            hands.model = model;
+            hands.finger = animator->AddLayer({.roots = {"index_01_r"}});
+            animator->Play("finger_trigger", {.fade = 0.0f}, hands.finger);
+            animator->SetLayerWeight(hands.finger, 0.0f, 0.0f);
+            world.Add<Hands>(playerEntity, hands);
+        }
+    }
 
     // After the game's own: its movement on the fixed steps, its look and its weapons on the frames.
     scene.FixedSystems().Add("First person body", [&scene, playerEntity](ecs::World& world, core::Seconds step) {

@@ -2,6 +2,9 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/core/Result.hpp>
+#include <daidalos/resources/ModelData.hpp>
+
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
@@ -9,6 +12,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <set>
+#include <string>
 
 #include "FirstPerson.hpp"
 
@@ -408,6 +414,79 @@ TEST(FirstPersonTest, AReloadIsDoneWhereItIsSeen) {
     const manor::ViewOutput after = Hold(state, Standing(), 1.0f);
     EXPECT_NEAR(after.hold.offset.y, hip.hold.offset.y, 0.004f);
     EXPECT_NEAR(after.hold.turn.x, hip.hold.turn.x, glm::radians(0.5f));
+}
+
+TEST(FirstPersonTest, HandsTakeTheWeaponThroughAReloadThemselves) {
+    manor::ViewState state;
+    manor::ViewInput held = Standing();
+    held.hands = true;
+    const manor::ViewOutput hip = Hold(state, held, 0.5f);
+    manor::ViewInput reloading = held;
+    reloading.reloading = true;
+    const manor::ViewOutput during = Hold(state, reloading, 0.5f);
+    // Their clip moves the weapon in them (ADR-0178): the view leaves it where it holds it, and tells the game to
+    // add no dip of its own.
+    EXPECT_TRUE(during.hold.reloads);
+    EXPECT_NEAR(during.hold.offset.y, hip.hold.offset.y, 0.004f);
+    EXPECT_NEAR(during.hold.turn.x, hip.hold.turn.x, glm::radians(0.5f));
+    // A weapon alone keeps the game's dip.
+    manor::ViewState alone;
+    manor::ViewInput bare = Standing();
+    bare.reloading = true;
+    EXPECT_FALSE(Hold(alone, bare, 0.5f).hold.reloads);
+}
+
+TEST(FirstPersonTest, HandsAreHeldWhereTheyAreSeenAndTheSightsStayOnTheEye) {
+    manor::ViewState with;
+    manor::ViewState without;
+    manor::ViewInput held = Standing();
+    held.hands = true;
+    // At the hip, higher and nearer the middle of the view.
+    const manor::ViewOutput shown = Hold(with, held, 1.0f);
+    const manor::ViewOutput alone = Hold(without, Standing(), 1.0f);
+    EXPECT_GT(shown.hold.offset.y, alone.hold.offset.y + 0.015f);
+    EXPECT_LT(shown.hold.offset.x, alone.hold.offset.x - 0.008f);
+    // On the eye, where the weapon alone is: the sights are on the centre of the view either way.
+    manor::ViewInput aiming = Aiming();
+    aiming.hands = true;
+    const manor::ViewOutput raised = Hold(with, aiming, 1.5f);
+    const manor::ViewOutput raisedAlone = Hold(without, Aiming(), 1.5f);
+    EXPECT_NEAR(raised.hold.offset.x, raisedAlone.hold.offset.x, 0.001f);
+    EXPECT_NEAR(raised.hold.offset.y, raisedAlone.hold.offset.y, 0.001f);
+}
+
+// The handgun with hands is the handgun's own model with arms added (ADR-0178): the game holds it and plays it as it
+// does the handgun alone, by the same parts and the same clips.
+TEST(FirstPersonTest, TheHandsModelIsThePistolWithArms) {
+    const std::filesystem::path folder = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Factory/Weapons/pistol_9mm";
+    const daidalos::core::Result<daidalos::resources::ModelData> pistol =
+        daidalos::resources::LoadModelFile(folder / "pistol_9mm.gltf");
+    const daidalos::core::Result<daidalos::resources::ModelData> hands =
+        daidalos::resources::LoadModelFile(folder / "pistol_9mm_hands.gltf");
+    ASSERT_TRUE(pistol.has_value());
+    ASSERT_TRUE(hands.has_value());
+
+    std::set<std::string> nodes;
+    for (const daidalos::resources::ModelNode& node : hands->nodes) {
+        nodes.insert(node.name);
+    }
+    for (const daidalos::resources::ModelNode& node : pistol->nodes) {
+        EXPECT_TRUE(nodes.contains(node.name)) << node.name;
+    }
+    // The finger that fires has a layer of its own, by its root's name.
+    EXPECT_TRUE(nodes.contains("index_01_r"));
+    EXPECT_EQ(hands->skins.size(), 1U);
+
+    std::set<std::string> clips;
+    for (const daidalos::resources::AnimationData& clip : hands->animations) {
+        clips.insert(clip.name);
+    }
+    for (const daidalos::resources::AnimationData& clip : pistol->animations) {
+        EXPECT_TRUE(clips.contains(clip.name)) << clip.name;
+    }
+    for (const char* clip : {"draw", "finger_trigger", "finger_pull"}) {
+        EXPECT_TRUE(clips.contains(clip)) << clip;
+    }
 }
 
 TEST(FirstPersonTest, AWallPushesTheWeaponBackAndUpAndOffTheEye) {
