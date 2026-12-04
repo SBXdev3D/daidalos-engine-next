@@ -110,10 +110,12 @@
   "message.saved": "Partie sauvegardée",
   "message.checkpoint": "Point de sauvegarde",
   "message.door_blocked": "Quelque chose gêne.",
+  "message.search.nothing": "Rien là-dedans.",
 
   "prompt.open": "Ouvrir",
   "prompt.close": "Fermer",
   "prompt.take": "Prendre",
+  "prompt.search": "Fouiller",
   "prompt.item_box": "Ouvrir la malle",
   "prompt.typewriter": "Utiliser la machine à écrire",
   "prompt.turn": "Tourner",

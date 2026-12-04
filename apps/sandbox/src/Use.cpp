@@ -66,4 +66,9 @@ bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius) {
     return std::atan2(y, x) <= turned + margin;
 }
 
+bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& high) {
+    return at.x >= low.x && at.x <= high.x && at.z >= low.z && at.z <= high.z && at.y >= low.y &&
+           at.y <= high.y - kOnTop;
+}
+
 } // namespace sandbox

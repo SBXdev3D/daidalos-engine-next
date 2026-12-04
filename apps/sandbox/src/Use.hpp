@@ -24,6 +24,8 @@ enum class UseKind : std::uint8_t {
     Close,
     /// Something lying there, taken.
     Take,
+    /// A piece of furniture, searched for what is in it (ADR-0182).
+    Search,
     /// An item box and a typewriter (ADR-0150, ADR-0152).
     ItemBox,
     Typewriter,
@@ -66,6 +68,13 @@ struct OpenLeaf {
 
 /// Whether someone standing at a place, radius meters wide, is where the leaf passes as it closes.
 [[nodiscard]] bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius);
+
+/// A thing whose origin is within this of a piece of furniture's top lies on it, not in it (ADR-0182).
+inline constexpr float kOnTop = 0.03f;
+
+/// Whether a thing at a place is in a piece of furniture that is searched, whose box in the world goes from low to
+/// high: inside the box, and not on its top.
+[[nodiscard]] bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& high);
 
 /// What the player is about to use (ADR-0180): found on each step, shown as the prompt, and done on the action
 /// button. name is the text key of what it is, for the things that have one: an item's.
