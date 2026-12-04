@@ -16,8 +16,9 @@ namespace {
 
 // Steps within a step: a cloth of stiff links is solved a little at a time.
 constexpr int kSubsteps = 4;
-// The longest step it takes at once: a frame that took longer moves it as one of this length.
-constexpr float kLongestStep = 1.0f / 30.0f;
+// The longest step it takes at once: a frame that took longer moves it as one of this length. Three frames at 60
+// a second, for cloths that take turns (ADR-0187).
+constexpr float kLongestStep = 1.0f / 20.0f;
 // Meters between a point and what it lies against.
 constexpr float kThickness = 0.03f;
 // Newtons on a square meter of cloth for each (m/s)² of air square on it: half the air's density times a sheet's

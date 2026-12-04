@@ -45,6 +45,9 @@ struct FactoryOptions {
     bool takeByHand = false;
     /// The gamepad's Back opens the menu, as Start does. A game with a screen of its own for it binds it there.
     bool backOpensMenu = true;
+    /// The flashlight's candela on a full battery, for a game whose levels are exposed otherwise than the factory's;
+    /// 0 for the factory's (ADR-0187).
+    float flashlightCandela = 0.0f;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms

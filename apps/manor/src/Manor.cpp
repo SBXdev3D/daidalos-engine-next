@@ -30,6 +30,9 @@ constexpr std::string_view kInvestigator = "Manor/Characters/investigator/invest
 constexpr std::string_view kPistol = "Factory/Weapons/pistol_9mm/pistol_9mm.gltf";
 /// The same pistol with the hands that hold it (ADR-0178), for the first person.
 constexpr std::string_view kHands = "Factory/Weapons/pistol_9mm/pistol_9mm_hands.gltf";
+/// The flashlight's candela (ADR-0187). The house is exposed at EV 0 for its candles, three stops over the factory's
+/// EV 3, and the factory's 1090 cd burnt out whatever it lit.
+constexpr float kFlashlightCandela = 180.0f;
 
 // The manor's controls, after the factory's (ADR-0145): aiming, the quick turn, and the camera's shoulder for the
 // view from behind. On a gamepad the left shoulder aims, as in the genre, and running moves to the left stick's
@@ -61,7 +64,8 @@ public:
                                                            // with her hand (ADR-0180).
                                                            .inventory = true,
                                                            .takeByHand = true,
-                                                           .backOpensMenu = false})) {
+                                                           .backOpensMenu = false,
+                                                           .flashlightCandela = kFlashlightCandela})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.

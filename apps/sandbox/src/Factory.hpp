@@ -117,6 +117,10 @@ inline constexpr std::size_t kBoxSlots = 48;
 /// Meters walked between two footsteps, unless a view sets its own stride: the original demo's.
 inline constexpr float kStepDistance = 2.45f;
 
+/// Seconds a wound's flash lasts, the world muffled meanwhile, and the side it came from shows (ADR-0085, ADR-0187).
+inline constexpr float kHurtFlash = 0.35f;
+inline constexpr float kHurtMarker = 1.2f;
+
 /// What a first-person view adds to the player's eyes (ADR-0177): the head's own motion as the body walks, lands,
 /// breathes and is hit. The offset is in the space of the way the player faces: x to the right, y up, z back.
 /// Shots follow it, since they go where the eyes look.
@@ -190,15 +194,12 @@ struct Player {
     /// Seconds into the switch to the current weapon: the old one goes down, the new one comes up.
     float switching = 0.0f;
     bool dead = false;
-    /// Seconds left of the red flash of a wound.
+    /// Seconds left of the flash of a wound.
     float hurtTime = 0.0f;
-    /// Where the last wound came from, in the world, while its marker shows (ADR-0085).
+    /// Where the last wound came from, in the world, while its side shows (ADR-0085, ADR-0187).
     glm::vec3 hurtFrom{0.0f};
     bool hurtFromKnown = false;
     float hurtMarker = 0.0f;
-    /// Seconds left of the marker around the crosshair after a hit, and whether the hit killed (ADR-0085).
-    float hitTime = 0.0f;
-    bool hitKilled = false;
     /// Radians the last shots kicked the view up, which spring back (ADR-0085).
     float recoil = 0.0f;
     /// Seconds since the last shot: the weapon in hand kicks back, and settles.
@@ -214,6 +215,8 @@ struct Player {
     bool flashlightOn = false;
     /// Its sway, battery and faults (ADR-0058).
     FlashlightState torch;
+    /// Its beam's candela on a full battery: the game's (ADR-0187).
+    float flashlightCandela = 0.0f;
     /// The loose object in the player's hands (ADR-0073), carried in front of the eyes; firing throws it.
     daidalos::physics::BodyId held;
     /// Fire was pressed while holding: the object is thrown, and the weapon waits for the next press.
@@ -421,6 +424,8 @@ struct BuildOptions {
     bool hard = false;
     /// What lies in the level is taken with the action button (ADR-0180), not by walking up to it.
     bool takeByHand = false;
+    /// The flashlight's candela on a full battery; 0 for the factory's, made for its exposure (ADR-0187).
+    float flashlightCandela = 0.0f;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,

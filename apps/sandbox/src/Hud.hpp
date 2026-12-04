@@ -11,6 +11,7 @@
 
 #include <game/Interface.hpp>
 #include <game/Menus.hpp>
+#include <glm/vec2.hpp>
 
 #include <string_view>
 
@@ -29,13 +30,30 @@ struct HudAssets : game::InterfaceAssets {
     /// hud.png: health, armor, ammo and flashlight icons.
     daidalos::rhi::TextureHandle icons;
     daidalos::rhi::TextureHandle crosshair;
+    /// What a wound is shown with (ADR-0187): blood at the edges of the view, and a blot of it, laid past the edge
+    /// on the side a blow came from.
+    daidalos::rhi::TextureHandle hurtEdges;
+    daidalos::rhi::TextureHandle hurtBlot;
 };
 
 [[nodiscard]] daidalos::core::Result<HudAssets> LoadHud(daidalos::scene::AssetLibrary& assets);
 
+/// How the player's wounds show now (ADR-0187).
+struct WoundView {
+    /// How much of the blood at the edges of the view, from 0 to 1: a moment after a blow, more as health runs low,
+    /// all of it in death.
+    float edges = 0.0f;
+    /// How much of the blot on the side the last blow came from, from 0 to 1, and that side: the way to it from the
+    /// middle of the view, on the canvas (y down), of length 1.
+    float blot = 0.0f;
+    glm::vec2 toward{0.0f};
+};
+[[nodiscard]] WoundView WoundViewOf(const Player& player);
+
 /// The legacy demo's layout: health and armor at the bottom left, ammo at the bottom right, the
 /// flashlight icon at the top right and the crosshair in the middle, with the last message above it. Under the
-/// crosshair, what the action button would do now (ADR-0180), after the button's name.
+/// crosshair, what the action button would do now (ADR-0180), after the button's name. Wounds show as blood at the
+/// edges of the view (ADR-0187).
 void DrawHud(daidalos::ui::Canvas& canvas, const HudAssets& hud, const Player& player,
              std::string_view actionButton = {});
 

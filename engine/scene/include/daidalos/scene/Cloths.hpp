@@ -37,8 +37,11 @@ struct HungCloth {
     /// it is left to hang until something moves it.
     glm::mat4 rail{1.0f};
     float still = 0.0f;
-    /// The seconds of the frames that left it out, when there were more cloths near than a frame moves.
+    /// The seconds of the frames that left it out, when there were more cloths near than a frame moves, as much of
+    /// them as its next step makes up for; and how many frames left it out, which puts it before those that waited
+    /// less (ADR-0187).
     float owed = 0.0f;
+    int waited = 0;
 };
 
 /// The simulation a level's cloth is given: as many points as its size and its folds ask for.

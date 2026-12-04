@@ -173,9 +173,6 @@ constexpr float kGravity = 7.0f;
 constexpr float kFloorSearch = 0.5f; // Meters above a zombie where its floor is looked for.
 constexpr float kFloorDrop = 20.0f;  // Meters below it.
 
-constexpr float kHurtFlash = 0.35f;   // Seconds.
-constexpr float kHurtMarker = 1.2f;   // Seconds the direction of a wound shows.
-constexpr float kHitMarker = 0.18f;   // Seconds a hit's marker shows.
 constexpr float kZombieFlinch = 0.3f; // Seconds a wound stops a zombie.
 constexpr float kDeadMessageTime = 3600.0f;
 
@@ -1333,13 +1330,9 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
     }
     LandShot(scene, playerEntity, spec, eye.translation, aim, hits);
 
+    // A hit is seen where it lands, in the blood and the flinch, and heard: no marker says it (ADR-0187).
     const Wounds wounds = WoundZombies(scene, spec, eye.translation, hits, player.feet, arsenal);
-    if (wounds.hit) {
-        // A marker around the crosshair says the shot hit, red when it killed (ADR-0085).
-        player.hitTime = kHitMarker;
-        player.hitKilled = wounds.kills > 0;
-        player.kills += wounds.kills;
-    }
+    player.kills += wounds.kills;
 }
 
 } // namespace
@@ -2068,7 +2061,6 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     player.switching = std::min(player.switching + delta, kSwitchTime);
     player.hurtTime = std::max(player.hurtTime - delta, 0.0f);
     player.hurtMarker = std::max(player.hurtMarker - delta, 0.0f);
-    player.hitTime = std::max(player.hitTime - delta, 0.0f);
     player.barrelHeat = std::max(player.barrelHeat - delta, 0.0f);
     player.sinceShot = std::min(player.sinceShot + delta, 10.0f);
 
