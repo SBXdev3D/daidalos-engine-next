@@ -6,6 +6,7 @@
 #include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
+#include <daidalos/scene/Cloths.hpp>
 #include <daidalos/scene/Decals.hpp>
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/Scene.hpp>
@@ -238,6 +239,20 @@ void Scene::Extract(renderer::SceneView& view) {
 #endif
     ecs::PropagateTransforms(m_world);
     AnimateLights(m_world, m_lightClock, m_power);
+    {
+        // Cloths hang from where their entities are now, and move by the frame's time (ADR-0186): held still, as
+        // the particles are, while the scene is paused.
+        ClothEye eye;
+        if (m_cinematic.has_value()) {
+            const CameraKey key = CameraAt(m_cinematic->keys, m_cinematic->time, m_cinematic->path);
+            const glm::vec3 toward = key.target - key.position;
+            eye = {.position = key.position,
+                   .forward = glm::dot(toward, toward) > 1e-8f ? glm::normalize(toward) : glm::vec3(0.0f)};
+        } else if (const ecs::WorldTransform* camera = m_world.TryGet<ecs::WorldTransform>(m_activeCamera)) {
+            eye = {.position = glm::vec3(camera->matrix[3]), .forward = -glm::normalize(glm::vec3(camera->matrix[2]))};
+        }
+        StepCloths(m_world, m_physics, m_atmosphere, eye, m_frameDelta, static_cast<float>(m_lightClock));
+    }
     ExtractScene(m_world, view, m_activeCamera);
     // A camera cue has the camera, and a shake shakes whichever has it (ADR-0071).
     if (view.camera.has_value()) {

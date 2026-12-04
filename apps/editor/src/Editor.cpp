@@ -4649,6 +4649,13 @@ void Editor::DrawCreateItems() {
         entity.transform.scale = glm::vec3(4.0f);
         Create("Wind volume", std::move(entity));
     }
+    if (ImGui::MenuItem("Cloth")) {
+        // A curtain (ADR-0186): it hangs from where it is made, so that is put at a curtain pole's height.
+        scene::LevelEntity entity;
+        entity.cloth = scene::LevelCloth{};
+        entity.transform.translation.y += entity.cloth->size.y + 0.05f;
+        Create("Cloth", std::move(entity));
+    }
 }
 
 void Editor::RegisterCommands() {

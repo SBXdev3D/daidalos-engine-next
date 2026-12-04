@@ -8,6 +8,7 @@
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Blocks.hpp>
 #include <daidalos/scene/Bodies.hpp>
+#include <daidalos/scene/Cloths.hpp>
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/Scene.hpp>
 
@@ -383,6 +384,19 @@ void LevelInstance::Make(const LevelEntity& entity) {
                 world.Add<ModelInstance>(created, *model, *root);
             }
         } else {
+            DAI_LOG_WARNING(kModule, "Level entity {} '{}': {}", entity.id, entity.name, core::Format(model.error()));
+        }
+    }
+    if (entity.cloth) {
+        // Its own geometry, as a block's, laid flat: what moves it gives its joints (ADR-0186).
+        core::Result<const Model*> model =
+            assets.AddModel(ClothKey(*entity.cloth), MakeClothModel(*entity.cloth, assets.Root() / m_directory));
+        if (model && !(*model)->parts.empty()) {
+            const Model::Part& part = (*model)->parts.front();
+            world.Add<SkinnedMeshRenderer>(created, part.mesh, part.material, std::vector<ecs::Entity>{}, nullptr);
+            world.Add<JointMatrices>(created);
+            world.Add<HungCloth>(created, ClothDescOf(*entity.cloth));
+        } else if (!model) {
             DAI_LOG_WARNING(kModule, "Level entity {} '{}': {}", entity.id, entity.name, core::Format(model.error()));
         }
     }

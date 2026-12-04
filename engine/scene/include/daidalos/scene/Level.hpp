@@ -171,6 +171,30 @@ struct LevelBlock {
     [[nodiscard]] bool operator==(const LevelBlock&) const = default;
 };
 
+/// A cloth of a level (ADR-0186): a curtain, a banner, a sheet on a line, which hangs by its top edge, moves in the
+/// wind and gives way to who walks into it. Its top edge lies along the entity's X with its middle at the entity, it
+/// hangs down the entity's -Y, and its face looks along the entity's +Z. The entity's scale does not size it.
+struct LevelCloth {
+    /// Meters of cloth across and down, laid flat.
+    glm::vec2 size{1.6f, 2.4f};
+    /// The share of its width its top edge is hung over, from 0.3 to 1. Under 1 it is gathered and hangs in folds,
+    /// as many as `folds`.
+    float gather = 0.7f;
+    std::uint32_t folds = 4;
+    /// Kilograms a square meter: velvet is 0.4, a net curtain 0.08. The lighter, the more the air moves it.
+    float weight = 0.3f;
+    /// From 0, stiff as card, to 1, limp as silk.
+    float limp = 0.6f;
+    glm::vec3 color{0.42f, 0.07f, 0.07f};
+    /// A set of textures it is made of, as a block's (ADR-0159), which its color tints; empty for the color alone.
+    std::string material;
+    /// Meters the textures span before they repeat.
+    float tile = 1.0f;
+    /// The soft rim of light of a cloth with a pile, from 0 for none to 1 for velvet.
+    float sheen = 0.5f;
+    [[nodiscard]] bool operator==(const LevelCloth&) const = default;
+};
+
 /// An ambient sound of a level (ADR-0116): a clip that loops where the entity is, from the level's directory, heard
 /// up to its distance; a hum that follows its light fades with it.
 struct LevelSound {
@@ -211,6 +235,8 @@ struct LevelEntity {
     std::vector<PrefabOverride> overrides;
     /// Geometry of its own, for blocking out (ADR-0115).
     std::optional<LevelBlock> block;
+    /// A cloth that hangs there (ADR-0186).
+    std::optional<LevelCloth> cloth;
     /// A sound that loops there (ADR-0116).
     std::optional<LevelSound> sound;
     std::optional<Light> light;

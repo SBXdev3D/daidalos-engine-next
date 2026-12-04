@@ -600,9 +600,40 @@ bool InspectBlock(scene::LevelBlock& block) {
     return changed;
 }
 
+/// A cloth's size, folds and look (ADR-0186).
+bool InspectCloth(scene::LevelCloth& cloth) {
+    bool changed = false;
+    changed |= ImGui::DragFloat2("Size (m)", &cloth.size.x, 0.05f, 0.1f, 20.0f, "%.2f");
+    changed |= ImGui::SliderFloat("Gather", &cloth.gather, 0.3f, 1.0f, "%.2f");
+    if (cloth.gather < 0.99f) {
+        int folds = static_cast<int>(cloth.folds);
+        if (ImGui::SliderInt("Folds", &folds, 1, 6)) {
+            cloth.folds = static_cast<std::uint32_t>(folds);
+            changed = true;
+        }
+        ImGui::TextDisabled("Hung over %.2f m", cloth.size.x * cloth.gather);
+    }
+    changed |= ImGui::DragFloat("Weight (kg/m2)", &cloth.weight, 0.01f, 0.02f, 2.0f, "%.2f");
+    changed |= ImGui::SliderFloat("Limp", &cloth.limp, 0.0f, 1.0f, "%.2f");
+    changed |= ImGui::ColorEdit3("Color", &cloth.color.x);
+    changed |= InputString("Material", cloth.material);
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("A set of textures under the level's directory, without its ending:\n"
+                          "Kit/Materials/velvet reads velvet_d.ktx2, _n.ktx2 and _mr.ktx2.");
+    }
+    if (!cloth.material.empty()) {
+        changed |= ImGui::DragFloat("Tile (m)", &cloth.tile, 0.05f, 0.05f, 20.0f, "%.2f");
+    }
+    changed |= ImGui::SliderFloat("Sheen", &cloth.sheen, 0.0f, 1.0f, "%.2f");
+    ImGui::TextDisabled("Hangs from its origin: its top edge along X, down -Y, its face to +Z.\n"
+                        "Wind volumes and the level's wind move it.");
+    return changed;
+}
+
 bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
     bool changed = false;
     changed |= Section("Block", entity.block, InspectBlock);
+    changed |= Section("Cloth", entity.cloth, InspectCloth);
     changed |= Section("Sound", entity.sound, InspectSound);
     if (!entity.model.empty() || ImGui::GetIO().KeyAlt) {
         if (ImGui::CollapsingHeader("Model", ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -642,6 +673,10 @@ bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
         }
         if (!entity.block && ImGui::MenuItem("Block")) {
             entity.block = scene::LevelBlock{};
+            changed = true;
+        }
+        if (!entity.cloth && ImGui::MenuItem("Cloth")) {
+            entity.cloth = scene::LevelCloth{};
             changed = true;
         }
         if (!entity.body && ImGui::MenuItem("Loose object")) {
@@ -776,6 +811,9 @@ const char* KindLabel(const scene::LevelEntity& entity) {
     }
     if (entity.block) {
         return "B";
+    }
+    if (entity.cloth) {
+        return "C";
     }
     return ".";
 }

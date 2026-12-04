@@ -4,6 +4,7 @@ dai_add_test(NAME daidalos_scene_tests
         PoseTests.cpp
         BlocksTests.cpp
         BodiesTests.cpp
+        ClothsTests.cpp
         DecalsTests.cpp
         EffectDocumentTests.cpp
         AssertCapture.hpp

@@ -1,5 +1,6 @@
 dai_add_test(NAME daidalos_physics_tests
     SOURCES
+        ClothTests.cpp
         FactoryLevelTests.cpp
         PhysicsWorldTests.cpp
         RagdollTests.cpp

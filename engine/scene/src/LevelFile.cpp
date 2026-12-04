@@ -446,6 +446,36 @@ core::Result<FogVolume> ReadFog(Reader reader) {
     return fog;
 }
 
+core::Result<LevelCloth> ReadCloth(Reader reader) {
+    LevelCloth cloth;
+    DAI_LEVEL_TRY(reader.Vector("size", cloth.size));
+    DAI_LEVEL_TRY(reader.Number("gather", cloth.gather));
+    DAI_LEVEL_TRY(reader.Count("folds", cloth.folds));
+    DAI_LEVEL_TRY(reader.Number("weight", cloth.weight));
+    DAI_LEVEL_TRY(reader.Number("limp", cloth.limp));
+    DAI_LEVEL_TRY(reader.Vector("color", cloth.color));
+    DAI_LEVEL_TRY(reader.Text("material", cloth.material));
+    DAI_LEVEL_TRY(reader.Number("tile", cloth.tile));
+    DAI_LEVEL_TRY(reader.Number("sheen", cloth.sheen));
+    if (!(cloth.size.x > 0.0f) || !(cloth.size.y > 0.0f)) {
+        return Invalid(reader.Where() + ".size", "must be above 0, across and down");
+    }
+    if (!(cloth.gather >= 0.3f) || cloth.gather > 1.0f) {
+        return Invalid(reader.Where() + ".gather", "must be from 0.3 to 1");
+    }
+    if (!(cloth.weight > 0.0f)) {
+        return Invalid(reader.Where() + ".weight", "must be above 0");
+    }
+    if (!(cloth.limp >= 0.0f) || cloth.limp > 1.0f) {
+        return Invalid(reader.Where() + ".limp", "must be from 0 to 1");
+    }
+    if (!(cloth.tile > 0.0f)) {
+        return Invalid(reader.Where() + ".tile", "must be above 0");
+    }
+    DAI_LEVEL_TRY(reader.Finish());
+    return cloth;
+}
+
 core::Result<WindVolume> ReadWind(Reader reader) {
     WindVolume wind;
     DAI_LEVEL_TRY(reader.Vector("velocity", wind.velocity));
@@ -609,6 +639,7 @@ core::Result<LevelEntity> ReadEntity(const JsonObject& object, std::size_t index
     }
     DAI_LEVEL_TRY(component("light", entity.light, &ReadLight));
     DAI_LEVEL_TRY(component("block", entity.block, &ReadBlock));
+    DAI_LEVEL_TRY(component("cloth", entity.cloth, &ReadCloth));
     DAI_LEVEL_TRY(component("sound", entity.sound, &ReadSound));
     DAI_LEVEL_TRY(component("visibility", entity.visibility, &ReadVisibility));
     DAI_LEVEL_TRY(component("decal", entity.decal, &ReadDecal));
@@ -839,6 +870,23 @@ Json WriteFog(const FogVolume& fog) {
     Put(object, "noise_velocity", fog.noiseVelocity, fallback.noiseVelocity);
     Put(object, "glow", fog.glow, fallback.glow);
     Put(object, "enabled", fog.enabled, fallback.enabled);
+    return Json{std::move(object)};
+}
+
+Json WriteCloth(const LevelCloth& cloth) {
+    const LevelCloth fallback;
+    JsonObject object;
+    object.emplace("size", Vector(cloth.size));
+    Put(object, "gather", cloth.gather, fallback.gather);
+    Put(object, "folds", static_cast<float>(cloth.folds), static_cast<float>(fallback.folds));
+    Put(object, "weight", cloth.weight, fallback.weight);
+    Put(object, "limp", cloth.limp, fallback.limp);
+    Put(object, "color", cloth.color, fallback.color);
+    if (!cloth.material.empty()) {
+        object.emplace("material", Json{cloth.material});
+    }
+    Put(object, "tile", cloth.tile, fallback.tile);
+    Put(object, "sheen", cloth.sheen, fallback.sheen);
     return Json{std::move(object)};
 }
 
@@ -1095,6 +1143,9 @@ Json WriteEntity(const LevelEntity& entity) {
     if (entity.fog) {
         object.emplace("fog", WriteFog(*entity.fog));
     }
+    if (entity.cloth) {
+        object.emplace("cloth", WriteCloth(*entity.cloth));
+    }
     if (entity.wind) {
         object.emplace("wind", WriteWind(*entity.wind));
     }
@@ -1196,7 +1247,7 @@ bool LevelEntity::operator==(const LevelEntity& other) const {
            weather == other.weather && ribbon == other.ribbon && lightning == other.lightning && game == other.game &&
            visibility == other.visibility && decal == other.decal && wet == other.wet && cell == other.cell &&
            trigger == other.trigger && body == other.body && editing == other.editing && overrides == other.overrides &&
-           block == other.block && sound == other.sound && joints == other.joints;
+           block == other.block && cloth == other.cloth && sound == other.sound && joints == other.joints;
 }
 
 const LevelEntity* Level::Find(std::uint64_t id) const {
@@ -1404,6 +1455,12 @@ void Relocate(Level& level, std::string_view fromLevelPath, std::string_view toL
         }
         if (entity.sound) {
             move(entity.sound->clip);
+        }
+        if (entity.block) {
+            move(entity.block->material);
+        }
+        if (entity.cloth) {
+            move(entity.cloth->material);
         }
         if (entity.particles) {
             move(entity.particles->effect);

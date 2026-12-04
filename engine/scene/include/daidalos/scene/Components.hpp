@@ -64,6 +64,15 @@ struct SkinnedMeshRenderer {
     bool castsShadows = true;
 };
 
+/// ECS component: the joints of the entity's SkinnedMeshRenderer as matrices in the world, given by what moves
+/// them (ADR-0186) in place of entities: a cloth has hundreds of joints, and no use for an entity each. One for each
+/// joint the mesh's skin names. `before` is where they were when the last view was extracted, for motion vectors;
+/// empty, they did not move. A renderer with joint entities does not read it.
+struct JointMatrices {
+    std::vector<glm::mat4> now;
+    std::vector<glm::mat4> before;
+};
+
 /// ECS component: the world matrix of a drawn entity, or of a joint, when the last view was extracted.
 /// ExtractScene adds and updates it, and gives it to the renderer as the previous matrix, from which
 /// motion vectors come (ADR-0037).

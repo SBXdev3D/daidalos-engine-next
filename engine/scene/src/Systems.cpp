@@ -331,8 +331,18 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
                                            (static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(inverseBind)) *
                                             0x9E3779B97F4A7C15ULL);
         const auto written = skeletons.find(skeleton);
-        if (!component.joints.empty() && written != skeletons.end() && written->second.inverseBind == inverseBind &&
-            *written->second.joints == component.joints) {
+        // Joints that are no entities are given as matrices by what moves them: a cloth's (ADR-0186).
+        const JointMatrices* given = component.joints.empty() ? world.TryGet<JointMatrices>(entity) : nullptr;
+        if (given != nullptr && given->now.empty()) {
+            given = nullptr;
+        }
+        if (given != nullptr) {
+            const std::vector<glm::mat4>& before =
+                given->before.size() == given->now.size() ? given->before : given->now;
+            view.jointMatrices.insert(view.jointMatrices.end(), given->now.begin(), given->now.end());
+            view.previousJointMatrices.insert(view.previousJointMatrices.end(), before.begin(), before.end());
+        } else if (!component.joints.empty() && written != skeletons.end() &&
+                   written->second.inverseBind == inverseBind && *written->second.joints == component.joints) {
             firstJoint = written->second.firstJoint;
         } else {
             bool whole = true;
@@ -354,13 +364,14 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
                 skeletons.try_emplace(skeleton, WrittenSkeleton{&component.joints, inverseBind, firstJoint});
             }
         }
-        view.draws.push_back({.mesh = component.mesh,
-                              .world = transform.matrix,
-                              .material = component.material,
-                              .firstJoint = component.joints.empty() ? renderer::kNoJoints : firstJoint,
-                              .castsShadows = component.castsShadows,
-                              .previousWorld = previousWorld,
-                              .id = SceneIdOf(entity)});
+        view.draws.push_back(
+            {.mesh = component.mesh,
+             .world = transform.matrix,
+             .material = component.material,
+             .firstJoint = component.joints.empty() && given == nullptr ? renderer::kNoJoints : firstJoint,
+             .castsShadows = component.castsShadows,
+             .previousWorld = previousWorld,
+             .id = SceneIdOf(entity)});
         if (masked) {
             SeeBy(view.draws.back(), RayVisibilityOf(world, entity));
         }

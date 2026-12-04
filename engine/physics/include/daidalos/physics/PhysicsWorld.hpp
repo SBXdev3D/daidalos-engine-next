@@ -229,6 +229,13 @@ struct CharacterConfig {
     float stickToFloor = 0.4f;
 };
 
+/// A character as what stands there: where its feet are, how tall it is now, and how wide.
+struct CharacterShape {
+    glm::vec3 feet{0.0f};
+    float height = 1.85f;
+    float radius = 0.35f;
+};
+
 /// Collisions and queries of one scene, behind which Jolt is hidden (ADR-0018).
 ///
 /// Bodies do not move by themselves here: static bodies are the level, kinematic bodies follow the
@@ -351,6 +358,11 @@ public:
     [[nodiscard]] std::optional<RayHit> CastRay(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
                                                 BodyId ignore = {}) const;
 
+    /// The closest hit of what does not move, the level, along a unit direction: bodies and characters are not
+    /// in its way.
+    [[nodiscard]] std::optional<RayHit> CastRayAtLevel(const glm::vec3& origin, const glm::vec3& direction,
+                                                       float maxDistance) const;
+
     /// Adds a character whose feet are at position.
     [[nodiscard]] CharacterHandle AddCharacter(const CharacterConfig& config, const glm::vec3& position);
     void RemoveCharacter(CharacterHandle character);
@@ -371,6 +383,8 @@ public:
     /// Changes the height from the feet up. Returns false and changes nothing if there is no room,
     /// for example when standing up under a pipe.
     bool SetCharacterHeight(CharacterHandle character, float height);
+    /// Every character, for what gives way to them without being a body: a cloth (ADR-0186).
+    [[nodiscard]] std::vector<CharacterShape> Characters() const;
 
 private:
     struct State;

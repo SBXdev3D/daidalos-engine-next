@@ -487,6 +487,52 @@ TEST(LevelFileTest, AmbientSoundsKeepTheirClipAndReach) {
     EXPECT_EQ(moved.entities[0].sound->clip, "../Factory/Sounds/hum.wav");
 }
 
+TEST(LevelFileTest, ClothsKeepTheirSizeWeightAndLook) {
+    // ADR-0186: a velvet curtain in folds, and a net one with the defaults but its size.
+    Level level;
+    LevelEntity velvet{.id = 1, .name = "Curtain"};
+    velvet.cloth = scene::LevelCloth{.size = {1.4f, 3.1f},
+                                     .gather = 0.55f,
+                                     .folds = 5,
+                                     .weight = 0.4f,
+                                     .limp = 0.45f,
+                                     .color = {0.3f, 0.04f, 0.05f},
+                                     .material = "Kit/Materials/velvet",
+                                     .tile = 0.5f,
+                                     .sheen = 0.9f};
+    LevelEntity net{.id = 2, .name = "Net"};
+    net.cloth = scene::LevelCloth{.size = {1.0f, 2.2f}};
+    level.entities = {velvet, net};
+    const std::string text = WriteLevel(level);
+    const core::Result<Level> read = ParseLevel(text);
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(*read, level);
+    EXPECT_EQ(WriteLevel(*read), text);
+    // Its textures are the level's, and follow it when it is saved elsewhere; a block's too.
+    level.entities[1].block = scene::LevelBlock{.material = "Kit/Materials/plaster"};
+    scene::Relocate(level, "Manor/Manor.level.json", "Other/Copy.level.json");
+    EXPECT_EQ(level.entities[0].cloth->material, "../Manor/Kit/Materials/velvet");
+    EXPECT_EQ(level.entities[1].block->material, "../Manor/Kit/Materials/plaster");
+}
+
+TEST(LevelFileTest, AClothOfNoSizeOrWeightIsAnError) {
+    const auto error = [](std::string_view cloth) {
+        return ErrorOf(std::string(R"({"format": "daidalos-level", "version": 1, "entities": [{"id": 1, "cloth": )") +
+                       std::string(cloth) + "}]}");
+    };
+    EXPECT_NE(error(R"({"size": [0, 2]})").find("entities[0].cloth.size"), std::string::npos);
+    EXPECT_NE(error(R"({"size": [1, 2], "gather": 0.1})").find("entities[0].cloth.gather"), std::string::npos);
+    EXPECT_NE(error(R"({"size": [1, 2], "weight": 0})").find("entities[0].cloth.weight"), std::string::npos);
+    EXPECT_NE(error(R"({"size": [1, 2], "limp": 1.5})").find("entities[0].cloth.limp"), std::string::npos);
+    EXPECT_NE(error(R"({"size": [1, 2], "tile": -1})").find("entities[0].cloth.tile"), std::string::npos);
+    EXPECT_NE(error(R"({"size": [1, 2], "wieght": 0.3})").find("entities[0].cloth.wieght"), std::string::npos);
+    // Its size alone is enough.
+    const core::Result<Level> read = ParseLevel(R"({"format": "daidalos-level", "version": 1, "entities": [
+        {"id": 1, "cloth": {"size": [1.2, 2.5]}}]})");
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(read->entities[0].cloth, (scene::LevelCloth{.size = {1.2f, 2.5f}}));
+}
+
 TEST(LevelFileTest, ALevelWithABrokenTransformIsNotSaved) {
     // A rotation that is not a number cannot be written as JSON: the save is refused, names the entity, and the
     // file keeps what it had.
