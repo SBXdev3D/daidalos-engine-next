@@ -57,10 +57,6 @@
         "entity": "Conservatory break",
         "volume": 1.2
       }
-    },
-    {
-      "at": 0.3,
-      "event": "stinger"
     }
   ]
 }

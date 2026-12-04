@@ -67,9 +67,9 @@
     {
       "at": 1.6,
       "sound": {
-        "clip": "Factory/Sounds/door_stop.wav",
+        "clip": "Factory/Sounds/Doors/unlock_1.wav",
         "entity": "Chapel door lock",
-        "volume": 2.2
+        "volume": 2.4
       }
     }
   ]

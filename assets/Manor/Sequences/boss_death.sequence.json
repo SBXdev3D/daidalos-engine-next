@@ -23,17 +23,9 @@
     {
       "at": 3.0,
       "sound": {
-        "clip": "Factory/Sounds/door_start.wav",
+        "clip": "Factory/Sounds/Doors/unlock_1.wav",
         "entity": "Chapel door inside",
-        "volume": 2.2
-      }
-    },
-    {
-      "at": 3.5,
-      "sound": {
-        "clip": "Factory/Sounds/Physics/hit_wood_light_2.wav",
-        "entity": "Chapel door inside",
-        "volume": 1.6
+        "volume": 2.4
       }
     }
   ]

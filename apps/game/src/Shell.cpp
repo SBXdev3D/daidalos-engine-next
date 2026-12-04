@@ -415,6 +415,9 @@ struct Shell::State {
     void OnLevelLoaded(app::Application& app, scene::Scene& target, const core::Result<scene::Level>& level) {
         loading = false;
         levelShown = true;
+        // Its sounds wait (ADR-0189): building it takes seconds, and the menu, or the game going on, says when they
+        // are heard.
+        target.SetPaused(true);
         if (core::Result<void> built = rules->Build(app, target, level, levelPath, actions); !built) {
             DAI_LOG_ERROR(identity.prefix, "{}", core::Format(built.error()));
             failure = std::move(built.error());
