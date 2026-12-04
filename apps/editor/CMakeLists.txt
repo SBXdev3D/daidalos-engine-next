@@ -35,7 +35,6 @@ dai_add_app(NAME editor
         src/MaterialPanel.hpp
         src/Paint.cpp
         src/Paint.hpp
-        src/Picking.cpp
         src/Picking.hpp
         src/SequencePanel.cpp
         src/SequencePanel.hpp

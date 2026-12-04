@@ -10,6 +10,7 @@
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/MeshPicker.hpp>
 
 #include <glm/common.hpp>
 #include <glm/ext/quaternion_trigonometric.hpp>
@@ -119,6 +120,9 @@ struct Pickup {
     std::string item;
     /// The floor a "map" shows (ADR-0151): the level's "floor" tag.
     int floor = 0;
+    /// Whether it is laid on what is drawn under it when the level is built (ADR-0181): not with the level's
+    /// "rests" tag at "false", for what is pinned to a wall or kept out of the level until it is given.
+    bool rests = true;
 };
 
 /// Where the item boxes are (ADR-0150): an entity tagged "item_box", opened with the interact key.
@@ -1862,6 +1866,67 @@ std::filesystem::path PathsCache(const scene::Scene& scene, std::string_view lev
     return scene.AssetRoot() / std::filesystem::path(name + ".paths");
 }
 
+// Things lie on what is drawn under them (ADR-0181), whatever height their level gave them: a ray down the middle
+// of each, from 15 cm over its lowest point, so that one a little sunk into a table comes back up, and for a meter
+// and a half. One with nothing under it stays where it is, and the log says so.
+constexpr float kRestFrom = 0.15f;
+constexpr float kRestWithin = 1.5f;
+
+void RestPickups(ecs::World& world) {
+    std::vector<ecs::Entity> things;
+    world.Each<Pickup>([&things](ecs::Entity entity, const Pickup& pickup) {
+        if (pickup.rests) {
+            things.push_back(entity);
+        }
+    });
+    if (things.empty()) {
+        return;
+    }
+    const auto start = std::chrono::steady_clock::now();
+    scene::MeshPicker picker;
+    picker.Rebuild(world);
+    // A thing does not lie on another: which of two would be laid first is not the level's to say.
+    const auto ofAThing = [&world](ecs::Entity drawn) {
+        for (ecs::Entity at = drawn; !at.IsNull(); at = world.Parent(at)) {
+            if (world.Has<Pickup>(at)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    int moved = 0;
+    float furthest = 0.0f;
+    for (const ecs::Entity entity : things) {
+        const std::optional<float> drop = picker.DropOnto(world, entity, kRestFrom, kRestWithin, ofAThing);
+        if (!drop.has_value()) {
+            if (const scene::Bounds bounds = picker.WorldBounds(world, entity); !bounds.Empty()) {
+                const glm::vec3 at = (bounds.min + bounds.max) * 0.5f;
+                DAI_LOG_INFO("sandbox", "Nothing under the thing at {:.2f} {:.2f} {:.2f}: it stays where it is", at.x,
+                             at.y, at.z);
+            }
+            continue;
+        }
+        if (std::abs(*drop) < 1e-4f) {
+            continue;
+        }
+        glm::vec3 down(0.0f, -*drop, 0.0f);
+        if (const ecs::Entity parent = world.Parent(entity); !parent.IsNull()) {
+            if (const ecs::WorldTransform* placed = world.TryGet<ecs::WorldTransform>(parent)) {
+                down = glm::vec3(glm::inverse(placed->matrix) * glm::vec4(down, 0.0f));
+            }
+        }
+        world.Get<ecs::LocalTransform>(entity).translation += down;
+        ++moved;
+        furthest = std::max(furthest, std::abs(*drop));
+    }
+    if (moved > 0) {
+        ecs::PropagateTransforms(world);
+    }
+    const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
+    DAI_LOG_INFO("sandbox", "{} of {} things laid on what is under them in {:.0f} ms, the furthest by {:.3f} m", moved,
+                 things.size(), elapsed.count(), furthest);
+}
+
 } // namespace
 
 core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& level, std::string_view levelPath,
@@ -2195,7 +2260,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         } else if (pickup.has_value()) {
             world.Add<Pickup>(entity,
                               Pickup{*pickup, Number(tags, "glint", 0.1f), std::string(tags.Value("key")),
-                                     std::string(tags.Value("item")), static_cast<int>(Number(tags, "floor", 0.0f))});
+                                     std::string(tags.Value("item")), static_cast<int>(Number(tags, "floor", 0.0f)),
+                                     tags.Value("rests") != "false"});
             ++world.Get<Player>(playerEntity).itemCount;
             world.Add<scene::SaveKey>(entity, keyOf(entity));
         } else if (tags.kind == "door" || tags.kind == "door_leaf") {
@@ -2303,6 +2369,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         }
     }
     world.Add<BodySurfaces>(playerEntity, std::move(surfaces));
+    RestPickups(world);
     // A pair's doorway is between its two hinges (ADR-0170).
     std::vector<std::pair<int, glm::vec3>> secondHinges;
     world.Each<DoorLeaf, ecs::LocalTransform>(
