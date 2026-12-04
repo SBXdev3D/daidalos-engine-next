@@ -288,6 +288,64 @@ TEST(PhysicsWorld, RemovedCharacterIsNoLongerHit) {
     EXPECT_FALSE(physics.CastRay({-5.0f, 1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 10.0f).has_value());
 }
 
+TEST(PhysicsWorld, ARayAtTheLevelPassesThroughWhatMoves) {
+    PhysicsWorld physics;
+    const BodyId floor = AddFloor(physics);
+    // A character, a door and a crate, all over the floor along the ray.
+    const CharacterHandle character = physics.AddCharacter({}, {0.0f, 0.0f, 0.0f});
+    math::Transform door;
+    door.translation = {0.0f, 3.0f, 0.0f};
+    ASSERT_TRUE(physics.AddKinematicBox({1.0f, 0.1f, 1.0f}, {}, door).has_value());
+    math::Transform crate;
+    crate.translation = {0.0f, 4.0f, 0.0f};
+    ASSERT_TRUE(physics.AddDynamicBox(glm::vec3(0.3f), 15.0f, crate).has_value());
+    physics.Step(kStep);
+
+    const std::optional<RayHit> hit = physics.CastRayAtLevel({0.0f, 6.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 10.0f);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_EQ(hit->body, floor);
+    EXPECT_NEAR(hit->distance, 6.0f, 0.001f);
+    EXPECT_NEAR(hit->position.y, 0.0f, 0.001f);
+    EXPECT_NEAR(hit->normal.y, 1.0f, 0.001f);
+    // CastRay meets the crate first, and the character under it.
+    const std::optional<RayHit> first = physics.CastRay({0.0f, 6.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 10.0f);
+    ASSERT_TRUE(first.has_value());
+    EXPECT_NE(first->body, floor);
+    EXPECT_TRUE(physics.CastRay({0.0f, 1.0f, -5.0f}, {0.0f, 0.0f, 1.0f}, 10.0f).has_value());
+    EXPECT_FALSE(physics.CastRayAtLevel({0.0f, 1.0f, -5.0f}, {0.0f, 0.0f, 1.0f}, 10.0f).has_value());
+    EXPECT_NE(physics.CharacterBody(character), floor);
+    // From under the floor, its normal faces the ray; and a ray stops at its length.
+    const std::optional<RayHit> under = physics.CastRayAtLevel({2.0f, -1.0f, 2.0f}, {0.0f, 1.0f, 0.0f}, 2.0f);
+    ASSERT_TRUE(under.has_value());
+    EXPECT_NEAR(under->normal.y, -1.0f, 0.001f);
+    EXPECT_FALSE(physics.CastRayAtLevel({0.0f, 6.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 5.0f).has_value());
+}
+
+TEST(PhysicsWorld, TheCharactersAreWhereTheyStandAndAsTallAsTheyAreNow) {
+    PhysicsWorld physics;
+    AddFloor(physics);
+    EXPECT_TRUE(physics.Characters().empty());
+    const CharacterHandle tall = physics.AddCharacter({.radius = 0.3f, .height = 1.9f}, {-2.0f, 0.1f, 0.0f});
+    const CharacterHandle small = physics.AddCharacter({.radius = 0.4f, .height = 1.5f}, {2.0f, 0.1f, 1.0f});
+    Walk(physics, tall, glm::vec3(0.0f), 30);
+    Walk(physics, small, glm::vec3(0.0f), 30);
+    ASSERT_TRUE(physics.SetCharacterHeight(small, 0.9f));
+
+    std::vector<CharacterShape> shapes = physics.Characters();
+    ASSERT_EQ(shapes.size(), 2U);
+    std::ranges::sort(shapes, {}, [](const CharacterShape& shape) { return shape.feet.x; });
+    EXPECT_NEAR(glm::distance(shapes[0].feet, physics.CharacterPosition(tall)), 0.0f, 1e-4f);
+    EXPECT_FLOAT_EQ(shapes[0].height, 1.9f);
+    EXPECT_FLOAT_EQ(shapes[0].radius, 0.3f);
+    EXPECT_NEAR(glm::distance(shapes[1].feet, physics.CharacterPosition(small)), 0.0f, 1e-4f);
+    EXPECT_FLOAT_EQ(shapes[1].height, 0.9f);
+    EXPECT_FLOAT_EQ(shapes[1].radius, 0.4f);
+
+    physics.RemoveCharacter(tall);
+    ASSERT_EQ(physics.Characters().size(), 1U);
+    EXPECT_FLOAT_EQ(physics.Characters()[0].radius, 0.4f);
+}
+
 TEST(PhysicsWorld, ABoxFallsAndComesToRestOnTheFloor) {
     // A loose crate (ADR-0073): it falls, lands and stays.
     PhysicsWorld physics;

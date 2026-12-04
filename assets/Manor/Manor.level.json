@@ -68962,6 +68962,1216 @@
       "id": 2579
     },
     {
+      "name": "Drape Entrance hall -4.2 left",
+      "transform": {
+        "translation": [
+          -3.295,
+          6.35,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.3,
+          6.32
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2580
+    },
+    {
+      "name": "Drape Entrance hall -4.2 right",
+      "transform": {
+        "translation": [
+          -5.105,
+          6.35,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.3,
+          6.32
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2581
+    },
+    {
+      "name": "Draught Entrance hall -4.2",
+      "transform": {
+        "translation": [
+          -4.2,
+          3.19,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.5,
+          8.38,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          -0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.11
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2582
+    },
+    {
+      "name": "Drape Entrance hall +4.2 left",
+      "transform": {
+        "translation": [
+          5.105,
+          6.35,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.3,
+          6.32
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2583
+    },
+    {
+      "name": "Drape Entrance hall +4.2 right",
+      "transform": {
+        "translation": [
+          3.295,
+          6.35,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.3,
+          6.32
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2584
+    },
+    {
+      "name": "Draught Entrance hall +4.2",
+      "transform": {
+        "translation": [
+          4.2,
+          3.19,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.5,
+          8.38,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.133
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2585
+    },
+    {
+      "name": "Drape Dining room -16.0 left",
+      "transform": {
+        "translation": [
+          -15.169,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.2,
+          0.12
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2586
+    },
+    {
+      "name": "Drape Dining room -16.0 right",
+      "transform": {
+        "translation": [
+          -16.831,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.2,
+          0.12
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2587
+    },
+    {
+      "name": "Draught Dining room -16.0",
+      "transform": {
+        "translation": [
+          -16.0,
+          1.59,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.3,
+          5.18,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          -0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.156
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2588
+    },
+    {
+      "name": "Drape Dining room -10.0 left",
+      "transform": {
+        "translation": [
+          -9.169,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.2,
+          0.12
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2589
+    },
+    {
+      "name": "Drape Dining room -10.0 right",
+      "transform": {
+        "translation": [
+          -10.831,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.2,
+          0.12
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2590
+    },
+    {
+      "name": "Draught Dining room -10.0",
+      "transform": {
+        "translation": [
+          -10.0,
+          1.59,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.3,
+          5.18,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.179
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2591
+    },
+    {
+      "name": "Drape Drawing room +10.0 left",
+      "transform": {
+        "translation": [
+          10.831,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2592
+    },
+    {
+      "name": "Drape Drawing room +10.0 right",
+      "transform": {
+        "translation": [
+          9.169,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2593
+    },
+    {
+      "name": "Draught Drawing room +10.0",
+      "transform": {
+        "translation": [
+          10.0,
+          1.59,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.3,
+          5.18,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          -0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.202
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2594
+    },
+    {
+      "name": "Drape Drawing room +16.0 left",
+      "transform": {
+        "translation": [
+          16.831,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2595
+    },
+    {
+      "name": "Drape Drawing room +16.0 right",
+      "transform": {
+        "translation": [
+          15.169,
+          3.15,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2596
+    },
+    {
+      "name": "Draught Drawing room +16.0",
+      "transform": {
+        "translation": [
+          16.0,
+          1.59,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.3,
+          5.18,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.11
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2597
+    },
+    {
+      "name": "Drape Study -14.0 left",
+      "transform": {
+        "translation": [
+          22.64,
+          3.15,
+          -14.831
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          -0.7071068
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.2,
+          0.12
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2598
+    },
+    {
+      "name": "Drape Study -14.0 right",
+      "transform": {
+        "translation": [
+          22.64,
+          3.15,
+          -13.169
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          -0.7071068
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.12
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.2,
+          0.12
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2599
+    },
+    {
+      "name": "Draught Study -14.0",
+      "transform": {
+        "translation": [
+          22.0,
+          1.59,
+          -14.0
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          -0.7071068
+        ],
+        "scale": [
+          4.3,
+          5.18,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          -0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.133
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2600
+    },
+    {
+      "name": "Drape Master bedroom -16.0 left",
+      "transform": {
+        "translation": [
+          -15.169,
+          7.05,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.02
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2601
+    },
+    {
+      "name": "Drape Master bedroom -16.0 right",
+      "transform": {
+        "translation": [
+          -16.831,
+          7.05,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.02
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2602
+    },
+    {
+      "name": "Draught Master bedroom -16.0",
+      "transform": {
+        "translation": [
+          -16.0,
+          5.54,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.3,
+          5.08,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.156
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2603
+    },
+    {
+      "name": "Drape Master bedroom -10.0 left",
+      "transform": {
+        "translation": [
+          -9.169,
+          7.05,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.02
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2604
+    },
+    {
+      "name": "Drape Master bedroom -10.0 right",
+      "transform": {
+        "translation": [
+          -10.831,
+          7.05,
+          -0.36
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.196,
+          3.02
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.26,
+          0.04,
+          0.05
+        ],
+        "material": "Kit/Materials/velvet",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2605
+    },
+    {
+      "name": "Draught Master bedroom -10.0",
+      "transform": {
+        "translation": [
+          -10.0,
+          5.54,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.3,
+          5.08,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          -0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.179
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2606
+    },
+    {
+      "name": "Drape Nursery -14.0 left",
+      "transform": {
+        "translation": [
+          -18.64,
+          6.85,
+          -13.206
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.144,
+          2.82
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2607
+    },
+    {
+      "name": "Drape Nursery -14.0 right",
+      "transform": {
+        "translation": [
+          -18.64,
+          6.85,
+          -14.794
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.144,
+          2.82
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2608
+    },
+    {
+      "name": "Draught Nursery -14.0",
+      "transform": {
+        "translation": [
+          -18.0,
+          5.44,
+          -14.0
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          4.2,
+          4.88,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.202
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2609
+    },
+    {
+      "name": "Drape Nursery -20.0 left",
+      "transform": {
+        "translation": [
+          -18.64,
+          6.85,
+          -19.206
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.144,
+          2.82
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2610
+    },
+    {
+      "name": "Drape Nursery -20.0 right",
+      "transform": {
+        "translation": [
+          -18.64,
+          6.85,
+          -20.794
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.144,
+          2.82
+        ],
+        "gather": 0.5,
+        "folds": 4,
+        "weight": 0.36,
+        "limp": 0.55,
+        "color": [
+          0.1,
+          0.14,
+          0.26
+        ],
+        "material": "Kit/Materials/velvet_plain",
+        "tile": 0.28,
+        "sheen": 0.35
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2611
+    },
+    {
+      "name": "Draught Nursery -20.0",
+      "transform": {
+        "translation": [
+          -18.0,
+          5.44,
+          -20.0
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          4.2,
+          4.88,
+          2.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          -0.2,
+          0.0,
+          0.75
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.11
+      },
+      "editor": {
+        "folder": "Slice"
+      },
+      "id": 2612
+    },
+    {
       "name": "Switch Entrance hall by Front court",
       "model": "Props/Detail/switch.gltf",
       "transform": {
@@ -68984,7 +70194,7 @@
         "kind": "switch",
         "circuit": "entrance_hall"
       },
-      "id": 2580
+      "id": 2613
     },
     {
       "name": "Switch Entrance hall by Dining room",
@@ -69009,7 +70219,7 @@
         "kind": "switch",
         "circuit": "entrance_hall"
       },
-      "id": 2581
+      "id": 2614
     },
     {
       "name": "Switch Dining room by Entrance hall",
@@ -69035,7 +70245,7 @@
         "circuit": "dining_room",
         "on": "false"
       },
-      "id": 2582
+      "id": 2615
     },
     {
       "name": "Switch Entrance hall by Drawing room",
@@ -69060,7 +70270,7 @@
         "kind": "switch",
         "circuit": "entrance_hall"
       },
-      "id": 2583
+      "id": 2616
     },
     {
       "name": "Switch Drawing room by Entrance hall",
@@ -69086,7 +70296,7 @@
         "circuit": "drawing_room",
         "on": "false"
       },
-      "id": 2584
+      "id": 2617
     },
     {
       "name": "Switch Dining room by Servants' corridor",
@@ -69112,7 +70322,7 @@
         "circuit": "dining_room",
         "on": "false"
       },
-      "id": 2585
+      "id": 2618
     },
     {
       "name": "Switch Servants' corridor by Dining room",
@@ -69137,7 +70347,7 @@
         "kind": "switch",
         "circuit": "servants_corridor"
       },
-      "id": 2586
+      "id": 2619
     },
     {
       "name": "Switch Servants' corridor by Kitchen",
@@ -69162,7 +70372,7 @@
         "kind": "switch",
         "circuit": "servants_corridor"
       },
-      "id": 2587
+      "id": 2620
     },
     {
       "name": "Switch Kitchen by Servants' corridor",
@@ -69187,7 +70397,7 @@
         "kind": "switch",
         "circuit": "kitchen"
       },
-      "id": 2588
+      "id": 2621
     },
     {
       "name": "Switch Servants' corridor by Pantry",
@@ -69212,7 +70422,7 @@
         "kind": "switch",
         "circuit": "servants_corridor"
       },
-      "id": 2589
+      "id": 2622
     },
     {
       "name": "Switch Groundskeeper's office by Pantry",
@@ -69237,7 +70447,7 @@
         "kind": "switch",
         "circuit": "groundskeepers_office"
       },
-      "id": 2590
+      "id": 2623
     },
     {
       "name": "Switch Kitchen by Cellar stairs",
@@ -69262,7 +70472,7 @@
         "kind": "switch",
         "circuit": "kitchen"
       },
-      "id": 2591
+      "id": 2624
     },
     {
       "name": "Switch Drawing room by East corridor",
@@ -69288,7 +70498,7 @@
         "circuit": "drawing_room",
         "on": "false"
       },
-      "id": 2592
+      "id": 2625
     },
     {
       "name": "Switch East corridor by Drawing room",
@@ -69314,7 +70524,7 @@
         "circuit": "east_corridor",
         "on": "false"
       },
-      "id": 2593
+      "id": 2626
     },
     {
       "name": "Switch East corridor by Library",
@@ -69340,7 +70550,7 @@
         "circuit": "east_corridor",
         "on": "false"
       },
-      "id": 2594
+      "id": 2627
     },
     {
       "name": "Switch Library by East corridor",
@@ -69366,7 +70576,7 @@
         "circuit": "library",
         "on": "false"
       },
-      "id": 2595
+      "id": 2628
     },
     {
       "name": "Switch East corridor by Study",
@@ -69392,7 +70602,7 @@
         "circuit": "east_corridor",
         "on": "false"
       },
-      "id": 2596
+      "id": 2629
     },
     {
       "name": "Switch Entrance hall by Portrait gallery",
@@ -69417,7 +70627,7 @@
         "kind": "switch",
         "circuit": "entrance_hall"
       },
-      "id": 2597
+      "id": 2630
     },
     {
       "name": "Switch Portrait gallery by Entrance hall",
@@ -69443,7 +70653,7 @@
         "circuit": "portrait_gallery",
         "on": "false"
       },
-      "id": 2598
+      "id": 2631
     },
     {
       "name": "Switch Portrait gallery by Upper corridor",
@@ -69469,7 +70679,7 @@
         "circuit": "portrait_gallery",
         "on": "false"
       },
-      "id": 2599
+      "id": 2632
     },
     {
       "name": "Switch Upper corridor by Portrait gallery",
@@ -69495,7 +70705,7 @@
         "circuit": "upper_corridor",
         "on": "false"
       },
-      "id": 2600
+      "id": 2633
     },
     {
       "name": "Switch Portrait gallery by Linen room",
@@ -69521,7 +70731,7 @@
         "circuit": "portrait_gallery",
         "on": "false"
       },
-      "id": 2601
+      "id": 2634
     },
     {
       "name": "Switch Upper corridor by Master bedroom",
@@ -69547,7 +70757,7 @@
         "circuit": "upper_corridor",
         "on": "false"
       },
-      "id": 2602
+      "id": 2635
     },
     {
       "name": "Switch Upper corridor by Nursery",
@@ -69573,7 +70783,7 @@
         "circuit": "upper_corridor",
         "on": "false"
       },
-      "id": 2603
+      "id": 2636
     }
   ],
   "environment": {

@@ -410,6 +410,8 @@ struct PhysicsWorld::State {
 
     struct Character {
         CharacterConfig config;
+        /// From the feet up, now: SetCharacterHeight changes it, and not the config's.
+        float height = 0.0f;
         JPH::Ref<JPH::CharacterVirtual> controller;
         /// How fast the last move really went. Jolt only remembers the velocity it was asked for.
         glm::vec3 velocity{0.0f};
@@ -1233,6 +1235,30 @@ std::optional<RayHit> PhysicsWorld::CastRay(const glm::vec3& origin, const glm::
     return hit;
 }
 
+std::optional<RayHit> PhysicsWorld::CastRayAtLevel(const glm::vec3& origin, const glm::vec3& direction,
+                                                   float maxDistance) const {
+    const JPH::RRayCast ray(JPH::RVec3(ToJolt(origin)), ToJolt(direction * maxDistance));
+    JPH::RayCastResult result;
+    const JPH::SpecifiedBroadPhaseLayerFilter still(kStaticBroadPhase);
+    const JPH::SpecifiedObjectLayerFilter level(kStaticLayer);
+    if (!m_state->system.GetNarrowPhaseQuery().CastRay(ray, result, still, level)) {
+        return std::nullopt;
+    }
+    RayHit hit;
+    hit.distance = result.mFraction * maxDistance;
+    hit.position = origin + direction * hit.distance;
+    hit.body = BodyId{result.mBodyID.GetIndexAndSequenceNumber()};
+    const JPH::BodyLockRead lock(m_state->system.GetBodyLockInterface(), result.mBodyID);
+    if (lock.Succeeded()) {
+        hit.normal =
+            ToGlm(lock.GetBody().GetWorldSpaceSurfaceNormal(result.mSubShapeID2, ray.GetPointOnRay(result.mFraction)));
+        if (glm::dot(hit.normal, direction) > 0.0f) {
+            hit.normal = -hit.normal;
+        }
+    }
+    return hit;
+}
+
 CharacterHandle PhysicsWorld::AddCharacter(const CharacterConfig& config, const glm::vec3& position) {
     JPH::Ref<JPH::CharacterVirtualSettings> settings = new JPH::CharacterVirtualSettings();
     settings->mShape = State::MakeCharacterShape(config, config.height);
@@ -1244,6 +1270,7 @@ CharacterHandle PhysicsWorld::AddCharacter(const CharacterConfig& config, const 
 
     State::Character character;
     character.config = config;
+    character.height = config.height;
     character.controller =
         new JPH::CharacterVirtual(settings, JPH::RVec3(ToJolt(position)), JPH::Quat::sIdentity(), 0, &m_state->system);
     character.controller->SetCharacterVsCharacterCollision(&m_state->characterCollisions);
@@ -1306,7 +1333,19 @@ bool PhysicsWorld::SetCharacterHeight(CharacterHandle id, float height) {
         return false;
     }
     character.controller->SetInnerBodyShape(shape);
+    character.height = height;
     return true;
+}
+
+std::vector<CharacterShape> PhysicsWorld::Characters() const {
+    std::vector<CharacterShape> shapes;
+    shapes.reserve(m_state->characters.Size());
+    m_state->characters.ForEach([&](const State::Character& character) {
+        shapes.push_back({.feet = ToGlm(JPH::Vec3(character.controller->GetPosition())),
+                          .height = character.height,
+                          .radius = character.config.radius});
+    });
+    return shapes;
 }
 
 } // namespace daidalos::physics

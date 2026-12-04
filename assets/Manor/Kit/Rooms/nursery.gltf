@@ -198,12 +198,12 @@
    }
   },
   {
-   "name": "velvet_blue",
+   "name": "plaster_old",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.15,
-     0.21,
-     0.4,
+     0.86,
+     0.83,
+     0.76,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -216,51 +216,15 @@
     }
    },
    "extras": {
-    "surface": "cloth",
-    "age": 0.8
-   },
-   "normalTexture": {
-    "index": 17
-   },
-   "extensions": {
-    "KHR_materials_sheen": {
-     "sheenColorFactor": [
-      0.2,
-      0.26,
-      0.45
-     ],
-     "sheenRoughnessFactor": 0.5
-    }
-   }
-  },
-  {
-   "name": "plaster_old",
-   "pbrMetallicRoughness": {
-    "baseColorFactor": [
-     0.86,
-     0.83,
-     0.76,
-     1.0
-    ],
-    "metallicFactor": 1.0,
-    "roughnessFactor": 1.0,
-    "baseColorTexture": {
-     "index": 18
-    },
-    "metallicRoughnessTexture": {
-     "index": 19
-    }
-   },
-   "extras": {
     "surface": "plaster",
     "age": 0.7,
     "height": 0.004
    },
    "normalTexture": {
-    "index": 20
+    "index": 17
    },
    "occlusionTexture": {
-    "index": 19
+    "index": 16
    }
   }
  ],
@@ -339,15 +303,6 @@
      },
      "indices": 31,
      "material": 7
-    },
-    {
-     "attributes": {
-      "POSITION": 32,
-      "NORMAL": 33,
-      "TEXCOORD_0": 34
-     },
-     "indices": 35,
-     "material": 8
     }
    ]
   }
@@ -560,15 +515,15 @@
   {
    "bufferView": 24,
    "componentType": 5126,
-   "count": 676,
+   "count": 580,
    "max": [
-    -18.559999465942383,
+    -18.594999313354492,
     6.925000190734863,
     -12.699999809265137
    ],
    "min": [
     -18.799999237060547,
-    5.3408002853393555,
+    6.835000038146973,
     -21.299999237060547
    ],
    "type": "VEC3"
@@ -576,57 +531,23 @@
   {
    "bufferView": 25,
    "componentType": 5126,
-   "count": 676,
+   "count": 580,
    "type": "VEC3"
   },
   {
    "bufferView": 26,
    "componentType": 5126,
-   "count": 676,
+   "count": 580,
    "type": "VEC2"
   },
   {
    "bufferView": 27,
    "componentType": 5123,
-   "count": 1392,
+   "count": 1248,
    "type": "SCALAR"
   },
   {
    "bufferView": 28,
-   "componentType": 5126,
-   "count": 5460,
-   "max": [
-    -18.572534561157227,
-    6.849999904632568,
-    -12.920000076293945
-   ],
-   "min": [
-    -18.707067489624023,
-    4.019999980926514,
-    -21.079999923706055
-   ],
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 29,
-   "componentType": 5126,
-   "count": 5460,
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 30,
-   "componentType": 5126,
-   "count": 5460,
-   "type": "VEC2"
-  },
-  {
-   "bufferView": 31,
-   "componentType": 5123,
-   "count": 18144,
-   "type": "SCALAR"
-  },
-  {
-   "bufferView": 32,
    "componentType": 5126,
    "count": 10,
    "max": [
@@ -642,19 +563,19 @@
    "type": "VEC3"
   },
   {
-   "bufferView": 33,
+   "bufferView": 29,
    "componentType": 5126,
    "count": 10,
    "type": "VEC3"
   },
   {
-   "bufferView": 34,
+   "bufferView": 30,
    "componentType": 5126,
    "count": 10,
    "type": "VEC2"
   },
   {
-   "bufferView": 35,
+   "bufferView": 31,
    "componentType": 5123,
    "count": 18,
    "type": "SCALAR"
@@ -807,80 +728,56 @@
   },
   {
    "buffer": 0,
-   "byteLength": 8112,
+   "byteLength": 6960,
    "byteOffset": 635384,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8112,
-   "byteOffset": 643496,
+   "byteLength": 6960,
+   "byteOffset": 642344,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 5408,
-   "byteOffset": 651608,
+   "byteLength": 4640,
+   "byteOffset": 649304,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2784,
-   "byteOffset": 657016,
-   "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteLength": 65520,
-   "byteOffset": 659800,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 65520,
-   "byteOffset": 725320,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 43680,
-   "byteOffset": 790840,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 36288,
-   "byteOffset": 834520,
+   "byteLength": 2496,
+   "byteOffset": 653944,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 120,
-   "byteOffset": 870808,
+   "byteOffset": 656440,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 120,
-   "byteOffset": 870928,
+   "byteOffset": 656560,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 80,
-   "byteOffset": 871048,
+   "byteOffset": 656680,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 36,
-   "byteOffset": 871128,
+   "byteOffset": 656760,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 871164,
+   "byteLength": 656796,
    "uri": "nursery.bin"
   }
  ],
@@ -1010,27 +907,6 @@
      "source": 17
     }
    }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 18
-    }
-   }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 19
-    }
-   }
-  },
-  {
-   "extensions": {
-    "KHR_texture_basisu": {
-     "source": 20
-    }
-   }
   }
  ],
  "images": [
@@ -1095,18 +971,6 @@
    "mimeType": "image/ktx2"
   },
   {
-   "uri": "../Materials/velvet_plain_d.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
-   "uri": "../Materials/velvet_plain_mr.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
-   "uri": "../Materials/velvet_plain_n.ktx2",
-   "mimeType": "image/ktx2"
-  },
-  {
    "uri": "../Materials/plaster_old_d.ktx2",
    "mimeType": "image/ktx2"
   },
@@ -1120,7 +984,6 @@
   }
  ],
  "extensionsUsed": [
-  "KHR_materials_sheen",
   "KHR_materials_transmission",
   "KHR_texture_basisu"
  ]

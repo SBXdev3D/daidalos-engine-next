@@ -10,6 +10,7 @@ dai_add_module(NAME scene
         include/daidalos/ecs/World.hpp
         include/daidalos/scene/AssetLibrary.hpp
         include/daidalos/scene/Blocks.hpp
+        include/daidalos/scene/Cloths.hpp
         include/daidalos/scene/Bodies.hpp
         include/daidalos/scene/Components.hpp
         include/daidalos/scene/EffectDocument.hpp
@@ -31,6 +32,7 @@ dai_add_module(NAME scene
         src/Pose.cpp
         src/AssetLibrary.cpp
         src/Blocks.cpp
+        src/Cloths.cpp
         src/Bodies.cpp
         src/Decals.cpp
         src/EffectDocument.cpp

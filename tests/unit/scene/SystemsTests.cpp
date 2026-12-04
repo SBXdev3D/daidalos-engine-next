@@ -278,6 +278,47 @@ TEST(ExtractScene, RigidMeshHasNoJoints) {
     EXPECT_TRUE(view.jointMatrices.empty());
 }
 
+TEST(ExtractScene, JointsGivenAsMatricesAreDrawnAsGiven) {
+    // A cloth's joints are no entities (ADR-0186): what moves it gives their matrices, now and in the last view.
+    ecs::World world;
+    const ecs::Entity rigid = AddAt(world, {0.0f, 0.0f, 0.0f});
+    world.Add<MeshRenderer>(rigid, MeshHandle(2, 1));
+    const ecs::Entity cloth = AddAt(world, {4.0f, 0.0f, 0.0f});
+    world.Add<scene::SkinnedMeshRenderer>(cloth, MeshHandle(3, 1), renderer::MaterialHandle{},
+                                          std::vector<ecs::Entity>{}, nullptr);
+    scene::JointMatrices& joints = world.Add<scene::JointMatrices>(cloth);
+    joints.now = {glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, 0.0f, 0.0f)),
+                  glm::translate(glm::mat4(1.0f), glm::vec3(2.0f, 0.0f, 0.0f))};
+    joints.before = {glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, -1.0f, 0.0f)),
+                     glm::translate(glm::mat4(1.0f), glm::vec3(2.0f, -1.0f, 0.0f))};
+    ecs::PropagateTransforms(world);
+
+    SceneView view;
+    scene::ExtractScene(world, view);
+    const auto drawOf = [&](MeshHandle mesh) {
+        return *std::ranges::find(view.draws, mesh, &renderer::DrawItem::mesh);
+    };
+    ASSERT_EQ(view.draws.size(), 2U);
+    EXPECT_EQ(drawOf(MeshHandle(2, 1)).firstJoint, renderer::kNoJoints);
+    const std::uint32_t first = drawOf(MeshHandle(3, 1)).firstJoint;
+    ASSERT_EQ(view.jointMatrices.size(), 2U);
+    ASSERT_EQ(view.previousJointMatrices.size(), 2U);
+    EXPECT_EQ(first, 0U);
+    EXPECT_EQ(view.jointMatrices[1], joints.now[1]);
+    EXPECT_EQ(view.previousJointMatrices[1], joints.before[1]);
+
+    // Joints that did not move since the last view were where they are.
+    joints.before.clear();
+    scene::ExtractScene(world, view);
+    ASSERT_EQ(view.previousJointMatrices.size(), 2U);
+    EXPECT_EQ(view.previousJointMatrices[0], joints.now[0]);
+    // And none given yet: drawn as it is laid, with no joints.
+    joints.now.clear();
+    scene::ExtractScene(world, view);
+    EXPECT_EQ(drawOf(MeshHandle(3, 1)).firstJoint, renderer::kNoJoints);
+    EXPECT_TRUE(view.jointMatrices.empty());
+}
+
 TEST(SyncKinematicBodies, MovesBodiesToTheirEntities) {
     constexpr float kStep = 1.0f / 60.0f;
     physics::PhysicsWorld physics;

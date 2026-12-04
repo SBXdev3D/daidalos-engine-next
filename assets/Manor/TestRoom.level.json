@@ -1033,6 +1033,181 @@
         "item": "old_box",
         "glint": "0.1"
       }
+    },
+    {
+      "id": 46,
+      "name": "Curtain velvet",
+      "transform": {
+        "translation": [
+          4.82,
+          2.95,
+          2.0
+        ],
+        "rotation": [
+          0.0,
+          -0.70710678,
+          0.0,
+          0.70710678
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.6,
+          2.9
+        ],
+        "gather": 0.55,
+        "folds": 5,
+        "weight": 0.4,
+        "limp": 0.5,
+        "color": [
+          0.42,
+          0.07,
+          0.07
+        ],
+        "material": "Kit/Materials/velvet",
+        "sheen": 0.8
+      }
+    },
+    {
+      "id": 47,
+      "name": "Curtain net",
+      "transform": {
+        "translation": [
+          4.82,
+          2.95,
+          0.2
+        ],
+        "rotation": [
+          0.0,
+          -0.70710678,
+          0.0,
+          0.70710678
+        ]
+      },
+      "cloth": {
+        "size": [
+          1.4,
+          2.6
+        ],
+        "gather": 0.8,
+        "folds": 5,
+        "weight": 0.08,
+        "limp": 1.0,
+        "color": [
+          0.85,
+          0.83,
+          0.78
+        ],
+        "sheen": 0.0
+      }
+    },
+    {
+      "id": 48,
+      "name": "Banner",
+      "transform": {
+        "translation": [
+          4.82,
+          2.95,
+          -1.5
+        ],
+        "rotation": [
+          0.0,
+          -0.70710678,
+          0.0,
+          0.70710678
+        ]
+      },
+      "cloth": {
+        "size": [
+          0.9,
+          2.0
+        ],
+        "gather": 1.0,
+        "weight": 0.25,
+        "limp": 0.4,
+        "color": [
+          0.1,
+          0.2,
+          0.35
+        ]
+      }
+    },
+    {
+      "id": 49,
+      "name": "Door curtain",
+      "transform": {
+        "translation": [
+          0.0,
+          2.18,
+          -5.95
+        ]
+      },
+      "cloth": {
+        "size": [
+          2.0,
+          2.15
+        ],
+        "gather": 0.8,
+        "folds": 5,
+        "weight": 0.3,
+        "limp": 0.7,
+        "color": [
+          0.5,
+          0.55,
+          0.42
+        ],
+        "material": "Kit/Materials/velvet_plain"
+      }
+    },
+    {
+      "id": 50,
+      "name": "Draught east",
+      "transform": {
+        "translation": [
+          4.0,
+          1.6,
+          0.4
+        ],
+        "scale": [
+          2.4,
+          3.2,
+          5.6
+        ]
+      },
+      "wind": {
+        "velocity": [
+          -1.6,
+          0.0,
+          0.3
+        ],
+        "gust": 0.8,
+        "gust_frequency": 0.3
+      }
+    },
+    {
+      "id": 51,
+      "name": "Draught door",
+      "transform": {
+        "translation": [
+          0.0,
+          1.2,
+          -6.0
+        ],
+        "scale": [
+          1.8,
+          2.4,
+          3.0
+        ]
+      },
+      "wind": {
+        "velocity": [
+          0.0,
+          0.0,
+          0.9
+        ],
+        "gust": 1.0,
+        "gust_frequency": 0.2
+      }
     }
   ]
 }

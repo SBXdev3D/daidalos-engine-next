@@ -1,6 +1,8 @@
 dai_add_module(NAME physics
     SOURCES
+        include/daidalos/physics/Cloth.hpp
         include/daidalos/physics/PhysicsWorld.hpp
+        src/Cloth.cpp
         src/PhysicsWorld.cpp
     PUBLIC_DEPS
         daidalos::core
