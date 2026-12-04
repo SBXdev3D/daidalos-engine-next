@@ -59,19 +59,21 @@ A leaf of a pair now carries a tongue on the edge it meets the other with: acros
 
 The hall's firebox read as a white panel, and no flames were seen in it. The manor's fires burn the factory's fire effect, made for a burner in a hall of machines: its own light is 60 cd (ADR-0053), and a level cannot turn it down. Beside the flames in a firebox, whose back is 27 cm away, that light whitens the brick and the bare iron of the fireback more than the flames themselves glow. The hall's placed fire light, the 3.2 cd of ADR-0173, was a twentieth of what the fire gave.
 
-At the owner's word ("tone down the hall firebox"), in the hall:
+At the owner's word ("tone down the hall firebox"), in the hall first:
 
 - the fire burns `Factory/Effects/hearth.effect.json`: the same flames, brighter (`emissionOverLife` 40 for 6), with a light of 1.5 cd, for the firebox only;
 - what the fire gives the room is the hall's fire light, now a spot of 40 cd at the firebox's mouth, turned into the room and nowhere else. The room keeps the fire's pool on its floor, a third less;
-- the fireback is black iron (`"fireback"` in the plan's fireplace).
+- the fireback is black iron.
 
-The drawing room's, the dining room's, the study's and the bedroom's fires still burn the factory's effect, and their fireboxes are as white. They are left until the owner says: their rooms were lit by those fires on purpose (ADR-0158). Every candle's flame likewise carries 3 cd of its own beside its placed light; the rooms were approved by eye with it.
+Then, at the owner's word again ("do the same for the other fireplaces"), in the drawing room, the dining room, the study and the master bedroom: the same effect, the same spot of 40 cd at the mouth in place of each room's placed fire light (3.0, 2.4, 1.0 and 0.9 cd beside the effect's 60), and a black fireback. A fireback is black in the kit now, the library's too, where no fire burns. The plan holds the rule (`manor_plan.hearth_glow`: the spot stands 5 cm before the chimneypiece's face, 45 cm over the floor, and is turned into the room), and the five rooms' dressing asks it for their fire's light. Each room keeps its firelight, somewhat less, as the hall does.
+
+The boiler's fire burns in an open furnace, not a firebox, and keeps the factory's effect. Every candle's flame likewise carries 3 cd of its own beside its placed light; the rooms were approved by eye with it, and it is left.
 
 ## Consequences
 
 - The manor as it was held 94 planes that were shared and seen, and 165 hidden. It holds none that is seen; 127 are shared and hidden (undersides on floors, backs against walls, the backs of pictures).
 - The house looks as it did, but for: a firebox's mouth shows marble where soot fought it; a coffer's moulding has lost the flat fillet at each of its edges; a trunk's rim and a stand's cap have a lip of 2 mm; a pair of leaves shows wood where it showed the room behind.
-- Seventeen models and 39 of the level's 2,604 entities changed, and one effect file is new. The kit builds the same bytes from the same plan, so nothing else did. The sound paths' bake (`Manor.paths`, ADR-0141) is the one of the new shells.
+- Seventeen models and 47 of the level's 2,604 entities changed, and one effect file is new. The kit builds the same bytes from the same plan, so nothing else did. The sound paths' bake (`Manor.paths`, ADR-0141) is the one of the new shells.
 - A new piece that lies in another's plane is found by `build_manor.py --faces`, with the place and the eye that sees it.
 - What the audit does not see: a door's leaf anywhere but shut, what a sequence shows later against what it shows now (hence the list of pairs passed over), decals, particles, and anything smaller than 100 cm². A plane is judged by three of its places and by eyes on a grid: one seen only from a place nobody stands at is listed as hidden, and one seen only through a crack between those eyes too.
 - The gap between a single leaf and its lining is still open, 3 mm wide. It shows the room behind only to an eye straight before the jamb.

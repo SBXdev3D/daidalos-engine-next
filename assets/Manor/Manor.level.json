@@ -27065,7 +27065,7 @@
         ]
       },
       "particles": {
-        "effect": "../Factory/Effects/fire.effect.json"
+        "effect": "../Factory/Effects/hearth.effect.json"
       },
       "id": 1014,
       "editor": {
@@ -27076,22 +27076,30 @@
       "name": "Hearth light",
       "transform": {
         "translation": [
-          18.5,
-          0.5,
+          18.45,
+          0.45,
           -4.5
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
         ]
       },
       "light": {
-        "type": "point",
+        "type": "spot",
         "color": [
           1.0,
-          0.88,
-          0.75
+          1.0,
+          1.0
         ],
-        "temperature": 2300,
-        "intensity": 3.0,
-        "range": 10.0,
-        "radius": 0.1,
+        "temperature": 1900,
+        "intensity": 40.0,
+        "range": 8.0,
+        "inner_angle": 50.0,
+        "outer_angle": 80.0,
+        "radius": 0.2,
         "animation": {
           "pattern": "flicker",
           "rate": 0.8,
@@ -32532,7 +32540,7 @@
         ]
       },
       "particles": {
-        "effect": "../Factory/Effects/fire.effect.json"
+        "effect": "../Factory/Effects/hearth.effect.json"
       },
       "editor": {
         "folder": "Slice"
@@ -32544,21 +32552,29 @@
       "transform": {
         "translation": [
           -16.0,
-          0.5,
-          -8.4
+          0.45,
+          -8.45
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
         ]
       },
       "light": {
-        "type": "point",
+        "type": "spot",
         "color": [
           1.0,
-          0.88,
-          0.75
+          1.0,
+          1.0
         ],
-        "temperature": 2300,
-        "intensity": 2.4,
+        "temperature": 1900,
+        "intensity": 40.0,
         "range": 8.0,
-        "radius": 0.1,
+        "inner_angle": 50.0,
+        "outer_angle": 80.0,
+        "radius": 0.2,
         "animation": {
           "pattern": "flicker",
           "rate": 0.8,
@@ -40371,7 +40387,7 @@
         ]
       },
       "particles": {
-        "effect": "../Factory/Effects/fire.effect.json"
+        "effect": "../Factory/Effects/hearth.effect.json"
       },
       "editor": {
         "folder": "Slice"
@@ -40382,22 +40398,30 @@
       "name": "Study fire light #166",
       "transform": {
         "translation": [
-          17.87,
+          17.51,
           0.45,
           -14.2
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
         ]
       },
       "light": {
-        "type": "point",
+        "type": "spot",
         "color": [
           1.0,
-          0.88,
-          0.75
+          1.0,
+          1.0
         ],
-        "temperature": 2300,
-        "intensity": 1.0,
+        "temperature": 1900,
+        "intensity": 40.0,
         "range": 8.0,
-        "radius": 0.1,
+        "inner_angle": 50.0,
+        "outer_angle": 80.0,
+        "radius": 0.2,
         "animation": {
           "pattern": "flicker",
           "rate": 0.8,
@@ -47850,7 +47874,7 @@
         ]
       },
       "particles": {
-        "effect": "../Factory/Effects/fire.effect.json"
+        "effect": "../Factory/Effects/hearth.effect.json"
       },
       "editor": {
         "folder": "Slice"
@@ -47861,22 +47885,30 @@
       "name": "Bedroom fire light #44",
       "transform": {
         "translation": [
-          -18.16,
-          4.4,
+          -18.47,
+          4.45,
           -4.5
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
         ]
       },
       "light": {
-        "type": "point",
+        "type": "spot",
         "color": [
           1.0,
-          0.8,
-          0.62
+          1.0,
+          1.0
         ],
-        "temperature": 2300,
-        "intensity": 0.9,
-        "range": 7.0,
-        "radius": 0.1,
+        "temperature": 1900,
+        "intensity": 40.0,
+        "range": 8.0,
+        "inner_angle": 50.0,
+        "outer_angle": 80.0,
+        "radius": 0.2,
         "animation": {
           "pattern": "flicker",
           "rate": 0.8,
