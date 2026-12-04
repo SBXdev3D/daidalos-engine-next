@@ -1,0 +1,12 @@
+# The inventory (ADR-0184), played by the manor.smoke.inventory test in the test room: input.script reads it, and
+# input.script_in_pauses plays it on while the screen holds the game. Seconds, then tap and a control.
+0.5 tap Tab              # opened: the handgun, a first aid kit, a key, ribbons, the rifle
+1.0 tap Right            # through the slots, to the kit
+1.3 tap Down
+1.6 tap Up
+1.9 tap Enter            # what can be done with it
+2.3 tap Down             # to inspecting it
+2.6 tap Enter            # inspected, alone
+3.4 tap Enter            # back to the slots
+3.8 tap Escape           # closed
+4.4 look 0 0             # the end

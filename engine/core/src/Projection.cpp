@@ -41,4 +41,14 @@ glm::mat4 InfinitePerspectiveReverseZ(float verticalFov, float aspect, float nea
     return matrix;
 }
 
+float HeightInView(float verticalFov, float distance) {
+    return 2.0f * distance * std::tan(verticalFov * 0.5f);
+}
+
+glm::vec3 PointInView(glm::vec2 place, float verticalFov, float aspect, float distance) {
+    const float height = HeightInView(verticalFov, distance);
+    // The picture's y goes down, the camera's up.
+    return {(place.x - 0.5f) * height * aspect, (0.5f - place.y) * height, -distance};
+}
+
 } // namespace daidalos::math

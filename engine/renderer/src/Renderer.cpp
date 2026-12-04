@@ -663,6 +663,10 @@ void Renderer::SetFieldOfView(float radians) {
     m_impl->meshPass->SetFieldOfView(radians);
 }
 
+float Renderer::FieldOfView() const {
+    return m_impl->meshPass->FieldOfView();
+}
+
 void Renderer::SetViewDistance(float meters) {
     m_impl->meshPass->SetViewDistance(meters);
 }

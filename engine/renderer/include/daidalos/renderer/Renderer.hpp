@@ -361,6 +361,8 @@ public:
     void SetIndirectLightConfig(const IndirectLightConfig& config);
     /// From the next frame; see RendererConfig.
     void SetFieldOfView(float radians);
+    /// Radians across the view, for cameras without a field of view of their own (VerticalFieldOfView).
+    [[nodiscard]] float FieldOfView() const;
     void SetViewDistance(float meters);
     void SetAntialiasing(Antialiasing antialiasing);
     void SetDebugView(DebugView view);

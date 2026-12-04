@@ -734,6 +734,13 @@ std::string GiveItems(Player& player, std::string_view list) {
             AddFile(player.files, id.substr(5));
             continue;
         }
+        // A hip pouch: its slots, while the inventory may grow.
+        if (id == "pouch") {
+            if (player.inventory->Capacity() < kMostSlots) {
+                player.inventory->Grow(kPouchSlots);
+            }
+            continue;
+        }
         const int count = colon == std::string::npos ? 1 : std::max(std::atoi(word.c_str() + colon + 1), 1);
         if (player.inventory->Add(id, count) > 0) {
             left += (left.empty() ? "" : " ") + id;
@@ -1103,6 +1110,7 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
             return inventory;
         };
         player.inventory = read("player.inventory", kStartSlots);
+        player.inventory->Grow(SavedSlots(player.inventory->Capacity()) - player.inventory->Capacity());
         player.box = read("player.box", kBoxSlots);
         ReadInventory(player);
     }

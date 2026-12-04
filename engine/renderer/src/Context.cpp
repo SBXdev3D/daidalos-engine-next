@@ -5,8 +5,12 @@
 #include <daidalos/core/Assert.hpp>
 #include <daidalos/ui/Context.hpp>
 
+#include <glm/geometric.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <utility>
 
 namespace daidalos::ui {
 
@@ -48,6 +52,8 @@ void Context::Begin(Canvas& canvas, const input::InputState& input, glm::vec2 wi
     const std::size_t count = m_next;
     m_next = 0;
     m_consumed = false;
+    std::swap(m_last, m_placed);
+    m_placed.clear();
 
     const glm::vec2 scale = (windowSize.x > 0.0f && windowSize.y > 0.0f) ? canvas.Size() / windowSize : glm::vec2(0.0f);
     m_pointer = input.MousePosition() * scale;
@@ -82,14 +88,58 @@ void Context::Begin(Canvas& canvas, const input::InputState& input, glm::vec2 wi
         return;
     }
     if (count > 0) {
+        m_focus = std::min(m_focus, count - 1);
+        // From an area, a direction is a place on the screen; from the rest, up and down are the order of the calls.
+        const auto kind = [this]() { return m_focus < m_last.size() ? m_last[m_focus].kind : Kind::Value; };
         if (input.WasPressed(Key::Down) || PadPressed(input, GamepadButton::DpadDown) || stickDown) {
-            m_focus = (m_focus + 1) % count;
+            const std::optional<std::size_t> below = kind() == Kind::Area ? Toward({0.0f, 1.0f}) : std::nullopt;
+            m_focus = below.value_or((m_focus + 1) % count);
         }
         if (input.WasPressed(Key::Up) || PadPressed(input, GamepadButton::DpadUp) || stickUp) {
-            m_focus = (m_focus + count - 1) % count;
+            const std::optional<std::size_t> above = kind() == Kind::Area ? Toward({0.0f, -1.0f}) : std::nullopt;
+            m_focus = above.value_or((m_focus + count - 1) % count);
+        }
+        if (m_step != 0 && kind() != Kind::Value) {
+            if (const std::optional<std::size_t> beside = Toward({static_cast<float>(m_step), 0.0f})) {
+                m_focus = *beside;
+            }
+            // The widget the focus came to did not get this press.
+            m_step = 0;
         }
         m_focus = std::min(m_focus, count - 1);
     }
+}
+
+std::optional<std::size_t> Context::Toward(glm::vec2 direction) const {
+    if (m_focus >= m_last.size()) {
+        return std::nullopt;
+    }
+    const auto middle = [](const Rect& rect) { return rect.position + (rect.size * 0.5f); };
+    const glm::vec2 from = middle(m_last[m_focus].rect);
+    const glm::vec2 side{-direction.y, direction.x};
+    std::optional<std::size_t> nearest;
+    float least = std::numeric_limits<float>::max();
+    for (std::size_t place = 0; place < m_last.size(); ++place) {
+        if (place == m_focus) {
+            continue;
+        }
+        const glm::vec2 to = middle(m_last[place].rect) - from;
+        const float along = glm::dot(to, direction);
+        // A wide widget is beside every place along its width: only what is past its edge counts as off to the side.
+        const glm::vec2 half = m_last[place].rect.size * 0.5f;
+        const float reach = std::abs(side.x) * half.x + std::abs(side.y) * half.y;
+        const float aside = std::max(std::abs(glm::dot(to, side)) - reach, 0.0f);
+        // That way, and more that way than to its side.
+        if (along <= 1.0f || aside > along) {
+            continue;
+        }
+        const float distance = along + (aside * 2.0f);
+        if (distance < least) {
+            least = distance;
+            nearest = place;
+        }
+    }
+    return nearest;
 }
 
 void Context::ResetFocus() {
@@ -98,9 +148,10 @@ void Context::ResetFocus() {
     m_consumed = true;
 }
 
-Context::Widget Context::Next(const Rect& rect) {
+Context::Widget Context::Next(const Rect& rect, Kind kind) {
     DAI_ASSERT(m_canvas != nullptr, "ui::Context::Begin comes before the widgets");
     const std::size_t place = m_next++;
+    m_placed.push_back({rect, kind});
     Widget widget;
     widget.hovered = !m_consumed && Contains(rect, m_pointer);
     if (widget.hovered && (m_pointerMoved || m_click)) {
@@ -133,15 +184,20 @@ void Context::DrawLabel(std::string_view text, const Rect& rect, bool focused, A
                         .vertical = Align::Center});
 }
 
+Context::Cell Context::Area(const Rect& rect) {
+    const Widget widget = Next(rect, Kind::Area);
+    return {.focused = widget.focused, .hovered = widget.hovered, .used = widget.used};
+}
+
 bool Context::Button(std::string_view label, const Rect& rect) {
-    const Widget widget = Next(rect);
+    const Widget widget = Next(rect, Kind::Button);
     DrawBackground(rect, widget.focused);
     DrawLabel(label, rect, widget.focused, Align::Center);
     return widget.used;
 }
 
 bool Context::Toggle(std::string_view label, const Rect& rect, bool& value) {
-    const Widget widget = Next(rect);
+    const Widget widget = Next(rect, Kind::Value);
     const bool changed = widget.used || widget.step != 0;
     if (changed) {
         value = !value;
@@ -155,7 +211,7 @@ bool Context::Toggle(std::string_view label, const Rect& rect, bool& value) {
 bool Context::Slider(std::string_view label, const Rect& rect, float& value, float min, float max, float step,
                      std::string_view valueText) {
     DAI_ASSERT(max > min && step > 0.0f, "A slider needs a range and a step");
-    const Widget widget = Next(rect);
+    const Widget widget = Next(rect, Kind::Value);
     const std::size_t place = m_next - 1;
 
     // The track fills the value area, but for the text at its right.
@@ -203,7 +259,7 @@ bool Context::Slider(std::string_view label, const Rect& rect, float& value, flo
 bool Context::Choice(std::string_view label, const Rect& rect, std::size_t& index,
                      std::span<const std::string_view> options) {
     DAI_ASSERT(!options.empty(), "A choice needs options");
-    const Widget widget = Next(rect);
+    const Widget widget = Next(rect, Kind::Value);
     const std::size_t count = options.size();
     const std::size_t old = std::min(index, count - 1);
     int step = widget.step;

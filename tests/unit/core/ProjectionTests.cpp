@@ -79,3 +79,23 @@ TEST(Projection, InfiniteMatchesFiniteForVeryDistantFarPlane) {
     const glm::vec3 point{1.0f, -2.0f, -20.0f};
     EXPECT_TRUE(test::NearlyEqual(ToNdc(finite, point), ToNdc(infinite, point)));
 }
+
+TEST(Projection, APointPlacedInViewShowsWhereItWasAsked) {
+    // A picture twice as wide as high, a camera that sees 60 degrees from bottom to top.
+    const float fov = glm::radians(60.0f);
+    constexpr float kAspect = 2.0f;
+    const glm::mat4 projection = math::PerspectiveReverseZ(fov, kAspect, kNear, kFar);
+    // The middle is straight ahead, at the distance.
+    const glm::vec3 middle = math::PointInView({0.5f, 0.5f}, fov, kAspect, 0.7f);
+    EXPECT_NEAR(middle.x, 0.0f, 1e-6f);
+    EXPECT_NEAR(middle.y, 0.0f, 1e-6f);
+    EXPECT_FLOAT_EQ(middle.z, -0.7f);
+    // A quarter from the left and a fifth from the top: left of the middle and over it, and there in the picture.
+    const glm::vec3 point = math::PointInView({0.25f, 0.2f}, fov, kAspect, 0.7f);
+    const glm::vec3 ndc = ToNdc(projection, point);
+    EXPECT_NEAR(ndc.x, -0.5f, 1e-5f);
+    EXPECT_NEAR(ndc.y, 0.6f, 1e-5f);
+    // The picture's height there, in meters: a thing that tall fills it.
+    const float height = math::HeightInView(fov, 0.7f);
+    EXPECT_NEAR(ToNdc(projection, {0.0f, height * 0.5f, -0.7f}).y, 1.0f, 1e-5f);
+}

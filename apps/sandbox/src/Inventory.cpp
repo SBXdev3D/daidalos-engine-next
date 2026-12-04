@@ -26,12 +26,16 @@ const std::array<ItemDef, 8> kItems{{
      .name = "item.handgun",
      .use = ItemUse::Weapon,
      .model = "Factory/Weapons/pistol_9mm/pistol_9mm.gltf",
-     .size = 0.25f},
+     .size = 0.25f,
+     .turned = -25.0f,
+     .tilt = 12.0f},
     {.id = "rifle",
      .name = "item.rifle",
      .use = ItemUse::Weapon,
      .model = "Factory/Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
-     .size = 0.6f},
+     .size = 0.6f,
+     .turned = -25.0f,
+     .tilt = 12.0f},
     {.id = "handgun_ammo",
      .name = "item.handgun_ammo",
      .stack = 60,
@@ -56,7 +60,9 @@ const std::array<ItemDef, 8> kItems{{
      .model = "Factory/Showcase/metal_toolbox/metal_toolbox.gltf",
      .size = 0.3f,
      .reveal =
-         Reveal{.side = {0.0f, -1.0f, 0.0f}, .within = 30.0f, .becomes = "crest", .message = "message.revealed.crest"}},
+         Reveal{.side = {0.0f, -1.0f, 0.0f}, .within = 30.0f, .becomes = "crest", .message = "message.revealed.crest"},
+     .turned = -30.0f,
+     .tilt = 25.0f},
     {.id = "crest", .name = "item.crest", .model = "Items/crest.gltf", .size = 0.15f},
     // What a save at a typewriter takes on the hard difficulty (ADR-0152).
     {.id = "ink_ribbon", .name = "item.ink_ribbon", .stack = 10, .model = "Items/ink_ribbon.gltf", .size = 0.12f},
@@ -94,6 +100,10 @@ std::string ItemName(std::string_view id) {
 
 std::string_view KeyName(std::string_view id) {
     return id.starts_with(kKeyPrefix) ? id.substr(kKeyPrefix.size()) : std::string_view{};
+}
+
+std::string ItemAbout(std::string_view id) {
+    return ItemName(id) + ".about";
 }
 
 namespace {
@@ -204,6 +214,36 @@ bool Revealed(const ItemDef& item, const glm::quat& turn) {
     // The eye looks along -Z: a side shows when it points along +Z.
     const glm::vec3 side = glm::normalize(turn * glm::normalize(item.reveal->side));
     return side.z >= std::cos(glm::radians(item.reveal->within));
+}
+
+glm::vec2 SlotGrid::Corner(std::size_t slot) const {
+    const std::size_t across = std::max<std::size_t>(columns, 1);
+    return corner + glm::vec2(static_cast<float>(slot % across), static_cast<float>(slot / across)) * (cell + gap);
+}
+
+glm::vec2 SlotGrid::Size() const {
+    const auto span = [this](std::size_t count) {
+        return count == 0 ? 0.0f : (static_cast<float>(count) * (cell + gap)) - gap;
+    };
+    return {span(columns), span(rows)};
+}
+
+SlotGrid LayOutSlots(std::size_t slots, glm::vec2 corner, float height, float most, float gap) {
+    SlotGrid grid{.corner = corner, .cell = most, .gap = gap};
+    grid.rows = (slots + grid.columns - 1) / grid.columns;
+    if (grid.rows > 0) {
+        const auto rows = static_cast<float>(grid.rows);
+        grid.cell = std::min(most, (height - (gap * (rows - 1.0f))) / rows);
+    }
+    return grid;
+}
+
+glm::quat SlotTurn(const ItemDef& item, float seconds) {
+    // A turn in nine seconds: slow enough to read a label as it passes.
+    constexpr float kDegreesASecond = 40.0f;
+    const glm::quat upright =
+        glm::angleAxis(glm::radians(item.turned + (seconds * kDegreesASecond)), glm::vec3(0.0f, 1.0f, 0.0f));
+    return glm::angleAxis(glm::radians(item.tilt), glm::vec3(1.0f, 0.0f, 0.0f)) * upright;
 }
 
 } // namespace sandbox

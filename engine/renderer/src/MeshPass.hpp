@@ -307,6 +307,7 @@ public:
     void SetNormalStrength(float strength) { m_normalStrength = strength; }
     /// Radians across the view, for cameras without a field of view, from the next Prepare.
     void SetFieldOfView(float radians) { m_fieldOfView = radians; }
+    [[nodiscard]] float FieldOfView() const { return m_fieldOfView; }
     /// Meters to the far plane, from the next Prepare: farther meshes and lights are skipped.
     void SetViewDistance(float meters) { m_viewDistance = meters; }
 
