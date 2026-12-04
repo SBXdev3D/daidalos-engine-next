@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-04
-- **Amends:** ADR-0171 (the level is audited for a fourth thing), ADR-0173 (a firebox's lining), ADR-0172 (a coffer's moulding), ADR-0174 (the court's wall behind the front is not drawn), ADR-0164 (a boathouse's basins), ADR-0170 (a pair's leaves close the gap between them)
+- **Amends:** ADR-0171 (the level is audited for a fourth thing), ADR-0173 (a firebox's lining), ADR-0172 (a coffer's moulding), ADR-0174 (the court's wall behind the front is not drawn), ADR-0164 (a boathouse's basins), ADR-0170 (a pair's leaves close the gap between them), ADR-0173 (the hall's fire and its light)
 
 ## Context
 
@@ -55,11 +55,23 @@ Not a fight, but seen in the same films. A pair's leaves hang 3 mm apart, and th
 
 A leaf of a pair now carries a tongue on the edge it meets the other with: across the gap and 4 mm into the other's stile, 8 mm thick, to one side of the leaf's middle. The other leaf is the same model turned half round, so its tongue lies beside this one and not in it. `audit_manor.py` measures the gap between leaves with the tongues taken off, and the unit test of the doors (`BlocksTest.TheManorsDoorsFillTheirDoorways`) asks that a pair's leaves leave nothing between them.
 
+### Found on the way: a firebox whiter than its fire
+
+The hall's firebox read as a white panel, and no flames were seen in it. The manor's fires burn the factory's fire effect, made for a burner in a hall of machines: its own light is 60 cd (ADR-0053), and a level cannot turn it down. Beside the flames in a firebox, whose back is 27 cm away, that light whitens the brick and the bare iron of the fireback more than the flames themselves glow. The hall's placed fire light, the 3.2 cd of ADR-0173, was a twentieth of what the fire gave.
+
+At the owner's word ("tone down the hall firebox"), in the hall:
+
+- the fire burns `Factory/Effects/hearth.effect.json`: the same flames, brighter (`emissionOverLife` 40 for 6), with a light of 1.5 cd, for the firebox only;
+- what the fire gives the room is the hall's fire light, now a spot of 40 cd at the firebox's mouth, turned into the room and nowhere else. The room keeps the fire's pool on its floor, a third less;
+- the fireback is black iron (`"fireback"` in the plan's fireplace).
+
+The drawing room's, the dining room's, the study's and the bedroom's fires still burn the factory's effect, and their fireboxes are as white. They are left until the owner says: their rooms were lit by those fires on purpose (ADR-0158). Every candle's flame likewise carries 3 cd of its own beside its placed light; the rooms were approved by eye with it.
+
 ## Consequences
 
 - The manor as it was held 94 planes that were shared and seen, and 165 hidden. It holds none that is seen; 127 are shared and hidden (undersides on floors, backs against walls, the backs of pictures).
 - The house looks as it did, but for: a firebox's mouth shows marble where soot fought it; a coffer's moulding has lost the flat fillet at each of its edges; a trunk's rim and a stand's cap have a lip of 2 mm; a pair of leaves shows wood where it showed the room behind.
-- Seventeen models and 37 of the level's 2,604 entities changed. The kit builds the same bytes from the same plan, so nothing else did. The sound paths' bake (`Manor.paths`, ADR-0141) is the one of the new shells.
+- Seventeen models and 39 of the level's 2,604 entities changed, and one effect file is new. The kit builds the same bytes from the same plan, so nothing else did. The sound paths' bake (`Manor.paths`, ADR-0141) is the one of the new shells.
 - A new piece that lies in another's plane is found by `build_manor.py --faces`, with the place and the eye that sees it.
 - What the audit does not see: a door's leaf anywhere but shut, what a sequence shows later against what it shows now (hence the list of pairs passed over), decals, particles, and anything smaller than 100 cm². A plane is judged by three of its places and by eyes on a grid: one seen only from a place nobody stands at is listed as hidden, and one seen only through a crack between those eyes too.
 - The gap between a single leaf and its lining is still open, 3 mm wide. It shows the room behind only to an eye straight before the jamb.
