@@ -5,6 +5,7 @@
 #pragma once
 
 #include <glm/ext/quaternion_float.hpp>
+#include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
 #include <cstddef>
@@ -55,6 +56,10 @@ struct ItemDef {
     /// Metres the model is scaled to across, for inspection.
     float size = 0.3f;
     std::optional<Reveal> reveal;
+    /// How it shows in a slot (ADR-0184), in degrees: turned about its own upright, then tilted towards the eye.
+    /// What lies on a table shows its top; a weapon, modelled along +X, its side.
+    float turned = -20.0f;
+    float tilt = 55.0f;
 };
 
 /// The kind of an item by its id, or null. A key is "key.<name>": every name is a key, its text "item.key.<name>".
@@ -63,6 +68,8 @@ struct ItemDef {
 [[nodiscard]] std::string ItemName(std::string_view id);
 /// The key's name of a key's id, or empty.
 [[nodiscard]] std::string_view KeyName(std::string_view id);
+/// The text key of what is said of an item under its name: its name's key and ".about". A text may lack it.
+[[nodiscard]] std::string ItemAbout(std::string_view id);
 
 /// Items in a slot: none when the id is empty.
 struct ItemStack {
@@ -104,5 +111,28 @@ private:
 
 /// Whether an item turned by turn, seen along -Z, shows its hidden side.
 [[nodiscard]] bool Revealed(const ItemDef& item, const glm::quat& turn);
+
+/// An inventory's slots laid out on the screen (ADR-0184): square cells in rows of three, from a corner down, in
+/// canvas units.
+struct SlotGrid {
+    glm::vec2 corner{0.0f};
+    float cell = 0.0f;
+    float gap = 0.0f;
+    std::size_t columns = 3;
+    std::size_t rows = 0;
+
+    /// A slot's top left corner, and its middle.
+    [[nodiscard]] glm::vec2 Corner(std::size_t slot) const;
+    [[nodiscard]] glm::vec2 Middle(std::size_t slot) const { return Corner(slot) + glm::vec2(cell * 0.5f); }
+    /// What all the rows take.
+    [[nodiscard]] glm::vec2 Size() const;
+};
+
+/// The grid of so many slots: cells as large as most allows, and smaller when the rows would take more than height.
+[[nodiscard]] SlotGrid LayOutSlots(std::size_t slots, glm::vec2 corner, float height, float most, float gap);
+
+/// How an item in a slot is turned, seen along -Z with +Y up: by its own turn and tilt, and about its upright as
+/// on a turntable for the seconds it has been looked at.
+[[nodiscard]] glm::quat SlotTurn(const ItemDef& item, float seconds);
 
 } // namespace sandbox

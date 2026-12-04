@@ -548,6 +548,9 @@ core::Result<void> Application::LoadConfiguration() {
             "(ADR-0177), for recordings and tests, read at startup. Empty for none");
         m_inputScriptQuits = m_cvars.Register<bool>("input.script_quit", false,
                                                     "Quit once the input script has played to its end, for tests");
+        m_inputScriptInPauses = m_cvars.Register<bool>(
+            "input.script_in_pauses", false,
+            "Play the input script on while its scene is paused, to script a game's own screens and its menus");
         m_recordFormat =
             m_cvars.Register<std::string>("record.format", "jpg", "Image files of a recording: jpg or png");
         m_recordQuality =
@@ -1387,10 +1390,11 @@ void Application::MainLoop(IApplicationHandler& handler) {
             } else {
                 m_platform->PollEvents(events);
             }
-            // A script's input (ADR-0177), after the window's own: while its scene plays, not in its pauses and
-            // its cinematics, which take no input.
-            if (m_inputScript.has_value() && !m_inputScriptHeld && m_currentScene && !m_currentScene->IsPaused() &&
-                !m_currentScene->InCinematic()) {
+            // A script's input (ADR-0177), after the window's own: while its scene plays, not in its cinematics,
+            // which take no input, and not in its pauses unless the script is one for a screen that pauses the game.
+            const bool inPauses = m_inputScriptInPauses.has_value() && m_inputScriptInPauses->Get();
+            if (m_inputScript.has_value() && !m_inputScriptHeld && m_currentScene &&
+                (inPauses || !m_currentScene->IsPaused()) && !m_currentScene->InCinematic()) {
                 m_inputScript->Advance(played, m_window->Id(), events);
                 if (m_inputScript->Done() && !std::exchange(m_inputScriptEnded, true)) {
                     DAI_LOG_INFO(kModule, "input.script: played to its end");

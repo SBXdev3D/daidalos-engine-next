@@ -234,3 +234,121 @@ TEST_F(ContextTest, HeldWidgetsReadNoInputAndKeepTheFocus) {
     Frame({Press(Key::Enter)});
     EXPECT_EQ(Buttons(), (std::array{false, true, false})) << "The focus stayed where it was before the hold";
 }
+
+namespace {
+
+/// A grid of 3 x 3 areas with a wide button under it and a button to its right, as an inventory's slots: the
+/// place focused this frame (0 to 8 the areas, row by row, 9 the button under, 10 the button beside), and the one
+/// used, or -1.
+struct GridFrame {
+    int focused = -1;
+    int used = -1;
+};
+
+GridFrame Grid(ui::Context& context) {
+    GridFrame frame;
+    for (int place = 0; place < 9; ++place) {
+        const ui::Rect cell{
+            {100.0f + (110.0f * static_cast<float>(place % 3)), 100.0f + (110.0f * static_cast<float>(place / 3))},
+            {100.0f, 100.0f}};
+        const ui::Context::Cell area = context.Area(cell);
+        if (area.focused) {
+            frame.focused = place;
+        }
+        if (area.used) {
+            frame.used = place;
+        }
+    }
+    if (context.Button("Under", {{100.0f, 450.0f}, {320.0f, 60.0f}})) {
+        frame.used = 9;
+    }
+    if (context.Button("Beside", {{600.0f, 210.0f}, {300.0f, 60.0f}})) {
+        frame.used = 10;
+    }
+    return frame;
+}
+
+} // namespace
+
+TEST_F(ContextTest, AnAreaDrawsNothingAndIsUsedAsAButtonIs) {
+    Frame();
+    const std::size_t before = m_canvas.Vertices().size();
+    EXPECT_EQ(Grid(m_context).focused, 0);
+    // The two buttons' backgrounds and labels, and nothing for the nine areas.
+    Frame();
+    const std::size_t one = m_canvas.Vertices().size();
+    static_cast<void>(m_context.Area({{100.0f, 100.0f}, {100.0f, 100.0f}}));
+    EXPECT_EQ(m_canvas.Vertices().size(), one);
+    EXPECT_EQ(before, one);
+    // A click on the middle cell uses it, and Enter uses the one focused.
+    Frame();
+    static_cast<void>(Grid(m_context));
+    Frame({Move({260.0f, 260.0f}), Click({260.0f, 260.0f})});
+    const GridFrame clicked = Grid(m_context);
+    EXPECT_EQ(clicked.focused, 4);
+    EXPECT_EQ(clicked.used, 4);
+    Frame({Release({260.0f, 260.0f}), Press(Key::Enter)});
+    EXPECT_EQ(Grid(m_context).used, 4);
+}
+
+TEST_F(ContextTest, FromAnAreaTheFourDirectionsGoToTheNearestWidgetThatWay) {
+    Frame();
+    static_cast<void>(Grid(m_context));
+    Frame({Press(Key::Right)});
+    EXPECT_EQ(Grid(m_context).focused, 1);
+    Frame({Press(Key::Down)});
+    EXPECT_EQ(Grid(m_context).focused, 4);
+    Frame({Press(Key::Left)});
+    EXPECT_EQ(Grid(m_context).focused, 3);
+    Frame({Press(Key::Up)});
+    EXPECT_EQ(Grid(m_context).focused, 0);
+    // Nothing is left of the first column: the focus stays.
+    Frame({Press(Key::Left)});
+    EXPECT_EQ(Grid(m_context).focused, 0);
+    // Down the column, then to the wide button under the grid.
+    Frame({Press(Key::Down)});
+    static_cast<void>(Grid(m_context));
+    Frame({Press(Key::Down)});
+    EXPECT_EQ(Grid(m_context).focused, 6);
+    Frame({Press(Key::Down)});
+    static_cast<void>(Grid(m_context));
+    Frame({Press(Key::Enter)});
+    EXPECT_EQ(Grid(m_context).used, 9);
+}
+
+TEST_F(ContextTest, FromTheLastColumnRightGoesToTheButtonBesideAndLeftComesBack) {
+    Frame();
+    static_cast<void>(Grid(m_context));
+    Frame({Move({370.0f, 260.0f})});
+    EXPECT_EQ(Grid(m_context).focused, 5);
+    Frame({Press(Key::Right)});
+    static_cast<void>(Grid(m_context));
+    Frame({Press(Key::Enter)});
+    EXPECT_EQ(Grid(m_context).used, 10);
+    // A button has no value for left and right to change: they move from it too.
+    Frame({Press(Key::Left)});
+    EXPECT_EQ(Grid(m_context).focused, 5);
+}
+
+TEST_F(ContextTest, AColumnOfButtonsStillMovesInTheOrderOfItsCalls) {
+    // Left and right find nothing beside a column, and a slider keeps them for its value.
+    Frame();
+    Buttons();
+    Frame({Press(Key::Right)});
+    Buttons();
+    Frame({Press(Key::Enter)});
+    EXPECT_EQ(Buttons(), (std::array{true, false, false}));
+    float value = 5.0f;
+    const auto column = [&]() {
+        static_cast<void>(m_context.Button("A", Row(0)));
+        return m_context.Slider("S", Row(1), value, 0.0f, 10.0f, 1.0f, "");
+    };
+    m_context.ResetFocus();
+    Frame();
+    static_cast<void>(column());
+    Frame({Press(Key::Down)});
+    static_cast<void>(column());
+    Frame({Press(Key::Right)});
+    EXPECT_TRUE(column());
+    EXPECT_FLOAT_EQ(value, 6.0f);
+}

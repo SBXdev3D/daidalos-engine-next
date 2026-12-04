@@ -387,6 +387,7 @@ private:
     bool m_inputScriptHeld = false;
     bool m_inputScriptEnded = false;
     std::optional<core::CVar<bool>> m_inputScriptQuits;
+    std::optional<core::CVar<bool>> m_inputScriptInPauses;
     std::optional<core::CVar<std::int64_t>> m_recordFps;
     std::optional<core::CVar<std::string>> m_recordFormat;
     std::optional<core::CVar<std::int64_t>> m_recordQuality;

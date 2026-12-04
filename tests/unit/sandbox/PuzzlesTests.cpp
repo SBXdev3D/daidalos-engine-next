@@ -105,9 +105,11 @@ TEST(PuzzlesTest, AWrongOrderSolvesNothing) {
 
 TEST(PuzzlesTest, WhatDoesNotFitGoesToTheItemBox) {
     Boiler boiler;
-    // A full inventory: the handle and five first-aid kits. The valves need nothing here, so that the handle stays
-    // and no slot frees as the puzzle is solved.
-    sandbox::GiveItems(boiler.player, "first_aid,first_aid,first_aid,first_aid,first_aid");
+    // A full inventory: the handle, and a first-aid kit in every other slot. The valves need nothing here, so that
+    // the handle stays and no slot frees as the puzzle is solved.
+    for (std::size_t slot = 1; slot < sandbox::kStartSlots; ++slot) {
+        sandbox::GiveItems(boiler.player, "first_aid");
+    }
     ASSERT_TRUE(boiler.player.inventory->Full());
     boiler.world.Get<PuzzleDial>(boiler.valves[0]).needs.clear();
     boiler.world.Get<PuzzleDial>(boiler.valves[1]).needs.clear();

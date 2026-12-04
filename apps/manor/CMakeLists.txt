@@ -104,3 +104,15 @@ set_tests_properties(manor.smoke.moves PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
     PASS_REGULAR_EXPRESSION "input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# The inventory (ADR-0184), played by an input script that goes on while the screen holds the game: a row more by a
+# pouch, the items' models in their slots, an item's actions, its inspection, and the game again.
+add_test(NAME manor.smoke.inventory
+         COMMAND manor +renderer.validation true +manor.menu false +manor.scene "Manor/TestRoom.level.json"
+                 +manor.give "first_aid,key.raven,ink_ribbon:2,rifle,pouch"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/inventory.input" +input.script_in_pauses true
+                 +input.script_quit true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.inventory PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    PASS_REGULAR_EXPRESSION "input.script: played to its end"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")

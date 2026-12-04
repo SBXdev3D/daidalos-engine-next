@@ -11,8 +11,12 @@
 #include <glm/vec4.hpp>
 
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace daidalos::ui {
 
@@ -42,8 +46,21 @@ struct WidgetStyle {
 /// Mouse: the widget under the pointer takes the focus when the pointer moves, and a left click uses it.
 /// Keyboard: up and down move the focus, wrapping around; Enter or Space use the focused widget; left
 /// and right change its value. Gamepad: the D-pad or the left stick as the arrows, South as Enter.
+///
+/// A screen laid out as a grid, such as an inventory's slots, is made of areas (Area). From an area, the four
+/// directions move the focus to the nearest widget that way, as they stood on the last frame; with none there, up
+/// and down go on in the order of the calls. From a button, which has no value to change, left and right do the
+/// same.
 class Context {
 public:
+    /// What Area says of its place: whether it has the focus, whether the pointer is over it, and whether it was
+    /// used.
+    struct Cell {
+        bool focused = false;
+        bool hovered = false;
+        bool used = false;
+    };
+
     /// Starts this frame's widgets, on a canvas begun for the frame. windowSize is in the units of
     /// mouse positions (platform::Window::Size), which places the pointer on the canvas.
     void Begin(Canvas& canvas, const input::InputState& input, glm::vec2 windowSize);
@@ -61,6 +78,8 @@ public:
     /// The pointer, in canvas units.
     [[nodiscard]] glm::vec2 Pointer() const { return m_pointer; }
 
+    /// A place that takes the focus and is used as a button is, and draws nothing: the game draws what is there.
+    Cell Area(const Rect& rect);
     /// The label in the middle. True when used.
     bool Button(std::string_view label, const Rect& rect);
     /// The label on the left, ON or OFF on the right. True when the value changed.
@@ -85,8 +104,17 @@ private:
         int step = 0;
     };
 
+    /// What left and right do from a widget, and up and down: change its value, or move the focus.
+    enum class Kind : std::uint8_t { Button, Value, Area };
+    struct Placed {
+        Rect rect;
+        Kind kind = Kind::Button;
+    };
+
     /// Takes the next place in the frame, and reads the input for a widget there.
-    Widget Next(const Rect& rect);
+    Widget Next(const Rect& rect, Kind kind);
+    /// The widget of the last frame nearest the focused one in a direction of the canvas, or none.
+    [[nodiscard]] std::optional<std::size_t> Toward(glm::vec2 direction) const;
     void DrawBackground(const Rect& rect, bool focused);
     void DrawLabel(std::string_view text, const Rect& rect, bool focused, Align horizontal);
 
@@ -107,6 +135,9 @@ private:
     /// Places in the frame's calls.
     std::size_t m_focus = 0;
     std::size_t m_next = 0;
+    /// Where this frame's widgets are, and where the last frame's were.
+    std::vector<Placed> m_placed;
+    std::vector<Placed> m_last;
     /// The slider being dragged, or none.
     std::size_t m_dragging = kNone;
 

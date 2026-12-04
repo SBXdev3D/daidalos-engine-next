@@ -12,53 +12,82 @@
 #include <daidalos/ui/Context.hpp>
 
 #include <glm/ext/quaternion_float.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "Hud.hpp"
+#include "Inventory.hpp"
 
 namespace sandbox {
 
-/// The inventory's screen (ADR-0150), drawn while the game stops. Its slots, in a column the focus moves down: a
-/// slot used shows what can be done with its item, use it, inspect it or throw it away. At an item box, the box's
-/// items are beside the slots, and using one moves it across. Inspecting shows the item's model in front of the
-/// camera, turned by dragging the mouse or with the right stick; turned so, an item may show something hidden in it.
+/// The inventory's screen (ADR-0150, ADR-0184), drawn while the game stops. Its slots are a grid, three to a row,
+/// and each holds its item's model, in front of the camera where its cell is drawn: the one looked at turns. Beside
+/// the grid, what the item is and what is said of it; a slot used shows what can be done with its item there: use
+/// it, inspect it or throw it away. At an item box, the box's items are beside the slots, and using one moves it
+/// across. Inspecting shows the item's model alone, turned by dragging the mouse or with the right stick; turned so,
+/// an item may show something hidden in it.
 class InventoryScreen {
 public:
     /// At an item box, or not; inspect is a slot to inspect at once.
-    void Open(bool box, std::optional<std::size_t> inspect = std::nullopt);
-    /// Turns an inspected item.
+    void Open(daidalos::app::Application& app, bool box, std::optional<std::size_t> inspect = std::nullopt);
+    /// Turns an inspected item, and the one looked at in its slot.
     void Update(daidalos::app::Application& app, daidalos::scene::Scene& scene, float delta);
     /// True when the player closed it.
     [[nodiscard]] bool Draw(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const HudAssets& hud,
                             daidalos::scene::Scene& scene);
-    /// Takes the inspected model away.
+    /// Takes the models away.
     void Close(daidalos::scene::Scene& scene);
 
 private:
     enum class Mode : std::uint8_t { Slots, Actions, Inspect };
 
+    /// What a slot shows: its item's model under a pivot, and what it was made for.
+    struct Shown {
+        daidalos::ecs::Entity pivot;
+        std::string id;
+        float across = 0.0f;
+    };
+
     void Inspect(daidalos::scene::Scene& scene, Player& player);
     void StopInspecting(daidalos::scene::Scene& scene);
-    void AddBackdrop(daidalos::scene::Scene& scene);
+    /// The dark wall behind what is shown, its lamp, still dark, and the long lens: made before anything is placed
+    /// by where it shows. Then the lamp's place and strength; and all of it taken away.
+    void SetStage(daidalos::scene::Scene& scene);
+    void LightStage(daidalos::scene::Scene& scene, const glm::vec3& lamp, float candela);
+    void ClearStage(daidalos::scene::Scene& scene);
+    /// Puts each slot's model where its cell is drawn, and takes away those whose slot changed.
+    void LayShelf(daidalos::scene::Scene& scene, const Inventory& bag, const SlotGrid& grid, glm::vec2 canvas);
+    void ClearShelf(daidalos::scene::Scene& scene);
     void Switch(daidalos::ui::Context& ui, Mode mode);
 
     bool m_box = false;
     Mode m_mode = Mode::Slots;
+    /// The slot looked at last, and for how long.
     std::size_t m_slot = 0;
-    /// The inspected model, with the light that shows it, and how it is turned.
+    float m_lookedAt = 0.0f;
+    /// The slots' models.
+    std::vector<Shown> m_shelf;
+    /// The inspected model, and how it is turned.
     daidalos::ecs::Entity m_shown;
+    glm::quat m_turn{1.0f, 0.0f, 0.0f, 0.0f};
+    std::string m_shownId;
+    /// The lamp, and a dark wall behind what is shown, which hides the room: its mesh and material, made once.
     daidalos::ecs::Entity m_light;
-    /// A dark wall behind it, which hides the room: its mesh and material, made once.
     daidalos::ecs::Entity m_backdrop;
     daidalos::renderer::MeshHandle m_backdropMesh;
     daidalos::renderer::MaterialHandle m_backdropMaterial;
     bool m_madeBackdrop = false;
-    glm::quat m_turn{1.0f, 0.0f, 0.0f, 0.0f};
-    std::string m_shownId;
-    /// The last thing that happened here, shown under the slots.
+    /// The camera's zoom as the screen opened: it has a longer lens while what is shown is in its picture.
+    std::optional<float> m_zoomBefore;
+    /// The renderer's field of view, across the picture, which places the slots' models.
+    float m_fieldOfView = 1.5f;
+    /// The last thing that happened here, shown beside the slots.
     std::string m_note;
     /// A slot to inspect on the next frame.
     std::optional<std::size_t> m_pendingInspect;

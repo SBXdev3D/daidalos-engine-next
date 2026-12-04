@@ -2,8 +2,11 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -99,4 +102,57 @@ TEST(InventoryTest, AHiddenSideShowsOnlyTurnedToTheEye) {
     EXPECT_TRUE(sandbox::Revealed(*box, glm::angleAxis(glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f))));
     EXPECT_FALSE(sandbox::Revealed(*box, glm::angleAxis(glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f))));
     EXPECT_FALSE(sandbox::Revealed(*sandbox::FindItem("first_aid"), glm::quat(1.0f, 0.0f, 0.0f, 0.0f)));
+}
+
+TEST(InventoryTest, WhatIsSaidOfAnItemIsNamedAfterItsName) {
+    EXPECT_EQ(sandbox::ItemAbout("first_aid"), "item.first_aid.about");
+    // A key's is its own, as its name is.
+    EXPECT_EQ(sandbox::ItemAbout("key.valve"), "item.key.valve.about");
+    EXPECT_EQ(sandbox::ItemAbout("key.raven"), "item.key.raven.about");
+}
+
+TEST(InventoryTest, NineSlotsAreThreeRowsOfThreeCellsOfTheMostSize) {
+    const sandbox::SlotGrid grid = sandbox::LayOutSlots(9, {100.0f, 200.0f}, 760.0f, 208.0f, 12.0f);
+    EXPECT_EQ(grid.columns, 3U);
+    EXPECT_EQ(grid.rows, 3U);
+    EXPECT_FLOAT_EQ(grid.cell, 208.0f);
+    EXPECT_EQ(grid.Corner(0), glm::vec2(100.0f, 200.0f));
+    // The fifth is the middle one: a cell and a gap along and down.
+    EXPECT_EQ(grid.Corner(4), glm::vec2(320.0f, 420.0f));
+    EXPECT_EQ(grid.Middle(4), glm::vec2(424.0f, 524.0f));
+    // The last is the end of the third row.
+    EXPECT_EQ(grid.Corner(8), glm::vec2(540.0f, 640.0f));
+    EXPECT_EQ(grid.Size(), glm::vec2(648.0f, 648.0f));
+}
+
+TEST(InventoryTest, MoreRowsThanFitMakeTheCellsSmallerAndTheGridNoHigher) {
+    // Fifteen slots are five rows: they share the height.
+    const sandbox::SlotGrid grid = sandbox::LayOutSlots(15, {0.0f, 0.0f}, 760.0f, 208.0f, 12.0f);
+    EXPECT_EQ(grid.rows, 5U);
+    EXPECT_FLOAT_EQ(grid.cell, (760.0f - 48.0f) / 5.0f);
+    EXPECT_FLOAT_EQ(grid.Size().y, 760.0f);
+    EXPECT_LT(grid.Size().x, grid.Size().y);
+    // A row that is not full is still a row, and no slots are no rows.
+    EXPECT_EQ(sandbox::LayOutSlots(10, {}, 760.0f, 208.0f, 12.0f).rows, 4U);
+    EXPECT_EQ(sandbox::LayOutSlots(0, {}, 760.0f, 208.0f, 12.0f).rows, 0U);
+    EXPECT_FLOAT_EQ(sandbox::LayOutSlots(0, {}, 760.0f, 208.0f, 12.0f).Size().y, 0.0f);
+}
+
+TEST(InventoryTest, AnItemInItsSlotIsSeenFromAboveItsFrontAndTurnsAboutItsOwnUp) {
+    const sandbox::ItemDef* kit = sandbox::FindItem("first_aid");
+    ASSERT_NE(kit, nullptr);
+    // Its top, which a model has up, is tipped toward the eye, which is along +Z, and stays up.
+    const glm::vec3 top = sandbox::SlotTurn(*kit, 0.0f) * glm::vec3(0.0f, 1.0f, 0.0f);
+    EXPECT_GT(top.z, 0.5f);
+    EXPECT_GT(top.y, 0.3f);
+    // Looked at, it turns about that top: the top does not move, and its long side does.
+    const glm::vec3 later = sandbox::SlotTurn(*kit, 3.0f) * glm::vec3(0.0f, 1.0f, 0.0f);
+    EXPECT_NEAR(glm::length(later - top), 0.0f, 1e-5f);
+    const glm::vec3 side = sandbox::SlotTurn(*kit, 0.0f) * glm::vec3(1.0f, 0.0f, 0.0f);
+    const glm::vec3 sideLater = sandbox::SlotTurn(*kit, 3.0f) * glm::vec3(1.0f, 0.0f, 0.0f);
+    EXPECT_GT(glm::length(sideLater - side), 0.5f);
+    // A weapon is modelled along its barrel, seen from its side: it is hardly tipped.
+    const sandbox::ItemDef* handgun = sandbox::FindItem("handgun");
+    ASSERT_NE(handgun, nullptr);
+    EXPECT_GT((sandbox::SlotTurn(*handgun, 0.0f) * glm::vec3(0.0f, 1.0f, 0.0f)).y, 0.9f);
 }

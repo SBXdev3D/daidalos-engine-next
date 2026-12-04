@@ -336,7 +336,7 @@ public:
     }
 
     /// The inventory (ADR-0150), asked for or at an item box.
-    [[nodiscard]] bool WantsScreen(app::Application& /*app*/, scene::Scene& scene,
+    [[nodiscard]] bool WantsScreen(app::Application& app, scene::Scene& scene,
                                    const input::ActionMap& /*actions*/) override {
         sandbox::Player* player = FindPlayer(scene);
         if (player == nullptr || !player->inventory.has_value() || player->dead) {
@@ -367,7 +367,7 @@ public:
             return false;
         }
         m_screen = Screen::Inventory;
-        m_inventory.Open(box, std::exchange(player->inspectSlot, std::nullopt));
+        m_inventory.Open(app, box, std::exchange(player->inspectSlot, std::nullopt));
         return true;
     }
     void UpdateScreen(app::Application& app, scene::Scene& scene, float delta) override {

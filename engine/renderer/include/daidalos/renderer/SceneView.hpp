@@ -50,6 +50,15 @@ struct CameraView {
     return 2.0f * std::atan(std::tan(fieldOfView * 0.5f) / std::max(zoom, 0.05f));
 }
 
+/// The field of view of a camera's picture from its bottom to its top, in radians: its own, or the renderer's, which
+/// is across the view, for a picture this many times wider than high; then through the camera's zoom. It is what
+/// the renderer's projection uses, for a game that places something in front of the camera by where it shows.
+[[nodiscard]] inline float VerticalFieldOfView(const CameraView& camera, float across, float aspect) {
+    const float unzoomed =
+        camera.verticalFov.value_or(2.0f * std::atan(std::tan(across * 0.5f) / std::max(aspect, 0.01f)));
+    return ZoomedFieldOfView(unzoomed, camera.zoom);
+}
+
 /// Marks a draw that is not skinned.
 inline constexpr std::uint32_t kNoJoints = 0xFFFFFFFF;
 

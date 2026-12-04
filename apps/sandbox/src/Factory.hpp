@@ -306,11 +306,18 @@ void SettleEyes(float& height, float& velocity, float target, float frequency, f
     return std::ranges::find(player.keys, key) != player.keys.end();
 }
 
-/// The inventory's sizes (ADR-0150): its slots at first, those each hip pouch adds, the most it grows to, and the
-/// item box's.
-inline constexpr std::size_t kStartSlots = 6;
-inline constexpr std::size_t kPouchSlots = 2;
-inline constexpr std::size_t kMostSlots = 12;
+/// The inventory's sizes (ADR-0150, ADR-0184): its slots at first, three rows of three; those each hip pouch adds, a
+/// row; the most it grows to; and the item box's.
+inline constexpr std::size_t kStartSlots = 9;
+inline constexpr std::size_t kPouchSlots = 3;
+inline constexpr std::size_t kMostSlots = 15;
+
+/// The slots of an inventory read from a saved game: those a game starts with at least, and whole rows, for a game
+/// saved when there were six and a pouch gave two (before ADR-0184).
+[[nodiscard]] constexpr std::size_t SavedSlots(std::size_t saved) {
+    const std::size_t slots = saved > kStartSlots ? saved : kStartSlots;
+    return slots + ((kPouchSlots - (slots % kPouchSlots)) % kPouchSlots);
+}
 
 /// Keeps the player's weapons and keys to what the inventory holds (ADR-0150): the rounds a reload took from a
 /// weapon's reserve leave the inventory, a weapon is owned while it is carried, and the keys are its keys. Nothing
@@ -321,8 +328,8 @@ void ReadInventory(Player& player);
 /// Uses the item in a slot: heals, or takes up a weapon. False when it does nothing.
 bool UseItem(Player& player, std::size_t slot);
 /// Puts items in the inventory from a list, "id" or "id:count" separated by spaces or commas, as the manor.give setting
-/// does for tests; returns what did not fit. "map.<floor>" gives a floor's map, and "room.<id>" a room been in
-/// (ADR-0151).
+/// does for tests; returns what did not fit. "map.<floor>" gives a floor's map, "room.<id>" a room been in
+/// (ADR-0151), and "pouch" a hip pouch's slots.
 std::string GiveItems(Player& player, std::string_view list);
 
 /// A door as the map shows it (ADR-0151): where it is, and the key that still locks it, if any.

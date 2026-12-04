@@ -4,6 +4,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
+#include <string>
+
 #include "Factory.hpp"
 
 using sandbox::Player;
@@ -71,8 +74,13 @@ TEST(PlayerItemsTest, AFirstAidKitHealsOnlyTheHurt) {
 }
 
 TEST(PlayerItemsTest, WhatDoesNotFitIsSaid) {
+    // The handgun has a slot: of as many kits as there are slots, one is left.
     Player player = Carrying();
-    EXPECT_EQ(sandbox::GiveItems(player, "first_aid,first_aid,first_aid,first_aid,first_aid,first_aid"), "first_aid");
+    std::string kits;
+    for (std::size_t slot = 0; slot < sandbox::kStartSlots; ++slot) {
+        kits += "first_aid,";
+    }
+    EXPECT_EQ(sandbox::GiveItems(player, kits), "first_aid");
     // Without an inventory, nothing is carried.
     Player factory;
     EXPECT_EQ(sandbox::GiveItems(factory, "first_aid"), "first_aid");
@@ -92,4 +100,30 @@ TEST(PlayerItemsTest, ASaveRoomIsSafeAndNoOtherRoom) {
 
 TEST(PlayerItemsTest, AMissingSaveHasNoSummary) {
     EXPECT_FALSE(sandbox::ReadSaveSummary("no/such/slot.save").has_value());
+}
+
+TEST(PlayerItemsTest, TheInventoryStartsAsThreeRowsOfThreeAndAPouchAddsARow) {
+    // Nine slots by default (ADR-0184), and what a pouch adds keeps the rows whole up to the most.
+    EXPECT_EQ(sandbox::kStartSlots, 9U);
+    EXPECT_EQ(sandbox::kStartSlots % sandbox::kPouchSlots, 0U);
+    EXPECT_EQ((sandbox::kMostSlots - sandbox::kStartSlots) % sandbox::kPouchSlots, 0U);
+    Player player = Carrying();
+    EXPECT_EQ(sandbox::GiveItems(player, "pouch"), "");
+    EXPECT_EQ(player.inventory->Capacity(), sandbox::kStartSlots + sandbox::kPouchSlots);
+    // The setting gives no more pouches than the inventory may grow by.
+    EXPECT_EQ(sandbox::GiveItems(player, "pouch pouch pouch pouch"), "");
+    EXPECT_EQ(player.inventory->Capacity(), sandbox::kMostSlots);
+    // What it held is where it was.
+    EXPECT_EQ(player.inventory->Slots()[0].id, "handgun");
+}
+
+TEST(PlayerItemsTest, AGameSavedWithSixSlotsIsReadWithWholeRows) {
+    // Six slots, and two more by pouch, as games were saved before ADR-0184.
+    EXPECT_EQ(sandbox::SavedSlots(6), 9U);
+    EXPECT_EQ(sandbox::SavedSlots(8), 9U);
+    EXPECT_EQ(sandbox::SavedSlots(10), 12U);
+    EXPECT_EQ(sandbox::SavedSlots(12), 12U);
+    // And as they are saved now.
+    EXPECT_EQ(sandbox::SavedSlots(9), 9U);
+    EXPECT_EQ(sandbox::SavedSlots(15), 15U);
 }
