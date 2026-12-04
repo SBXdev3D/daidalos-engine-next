@@ -23,8 +23,9 @@ import zipfile
 from pathlib import Path
 
 REQUIRED = ["assets/Factory/Factory.level.json", "assets/Manor/Manor.level.json", "assets/Manor/Manor.paths",
-            "assets/Manor/Text/en.json", "assets/Text/en.json", "assets/Items/first_aid.gltf", "assets/credits.txt", "daidalos.cfg", "sandbox.cfg",
-            "manor.cfg", "LICENSE-MIT", "LICENSE-APACHE", "THIRD_PARTY_NOTICES", "README.txt"]
+            "assets/Manor/Text/en.json", "assets/Text/en.json", "assets/Items/first_aid.gltf", "assets/credits.txt",
+            "daidalos.cfg", "sandbox.cfg", "manor.cfg", "LICENSE-MIT", "LICENSE-APACHE", "THIRD_PARTY_NOTICES",
+            "README.txt"]
 FORBIDDEN_NAMES = {"editor", "editor.exe", "texture-tool", "texture-tool.exe", "crash-report", "crash-report.exe",
                    "level-viewer", "level-viewer.exe"}
 FORBIDDEN_SUFFIXES = {".pdb", ".ilk", ".lib", ".exp"}
