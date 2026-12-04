@@ -1,0 +1,157 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_items.py",
+  "copyright": "The project's (MIT OR Apache-2.0)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "handgun_rounds",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "handgun_rounds",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "handgun_rounds_card",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.9,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "cloth"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 556,
+   "type": "VEC3",
+   "min": [
+    -0.05000000074505806,
+    0.0,
+    -0.03022642619907856
+   ],
+   "max": [
+    0.05000000074505806,
+    0.0329965204000473,
+    0.03022642619907856
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 556,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 556,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 556,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 2676,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 6672,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6672,
+   "byteLength": 6672,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 13344,
+   "byteLength": 8896,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22240,
+   "byteLength": 4448,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26688,
+   "byteLength": 10704,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "handgun_rounds.bin",
+   "byteLength": 37392
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/handgun_rounds.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

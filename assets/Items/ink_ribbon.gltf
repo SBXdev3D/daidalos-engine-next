@@ -1,0 +1,256 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_items.py",
+  "copyright": "The project's (MIT OR Apache-2.0)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "ink_ribbon",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "ink_ribbon",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TANGENT": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "ink_ribbon_paint",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.42,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  },
+  {
+   "name": "ink_ribbon_tin",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.5,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 833,
+   "type": "VEC3",
+   "min": [
+    -0.032499998807907104,
+    0.010999999940395355,
+    -0.032499998807907104
+   ],
+   "max": [
+    0.032499998807907104,
+    0.019999999552965164,
+    0.032499998807907104
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 833,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 833,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 833,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 4176,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 686,
+   "type": "VEC3",
+   "min": [
+    -0.03180000185966492,
+    0.0,
+    -0.03180000185966492
+   ],
+   "max": [
+    0.03180000185966492,
+    0.011599999852478504,
+    0.03180000185966492
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 686,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 686,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 686,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5125,
+   "count": 3312,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 9996,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9996,
+   "byteLength": 9996,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 19992,
+   "byteLength": 13328,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33320,
+   "byteLength": 6664,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 39984,
+   "byteLength": 16704,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 56688,
+   "byteLength": 8232,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 64920,
+   "byteLength": 8232,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 73152,
+   "byteLength": 10976,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 84128,
+   "byteLength": 5488,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 89616,
+   "byteLength": 13248,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "ink_ribbon.bin",
+   "byteLength": 102864
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/ink_ribbon.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

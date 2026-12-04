@@ -1,0 +1,157 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_items.py",
+  "copyright": "The project's (MIT OR Apache-2.0)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "key",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "key",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "key_iron",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.5,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1373,
+   "type": "VEC3",
+   "min": [
+    -0.042500000447034836,
+    0.0,
+    -0.014499999582767487
+   ],
+   "max": [
+    0.042500000447034836,
+    0.008200000040233135,
+    0.014499999582767487
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1373,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1373,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1373,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 6300,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 16476,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 16476,
+   "byteLength": 16476,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32952,
+   "byteLength": 21968,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 54920,
+   "byteLength": 10984,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 65904,
+   "byteLength": 25200,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "key.bin",
+   "byteLength": 91104
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/key.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}
