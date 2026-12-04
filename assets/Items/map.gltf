@@ -1,0 +1,157 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_items.py",
+  "copyright": "The project's (MIT OR Apache-2.0)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "map",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "map",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "map_paper",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.92,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "cloth"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 668,
+   "type": "VEC3",
+   "min": [
+    -0.10499999672174454,
+    0.0,
+    -0.07500000298023224
+   ],
+   "max": [
+    0.10499999672174454,
+    0.004039444494992495,
+    0.07500000298023224
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 668,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 668,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 668,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 2346,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 8016,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8016,
+   "byteLength": 8016,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 16032,
+   "byteLength": 10688,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26720,
+   "byteLength": 5344,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32064,
+   "byteLength": 9384,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "map.bin",
+   "byteLength": 41448
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/map.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

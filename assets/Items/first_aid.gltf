@@ -1,0 +1,256 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_items.py",
+  "copyright": "The project's (MIT OR Apache-2.0)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "first_aid",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "first_aid",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TANGENT": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "first_aid_enamel",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.4,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  },
+  {
+   "name": "first_aid_steel",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.55,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1456,
+   "type": "VEC3",
+   "min": [
+    -0.08500000089406967,
+    0.0,
+    -0.05236818641424179
+   ],
+   "max": [
+    0.08500000089406967,
+    0.054999999701976776,
+    0.05243181437253952
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1456,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1456,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1456,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 3684,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 1080,
+   "type": "VEC3",
+   "min": [
+    -0.05999999865889549,
+    0.026499999687075615,
+    -0.05496818572282791
+   ],
+   "max": [
+    0.05999999865889549,
+    0.05169999971985817,
+    0.05496818572282791
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 1080,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 1080,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 1080,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5125,
+   "count": 4104,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 17472,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17472,
+   "byteLength": 17472,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 34944,
+   "byteLength": 23296,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 58240,
+   "byteLength": 11648,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 69888,
+   "byteLength": 14736,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 84624,
+   "byteLength": 12960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 97584,
+   "byteLength": 12960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 110544,
+   "byteLength": 17280,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 127824,
+   "byteLength": 8640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 136464,
+   "byteLength": 16416,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "first_aid.bin",
+   "byteLength": 152880
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/first_aid.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

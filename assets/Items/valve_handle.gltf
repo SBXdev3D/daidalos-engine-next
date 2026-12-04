@@ -1,0 +1,157 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_items.py",
+  "copyright": "The project's (MIT OR Apache-2.0)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "valve_handle",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "valve_handle",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "valve_handle_paint",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.62,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1674,
+   "type": "VEC3",
+   "min": [
+    -0.07000000029802322,
+    0.0,
+    -0.07000000029802322
+   ],
+   "max": [
+    0.07000000029802322,
+    0.02199999988079071,
+    0.07000000029802322
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1674,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1674,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1674,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 8376,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 20088,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20088,
+   "byteLength": 20088,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 40176,
+   "byteLength": 26784,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 66960,
+   "byteLength": 13392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 80352,
+   "byteLength": 33504,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "valve_handle.bin",
+   "byteLength": 113856
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/valve_handle.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}
