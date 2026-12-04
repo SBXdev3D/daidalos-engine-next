@@ -94,7 +94,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 1064,
+   "count": 1065,
    "max": [
     1.2999999523162842,
     0.9814466834068298,
@@ -110,19 +110,19 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 1064,
+   "count": 1065,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 1064,
+   "count": 1065,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5126,
-   "count": 1064,
+   "count": 1065,
    "type": "VEC4"
   },
   {
@@ -175,68 +175,68 @@
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 12768,
+   "byteLength": 12780,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 12768,
-   "byteOffset": 12768,
+   "byteLength": 12780,
+   "byteOffset": 12780,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8512,
-   "byteOffset": 25536,
+   "byteLength": 8520,
+   "byteOffset": 25560,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 17024,
-   "byteOffset": 34048,
+   "byteLength": 17040,
+   "byteOffset": 34080,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 4536,
-   "byteOffset": 51072,
+   "byteOffset": 51120,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 3456,
-   "byteOffset": 55608,
+   "byteOffset": 55656,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 3456,
-   "byteOffset": 59064,
+   "byteOffset": 59112,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 2304,
-   "byteOffset": 62520,
+   "byteOffset": 62568,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 4608,
-   "byteOffset": 64824,
+   "byteOffset": 64872,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1944,
-   "byteOffset": 69432,
+   "byteOffset": 69480,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 71376,
+   "byteLength": 71424,
    "uri": "coal_heap.bin"
   }
  ],

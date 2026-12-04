@@ -104,9 +104,9 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 608,
+   "count": 632,
    "max": [
-    0.7494000196456909,
+    0.7570000290870667,
     2.2100000381469727,
     0.01600000075995922
    ],
@@ -120,25 +120,25 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 608,
+   "count": 632,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 608,
+   "count": 632,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5126,
-   "count": 608,
+   "count": 632,
    "type": "VEC4"
   },
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 1632,
+   "count": 1668,
    "type": "SCALAR"
   },
   {
@@ -185,68 +185,68 @@
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 7296,
+   "byteLength": 7584,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 7296,
-   "byteOffset": 7296,
+   "byteLength": 7584,
+   "byteOffset": 7584,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 4864,
-   "byteOffset": 14592,
+   "byteLength": 5056,
+   "byteOffset": 15168,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 9728,
-   "byteOffset": 19456,
+   "byteLength": 10112,
+   "byteOffset": 20224,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3264,
-   "byteOffset": 29184,
+   "byteLength": 3336,
+   "byteOffset": 30336,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 20208,
-   "byteOffset": 32448,
+   "byteOffset": 33672,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 20208,
-   "byteOffset": 52656,
+   "byteOffset": 53880,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 13472,
-   "byteOffset": 72864,
+   "byteOffset": 74088,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 26944,
-   "byteOffset": 86336,
+   "byteOffset": 87560,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 7992,
-   "byteOffset": 113280,
+   "byteOffset": 114504,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 121272,
+   "byteLength": 122496,
    "uri": "leaf_cellar_double.bin"
   }
  ],

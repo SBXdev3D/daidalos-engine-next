@@ -54,14 +54,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -85,14 +83,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -116,14 +112,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -147,14 +141,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -178,14 +170,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -209,14 +199,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -240,14 +228,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -271,14 +257,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -302,14 +286,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -333,14 +315,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -364,14 +344,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -395,14 +373,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -426,14 +402,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -457,14 +431,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -488,14 +460,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -519,14 +489,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -550,14 +518,12 @@
           0.2
         ],
         "color": [
-          0.62,
-          0.6,
-          0.58
+          0.45,
+          0.45,
+          0.47
         ],
         "surface": "stone",
-        "material": "Kit/Materials/stone_blocks",
-        "tile": 2.0,
-        "relief": 0.015
+        "hidden": true
       }
     },
     {
@@ -28397,7 +28363,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -28457,7 +28423,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -28517,7 +28483,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -28577,7 +28543,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -28637,7 +28603,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -28697,7 +28663,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -28757,7 +28723,7 @@
         "shape": "box",
         "size": [
           0.48,
-          0.05,
+          0.048,
           0.48
         ],
         "surface": "wood",
@@ -28817,7 +28783,7 @@
         "shape": "box",
         "size": [
           0.48,
-          0.05,
+          0.048,
           0.48
         ],
         "surface": "wood",
@@ -28877,7 +28843,7 @@
         "shape": "box",
         "size": [
           0.48,
-          0.05,
+          0.048,
           0.48
         ],
         "surface": "wood",
@@ -28937,7 +28903,7 @@
         "shape": "box",
         "size": [
           0.48,
-          0.05,
+          0.048,
           0.48
         ],
         "surface": "wood",
@@ -28997,7 +28963,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -29057,7 +29023,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -29117,7 +29083,7 @@
         "shape": "box",
         "size": [
           0.68,
-          0.05,
+          0.048,
           0.68
         ],
         "surface": "wood",
@@ -29747,7 +29713,7 @@
         ]
       },
       "particles": {
-        "effect": "../Factory/Effects/fire.effect.json"
+        "effect": "../Factory/Effects/hearth.effect.json"
       },
       "editor": {
         "folder": "Slice"
@@ -29758,22 +29724,30 @@
       "name": "Hall fire light #48",
       "transform": {
         "translation": [
-          6.5,
-          0.5,
+          6.45,
+          0.45,
           -8.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
         ]
       },
       "light": {
-        "type": "point",
+        "type": "spot",
         "color": [
           1.0,
-          0.88,
-          0.75
+          1.0,
+          1.0
         ],
-        "temperature": 2300,
-        "intensity": 3.2,
-        "range": 10.0,
-        "radius": 0.1,
+        "temperature": 1900,
+        "intensity": 40.0,
+        "range": 8.0,
+        "inner_angle": 50.0,
+        "outer_angle": 80.0,
+        "radius": 0.2,
         "animation": {
           "pattern": "flicker",
           "rate": 0.8,
@@ -30575,7 +30549,7 @@
       "model": "Props/cobweb.gltf",
       "transform": {
         "translation": [
-          -6.8,
+          -6.788,
           2.15,
           -11.45
         ],
@@ -32426,7 +32400,7 @@
       "transform": {
         "translation": [
           -10.9,
-          -0.004,
+          -0.001,
           -3.6
         ],
         "rotation": [
@@ -34494,7 +34468,7 @@
       "transform": {
         "translation": [
           -13.6,
-          -0.004,
+          -0.001,
           -18.6
         ],
         "rotation": [
@@ -37850,7 +37824,7 @@
       "transform": {
         "translation": [
           16.9,
-          -0.004,
+          -0.001,
           -8.05
         ],
         "rotation": [
@@ -41685,7 +41659,7 @@
       "model": "Props/Outdoor/creeper_0.gltf",
       "transform": {
         "translation": [
-          17.2212,
+          17.2362,
           0.0,
           -20.85
         ],
@@ -42196,7 +42170,7 @@
       "transform": {
         "translation": [
           19.15,
-          -0.004,
+          -0.001,
           -23.05
         ],
         "rotation": [
@@ -51811,7 +51785,7 @@
       "transform": {
         "translation": [
           -17.75,
-          7.596,
+          7.599,
           -18.2
         ],
         "rotation": [

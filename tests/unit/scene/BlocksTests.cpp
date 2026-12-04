@@ -171,8 +171,9 @@ TEST(BlocksTest, AHiddenBlockKeepsItsFlagInTheLevelFile) {
 
 TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
     // ADR-0170: a leaf hung in a doorway leaves no more than its lining and its clearance (33 mm) between itself
-    // and the wall beside and over it, or its pair's other leaf, and no more than its clearance over the floor.
-    // The grey box's doorways were 10 cm higher than their doors.
+    // and the wall beside and over it, and no more than its clearance over the floor. The grey box's doorways were
+    // 10 cm higher than their doors. ADR-0179: a pair's leaves leave nothing between them, each reaching across
+    // the clearance and into the other's stile with a tongue; the room behind showed there as a bright hair.
     struct Box {
         glm::vec3 low{0.0f};
         glm::vec3 high{0.0f};
@@ -219,8 +220,10 @@ TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
         leaves.emplace_back(entity.name, box);
     }
     EXPECT_GE(leaves.size(), 29U);
+    std::size_t paired = 0;
     constexpr float kLining = 0.034f;
     constexpr float kFloor = 0.012f;
+    constexpr float kTongues = 0.016f; // What two tongues reach into one another, and a little.
     for (const auto& [name, leaf] : leaves) {
         // The leaf's width runs along x or z; its thickness is across.
         const int along = leaf.high.x - leaf.low.x > leaf.high.z - leaf.low.z ? 0 : 2;
@@ -230,12 +233,7 @@ TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
         float under = 1e9f;
         float before = 1e9f;
         float after = 1e9f;
-        std::vector<Box> beside = walls;
-        for (const auto& [other, box] : leaves) {
-            if (other != name) {
-                beside.push_back(box);
-            }
-        }
+        float pair = 1e9f;
         for (const Box& wall : walls) {
             const bool above = wall.low[along] < middle[along] && middle[along] < wall.high[along] &&
                                wall.low[across] <= middle[across] + 0.01f &&
@@ -247,15 +245,28 @@ TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
                 under = std::min(under, leaf.low.y - wall.high.y);
             }
         }
-        for (const Box& wall : beside) {
+        // What stands beside the leaf, which may reach into it by so much.
+        const auto stands = [&](const Box& wall, float into, bool leafOfThePair) {
             const bool levelWith = wall.low.y < middle.y && middle.y < wall.high.y &&
                                    wall.low[across] <= middle[across] + 0.05f &&
                                    middle[across] - 0.05f <= wall.high[across];
-            if (levelWith && wall.high[along] <= leaf.low[along] + 0.001f) {
-                before = std::min(before, leaf.low[along] - wall.high[along]);
+            if (levelWith && wall.high[along] <= leaf.low[along] + into && wall.low[along] < leaf.low[along]) {
+                const float gap = leaf.low[along] - wall.high[along];
+                before = std::min(before, gap);
+                pair = leafOfThePair && gap < kLining ? std::min(pair, gap) : pair;
             }
-            if (levelWith && wall.low[along] >= leaf.high[along] - 0.001f) {
-                after = std::min(after, wall.low[along] - leaf.high[along]);
+            if (levelWith && wall.low[along] >= leaf.high[along] - into && wall.high[along] > leaf.high[along]) {
+                const float gap = wall.low[along] - leaf.high[along];
+                after = std::min(after, gap);
+                pair = leafOfThePair && gap < kLining ? std::min(pair, gap) : pair;
+            }
+        };
+        for (const Box& wall : walls) {
+            stands(wall, 0.001f, false);
+        }
+        for (const auto& [other, box] : leaves) {
+            if (other != name) {
+                stands(box, kTongues, true);
             }
         }
         EXPECT_LE(over, kLining) << name << ": the gap over it";
@@ -263,7 +274,12 @@ TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
         EXPECT_LE(after, kLining) << name << ": the gap beside it";
         EXPECT_LE(under, kFloor) << name << ": the gap under it";
         EXPECT_GT(under, 0.0f) << name << ": it drags on the floor";
+        if (pair < 1e8f) {
+            EXPECT_LE(pair, 0.0f) << name << ": the room behind shows between it and its pair's other leaf";
+            ++paired;
+        }
     }
+    EXPECT_EQ(paired, 16U); // Eight pairs.
 }
 
 TEST(BlocksTest, WhatSleepsInTheManorHasSomethingToWakeIt) {
