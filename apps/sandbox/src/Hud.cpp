@@ -66,6 +66,8 @@ std::string_view PromptOf(UseKind kind) {
         return "prompt.close";
     case UseKind::Take:
         return "prompt.take";
+    case UseKind::Search:
+        return "prompt.search";
     case UseKind::ItemBox:
         return "prompt.item_box";
     case UseKind::Typewriter:

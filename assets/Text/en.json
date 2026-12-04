@@ -110,10 +110,12 @@
   "message.saved": "Game saved",
   "message.checkpoint": "Checkpoint",
   "message.door_blocked": "Something is in the way.",
+  "message.search.nothing": "Nothing in there.",
 
   "prompt.open": "Open",
   "prompt.close": "Close",
   "prompt.take": "Take",
+  "prompt.search": "Search",
   "prompt.item_box": "Open the box",
   "prompt.typewriter": "Use the typewriter",
   "prompt.turn": "Turn",

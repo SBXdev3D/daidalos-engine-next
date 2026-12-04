@@ -15,6 +15,7 @@
 
 namespace {
 
+using sandbox::InFurniture;
 using sandbox::InLeafsWay;
 using sandbox::InReach;
 using sandbox::OpenLeaf;
@@ -89,6 +90,22 @@ TEST(UseTest, WhoStandsWhereALeafClosesKeepsItOpen) {
     // A leaf that is shut sweeps nothing.
     const OpenLeaf shut{.hinge = leaf.hinge, .shut = leaf.shut, .length = leaf.length, .turned = 0.0f};
     EXPECT_FALSE(InLeafsWay(shut, {0.45f, 0.0f, 0.0f}, 0.3f));
+}
+
+TEST(UseTest, WhatIsInAPieceOfFurnitureAndWhatLiesOnIt) {
+    // A commode 1.2 m wide, 1.21 m high and 0.58 m deep, its back to a wall.
+    const glm::vec3 low{-0.6f, 0.0f, -0.29f};
+    const glm::vec3 high{0.6f, 1.21f, 0.29f};
+    // In a drawer, and on the floor of it.
+    EXPECT_TRUE(InFurniture({0.1f, 0.6f, 0.0f}, low, high));
+    EXPECT_TRUE(InFurniture({-0.5f, 0.0f, 0.2f}, low, high));
+    // Lying on its top, a centimeter over it and a centimeter sunk into it.
+    EXPECT_FALSE(InFurniture({0.1f, 1.22f, 0.0f}, low, high));
+    EXPECT_FALSE(InFurniture({0.1f, 1.20f, 0.0f}, low, high));
+    // Beside it, before it and under the floor.
+    EXPECT_FALSE(InFurniture({0.7f, 0.6f, 0.0f}, low, high));
+    EXPECT_FALSE(InFurniture({0.1f, 0.6f, 0.4f}, low, high));
+    EXPECT_FALSE(InFurniture({0.1f, -0.1f, 0.0f}, low, high));
 }
 
 } // namespace

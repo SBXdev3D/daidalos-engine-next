@@ -62,6 +62,8 @@ public:
     /// are passed through, such as locked ones (ADR-0107).
     [[nodiscard]] std::optional<PickHit> Cast(ecs::World& world, const glm::vec3& origin, const glm::vec3& direction,
                                               const std::function<bool(ecs::Entity)>& skip = {}) const;
+    /// The entity and what hangs from it that is not another level entity: those of them that draw a mesh.
+    [[nodiscard]] static std::vector<ecs::Entity> Drawn(ecs::World& world, ecs::Entity entity);
     /// The box around an entity's own mesh, in world space, or empty.
     [[nodiscard]] Bounds WorldBounds(ecs::World& world, ecs::Entity entity) const;
     /// How far down an entity must go for its lowest point to lie on what is drawn under the middle of it, or
@@ -77,9 +79,6 @@ private:
         Bounds bounds;
     };
     [[nodiscard]] const Mesh* Find(renderer::MeshHandle mesh) const;
-    /// The entity and what hangs from it that is not another level entity: those of them that draw a mesh.
-    [[nodiscard]] static std::vector<ecs::Entity> Drawn(ecs::World& world, ecs::Entity entity);
-
     std::unordered_map<renderer::MeshHandle, Mesh> m_meshes;
 };
 

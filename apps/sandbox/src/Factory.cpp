@@ -127,6 +127,20 @@ struct Pickup {
 
 /// Where the item boxes are (ADR-0150): an entity tagged "item_box", opened with the interact key.
 struct ItemBox {};
+
+/// A piece of furniture that is searched with the action button (ADR-0182): an entity tagged "search". The things
+/// that lie inside its box when the level is built are in it: not seen and not taken until it is searched.
+struct Searchable {
+    /// Where the action button is used on it, and how big it is there.
+    glm::vec3 place{0.0f};
+    float radius = 0.4f;
+    std::vector<ecs::Entity> holds;
+    bool searched = false;
+};
+
+/// A thing in a piece of furniture (ADR-0182): it is not drawn, not laid and does not glint, and is taken by
+/// searching the furniture.
+struct Inside {};
 /// Where the typewriters are (ADR-0152): an entity tagged "typewriter", which saves on the interact key.
 struct Typewriter {};
 
@@ -931,6 +945,11 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
         data.Put(prefix + ".open", door.open);
         data.Put(prefix + ".rise", static_cast<double>(door.rise));
     });
+    // The furniture already searched (ADR-0182).
+    world.Each<Searchable, scene::SaveKey>(
+        [&data](ecs::Entity, const Searchable& furniture, const scene::SaveKey& key) {
+            data.Put("search." + key.value, furniture.searched);
+        });
     // The puzzles (ADR-0153): each dial's position, and which are solved.
     world.Each<PuzzleDial, scene::SaveKey>([&data](ecs::Entity, const PuzzleDial& dial, const scene::SaveKey& key) {
         data.Put("dial." + key.value, static_cast<double>(dial.position));
@@ -977,6 +996,9 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     });
     world.Each<Puzzle, scene::SaveKey>([&data](ecs::Entity, Puzzle& puzzle, const scene::SaveKey& key) {
         puzzle.solved = data.Flag("puzzle." + key.value).value_or(puzzle.solved);
+    });
+    world.Each<Searchable, scene::SaveKey>([&data](ecs::Entity, Searchable& furniture, const scene::SaveKey& key) {
+        furniture.searched = data.Flag("search." + key.value).value_or(furniture.searched);
     });
     LoadZombies(scene, data);
     Player& player = world.Get<Player>(playerEntity);
@@ -1345,6 +1367,9 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     std::vector<ecs::Entity> near;
     world.Each<Pickup, ecs::LocalTransform>(
         [&](ecs::Entity entity, const Pickup& pickup, const ecs::LocalTransform& transform) {
+            if (world.Has<Inside>(entity)) {
+                return;
+            }
             glint(transform.translation + math::kUp * pickup.glint);
             if (!player.takesByHand && glm::distance(transform.translation, eye) < kPickupRadius + kEyeHeight * 0.5f) {
                 near.push_back(entity);
@@ -1455,6 +1480,9 @@ Use FindUse(scene::Scene& scene, ecs::Entity playerEntity) {
     if (player.takesByHand) {
         world.Each<Pickup, ecs::WorldTransform>(
             [&](ecs::Entity entity, const Pickup& pickup, const ecs::WorldTransform& placed) {
+                if (world.Has<Inside>(entity)) {
+                    return;
+                }
                 things.push_back({.kind = UseKind::Take,
                                   .place = placeOf(placed) + math::kUp * pickup.glint,
                                   .reach = kTakeReach,
@@ -1479,6 +1507,15 @@ Use FindUse(scene::Scene& scene, ecs::Entity playerEntity) {
         [&](ecs::Entity entity, const Typewriter& /*typewriter*/, const ecs::WorldTransform& placed) {
             table(UseKind::Typewriter, entity, placed);
         });
+    world.Each<Searchable>([&](ecs::Entity entity, const Searchable& furniture) {
+        if (!furniture.searched) {
+            things.push_back({.kind = UseKind::Search,
+                              .place = furniture.place,
+                              .reach = kTableReach,
+                              .radius = furniture.radius,
+                              .entity = entity});
+        }
+    });
     const float dialReach = kDialReach + kEyeHeight * 0.5f;
     world.Each<PuzzleDial, ecs::WorldTransform>([&](ecs::Entity entity, const PuzzleDial& /*dial*/,
                                                     const ecs::WorldTransform& placed) {
@@ -1544,6 +1581,33 @@ Use FindUse(scene::Scene& scene, ecs::Entity playerEntity) {
     return {};
 }
 
+// A piece of furniture is searched (ADR-0182): what is in it is taken as a thing lying there is, and says so as it
+// does. What there is no room for stays in it, and it can be searched again.
+void Search(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity) {
+    ecs::World& world = scene.World();
+    const Searchable* furniture = world.TryGet<Searchable>(entity);
+    if (furniture == nullptr) {
+        return;
+    }
+    PlayImpact(scene, playerEntity, "wood", furniture->place);
+    std::vector<ecs::Entity> holds = furniture->holds;
+    std::erase_if(holds, [&world](ecs::Entity held) { return !world.IsAlive(held); });
+    const bool empty = holds.empty();
+    bool all = true;
+    while (all && !holds.empty()) {
+        all = TakePickup(scene, playerEntity, holds.back());
+        if (all) {
+            holds.pop_back();
+        }
+    }
+    Searchable& searched = world.Get<Searchable>(entity);
+    searched.holds = std::move(holds);
+    searched.searched = all;
+    if (empty) {
+        Say(world.Get<Player>(playerEntity), "message.search.nothing");
+    }
+}
+
 } // namespace
 
 /// The action button (ADR-0180): finds what it would be used on, for the prompt, and on a press does it.
@@ -1558,6 +1622,9 @@ void UpdateUse(scene::Scene& scene, ecs::Entity playerEntity) {
     switch (use.kind) {
     case UseKind::Take:
         static_cast<void>(TakePickup(scene, playerEntity, use.entity));
+        break;
+    case UseKind::Search:
+        Search(scene, playerEntity, use.entity);
         break;
     case UseKind::ItemBox:
         player.atBox = true;
@@ -1872,19 +1939,56 @@ std::filesystem::path PathsCache(const scene::Scene& scene, std::string_view lev
 constexpr float kRestFrom = 0.15f;
 constexpr float kRestWithin = 1.5f;
 
+// The furniture that is searched (ADR-0182): where the action button is used on each piece, the middle of its box;
+// and what is in it, the things whose origin is inside that box, which are no longer drawn.
+void FillFurniture(ecs::World& world, const scene::MeshPicker& picker) {
+    std::vector<std::pair<ecs::Entity, glm::vec3>> things;
+    world.Each<Pickup, ecs::WorldTransform>(
+        [&things](ecs::Entity entity, const Pickup& /*pickup*/, const ecs::WorldTransform& placed) {
+            things.emplace_back(entity, glm::vec3(placed.matrix[3]));
+        });
+    std::vector<ecs::Entity> pieces;
+    world.Each<Searchable>(
+        [&pieces](ecs::Entity entity, const Searchable& /*furniture*/) { pieces.push_back(entity); });
+    for (const ecs::Entity piece : pieces) {
+        const scene::Bounds box = picker.WorldBounds(world, piece);
+        Searchable furniture;
+        if (box.Empty()) {
+            furniture.place = glm::vec3(world.Get<ecs::WorldTransform>(piece).matrix[3]) + math::kUp * 0.7f;
+        } else {
+            furniture.place = (box.min + box.max) * 0.5f;
+            furniture.radius =
+                std::clamp(std::max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5f, kTakeRadius, kTableRadius);
+            for (const auto& [thing, at] : things) {
+                // What lies on its top is not in it.
+                if (world.Has<Inside>(thing) || !InFurniture(at, box.min, box.max)) {
+                    continue;
+                }
+                furniture.holds.push_back(thing);
+                world.Add<Inside>(thing);
+                for (const ecs::Entity drawn : scene::MeshPicker::Drawn(world, thing)) {
+                    world.Remove<scene::MeshRenderer>(drawn);
+                }
+            }
+        }
+        world.Get<Searchable>(piece) = std::move(furniture);
+    }
+}
+
 void RestPickups(ecs::World& world) {
+    const auto start = std::chrono::steady_clock::now();
+    scene::MeshPicker picker;
+    picker.Rebuild(world);
+    FillFurniture(world, picker);
     std::vector<ecs::Entity> things;
-    world.Each<Pickup>([&things](ecs::Entity entity, const Pickup& pickup) {
-        if (pickup.rests) {
+    world.Each<Pickup>([&](ecs::Entity entity, const Pickup& pickup) {
+        if (pickup.rests && !world.Has<Inside>(entity)) {
             things.push_back(entity);
         }
     });
     if (things.empty()) {
         return;
     }
-    const auto start = std::chrono::steady_clock::now();
-    scene::MeshPicker picker;
-    picker.Rebuild(world);
     // A thing does not lie on another: which of two would be laid first is not the level's to say.
     const auto ofAThing = [&world](ecs::Entity drawn) {
         for (ecs::Entity at = drawn; !at.IsNull(); at = world.Parent(at)) {
@@ -2168,6 +2272,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                   .risesWithin = Number(tags, "rises_within", 0.0f)});
             world.Add<scene::SaveKey>(entity, keyOf(entity));
             ++world.Get<Player>(playerEntity).zombieCount;
+        } else if (tags.kind == "search") {
+            world.Add<Searchable>(entity);
+            world.Add<scene::SaveKey>(entity, keyOf(entity));
         } else if (tags.kind == "item_box") {
             world.Add<ItemBox>(entity);
         } else if (tags.kind == "typewriter") {
