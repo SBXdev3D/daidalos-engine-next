@@ -24,7 +24,6 @@ dai_add_test(NAME daidalos_editor_tests
         ${PROJECT_SOURCE_DIR}/apps/editor/src/MapCheck.cpp
         ${PROJECT_SOURCE_DIR}/apps/editor/src/Organise.cpp
         ${PROJECT_SOURCE_DIR}/apps/editor/src/Overlays.cpp
-        ${PROJECT_SOURCE_DIR}/apps/editor/src/Picking.cpp
         ${PROJECT_SOURCE_DIR}/apps/editor/src/Paint.cpp
         ${PROJECT_SOURCE_DIR}/apps/editor/src/Thumbnail.cpp
         ${PROJECT_SOURCE_DIR}/apps/editor/src/Views.cpp

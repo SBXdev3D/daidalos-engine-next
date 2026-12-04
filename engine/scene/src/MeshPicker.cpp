@@ -2,12 +2,11 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Picking.hpp"
-
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/MeshPicker.hpp>
 
 #include <glm/geometric.hpp>
 #include <glm/mat3x3.hpp>
@@ -16,9 +15,7 @@
 #include <algorithm>
 #include <limits>
 
-using namespace daidalos;
-
-namespace editor {
+namespace daidalos::scene {
 
 namespace {
 
@@ -157,31 +154,51 @@ std::optional<PickHit> MeshPicker::Cast(ecs::World& world, const glm::vec3& orig
     return nearest;
 }
 
-Bounds MeshPicker::WorldBounds(ecs::World& world, ecs::Entity entity) const {
-    Bounds bounds;
-    const auto add = [&](ecs::Entity drawn) {
-        const scene::MeshRenderer* renderer = world.TryGet<scene::MeshRenderer>(drawn);
-        const ecs::WorldTransform* transform = world.TryGet<ecs::WorldTransform>(drawn);
-        if (renderer == nullptr || transform == nullptr) {
-            return;
-        }
-        if (const Mesh* mesh = Find(renderer->mesh)) {
-            bounds.Add(mesh->bounds.Transformed(transform->matrix));
-        }
-    };
+std::vector<ecs::Entity> MeshPicker::Drawn(ecs::World& world, ecs::Entity entity) {
     // The entity and what hangs from it that is not another level entity.
+    std::vector<ecs::Entity> drawn;
     std::vector<ecs::Entity> stack{entity};
     while (!stack.empty()) {
         const ecs::Entity current = stack.back();
         stack.pop_back();
-        add(current);
+        if (world.Has<scene::MeshRenderer>(current) && world.Has<ecs::WorldTransform>(current)) {
+            drawn.push_back(current);
+        }
         for (ecs::Entity child = world.FirstChild(current); !child.IsNull(); child = world.NextSibling(child)) {
             if (!world.Has<scene::LevelEntityId>(child)) {
                 stack.push_back(child);
             }
         }
     }
+    return drawn;
+}
+
+Bounds MeshPicker::WorldBounds(ecs::World& world, ecs::Entity entity) const {
+    Bounds bounds;
+    for (const ecs::Entity drawn : Drawn(world, entity)) {
+        if (const Mesh* mesh = Find(world.Get<scene::MeshRenderer>(drawn).mesh)) {
+            bounds.Add(mesh->bounds.Transformed(world.Get<ecs::WorldTransform>(drawn).matrix));
+        }
+    }
     return bounds;
 }
 
-} // namespace editor
+std::optional<float> MeshPicker::DropOnto(ecs::World& world, ecs::Entity entity, float from, float most,
+                                          const std::function<bool(ecs::Entity)>& skip) const {
+    const Bounds bounds = WorldBounds(world, entity);
+    if (bounds.Empty()) {
+        return std::nullopt;
+    }
+    const std::vector<ecs::Entity> own = Drawn(world, entity);
+    const glm::vec3 origin((bounds.min.x + bounds.max.x) * 0.5f, bounds.min.y + from,
+                           (bounds.min.z + bounds.max.z) * 0.5f);
+    const std::optional<PickHit> under = Cast(world, origin, glm::vec3(0.0f, -1.0f, 0.0f), [&](ecs::Entity drawn) {
+        return std::ranges::find(own, drawn) != own.end() || (skip && skip(drawn));
+    });
+    if (!under || under->distance > from + most) {
+        return std::nullopt;
+    }
+    return under->distance - from;
+}
+
+} // namespace daidalos::scene
