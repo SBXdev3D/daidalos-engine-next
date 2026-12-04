@@ -162,7 +162,7 @@
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 400,
+   "count": 408,
    "max": [
     0.3689281940460205,
     0.40400001406669617,
@@ -178,25 +178,25 @@
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 400,
+   "count": 408,
    "type": "VEC3"
   },
   {
    "bufferView": 7,
    "componentType": 5126,
-   "count": 400,
+   "count": 408,
    "type": "VEC2"
   },
   {
    "bufferView": 8,
    "componentType": 5126,
-   "count": 400,
+   "count": 408,
    "type": "VEC4"
   },
   {
    "bufferView": 9,
    "componentType": 5123,
-   "count": 924,
+   "count": 936,
    "type": "SCALAR"
   },
   {
@@ -273,68 +273,68 @@
   },
   {
    "buffer": 0,
-   "byteLength": 4800,
+   "byteLength": 4896,
    "byteOffset": 10692,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 4800,
-   "byteOffset": 15492,
+   "byteLength": 4896,
+   "byteOffset": 15588,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3200,
-   "byteOffset": 20292,
+   "byteLength": 3264,
+   "byteOffset": 20484,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 6400,
-   "byteOffset": 23492,
+   "byteLength": 6528,
+   "byteOffset": 23748,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1848,
-   "byteOffset": 29892,
+   "byteLength": 1872,
+   "byteOffset": 30276,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 31740,
+   "byteOffset": 32148,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 32892,
+   "byteOffset": 33300,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 768,
-   "byteOffset": 34044,
+   "byteOffset": 34452,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1536,
-   "byteOffset": 34812,
+   "byteOffset": 35220,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 648,
-   "byteOffset": 36348,
+   "byteOffset": 36756,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 36996,
+   "byteLength": 37404,
    "uri": "trunk_small.bin"
   }
  ],

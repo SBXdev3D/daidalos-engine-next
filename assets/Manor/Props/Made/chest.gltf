@@ -171,7 +171,7 @@
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 444,
+   "count": 456,
    "max": [
     0.5189282298088074,
     0.6040000319480896,
@@ -187,25 +187,25 @@
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 444,
+   "count": 456,
    "type": "VEC3"
   },
   {
    "bufferView": 7,
    "componentType": 5126,
-   "count": 444,
+   "count": 456,
    "type": "VEC2"
   },
   {
    "bufferView": 8,
    "componentType": 5126,
-   "count": 444,
+   "count": 456,
    "type": "VEC4"
   },
   {
    "bufferView": 9,
    "componentType": 5123,
-   "count": 990,
+   "count": 1008,
    "type": "SCALAR"
   },
   {
@@ -282,68 +282,68 @@
   },
   {
    "buffer": 0,
-   "byteLength": 5328,
+   "byteLength": 5472,
    "byteOffset": 10692,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 5328,
-   "byteOffset": 16020,
+   "byteLength": 5472,
+   "byteOffset": 16164,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3552,
-   "byteOffset": 21348,
+   "byteLength": 3648,
+   "byteOffset": 21636,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 7104,
-   "byteOffset": 24900,
+   "byteLength": 7296,
+   "byteOffset": 25284,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1980,
-   "byteOffset": 32004,
+   "byteLength": 2016,
+   "byteOffset": 32580,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 33984,
+   "byteOffset": 34596,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 35136,
+   "byteOffset": 35748,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 768,
-   "byteOffset": 36288,
+   "byteOffset": 36900,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1536,
-   "byteOffset": 37056,
+   "byteOffset": 37668,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 648,
-   "byteOffset": 38592,
+   "byteOffset": 39204,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 39240,
+   "byteLength": 39852,
    "uri": "chest.bin"
   }
  ],
