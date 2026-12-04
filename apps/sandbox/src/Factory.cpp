@@ -138,6 +138,15 @@ struct Searchable {
     bool searched = false;
 };
 
+/// A switch on a wall (ADR-0183): an entity tagged "switch" that names a power circuit, which the lights of a room
+/// name too (scene::LightAnimation::circuit). The action button cuts the circuit and restores it.
+struct LightSwitch {
+    std::string circuit;
+    /// How the level turned it, which is how it stands when off. On, it is turned half round about the way it
+    /// looks out of its wall, its own z: its dolly is up.
+    glm::quat off{1.0f, 0.0f, 0.0f, 0.0f};
+};
+
 /// A thing in a piece of furniture (ADR-0182): it is not drawn, not laid and does not glint, and is taken by
 /// searching the furniture.
 struct Inside {};
@@ -394,6 +403,22 @@ std::optional<PickupKind> PickupOf(std::string_view kind) {
         return PickupKind::Map;
     }
     return std::nullopt;
+}
+
+// A power circuit is switched (ADR-0183), and every switch on it turned to say so. Seen, the lights stutter out
+// or blink on (scene::PowerCircuits); unseen, as a level starts or a game is loaded, they are as if long switched.
+void SetCircuit(scene::Scene& scene, std::string_view circuit, bool on, bool seen) {
+    constexpr double kLongAgo = 60.0;
+    if (seen || scene.Power().IsOn(circuit) != on) {
+        scene.Power().Set(circuit, on, seen ? scene.LightClock() : scene.LightClock() - kLongAgo);
+    }
+    scene.World().Each<LightSwitch, ecs::LocalTransform>([&](ecs::Entity, const LightSwitch& lightSwitch,
+                                                             ecs::LocalTransform& transform) {
+        if (lightSwitch.circuit == circuit) {
+            transform.rotation =
+                on ? lightSwitch.off * glm::angleAxis(glm::pi<float>(), glm::vec3(0.0f, 0.0f, 1.0f)) : lightSwitch.off;
+        }
+    });
 }
 
 void Say(Player& player, std::string message) {
@@ -945,6 +970,10 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
         data.Put(prefix + ".open", door.open);
         data.Put(prefix + ".rise", static_cast<double>(door.rise));
     });
+    // The circuits someone switched (ADR-0183).
+    for (const auto& [circuit, on] : scene.Power().Switched()) {
+        data.Put("power." + circuit, on);
+    }
     // The furniture already searched (ADR-0182).
     world.Each<Searchable, scene::SaveKey>(
         [&data](ecs::Entity, const Searchable& furniture, const scene::SaveKey& key) {
@@ -1000,6 +1029,14 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     world.Each<Searchable, scene::SaveKey>([&data](ecs::Entity, Searchable& furniture, const scene::SaveKey& key) {
         furniture.searched = data.Flag("search." + key.value).value_or(furniture.searched);
     });
+    std::vector<std::string> circuits;
+    world.Each<LightSwitch>(
+        [&circuits](ecs::Entity, const LightSwitch& lightSwitch) { circuits.push_back(lightSwitch.circuit); });
+    for (const std::string& circuit : circuits) {
+        if (const std::optional<bool> on = data.Flag("power." + circuit)) {
+            SetCircuit(scene, circuit, *on, false);
+        }
+    }
     LoadZombies(scene, data);
     Player& player = world.Get<Player>(playerEntity);
     player.yaw = static_cast<float>(data.Number("player.yaw").value_or(player.yaw));
@@ -1516,6 +1553,14 @@ Use FindUse(scene::Scene& scene, ecs::Entity playerEntity) {
                               .entity = entity});
         }
     });
+    world.Each<LightSwitch, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const LightSwitch& lightSwitch, const ecs::WorldTransform& placed) {
+            things.push_back({.kind = scene.Power().IsOn(lightSwitch.circuit) ? UseKind::SwitchOff : UseKind::SwitchOn,
+                              .place = placeOf(placed),
+                              .reach = kTakeReach,
+                              .radius = kTakeRadius,
+                              .entity = entity});
+        });
     const float dialReach = kDialReach + kEyeHeight * 0.5f;
     world.Each<PuzzleDial, ecs::WorldTransform>([&](ecs::Entity entity, const PuzzleDial& /*dial*/,
                                                     const ecs::WorldTransform& placed) {
@@ -1625,6 +1670,16 @@ void UpdateUse(scene::Scene& scene, ecs::Entity playerEntity) {
         break;
     case UseKind::Search:
         Search(scene, playerEntity, use.entity);
+        break;
+    case UseKind::SwitchOn:
+    case UseKind::SwitchOff:
+        if (const LightSwitch* lightSwitch = world.TryGet<LightSwitch>(use.entity)) {
+            const std::string circuit = lightSwitch->circuit;
+            SetCircuit(scene, circuit, use.kind == UseKind::SwitchOn, true);
+            if (const SoundBank* bank = world.TryGet<SoundBank>(playerEntity)) {
+                scene.Sounds().Play(bank->flashlight);
+            }
+        }
         break;
     case UseKind::ItemBox:
         player.atBox = true;
@@ -2064,6 +2119,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     std::vector<glm::vec3> walkPositions;
     std::vector<std::uint32_t> walkIndices;
     std::vector<navigation::NavBox> doorBoxes;
+    // The circuits whose switch the level leaves at off (ADR-0183).
+    std::vector<std::string> darkCircuits;
     struct DoorShape {
         const scene::Model* model = nullptr;
         const scene::Model::Node* node = nullptr;
@@ -2275,6 +2332,12 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         } else if (tags.kind == "search") {
             world.Add<Searchable>(entity);
             world.Add<scene::SaveKey>(entity, keyOf(entity));
+        } else if (tags.kind == "switch") {
+            world.Add<LightSwitch>(entity, LightSwitch{.circuit = std::string(tags.Value("circuit")),
+                                                       .off = world.Get<ecs::LocalTransform>(entity).rotation});
+            if (tags.Value("on") == "false") {
+                darkCircuits.emplace_back(tags.Value("circuit"));
+            }
         } else if (tags.kind == "item_box") {
             world.Add<ItemBox>(entity);
         } else if (tags.kind == "typewriter") {
@@ -2477,6 +2540,13 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     }
     world.Add<BodySurfaces>(playerEntity, std::move(surfaces));
     RestPickups(world);
+    // The rooms whose light is off as the game starts (ADR-0183); the others' switches stand at on.
+    std::vector<std::string> allCircuits;
+    world.Each<LightSwitch>(
+        [&allCircuits](ecs::Entity, const LightSwitch& lightSwitch) { allCircuits.push_back(lightSwitch.circuit); });
+    for (const std::string& circuit : allCircuits) {
+        SetCircuit(scene, circuit, std::ranges::find(darkCircuits, circuit) == darkCircuits.end(), false);
+    }
     // A pair's doorway is between its two hinges (ADR-0170).
     std::vector<std::pair<int, glm::vec3>> secondHinges;
     world.Each<DoorLeaf, ecs::LocalTransform>(

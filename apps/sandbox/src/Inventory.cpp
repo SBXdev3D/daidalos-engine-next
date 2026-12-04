@@ -19,7 +19,8 @@ namespace {
 
 constexpr std::string_view kKeyPrefix = "key.";
 
-// The manor's items (ADR-0150). Models are the factory's props until the art pass (28.2).
+// The manor's items (ADR-0150). What is taken and used up is of its real size (ADR-0181): the models of Items/, which
+// the levels lay too.
 const std::array<ItemDef, 8> kItems{{
     {.id = "handgun",
      .name = "item.handgun",
@@ -35,19 +36,19 @@ const std::array<ItemDef, 8> kItems{{
      .name = "item.handgun_ammo",
      .stack = 60,
      .use = ItemUse::Ammo,
-     .model = "Factory/Showcase/ammo_box/ammo_box.gltf",
+     .model = "Items/handgun_rounds.gltf",
      .size = 0.2f},
     {.id = "rifle_ammo",
      .name = "item.rifle_ammo",
      .stack = 20,
      .use = ItemUse::Ammo,
-     .model = "Factory/Props/shotgun_ammo.gltf",
+     .model = "Items/rifle_rounds.gltf",
      .size = 0.2f},
     {.id = "first_aid",
      .name = "item.first_aid",
      .use = ItemUse::Heal,
      .amount = 50,
-     .model = "Factory/Showcase/medical_box/medical_box.gltf",
+     .model = "Items/first_aid.gltf",
      .size = 0.3f},
     // A box with something under it: the test room's, to show a reveal (ADR-0150); the puzzles' items come in 26.5.
     {.id = "old_box",
@@ -56,23 +57,28 @@ const std::array<ItemDef, 8> kItems{{
      .size = 0.3f,
      .reveal =
          Reveal{.side = {0.0f, -1.0f, 0.0f}, .within = 30.0f, .becomes = "crest", .message = "message.revealed.crest"}},
-    {.id = "crest", .name = "item.crest", .model = "Factory/Props/card.gltf", .size = 0.15f},
+    {.id = "crest", .name = "item.crest", .model = "Items/crest.gltf", .size = 0.15f},
     // What a save at a typewriter takes on the hard difficulty (ADR-0152).
-    {.id = "ink_ribbon",
-     .name = "item.ink_ribbon",
-     .stack = 10,
-     .model = "Factory/Props/handgun_ammo_2.gltf",
-     .size = 0.12f},
+    {.id = "ink_ribbon", .name = "item.ink_ribbon", .stack = 10, .model = "Items/ink_ribbon.gltf", .size = 0.12f},
 }};
 
-const ItemDef kKey{
-    .id = "key", .name = "item.key", .use = ItemUse::Key, .model = "Factory/Props/card.gltf", .size = 0.15f};
+const ItemDef kKey{.id = "key", .name = "item.key", .use = ItemUse::Key, .model = "Items/key.gltf", .size = 0.15f};
+
+// The keys that are not a key to look at: the handle of a valve.
+const std::array<ItemDef, 1> kKeys{{
+    {.id = "key.valve",
+     .name = "item.key.valve",
+     .use = ItemUse::Key,
+     .model = "Items/valve_handle.gltf",
+     .size = 0.2f},
+}};
 
 } // namespace
 
 const ItemDef* FindItem(std::string_view id) {
     if (!KeyName(id).empty()) {
-        return &kKey;
+        const auto key = std::ranges::find(kKeys, id, &ItemDef::id);
+        return key != kKeys.end() ? &*key : &kKey;
     }
     const auto found = std::ranges::find(kItems, id, &ItemDef::id);
     return found != kItems.end() ? &*found : nullptr;

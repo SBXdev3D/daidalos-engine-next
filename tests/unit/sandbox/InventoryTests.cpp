@@ -6,6 +6,9 @@
 #include <glm/trigonometric.hpp>
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <string_view>
+
 #include "Inventory.hpp"
 
 using sandbox::Inventory;
@@ -57,6 +60,20 @@ TEST(InventoryTest, KeysAreItemsByTheirName) {
     EXPECT_EQ(sandbox::ItemName("first_aid"), "item.first_aid");
     EXPECT_EQ(bag.Keys(), (std::vector<std::string>{"raven", "moth"}));
     EXPECT_EQ(sandbox::FindItem("nothing"), nullptr);
+}
+
+TEST(InventoryTest, EveryItemHasItsModel) {
+    // The valve's handle is a key with a model of its own (ADR-0181).
+    EXPECT_NE(sandbox::FindItem("key.valve")->model, sandbox::FindItem("key.raven")->model);
+    EXPECT_EQ(sandbox::FindItem("key.valve")->use, ItemUse::Key);
+    EXPECT_EQ(sandbox::ItemName("key.valve"), "item.key.valve");
+    for (const std::string_view id : {"handgun", "rifle", "handgun_ammo", "rifle_ammo", "first_aid", "old_box", "crest",
+                                      "ink_ribbon", "key.raven", "key.valve"}) {
+        const sandbox::ItemDef* item = sandbox::FindItem(id);
+        ASSERT_NE(item, nullptr) << id;
+        EXPECT_TRUE(std::filesystem::exists(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / item->model))
+            << id << ": " << item->model;
+    }
 }
 
 TEST(InventoryTest, ASlotIsTakenWholeAndPutBack) {

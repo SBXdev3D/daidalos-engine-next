@@ -16,3 +16,5 @@ dai_add_test(NAME daidalos_sandbox_tests
         WoundsTests.cpp
     DEPS
         sandbox_game)
+# The items' models are looked for where the games load them from (ADR-0181).
+target_compile_definitions(daidalos_sandbox_tests PRIVATE DAI_PROJECT_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")
