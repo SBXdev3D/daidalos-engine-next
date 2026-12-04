@@ -1,0 +1,508 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos-engine-next-scripts/make_kit2.py (Blender)",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: see Kit/Materials/LICENSE.md."
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "leaf"
+  }
+ ],
+ "materials": [
+  {
+   "name": "oak",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.78,
+     0.7,
+     0.62,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "wood",
+    "age": 0.6
+   },
+   "normalTexture": {
+    "index": 2
+   }
+  },
+  {
+   "name": "brass",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.52,
+     0.38,
+     0.17,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.46
+   },
+   "extras": {
+    "surface": "metal",
+    "age": 0.6
+   }
+  },
+  {
+   "name": "void",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.004,
+     0.005,
+     0.007,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "extras": {
+    "surface": "stone"
+   }
+  },
+  {
+   "name": "ebony",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.022,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.4
+   },
+   "extras": {
+    "surface": "wood"
+   }
+  },
+  {
+   "name": "gilt",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.62,
+     0.46,
+     0.2,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.42
+   },
+   "extras": {
+    "surface": "metal",
+    "age": 0.7
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "leaf",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 12,
+      "NORMAL": 13,
+      "TEXCOORD_0": 14
+     },
+     "indices": 15,
+     "material": 3
+    },
+    {
+     "attributes": {
+      "POSITION": 16,
+      "NORMAL": 17,
+      "TEXCOORD_0": 18
+     },
+     "indices": 19,
+     "material": 4
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 966,
+   "max": [
+    0.9070000052452087,
+    2.609999895095825,
+    0.02250000089406967
+   ],
+   "min": [
+    0,
+    0.009999999776482582,
+    -0.02250000089406967
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 966,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 966,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 3168,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 11910,
+   "max": [
+    0.887499988079071,
+    2.421999931335449,
+    0.09650000184774399
+   ],
+   "min": [
+    0.15700000524520874,
+    0.328000009059906,
+    -0.09650000184774399
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 11910,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 11910,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 45360,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 176,
+   "max": [
+    0.8478999733924866,
+    0.9148179888725281,
+    0.027000000700354576
+   ],
+   "min": [
+    0.8371000289916992,
+    0.8960000276565552,
+    -0.027000000700354576
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 176,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 176,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 408,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 4608,
+   "max": [
+    0.8795426487922668,
+    1.6801707744598389,
+    0.03396523371338844
+   ],
+   "min": [
+    0.26173657178878784,
+    1.059999942779541,
+    -0.03396523371338844
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 4608,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 4608,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5123,
+   "count": 12648,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 4606,
+   "max": [
+    0.875446081161499,
+    1.7395060062408447,
+    0.035736482590436935
+   ],
+   "min": [
+    0.23832759261131287,
+    1.065600037574768,
+    -0.035736482590436935
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 4606,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "count": 4606,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5123,
+   "count": 12648,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 11592,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 11592,
+   "byteOffset": 11592,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 7728,
+   "byteOffset": 23184,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6336,
+   "byteOffset": 30912,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 142920,
+   "byteOffset": 37248,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 142920,
+   "byteOffset": 180168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 95280,
+   "byteOffset": 323088,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 90720,
+   "byteOffset": 418368,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2112,
+   "byteOffset": 509088,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2112,
+   "byteOffset": 511200,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1408,
+   "byteOffset": 513312,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 816,
+   "byteOffset": 514720,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 55296,
+   "byteOffset": 515536,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 55296,
+   "byteOffset": 570832,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 36864,
+   "byteOffset": 626128,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 25296,
+   "byteOffset": 662992,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 55272,
+   "byteOffset": 688288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 55272,
+   "byteOffset": 743560,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 36848,
+   "byteOffset": 798832,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 25296,
+   "byteOffset": 835680,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 860976,
+   "uri": "leaf_double_moth.bin"
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 1
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 2
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "../Materials/oak_worn_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/oak_worn_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/oak_worn_n.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

@@ -73,7 +73,12 @@ void GiveRifle(Player& player);
 /// Adds rounds to what the player carries for a weapon, up to what can be carried.
 void AddAmmo(Player& player, WeaponKind weapon, int rounds);
 
-/// Firing, reloading and switching, on every frame, so that no press is missed.
+/// Asks for the weapon put away (ADR-0188) to be drawn: it comes up in the hands, as a switch brings one, once no
+/// cinematic has the camera. Nothing for a weapon already in hand.
+void DrawWeapon(Player& player);
+
+/// Firing, reloading and switching, on every frame, so that no press is missed. A weapon put away is drawn by a
+/// pull of the trigger, which fires nothing.
 void UpdateWeapons(daidalos::scene::Scene& scene, daidalos::ecs::Entity player,
                    const daidalos::input::InputState& input, const daidalos::input::ActionMap& actions, float delta);
 

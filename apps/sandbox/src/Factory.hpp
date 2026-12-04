@@ -193,6 +193,12 @@ struct Player {
     bool reloading = false;
     /// Seconds into the switch to the current weapon: the old one goes down, the new one comes up.
     float switching = 0.0f;
+    /// The weapon is put away (ADR-0188): none is in the hands and none fires until it is drawn (DrawWeapon).
+    bool holstered = false;
+    /// It was asked to be drawn: it comes up once no cinematic has the camera, so that it is seen to.
+    bool drawWanted = false;
+    /// The trigger that drew it is still held: it fires once let go and pulled again.
+    bool drawnByTrigger = false;
     bool dead = false;
     /// Seconds left of the flash of a wound.
     float hurtTime = 0.0f;
@@ -426,6 +432,8 @@ struct BuildOptions {
     bool takeByHand = false;
     /// The flashlight's candela on a full battery; 0 for the factory's, made for its exposure (ADR-0187).
     float flashlightCandela = 0.0f;
+    /// The player starts with the weapon put away, until the first zombie hunts them (ADR-0188).
+    bool startHolstered = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,

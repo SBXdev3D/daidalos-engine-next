@@ -136,7 +136,8 @@ TEST(ManorStoryTest, TheFourScenesHaveACameraAndWordsInBothLanguages) {
          {opening, std::string("Manor/Sequences/first.sequence.json"),
           std::string("Manor/Sequences/boss.sequence.json"), std::string("Manor/Sequences/escape.sequence.json")}) {
         const scene::Sequence sequence = SequenceAt(path);
-        EXPECT_EQ(Count(sequence, scene::Cue::Kind::Camera), 1U) << path;
+        // The hall's has two: the front door shutting, then who lies there (ADR-0188).
+        EXPECT_GE(Count(sequence, scene::Cue::Kind::Camera), 1U) << path;
         EXPECT_GE(Count(sequence, scene::Cue::Kind::Subtitle), 2U) << path;
         ExpectSpoken(sequence, path);
         if (path != opening) {

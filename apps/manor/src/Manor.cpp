@@ -65,7 +65,8 @@ public:
                                                            .inventory = true,
                                                            .takeByHand = true,
                                                            .backOpensMenu = false,
-                                                           .flashlightCandela = kFlashlightCandela})) {
+                                                           .flashlightCandela = kFlashlightCandela,
+                                                           .startHolstered = true})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.
