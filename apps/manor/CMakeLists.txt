@@ -46,13 +46,16 @@ set_tests_properties(manor.smoke.boss PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
     PASS_REGULAR_EXPRESSION "'wake boss' wakes 1 creature"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
-# The first of the dead (ADR-0166): started inside the hall's trigger, its scene must get up who lies there.
+# The first of the dead (ADR-0166): started inside the hall's trigger, its scene must shut the front door behind
+# her for good, get up who lies there, and have her draw the weapon she came in with put away (ADR-0188), in that
+# order.
 add_test(NAME manor.smoke.first
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 300 +sandbox.start "0 1.6 -2.2 0 0"
+         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 900 +sandbox.start "0 1.6 -2.2 0 0"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.first PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
-    PASS_REGULAR_EXPRESSION "One that lay at .* gets up"
+    PASS_REGULAR_EXPRESSION
+        "'Door Front court - Entrance hall' are held shut[^`]*One that lay at [^`]* gets up[^`]*weapon put away is drawn"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # A game saved on the hard difficulty, then gone on with (ADR-0167): the level is built again for the save's
 # difficulty, whatever is asked for. The saves go under the build, away from a player's own.

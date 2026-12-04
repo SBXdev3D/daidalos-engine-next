@@ -1,8 +1,119 @@
 {
-  "comment": "The entrance hall: the first of the house's dead gets up. Written by make_manor_greybox.py (ADR-0166).",
+  "comment": "The entrance hall: the front door swings shut behind her and is locked, and the first of the house's dead gets up. Written by make_manor_greybox.py (ADR-0166, engine ADR-0188).",
   "cues": [
     {
       "at": 0.0,
+      "camera": {
+        "path": "eased",
+        "keys": [
+          {
+            "at": 0.0,
+            "position": [
+              0.0,
+              1.62,
+              -1.9
+            ],
+            "target": [
+              -1.6,
+              1.35,
+              -8.0
+            ],
+            "aperture": 0,
+            "focus": 2
+          },
+          {
+            "at": 1.3,
+            "position": [
+              0.0,
+              1.62,
+              -1.9
+            ],
+            "target": [
+              -1.4,
+              1.35,
+              -8.0
+            ],
+            "aperture": 0,
+            "focus": 2
+          },
+          {
+            "at": 2.0,
+            "position": [
+              0.05,
+              1.6,
+              -1.95
+            ],
+            "target": [
+              0.0,
+              1.5,
+              0.0
+            ],
+            "aperture": 0,
+            "focus": 2
+          },
+          {
+            "at": 4.1,
+            "position": [
+              0.05,
+              1.6,
+              -2.05
+            ],
+            "target": [
+              0.0,
+              1.45,
+              0.0
+            ],
+            "aperture": 0,
+            "focus": 2
+          }
+        ]
+      }
+    },
+    {
+      "at": 0.2,
+      "subtitle": {
+        "speaker": "speaker.you",
+        "text": "subtitle.manor.first_1",
+        "seconds": 2.0
+      }
+    },
+    {
+      "at": 1.3,
+      "sound": {
+        "clip": "Factory/Sounds/door_start.wav",
+        "entity": "Front door inside",
+        "volume": 1.4
+      }
+    },
+    {
+      "at": 1.9,
+      "event": "seal Door Front court - Entrance hall"
+    },
+    {
+      "at": 2.9,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_wood_heavy_1.wav",
+        "entity": "Front door inside",
+        "volume": 2.2
+      }
+    },
+    {
+      "at": 2.9,
+      "shake": {
+        "strength": 0.35,
+        "seconds": 0.45
+      }
+    },
+    {
+      "at": 3.5,
+      "sound": {
+        "clip": "Factory/Sounds/Physics/hit_metal_light_2.wav",
+        "entity": "Front door inside",
+        "volume": 1.6
+      }
+    },
+    {
+      "at": 4.1,
       "camera": {
         "path": "smooth",
         "keys": [
@@ -55,15 +166,7 @@
       }
     },
     {
-      "at": 0.4,
-      "subtitle": {
-        "speaker": "speaker.you",
-        "text": "subtitle.manor.first_1",
-        "seconds": 2.0
-      }
-    },
-    {
-      "at": 2.6,
+      "at": 6.699999999999999,
       "subtitle": {
         "speaker": "speaker.you",
         "text": "subtitle.manor.first_2",
@@ -71,15 +174,19 @@
       }
     },
     {
-      "at": 3.0,
+      "at": 7.1,
       "event": "wake hall"
     },
     {
-      "at": 4.6,
+      "at": 7.1,
+      "event": "draw"
+    },
+    {
+      "at": 8.7,
       "event": "stinger"
     },
     {
-      "at": 5.0,
+      "at": 9.1,
       "subtitle": {
         "speaker": "speaker.you",
         "text": "subtitle.manor.first_3",

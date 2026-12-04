@@ -218,7 +218,8 @@ public:
                                                                     .inventory = m_options.inventory,
                                                                     .hard = hard,
                                                                     .takeByHand = m_options.takeByHand,
-                                                                    .flashlightCandela = m_options.flashlightCandela});
+                                                                    .flashlightCandela = m_options.flashlightCandela,
+                                                                    .startHolstered = m_options.startHolstered});
             if (!player) {
                 return tl::unexpected(player.error());
             }

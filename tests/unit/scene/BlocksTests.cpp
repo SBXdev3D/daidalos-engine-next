@@ -399,10 +399,14 @@ TEST(BlocksTest, ADoorTheManorHoldsShutIsLetGoByADeath) {
         return found;
     };
     std::set<std::string, std::less<>> keys;
+    std::set<std::string, std::less<>> doors;
     std::map<std::string, const scene::LevelEntity*, std::less<>> pickups;
     for (const scene::LevelEntity& entity : level->entities) {
         if (entity.game && entity.game->kind == "door" && entity.game->Has("key")) {
             keys.insert(std::string(entity.game->Value("key")));
+        }
+        if (entity.game && entity.game->kind == "door" && !entity.game->Has("key")) {
+            doors.insert(entity.name);
         }
         if (entity.game && entity.game->kind == "key") {
             pickups[entity.name] = &entity;
@@ -417,6 +421,12 @@ TEST(BlocksTest, ADoorTheManorHoldsShutIsLetGoByADeath) {
         const std::set<std::string, std::less<>> woken = events(played, "wake ");
         for (const std::string& key : events(played, "seal ")) {
             ++sealed;
+            // ADR-0188: a door no key opens is held by its name, for good: the front door, shut behind who came in.
+            // It is one of the room's doors, so the others are the way on.
+            if (doors.contains(key)) {
+                EXPECT_FALSE(events(played, "unseal ").contains(key)) << trigger.name;
+                continue;
+            }
             EXPECT_TRUE(keys.contains(key)) << trigger.name << " holds the doors of '" << key << "', which no door has";
             bool letGo = false;
             for (const scene::LevelEntity& creature : level->entities) {

@@ -1418,6 +1418,12 @@ void PlaceWeapons(ecs::World& world, const Player& player, const Arsenal& arsena
         if (transform == nullptr) {
             continue;
         }
+        // Put away (ADR-0188): nothing in the hands, nor in a shadow or a mirror.
+        if (player.holstered) {
+            transform->translation = kWeapons[kind].offset - (math::kUp * kWeaponDrop);
+            transform->scale = glm::vec3(0.0f);
+            continue;
+        }
         float drop = kWeaponDrop;
         if (kind == static_cast<std::size_t>(player.weapon) && !player.dead) {
             drop = kWeaponDrop * (1.0f - std::clamp(player.switching / kSwitchTime, 0.0f, 1.0f));
@@ -1456,8 +1462,9 @@ void PlaceWeapons(ecs::World& world, const Player& player, const Arsenal& arsena
         }
     }
     if (auto* emitter = world.TryGet<scene::ParticleEmitter>(arsenal.barrelSmoke)) {
-        emitter->emission.rate =
-            player.dead ? 0.0f : kBarrelSmokeRate * std::clamp(player.barrelHeat / kBarrelSmokeFull, 0.0f, 1.0f);
+        emitter->emission.rate = player.dead || player.holstered
+                                     ? 0.0f
+                                     : kBarrelSmokeRate * std::clamp(player.barrelHeat / kBarrelSmokeFull, 0.0f, 1.0f);
     }
 }
 
@@ -2052,6 +2059,12 @@ void AddAmmo(Player& player, WeaponKind weapon, int rounds) {
     state.reserve = std::min(state.reserve + rounds, kWeapons[static_cast<std::size_t>(weapon)].maxReserve);
 }
 
+void DrawWeapon(Player& player) {
+    if (player.holstered) {
+        player.drawWanted = true;
+    }
+}
+
 void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::InputState& input,
                    const input::ActionMap& actions, float delta) {
     ecs::World& world = scene.World();
@@ -2063,14 +2076,62 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     player.hurtMarker = std::max(player.hurtMarker - delta, 0.0f);
     player.barrelHeat = std::max(player.barrelHeat - delta, 0.0f);
     player.sinceShot = std::min(player.sinceShot + delta, 10.0f);
+    const bool trigger = actions.IsDown(input, Fire) || actions.Value(input, FireTrigger) > 0.5f;
+    if (!trigger) {
+        player.drawnByTrigger = false;
+    }
+    bool fire = trigger && player.mayFire;
+    // Hands full: firing throws what they hold (ADR-0073), and the gun waits for the trigger to come up.
+    if (!player.dead && (player.held.IsValid() || player.throwPressed)) {
+        player.throwPressed = player.throwPressed || (fire && player.held.IsValid());
+        if (!fire) {
+            player.throwPressed = false;
+        }
+        fire = false;
+    }
+    // The pull that drew the weapon fires nothing.
+    fire = fire && !player.drawnByTrigger;
+    std::optional<WeaponKind> wanted;
+    bool next = false;
+    if (actions.WasPressed(input, SelectHandgun)) {
+        wanted = WeaponKind::Handgun;
+    } else if (actions.WasPressed(input, SelectRifle)) {
+        wanted = WeaponKind::Rifle;
+    } else if (actions.WasPressed(input, NextWeapon) || input.WheelDelta().y != 0.0f) {
+        next = true;
+    }
 
-    if (!player.dead) {
-        std::optional<WeaponKind> wanted;
-        if (actions.WasPressed(input, SelectHandgun)) {
-            wanted = WeaponKind::Handgun;
-        } else if (actions.WasPressed(input, SelectRifle)) {
-            wanted = WeaponKind::Rifle;
-        } else if (actions.WasPressed(input, NextWeapon) || input.WheelDelta().y != 0.0f) {
+    // Put away (ADR-0188): a pull of the trigger, with the hands free, draws it and fires nothing; so does a
+    // weapon's button, which draws the one it names if it is carried, the one put away if not. It comes up as a
+    // switch brings a weapon, once the camera is the player's again.
+    if (player.holstered && !player.dead) {
+        if (trigger && !player.held.IsValid() && !player.throwPressed) {
+            player.drawWanted = true;
+            player.drawnByTrigger = true;
+        }
+        if (wanted.has_value() || next) {
+            if (wanted.has_value() && player.weapons[static_cast<std::size_t>(*wanted)].owned) {
+                player.weapon = *wanted;
+            }
+            player.drawWanted = true;
+            wanted.reset();
+            next = false;
+        }
+        if (player.drawWanted && !scene.InCinematic()) {
+            DAI_LOG_INFO("sandbox", "The weapon put away is drawn");
+            player.holstered = false;
+            player.drawWanted = false;
+            player.reloading = false;
+            player.weaponBusy = kSwitchTime;
+            player.switching = 0.0f;
+            if (arsenal != nullptr) {
+                scene.Sounds().Play(arsenal->change);
+            }
+        }
+    }
+
+    if (!player.dead && !player.holstered) {
+        if (next) {
             wanted = player.weapon == WeaponKind::Handgun ? WeaponKind::Rifle : WeaponKind::Handgun;
         }
         if (wanted.has_value() && *wanted != player.weapon && player.weapons[static_cast<std::size_t>(*wanted)].owned) {
@@ -2091,15 +2152,6 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
             weapon.magazine += moved;
             weapon.reserve -= moved;
             player.reloading = false;
-        }
-        bool fire = (actions.IsDown(input, Fire) || actions.Value(input, FireTrigger) > 0.5f) && player.mayFire;
-        // Hands full: firing throws what they hold (ADR-0073), and the gun waits for the trigger to come up.
-        if (player.held.IsValid() || player.throwPressed) {
-            player.throwPressed = player.throwPressed || (fire && player.held.IsValid());
-            if (!fire) {
-                player.throwPressed = false;
-            }
-            fire = false;
         }
         const bool reload = actions.WasPressed(input, Reload) || (fire && weapon.magazine == 0);
         if (player.weaponBusy <= 0.0f && !player.reloading) {

@@ -180,7 +180,7 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std
             hud.hurtBlot, {heart - (across * 0.5f), glm::vec2(across)},
             {.color = {1.0f, 1.0f, 1.0f, wounds.blot}, .rotation = std::atan2(wounds.toward.y, wounds.toward.x)});
     }
-    if (!player.dead && player.showCrosshair) {
+    if (!player.dead && !player.holstered && player.showCrosshair) {
         canvas.DrawImage(hud.crosshair, {center - (kCrosshairSize * 0.5f), glm::vec2(kCrosshairSize)},
                          {.color = {1.0f, 1.0f, 1.0f, 0.9f}});
     }
@@ -198,14 +198,17 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std
     canvas.DrawText(*hud.boldFont, std::format("{}%", player.armor), {kMargin + 140.0f, bottomRow},
                     Label(StateColor(player.armor), ui::Align::End));
 
-    const WeaponState& weapon = player.weapons[static_cast<std::size_t>(player.weapon)];
-    const float ammoIcon = size.x - kMargin - kIconSize;
-    icon(kAmmoIcon, ammoIcon, bottomRow);
-    canvas.DrawText(*hud.boldFont, std::format("{} / {}", weapon.magazine, weapon.reserve),
-                    {ammoIcon - 12.0f, bottomRow}, Label(glm::vec4(1.0f), ui::Align::End));
-    if (player.reloading) {
-        canvas.DrawText(*hud.font, T(hud, "hud.reloading"), {ammoIcon - 12.0f, upperRow},
-                        Label({1.0f, 1.0f, 1.0f, 0.7f}, ui::Align::End));
+    // The rounds of the weapon in hand: none while it is put away (ADR-0188).
+    if (!player.holstered) {
+        const WeaponState& weapon = player.weapons[static_cast<std::size_t>(player.weapon)];
+        const float ammoIcon = size.x - kMargin - kIconSize;
+        icon(kAmmoIcon, ammoIcon, bottomRow);
+        canvas.DrawText(*hud.boldFont, std::format("{} / {}", weapon.magazine, weapon.reserve),
+                        {ammoIcon - 12.0f, bottomRow}, Label(glm::vec4(1.0f), ui::Align::End));
+        if (player.reloading) {
+            canvas.DrawText(*hud.font, T(hud, "hud.reloading"), {ammoIcon - 12.0f, upperRow},
+                            Label({1.0f, 1.0f, 1.0f, 0.7f}, ui::Align::End));
+        }
     }
 
     if (player.hasFlashlight) {

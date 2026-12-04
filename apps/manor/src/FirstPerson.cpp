@@ -132,7 +132,7 @@ void MoveHands(ecs::World& world, const sandbox::Player& player, Hands& hands, b
     if (animator == nullptr) {
         return;
     }
-    const bool inHand = player.weapon == sandbox::WeaponKind::Handgun && !player.dead;
+    const bool inHand = player.weapon == sandbox::WeaponKind::Handgun && !player.dead && !player.holstered;
     if (inHand && player.switching < hands.lastSwitching) {
         animator->Play("draw", {.loop = false, .fade = 0.0f, .restart = true});
     }
@@ -245,6 +245,13 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     const bool free = !player.dead && !player.held.IsValid();
     const bool wantsFire = actions.IsDown(input, sandbox::Fire) || actions.Value(input, sandbox::FireTrigger) > 0.5f;
     eyes.aiming = free && (eyes.holdAim || actions.IsDown(input, Aim) || actions.Value(input, AimTrigger) > 0.5f);
+    // The weapon put away (ADR-0188): aiming draws it first.
+    if (player.holstered) {
+        if (eyes.aiming) {
+            sandbox::DrawWeapon(player);
+        }
+        eyes.aiming = false;
+    }
 
     // The quick turn: half a turn, fast, not at once.
     if (free && actions.WasPressed(input, QuickTurn) && eyes.turning <= 0.0f) {
@@ -273,7 +280,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     told.running = running;
     told.reloading = player.reloading;
     Hands* hands = world.TryGet<Hands>(playerEntity);
-    told.hands = hands != nullptr && player.weapon == sandbox::WeaponKind::Handgun;
+    told.hands = hands != nullptr && player.weapon == sandbox::WeaponKind::Handgun && !player.holstered;
     told.gait = glm::mix(player.previousGait, player.gait, static_cast<double>(scene.FixedAlpha()));
     told.turned = {std::remainder(player.yaw - eyes.lastYaw, glm::two_pi<float>()), player.pitch - eyes.lastPitch};
     told.health = std::clamp(static_cast<float>(player.health) / 80.0f, 0.0f, 1.0f);
@@ -631,7 +638,8 @@ void DrawFirstPersonReticle(ui::Canvas& canvas, scene::Scene& scene) {
             eyes = &found;
             player = &body;
         });
-    if (eyes == nullptr || player->dead || scene.InCinematic()) {
+    // Nothing to aim with a weapon put away (ADR-0188).
+    if (eyes == nullptr || player->dead || player->holstered || scene.InCinematic()) {
         return;
     }
     // Gone as the sights come up: they are the reticle then.

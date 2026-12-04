@@ -704,6 +704,8 @@ bool UseItem(Player& player, std::size_t slot) {
         for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
             if (kWeaponItems[kind].weapon == stack.id) {
                 player.weapon = static_cast<WeaponKind>(kind);
+                // Taken in hand: a weapon put away is drawn (ADR-0188).
+                DrawWeapon(player);
                 return true;
             }
         }
@@ -932,6 +934,7 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     data.Put("player.health", static_cast<double>(player.health));
     data.Put("player.armor", static_cast<double>(player.armor));
     data.Put("player.weapon", static_cast<double>(static_cast<int>(player.weapon)));
+    data.Put("player.holstered", player.holstered && !player.drawWanted);
     for (std::size_t kind = 0; kind < player.weapons.size(); ++kind) {
         const std::string prefix = std::format("player.weapons.{}", kind);
         data.Put(prefix + ".owned", player.weapons[kind].owned);
@@ -1056,6 +1059,9 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     player.health = static_cast<int>(data.Number("player.health").value_or(player.health));
     player.armor = static_cast<int>(data.Number("player.armor").value_or(player.armor));
     player.weapon = static_cast<WeaponKind>(data.Number("player.weapon").value_or(0.0));
+    // A save made before the weapon was put away (ADR-0188) had it in hand.
+    player.holstered = data.Flag("player.holstered").value_or(false);
+    player.drawWanted = false;
     for (std::size_t kind = 0; kind < player.weapons.size(); ++kind) {
         const std::string prefix = std::format("player.weapons.{}", kind);
         WeaponState& weapon = player.weapons[kind];
@@ -1819,8 +1825,9 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             }
         }
         // A cinematic camera flies through the doors a player walks through (ADR-0120): those that open by
-        // themselves, and the card reader's; the doors with a red lamp stay shut.
-        if (camera.has_value() && (!byHand || door.cardReader || (door.swing > 0.0f && !door.locked)) &&
+        // themselves, and the card reader's; the doors with a red lamp stay shut, and so do those held shut, even
+        // with the camera on them as they slam (ADR-0188).
+        if (camera.has_value() && !door.sealed && (!byHand || door.cardReader || (door.swing > 0.0f && !door.locked)) &&
             glm::distance(door.middle, *camera) < kCameraDoorRadius) {
             if (!door.open) {
                 door.open = true;
@@ -2230,6 +2237,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.hard = options.hard;
     newPlayer.takesByHand = options.takeByHand;
     newPlayer.flashlightCandela = options.flashlightCandela > 0.0f ? options.flashlightCandela : kFlashlightCandela;
+    newPlayer.holstered = options.startHolstered;
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
     if (options.inventory) {
         newPlayer.inventory.emplace(kStartSlots);
@@ -2850,13 +2858,14 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 WakeZombies(scene, entity, std::string_view(event).substr(5));
             }
             // The doors a key names shut and stay shut, or are let go (ADR-0165): "seal" or "unseal", and the
-            // key's name.
+            // key's name, or the door's own in the level, for a door no key opens (ADR-0188).
             if (event.starts_with("seal ") || event.starts_with("unseal ")) {
                 const bool seal = event.starts_with("seal ");
                 const std::string_view key = std::string_view(event).substr(seal ? 5 : 7);
                 DAI_LOG_INFO("sandbox", "The doors of '{}' are {}", key, seal ? "held shut" : "let go");
-                world.Each<Door>([&](ecs::Entity /*door*/, Door& door) {
-                    if (door.key == key) {
+                world.Each<Door>([&](ecs::Entity entity, Door& door) {
+                    const scene::NodeName* name = world.TryGet<scene::NodeName>(entity);
+                    if (door.key == key || (name != nullptr && name->value == key)) {
                         door.sealed = seal;
                         if (seal) {
                             door.open = false;
@@ -2864,6 +2873,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                         }
                     }
                 });
+            }
+            // The weapon put away comes up (ADR-0188), as the cinematic hands the camera back.
+            if (event == "draw") {
+                DrawWeapon(world.Get<Player>(entity));
             }
             // An ambush: a noise where the player is, loud enough for the zombies around to come.
             if (event == "ambush") {
@@ -2890,6 +2903,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             }
         }
         const Threat threat = ZombieThreat(scene, state.feet);
+        // The first zombie that hunts the player has them draw the weapon they had put away (ADR-0188).
+        if (threat.hunting > 0) {
+            DrawWeapon(world.Get<Player>(entity));
+        }
         // In a save room (ADR-0152), the score falls silent and the room's music comes in, over two seconds.
         const MapRoom* here = RoomAt(state.mapRooms, state.feet + (math::kUp * 0.5f));
         const bool sheltered = here != nullptr && here->safe && !state.dead;

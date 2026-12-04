@@ -48,6 +48,8 @@ struct FactoryOptions {
     /// The flashlight's candela on a full battery, for a game whose levels are exposed otherwise than the factory's;
     /// 0 for the factory's (ADR-0187).
     float flashlightCandela = 0.0f;
+    /// The player starts with the weapon put away, and draws it at the first zombie that hunts them (ADR-0188).
+    bool startHolstered = false;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms

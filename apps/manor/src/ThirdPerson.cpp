@@ -150,6 +150,13 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     const input::ActionMap& actions = *body.actions;
     const bool free = !player.dead && !scene.InCinematic() && !player.held.IsValid();
     body.aiming = free && (body.holdAim || actions.IsDown(input, Aim) || actions.Value(input, AimTrigger) > 0.5f);
+    // The weapon put away (ADR-0188): aiming draws it first.
+    if (player.holstered) {
+        if (body.aiming) {
+            sandbox::DrawWeapon(player);
+        }
+        body.aiming = false;
+    }
     if (actions.WasPressed(input, SwapShoulder)) {
         body.shoulder = -body.shoulder;
     }
@@ -305,6 +312,8 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             auto& gun = world.Get<ecs::LocalTransform>(body.pistol);
             gun.rotation = glm::quatLookAtRH(barrel, std::abs(barrel.y) > 0.95f ? math::kForward : math::kUp);
             gun.translation = hand + (barrel * 0.06f);
+            // Not in her hand while it is put away (ADR-0188).
+            gun.scale = glm::vec3(player.holstered ? 0.0f : 1.0f);
         }
     }
     // The player's eyes were the camera; photo mode's and cinematics' cameras are left alone.
