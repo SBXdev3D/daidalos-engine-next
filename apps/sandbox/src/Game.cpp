@@ -85,7 +85,7 @@ public:
     [[nodiscard]] std::span<const game::Control> Controls() const override { return sandbox::Controls(); }
 
     [[nodiscard]] input::ActionMap MakeActions(const core::CVarRegistry& cvars) const override {
-        return sandbox::MakeActions(cvars);
+        return sandbox::MakeActions(cvars, m_options.backOpensMenu);
     }
 
     [[nodiscard]] game::ShellActions Actions() const override {
@@ -107,6 +107,7 @@ public:
 
     core::Result<void> Start(app::Application& app, scene::AssetLibrary& interfaceAssets) override {
         core::CVarRegistry& cvars = app.CVars();
+        m_cvars = &cvars;
         m_settings.mouseSensitivity = app.MouseSensitivity();
         m_settings.darkness =
             static_cast<float>(cvars
@@ -215,7 +216,8 @@ public:
                                                                    {.content = m_options.content,
                                                                     .cachePaths = m_options.cachePaths,
                                                                     .inventory = m_options.inventory,
-                                                                    .hard = hard});
+                                                                    .hard = hard,
+                                                                    .takeByHand = m_options.takeByHand});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -259,6 +261,12 @@ public:
 
     void Update(app::Application& app, float delta) override {
         m_settings.mouseSensitivity = app.MouseSensitivity();
+        // The prompts name the button of what the player last pressed something on (ADR-0180).
+        for (const input::Device device : {input::Device::KeyboardMouse, input::Device::Gamepad}) {
+            if (input::FirstPressed(app.Input(), device).has_value()) {
+                m_device = device;
+            }
+        }
         // sandbox.checkpoint_after: a save made by the clock, once.
         if (scene::Scene* current = app.CurrentScene();
             m_checkpointAfter > 0.0f && current != nullptr && !current->IsPaused() && FindPlayer(*current) != nullptr) {
@@ -389,7 +397,7 @@ public:
 
     void DrawHud(ui::Canvas& canvas, scene::Scene& scene) override {
         if (const sandbox::Player* player = FindPlayer(scene)) {
-            sandbox::DrawHud(canvas, m_hud, *player);
+            sandbox::DrawHud(canvas, m_hud, *player, ActionButton());
         }
     }
 
@@ -547,6 +555,22 @@ private:
         return {};
     }
 
+    /// The name of the action button as the player last played: a key's, or a gamepad button's.
+    [[nodiscard]] std::string ActionButton() const {
+        if (m_cvars == nullptr) {
+            return {};
+        }
+        for (const game::Control& control : sandbox::Controls()) {
+            if (control.action == sandbox::Interact) {
+                const std::optional<input::ActionMap::Button> button = game::BoundButton(*m_cvars, control, m_device);
+                return button.has_value() ? game::ShortName(*button) : std::string{};
+            }
+        }
+        return {};
+    }
+
+    const core::CVarRegistry* m_cvars = nullptr;
+    input::Device m_device = input::Device::KeyboardMouse;
     game::GameIdentity m_identity;
     sandbox::FactoryOptions m_options;
     sandbox::Settings m_settings;

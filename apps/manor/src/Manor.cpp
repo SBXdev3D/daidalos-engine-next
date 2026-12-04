@@ -33,14 +33,15 @@ constexpr std::string_view kHands = "Factory/Weapons/pistol_9mm/pistol_9mm_hands
 
 // The manor's controls, after the factory's (ADR-0145): aiming, the quick turn, and the camera's shoulder for the
 // view from behind. On a gamepad the left shoulder aims, as in the genre, and running moves to the left stick's
-// click.
+// click. North opens the inventory and Back the map (ADR-0180): Start alone is the menu here, and the flashlight
+// moves up the cross, where the factory steps through its weapons.
 // clang-format off
 constexpr std::array kManorControls{
     game::Control{"aim",           Aim,          game::ControlRole::Button, "MouseRight", "PadLeftShoulder"},
     game::Control{"swap_shoulder", SwapShoulder, game::ControlRole::Button, "V",          ""},
     game::Control{"quick_turn",    QuickTurn,    game::ControlRole::Button, "X",          "PadDpadDown"},
-    game::Control{"inventory",     OpenInventory, game::ControlRole::Button, "Tab",       "PadBack"},
-    game::Control{"map",           OpenMap,      game::ControlRole::Button, "M",          ""},
+    game::Control{"inventory",     OpenInventory, game::ControlRole::Button, "Tab",       "PadNorth"},
+    game::Control{"map",           OpenMap,      game::ControlRole::Button, "M",          "PadBack"},
 };
 // clang-format on
 
@@ -56,8 +57,11 @@ public:
                                                            // (5.4 m/s). The first person moves its own way.
                                                            .walkSpeed = 1.2f,
                                                            .runFactor = 3.6f,
-                                                           // What she finds, she carries (ADR-0150).
-                                                           .inventory = true})) {
+                                                           // What she finds, she carries (ADR-0150), and takes
+                                                           // with her hand (ADR-0180).
+                                                           .inventory = true,
+                                                           .takeByHand = true,
+                                                           .backOpensMenu = false})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.
@@ -67,6 +71,10 @@ public:
         for (game::Control& control : m_controls) {
             if (control.id == "run") {
                 control.pad = "PadLeftStick";
+            } else if (control.id == "flashlight") {
+                control.pad = "PadDpadUp";
+            } else if (control.id == "next_weapon") {
+                control.pad = "";
             }
         }
         m_controls.insert(m_controls.end(), kManorControls.begin(), kManorControls.end());
@@ -81,7 +89,12 @@ public:
         actions.BindAxis(AimTrigger, platform::GamepadAxis::LeftTrigger);
         return actions;
     }
-    [[nodiscard]] game::ShellActions Actions() const override { return m_factory->Actions(); }
+    [[nodiscard]] game::ShellActions Actions() const override {
+        game::ShellActions actions = m_factory->Actions();
+        // The button that opened the inventory or the map closes it.
+        actions.closeScreen = {OpenInventory, OpenMap};
+        return actions;
+    }
     core::Result<void> Start(app::Application& app, scene::AssetLibrary& interfaceAssets) override {
         m_holdAim = app.CVars()
                         .Obtain<bool>("manor.hold_aim", false,

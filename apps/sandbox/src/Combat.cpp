@@ -2227,6 +2227,16 @@ Threat ZombieThreat(scene::Scene& scene, const glm::vec3& feet) {
     return threat;
 }
 
+std::vector<glm::vec3> ZombiePlaces(scene::Scene& scene) {
+    std::vector<glm::vec3> places;
+    scene.World().Each<Zombie>([&places](ecs::Entity /*entity*/, const Zombie& zombie) {
+        if (zombie.state != ZombieState::Dying) {
+            places.push_back(zombie.feet);
+        }
+    });
+    return places;
+}
+
 bool IsZombie(scene::Scene& scene, physics::BodyId body) {
     bool found = false;
     scene.World().Each<Zombie>([&](ecs::Entity, const Zombie& zombie) { found = found || zombie.body == body; });

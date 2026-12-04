@@ -315,7 +315,9 @@ struct Shell::State {
             scene::Scene* current = app.CurrentScene();
             if (current == nullptr) {
                 OpenScreen(app, Screen::None);
-            } else if (actions.WasPressed(input, keys.menu) || actions.WasPressed(input, keys.menuBack)) {
+            } else if (actions.WasPressed(input, keys.menu) || actions.WasPressed(input, keys.menuBack) ||
+                       std::ranges::any_of(keys.closeScreen,
+                                           [&](input::Action key) { return actions.WasPressed(input, key); })) {
                 rules->CloseScreen(app, *current);
                 OpenScreen(app, Screen::None);
             } else {

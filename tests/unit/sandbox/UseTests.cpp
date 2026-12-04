@@ -1,0 +1,94 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec3.hpp>
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstddef>
+#include <vector>
+
+#include "Use.hpp"
+
+namespace {
+
+using sandbox::InLeafsWay;
+using sandbox::InReach;
+using sandbox::OpenLeaf;
+using sandbox::Usable;
+using sandbox::UseKind;
+
+constexpr glm::vec3 kEye{0.0f, 1.6f, 0.0f};
+constexpr glm::vec3 kAhead{0.0f, 0.0f, -1.0f};
+
+TEST(UseTest, TheThingNearestTheMiddleOfTheViewComesFirst) {
+    // A door a little to the left, and a box of rounds on a table straight ahead.
+    const std::array things{
+        Usable{.kind = UseKind::Open, .place = {-1.2f, 1.1f, -1.5f}, .reach = 2.6f, .radius = 0.6f, .entity = {}},
+        Usable{.kind = UseKind::Take, .place = {0.05f, 0.9f, -1.2f}, .reach = 2.1f, .radius = 0.2f, .entity = {}}};
+    const glm::vec3 down = glm::normalize(glm::vec3(0.0f, -0.5f, -1.0f));
+    const std::vector<std::size_t> order = InReach(things, kEye, down);
+    ASSERT_FALSE(order.empty());
+    EXPECT_EQ(order.front(), 1U);
+    // Turned to the door, it is the door.
+    const std::vector<std::size_t> turned = InReach(things, kEye, glm::normalize(glm::vec3(-1.2f, -0.5f, -1.5f)));
+    ASSERT_FALSE(turned.empty());
+    EXPECT_EQ(turned.front(), 0U);
+}
+
+TEST(UseTest, NothingOutOfReachOrBehindTheBack) {
+    const std::array things{
+        // Too far.
+        Usable{.kind = UseKind::Take, .place = {0.0f, 1.0f, -3.0f}, .reach = 2.1f, .radius = 0.2f, .entity = {}},
+        // Behind.
+        Usable{.kind = UseKind::Take, .place = {0.0f, 1.0f, 1.0f}, .reach = 2.1f, .radius = 0.2f, .entity = {}},
+        // Well to the side.
+        Usable{.kind = UseKind::Take, .place = {1.5f, 1.4f, -0.5f}, .reach = 2.1f, .radius = 0.2f, .entity = {}},
+        // Nothing at all.
+        Usable{.kind = UseKind::None, .place = {0.0f, 1.6f, -1.0f}, .reach = 2.1f, .radius = 0.2f, .entity = {}}};
+    EXPECT_TRUE(InReach(things, kEye, kAhead).empty());
+}
+
+TEST(UseTest, ABigThingMayBeFurtherOffTheMiddle) {
+    // Half a meter to the side at a meter and a half: a small thing is not looked at, a doorway is.
+    const glm::vec3 place{1.2f, 1.6f, -1.5f};
+    const std::array small{Usable{.kind = UseKind::Take, .place = place, .reach = 3.0f, .radius = 0.1f, .entity = {}}};
+    const std::array big{Usable{.kind = UseKind::Open, .place = place, .reach = 3.0f, .radius = 0.6f, .entity = {}}};
+    EXPECT_TRUE(InReach(small, kEye, kAhead).empty());
+    EXPECT_EQ(InReach(big, kEye, kAhead).size(), 1U);
+}
+
+TEST(UseTest, OfTwoThingsInTheMiddleTheNearerComesFirst) {
+    const std::array things{
+        Usable{.kind = UseKind::Read, .place = {0.0f, 1.6f, -1.8f}, .reach = 2.4f, .radius = 0.25f, .entity = {}},
+        Usable{.kind = UseKind::Take, .place = {0.0f, 1.6f, -0.9f}, .reach = 2.4f, .radius = 0.25f, .entity = {}}};
+    const std::vector<std::size_t> order = InReach(things, kEye, kAhead);
+    ASSERT_EQ(order.size(), 2U);
+    EXPECT_EQ(order.front(), 1U);
+}
+
+TEST(UseTest, WhoStandsWhereALeafClosesKeepsItOpen) {
+    // A leaf of 0.9 m hinged at the origin, shut along +x, open by 100 degrees to the side a positive turn takes
+    // it: -z.
+    const OpenLeaf leaf{
+        .hinge = {0.0f, 0.0f, 0.0f}, .shut = {1.0f, 0.0f, 0.0f}, .length = 0.9f, .turned = glm::radians(100.0f)};
+    // In the doorway, and between the doorway and the leaf.
+    EXPECT_TRUE(InLeafsWay(leaf, {0.45f, 0.0f, 0.0f}, 0.3f));
+    EXPECT_TRUE(InLeafsWay(leaf, {0.5f, 0.0f, -0.5f}, 0.3f));
+    // On the other side of the wall, beyond the leaf's reach, and behind the open leaf.
+    EXPECT_FALSE(InLeafsWay(leaf, {0.45f, 0.0f, 0.8f}, 0.3f));
+    EXPECT_FALSE(InLeafsWay(leaf, {0.6f, 0.0f, -1.4f}, 0.3f));
+    EXPECT_FALSE(InLeafsWay(leaf, {-0.9f, 0.0f, -0.4f}, 0.3f));
+    // Open the other way, it is the other side that is swept.
+    const OpenLeaf other{.hinge = leaf.hinge, .shut = leaf.shut, .length = leaf.length, .turned = -leaf.turned};
+    EXPECT_TRUE(InLeafsWay(other, {0.5f, 0.0f, 0.5f}, 0.3f));
+    EXPECT_FALSE(InLeafsWay(other, {0.5f, 0.0f, -0.8f}, 0.3f));
+    // A leaf that is shut sweeps nothing.
+    const OpenLeaf shut{.hinge = leaf.hinge, .shut = leaf.shut, .length = leaf.length, .turned = 0.0f};
+    EXPECT_FALSE(InLeafsWay(shut, {0.45f, 0.0f, 0.0f}, 0.3f));
+}
+
+} // namespace

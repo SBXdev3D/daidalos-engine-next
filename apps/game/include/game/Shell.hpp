@@ -66,6 +66,8 @@ struct ShellActions {
     daidalos::input::Action hold = 0;
     /// What skips a cinematic, besides the menu (ADR-0086).
     std::vector<daidalos::input::Action> skip;
+    /// What closes a game's own screen, besides the menu and going back: the buttons that open one (ADR-0180).
+    std::vector<daidalos::input::Action> closeScreen;
     /// How photo mode's camera moves.
     FreeCameraActions camera;
 };

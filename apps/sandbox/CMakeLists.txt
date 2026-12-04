@@ -30,6 +30,8 @@ add_library(sandbox_game STATIC
     src/Puzzles.hpp
     src/TypewriterScreen.cpp
     src/TypewriterScreen.hpp
+    src/Use.cpp
+    src/Use.hpp
     src/Wounds.cpp
     src/Wounds.hpp)
 target_include_directories(sandbox_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")

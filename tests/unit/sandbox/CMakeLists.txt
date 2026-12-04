@@ -12,6 +12,7 @@ dai_add_test(NAME daidalos_sandbox_tests
         MovementTests.cpp
         PlayerItemsTests.cpp
         PuzzlesTests.cpp
+        UseTests.cpp
         WoundsTests.cpp
     DEPS
         sandbox_game)
