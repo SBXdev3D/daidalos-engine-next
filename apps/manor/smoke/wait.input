@@ -1,0 +1,3 @@
+# A few seconds of the game going on, played by the manor.smoke.new-game test: input.script reads it, and its clock
+# runs only while the game does.
+3.0 look 0 0 0.1

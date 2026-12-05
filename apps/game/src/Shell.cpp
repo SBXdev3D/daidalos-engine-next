@@ -227,8 +227,9 @@ struct Shell::State {
             BeginNewGame(app, std::exchange(newGameAtStart, {}));
         }
         // A menu closes in one frame and the game goes on in a later one, once the button that closed it
-        // is released: the guns fire for as long as it is held.
-        if (resumePending && !actions.IsDown(input, keys.hold)) {
+        // is released: the guns fire for as long as it is held. A level built again goes on once it is the one
+        // shown: it was built paused (ADR-0189), and the old one is still the current scene until the next frame.
+        if (resumePending && !app.ScenePending() && !actions.IsDown(input, keys.hold)) {
             resumePending = false;
             if (app.CurrentScene() != nullptr) {
                 app.CurrentScene()->SetPaused(false);
