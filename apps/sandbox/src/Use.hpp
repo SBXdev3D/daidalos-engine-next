@@ -72,6 +72,13 @@ struct OpenLeaf {
 /// Whether someone standing at a place, radius meters wide, is where the leaf passes as it closes.
 [[nodiscard]] bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius);
 
+/// Whether a way, places in the order they are passed, goes through a doorway hung on hinges (ADR-0192), seen from
+/// above: through its line, the one from a leaf's hinge through the doorway's middle, within its width (the hinge as
+/// far from the middle on the other side) and margin meters more; or is in it already, margin meters from its line.
+/// A cinematic's camera opens the doors it flies through, not those it only passes.
+[[nodiscard]] bool GoesThrough(std::span<const glm::vec3> way, const glm::vec3& hinge, const glm::vec3& middle,
+                               float margin);
+
 /// A thing whose origin is within this of a piece of furniture's top lies on it, not in it (ADR-0182).
 inline constexpr float kOnTop = 0.03f;
 

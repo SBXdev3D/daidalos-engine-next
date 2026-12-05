@@ -118,3 +118,21 @@ TEST(MovementTest, TheEyesSettleIntoAStanceWithoutACut) {
     sandbox::SettleEyes(height, velocity, 0.75f, 2.3f, 1.0f / 60.0f);
     EXPECT_FLOAT_EQ(height, 0.75f);
 }
+
+TEST(MovementTest, TheRunButtonRunsHeldToggledOrAlways) {
+    // ADR-0192: input.run's three ways, and anything else as the first.
+    using sandbox::RunMode;
+    EXPECT_EQ(sandbox::RunModeOf("hold"), RunMode::Hold);
+    EXPECT_EQ(sandbox::RunModeOf("toggle"), RunMode::Toggle);
+    EXPECT_EQ(sandbox::RunModeOf("always"), RunMode::Always);
+    EXPECT_EQ(sandbox::RunModeOf("sometimes"), RunMode::Hold);
+    // Held: while the button is.
+    EXPECT_TRUE(sandbox::Runs(RunMode::Hold, true, false));
+    EXPECT_FALSE(sandbox::Runs(RunMode::Hold, false, true));
+    // Toggled: while the run it switched on is, whatever the button does now.
+    EXPECT_TRUE(sandbox::Runs(RunMode::Toggle, false, true));
+    EXPECT_FALSE(sandbox::Runs(RunMode::Toggle, true, false));
+    // Always: but while the button is held, which walks.
+    EXPECT_TRUE(sandbox::Runs(RunMode::Always, false, false));
+    EXPECT_FALSE(sandbox::Runs(RunMode::Always, true, false));
+}

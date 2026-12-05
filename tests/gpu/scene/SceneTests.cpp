@@ -444,6 +444,8 @@ TEST_F(ApplicationScene, ACameraCueSaysWhereItHasTheCamera) {
         {"at": 2, "position": [0, 2, -10], "target": [0, 2, -11]}]}}]})";
     std::optional<glm::vec3> before;
     std::optional<glm::vec3> during;
+    std::optional<glm::vec3> ahead;
+    std::optional<glm::vec3> past;
     std::optional<glm::vec3> skipped;
     FunctionHandler handler;
     handler.start = [&](app::Application& app) -> core::Result<void> {
@@ -454,6 +456,8 @@ TEST_F(ApplicationScene, ACameraCueSaysWhereItHasTheCamera) {
             scene.RunFrame(core::Seconds(0.1), 0.0f);
         }
         during = scene.CinematicPosition();
+        ahead = scene.CinematicPosition(0.5f);
+        past = scene.CinematicPosition(5.0f);
         scene.StopCinematic();
         skipped = scene.CinematicPosition();
         app.RequestQuit();
@@ -466,6 +470,11 @@ TEST_F(ApplicationScene, ACameraCueSaysWhereItHasTheCamera) {
     // About a second in, near the middle key, and moving on: not stopped at either end.
     EXPECT_LT(during->z, -3.0f);
     EXPECT_GT(during->z, -7.0f);
+    // Where it will be (ADR-0192): further on its way, and at the last key past the end.
+    ASSERT_TRUE(ahead.has_value());
+    EXPECT_LT(ahead->z, during->z - 1.0f);
+    ASSERT_TRUE(past.has_value());
+    EXPECT_NEAR(past->z, -10.0f, 1e-4f);
     EXPECT_FALSE(skipped.has_value());
     std::filesystem::remove_all(root);
 }

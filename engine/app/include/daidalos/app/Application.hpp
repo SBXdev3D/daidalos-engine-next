@@ -349,6 +349,7 @@ private:
     std::optional<core::CVar<double>> m_musicVolume;
     /// audio.gain, in decibels (ADR-0190).
     std::optional<core::CVar<double>> m_mixGain;
+    std::optional<core::CVar<bool>> m_audioLog;
     std::optional<core::CVar<double>> m_mouseSensitivity;
     std::optional<core::CVar<double>> m_rumbleStrength;
     input::RumbleMixer m_rumble;

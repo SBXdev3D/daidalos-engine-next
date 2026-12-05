@@ -93,6 +93,8 @@ protected:
         ASSERT_TRUE(engine.has_value()) << core::Format(engine.error());
         m_engine.emplace(std::move(*engine));
         m_sounds.emplace(&*m_engine, m_root);
+        // As a scene's camera places it each frame: without one, sounds in the world wait (ADR-0192).
+        m_sounds->SetListener({0.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
     }
 
     void TearDown() override {
@@ -285,6 +287,28 @@ TEST_F(AudioTest, ALoopPlayedWhilePausedWaitsForThePauseToEnd) {
     m_sounds->Update();
     EXPECT_TRUE(m_sounds->IsPlaying(loop));
     m_sounds->SetPaused(false);
+    EXPECT_GT(Mix().left, 0.1f);
+}
+
+TEST_F(AudioTest, ASoundInTheWorldWaitsForTheListener) {
+    // ADR-0192: a level's loops, started before its camera had placed the listener, were all heard at once from the
+    // world's origin, for half a second.
+    m_sounds.emplace(&*m_engine, m_root);
+    const audio::VoiceHandle placed =
+        m_sounds->Play(Clip("long.wav"), {.position = glm::vec3(0.0f, 0.0f, -2.0f), .loop = true});
+    EXPECT_TRUE(placed);
+    for (int block = 0; block < 10; ++block) {
+        // Silent, but for what is left of the world it replaced.
+        EXPECT_LT(Mix().left, 1e-6f);
+    }
+    m_sounds->Update();
+    EXPECT_TRUE(m_sounds->IsPlaying(placed));
+    m_sounds->SetListener({0.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
+    EXPECT_GT(Mix().left, 0.01f);
+
+    // A sound with no place in the world, the score, plays at once.
+    m_sounds.emplace(&*m_engine, m_root);
+    m_sounds->Play(Clip("long.wav"), {.loop = true});
     EXPECT_GT(Mix().left, 0.1f);
 }
 

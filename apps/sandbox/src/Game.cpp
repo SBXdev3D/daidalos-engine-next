@@ -8,6 +8,7 @@
 #if DAI_DEV_TOOLS
 #include <daidalos/app/DevTools.hpp>
 #endif
+#include <daidalos/core/CVarRegistry.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/renderer/CornellBox.hpp>
 #include <daidalos/renderer/DarkCorridor.hpp>
@@ -109,6 +110,14 @@ public:
         core::CVarRegistry& cvars = app.CVars();
         m_cvars = &cvars;
         m_settings.mouseSensitivity = app.MouseSensitivity();
+        // The options of the controls the rules read (ADR-0192), as the menu changes them.
+        m_runMode = cvars.Obtain<std::string>(
+            "input.run", "hold",
+            "How the run button runs (ADR-0192): \"hold\"; \"toggle\", pressed once, until the player stops or "
+            "presses it again; or \"always\", the button then walking");
+        m_aimAssist = cvars.Obtain<double>(
+            "input.aim_assist", sandbox::kAimAssistDefault,
+            "How much a gamepad's aim is helped onto the dead (ADR-0192), from 0, none, to 1; the mouse's never is");
         m_settings.darkness =
             static_cast<float>(cvars
                                    .Obtain<double>("sandbox.darkness", 1.0,
@@ -219,7 +228,8 @@ public:
                                                                     .hard = hard,
                                                                     .takeByHand = m_options.takeByHand,
                                                                     .flashlightCandela = m_options.flashlightCandela,
-                                                                    .startHolstered = m_options.startHolstered});
+                                                                    .startHolstered = m_options.startHolstered,
+                                                                    .voice = m_options.voice});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -264,6 +274,8 @@ public:
 
     void Update(app::Application& app, float delta) override {
         m_settings.mouseSensitivity = app.MouseSensitivity();
+        m_settings.runMode = sandbox::RunModeOf(m_runMode->Get());
+        m_settings.aimAssist = std::clamp(static_cast<float>(m_aimAssist->Get()), 0.0f, 1.0f);
         // The prompts name the button of what the player last pressed something on (ADR-0180).
         for (const input::Device device : {input::Device::KeyboardMouse, input::Device::Gamepad}) {
             if (input::FirstPressed(app.Input(), device).has_value()) {
@@ -573,6 +585,8 @@ private:
     }
 
     const core::CVarRegistry* m_cvars = nullptr;
+    std::optional<core::CVar<std::string>> m_runMode;
+    std::optional<core::CVar<double>> m_aimAssist;
     input::Device m_device = input::Device::KeyboardMouse;
     game::GameIdentity m_identity;
     sandbox::FactoryOptions m_options;
