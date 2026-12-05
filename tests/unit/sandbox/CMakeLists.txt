@@ -4,6 +4,7 @@
 # against the game's library.
 dai_add_test(NAME daidalos_sandbox_tests
     SOURCES
+        AimAssistTests.cpp
         BalanceTests.cpp
         BreedsTests.cpp
         ControlsTests.cpp

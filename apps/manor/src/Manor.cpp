@@ -66,7 +66,9 @@ public:
                                                            .takeByHand = true,
                                                            .backOpensMenu = false,
                                                            .flashlightCandela = kFlashlightCandela,
-                                                           .startHolstered = true})) {
+                                                           .startHolstered = true,
+                                                           // Hers (ADR-0192): hurt, killed, out of breath.
+                                                           .voice = "Manor/Sounds/Voice"})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.

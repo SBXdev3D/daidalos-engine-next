@@ -39,6 +39,7 @@
 #include <utility>
 #include <vector>
 
+#include "AimAssist.hpp"
 #include "Balance.hpp"
 #include "Combat.hpp"
 #include "Files.hpp"
@@ -68,8 +69,18 @@ constexpr float kGlintRate = 1.2f;     // Glints per second, close up.
 constexpr float kGlintRange = 18.0f;   // Meters: farther, none.
 constexpr float kGlintScatter = 0.06f; // Meters around the item's glint point.
 constexpr float kDoorRadius = 3.5f;    // Opens by itself this close.
+// A wish to move shorter than this is standing still: a toggled run ends (ADR-0192).
+constexpr float kStillWish = 0.2f;
+// A run is this much faster than a walk at least, or it is not one: against a wall, sideways where running goes
+// forward.
+constexpr float kRunOverWalk = 1.2f;
 // Opens this close to a cinematic camera (ADR-0120), which moves faster than the player: up by the time it passes.
 constexpr float kCameraDoorRadius = 6.0f;
+// A leaf on hinges opens for the camera only if its way goes through the doorway within these seconds (ADR-0192),
+// looked at every step of them, and as much wider than the doorway on each side.
+constexpr float kCameraDoorAhead = 2.0f;
+constexpr float kCameraDoorStep = 0.05f;
+constexpr float kCameraDoorMargin = 0.4f;
 constexpr float kDoorOpenTime = 6.0f; // Seconds before it closes again.
 constexpr float kDoorRise = 2.3f;     // Meters.
 constexpr float kDoorSpeed = 2.3f;    // Meters per second.
@@ -554,9 +565,10 @@ void StartLoopedSounds(scene::Scene& scene, ecs::Entity playerEntity, bool class
         }
     }
     std::vector<std::pair<ecs::Entity, audio::VoiceHandle>> started;
-    world.Each<LoopedSound, ecs::LocalTransform>(
-        [&](ecs::Entity entity, const LoopedSound& sound, const ecs::LocalTransform& transform) {
-            started.emplace_back(entity, sounds.Play(sound.clip, {.position = transform.translation,
+    // Where each is in the world: a tube's light hangs under its fixture, its own translation from there.
+    world.Each<LoopedSound, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const LoopedSound& sound, const ecs::WorldTransform& transform) {
+            started.emplace_back(entity, sounds.Play(sound.clip, {.position = glm::vec3(transform.matrix[3]),
                                                                   .volume = sound.volume,
                                                                   .loop = true,
                                                                   // Hums and drones: ambience (ADR-0067).
@@ -816,22 +828,38 @@ namespace {
 
 /// What the player does every frame: looking around, and what must not miss a press.
 void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState& input,
-                const input::ActionMap& actions, float mouseSensitivity, float delta) {
+                const input::ActionMap& actions, const Settings& settings, float delta) {
     ecs::World& world = scene.World();
     Player& player = world.Get<Player>(entity);
     ecs::LocalTransform& transform = world.Get<ecs::LocalTransform>(entity);
 
-    player.yaw -= input.MouseDelta().x * mouseSensitivity * player.lookScale;
-    player.pitch -= input.MouseDelta().y * mouseSensitivity * player.lookScale;
+    player.yaw -= input.MouseDelta().x * settings.mouseSensitivity * player.lookScale;
+    player.pitch -= input.MouseDelta().y * settings.mouseSensitivity * player.lookScale;
+    float stickYaw = 0.0f;
+    float stickPitch = 0.0f;
+    // How hard the sticks are pushed, the one that walks or the one that looks, from 0 to 1.
+    float activity = 0.0f;
     for (const platform::GamepadId gamepad : input.Gamepads()) {
         using platform::GamepadAxis;
         const auto stick = [&](GamepadAxis axis) {
             const float value = input.Axis(gamepad, axis);
             return std::abs(value) < input::ActionMap::kDefaultDeadZone ? 0.0f : value;
         };
-        player.yaw -= stick(GamepadAxis::RightX) * kStickLookSpeed * player.lookScale * delta;
-        player.pitch += stick(GamepadAxis::RightY) * kStickLookSpeed * player.lookScale * delta;
+        stickYaw -= stick(GamepadAxis::RightX) * kStickLookSpeed * player.lookScale * delta;
+        stickPitch += stick(GamepadAxis::RightY) * kStickLookSpeed * player.lookScale * delta;
+        activity = std::max({activity, std::hypot(stick(GamepadAxis::RightX), stick(GamepadAxis::RightY)),
+                             std::hypot(stick(GamepadAxis::LeftX), stick(GamepadAxis::LeftY))});
     }
+    // A gamepad's aim is helped a little onto the dead that are seen (ADR-0192), with a weapon in hand; the mouse's
+    // never is, and a view nobody moves stays put.
+    AimHelp help;
+    if (settings.aimAssist > 0.0f && activity > 0.0f && !player.dead && !player.holstered) {
+        const glm::vec3 eye = transform.translation;
+        const std::vector<AimTarget> targets = AimTargets(scene, eye, scene.Physics().CharacterBody(player.character));
+        help = HelpAim(eye, player.yaw, player.pitch, targets, std::min(activity, 1.0f), settings.aimAssist, delta);
+    }
+    player.yaw += (stickYaw * help.kept) + help.yaw;
+    player.pitch += (stickPitch * help.kept) + help.pitch;
     player.pitch = std::clamp(player.pitch, -kMaxPitch, kMaxPitch);
     // A shot kicks the view up, and it springs back over a quarter of a second (ADR-0085).
     player.recoil *= std::exp(-delta * 9.0f);
@@ -854,6 +882,10 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
 
     player.jumpPressed = player.jumpPressed || actions.WasPressed(input, Jump);
     player.interactPressed = player.interactPressed || actions.WasPressed(input, Interact);
+    // The run button switches a run on and off, when it does (ADR-0192).
+    if (settings.runMode == RunMode::Toggle && actions.WasPressed(input, Run) && !player.dead) {
+        player.runToggled = !player.runToggled;
+    }
     if (player.hasFlashlight && actions.WasPressed(input, ToggleFlashlight)) {
         player.flashlightOn = !player.flashlightOn;
         if (const SoundBank* bank = scene.World().TryGet<SoundBank>(entity)) {
@@ -1342,6 +1374,25 @@ float RunShare(const glm::vec3& wish, const glm::vec3& facing, const Movement& m
     return std::clamp(glm::dot(wish / length, facing) / 0.7f, 0.0f, 1.0f);
 }
 
+RunMode RunModeOf(std::string_view value) {
+    if (value == "toggle") {
+        return RunMode::Toggle;
+    }
+    return value == "always" ? RunMode::Always : RunMode::Hold;
+}
+
+bool Runs(RunMode mode, bool held, bool toggled) {
+    switch (mode) {
+    case RunMode::Toggle:
+        return toggled;
+    case RunMode::Always:
+        return !held;
+    case RunMode::Hold:
+        break;
+    }
+    return held;
+}
+
 namespace {
 
 /// What the player does on every fixed step: walking, jumping, crouching and climbing.
@@ -1371,9 +1422,16 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
         wish /= length;
     }
     float speed = movement.walkSpeed * player.speedScale;
+    // A run the button switched on ends where the player stops or crouches (ADR-0192).
+    const bool moving = glm::length(wish) > kStillWish;
+    if (!moving || player.crouching) {
+        player.runToggled = false;
+    }
+    player.running = !player.crouching && player.mayRun && moving &&
+                     Runs(settings.runMode, actions.IsDown(input, Run), player.runToggled);
     if (player.crouching) {
         speed *= kCrouchFactor;
-    } else if (actions.IsDown(input, Run) && player.mayRun) {
+    } else if (player.running) {
         speed *= 1.0f + ((movement.runFactor - 1.0f) * RunShare(wish, heading * math::kForward, movement));
     }
 
@@ -1411,6 +1469,10 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     physics.MoveCharacter(player.character, velocity, step);
     player.previousFeet = player.feet;
     player.feet = physics.CharacterPosition(player.character);
+    // A run a wall stops is no run (ADR-0192): the breath and the view go by the way the feet went, faster than a walk.
+    const glm::vec3 moved = player.feet - player.previousFeet;
+    player.running =
+        player.running && glm::length(glm::vec2(moved.x, moved.z)) > movement.walkSpeed * kRunOverWalk * step;
     PlayMovementSounds(scene, entity, climbing, onGround);
 }
 
@@ -1844,6 +1906,14 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     // The door the action button was used on (ADR-0180), if any.
     const ecs::Entity usedDoor = std::exchange(player.usedDoor, {});
     const std::optional<glm::vec3> camera = scene.CinematicPosition();
+    // Where the camera goes next: a door it only passes stays shut (ADR-0192).
+    std::vector<glm::vec3> cameraWay;
+    if (camera.has_value()) {
+        const auto steps = static_cast<int>(std::lround(kCameraDoorAhead / kCameraDoorStep));
+        for (int step = 0; step <= steps; ++step) {
+            cameraWay.push_back(scene.CinematicPosition(static_cast<float>(step) * kCameraDoorStep).value_or(*camera));
+        }
+    }
     // Who stands in a leaf's way keeps it open: the player, and the zombies that are not dead.
     std::vector<glm::vec3> standing = ZombiePlaces(scene);
     standing.push_back(player.feet);
@@ -1931,9 +2001,13 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         }
         // A cinematic camera flies through the doors a player walks through (ADR-0120): those that open by
         // themselves, and the card reader's; the doors with a red lamp stay shut, and so do those held shut, even
-        // with the camera on them as they slam (ADR-0188).
-        if (camera.has_value() && !door.sealed && (!byHand || door.cardReader || (door.swing > 0.0f && !door.locked)) &&
-            glm::distance(door.middle, *camera) < kCameraDoorRadius) {
+        // with the camera on them as they slam (ADR-0188). A leaf on hinges opens only if the camera's way goes
+        // through its doorway, not for a camera that passes it (ADR-0192).
+        const bool cameraComes =
+            camera.has_value() &&
+            (door.swing > 0.0f ? GoesThrough(cameraWay, door.closedPosition, door.middle, kCameraDoorMargin)
+                               : glm::distance(door.middle, *camera) < kCameraDoorRadius);
+        if (cameraComes && !door.sealed && (!byHand || door.cardReader || (door.swing > 0.0f && !door.locked))) {
             if (!door.open) {
                 door.open = true;
                 door.openedForCamera = true;
@@ -2427,7 +2501,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     // Loose objects are heard when they hit, roll and scrape, and heavy ones raise dust (ADR-0125).
     scene.LoadPhysicsSounds("Factory/Sounds/Physics", EffectPath(directory, "dust_puff"));
     // After the level's tags are listed: the weapons have tagged nodes too, which are not the level's.
-    SetUpCombat(scene, playerEntity, directory);
+    SetUpCombat(scene, playerEntity, directory, options.voice);
     std::minstd_rand random{std::random_device{}()};
     // What a saved game knows them by (ADR-0072): their node's name and how many came before with it, fixed now,
     // before anything is taken or destroyed.
@@ -2939,7 +3013,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 camera->aperture = settings.aperture;
                 camera->focusDistance = settings.focusDistance;
             }
-            LookAround(entity, scene, input, actions, settings.mouseSensitivity, static_cast<float>(delta.count()));
+            LookAround(entity, scene, input, actions, settings, static_cast<float>(delta.count()));
         }
     });
     fixed.Add("Zombies", [&scene, player](ecs::World& world, core::Seconds step) {

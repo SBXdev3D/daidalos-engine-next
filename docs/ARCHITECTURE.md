@@ -319,7 +319,7 @@ flowchart LR
     O --> R["Resources<br/>AssetLibrary::Describe"]
 ```
 
-Every build can also keep a log of its frames (`renderer.log_frames <file>`, ADR-0168): each frame's time on the clock, the GPU's, the render scale, the camera's place and what the frame's parts took on the CPU, written as CSV when the game stops, with a summary in the log. `scripts/profile_flight.py` flies sequences with it and sums the frames up by room.
+Every build can also keep a log of its frames (`renderer.log_frames <file>`, ADR-0168): each frame's time on the clock, the GPU's, the render scale, the camera's place and what the frame's parts took on the CPU, written as CSV when the game stops, with a summary in the log. `scripts/profile_flight.py` flies sequences with it and sums the frames up by room. `audio.log true` logs each sound as it starts: its file, volume, and where it is and how far from the listener (ADR-0192); with `input.script`, that is how a test hears what a scene plays.
 
 The console runs a command, shows a cvar, or sets one for this run; its log is a sink that keeps the last lines from every thread. Components have no reflection: each type the inspector shows has a small function that draws it, and games add their own components, windows and commands.
 

@@ -9,12 +9,14 @@
 
 #include <array>
 #include <cstddef>
+#include <span>
 #include <vector>
 
 #include "Use.hpp"
 
 namespace {
 
+using sandbox::GoesThrough;
 using sandbox::InFurniture;
 using sandbox::InLeafsWay;
 using sandbox::InReach;
@@ -90,6 +92,30 @@ TEST(UseTest, WhoStandsWhereALeafClosesKeepsItOpen) {
     // A leaf that is shut sweeps nothing.
     const OpenLeaf shut{.hinge = leaf.hinge, .shut = leaf.shut, .length = leaf.length, .turned = 0.0f};
     EXPECT_FALSE(InLeafsWay(shut, {0.45f, 0.0f, 0.0f}, 0.3f));
+}
+
+TEST(UseTest, ACameraGoesThroughADoorwayOrPassesIt) {
+    // ADR-0192: a doorway 1.8 m wide along x, its middle at the origin, its hinge at -0.9: a cinematic's camera opens
+    // its leaves only if it goes through.
+    const glm::vec3 hinge{-0.9f, 0.0f, 0.0f};
+    const glm::vec3 middle{0.0f, 0.0f, 0.0f};
+    // Through it, a little off its middle, at a camera's height.
+    const std::array through{glm::vec3(0.5f, 1.6f, 2.0f), glm::vec3(0.4f, 1.6f, 0.5f), glm::vec3(0.3f, 1.6f, -0.5f)};
+    EXPECT_TRUE(GoesThrough(through, hinge, middle, 0.4f));
+    // Past its side, across the wall's line 2 m from its middle, and along the wall 2 m in front of it.
+    const std::array wall{glm::vec3(2.2f, 1.6f, 1.0f), glm::vec3(2.0f, 1.6f, -1.0f)};
+    EXPECT_FALSE(GoesThrough(wall, hinge, middle, 0.4f));
+    const std::array along{glm::vec3(-3.0f, 1.6f, 2.0f), glm::vec3(0.0f, 1.6f, 2.0f), glm::vec3(3.0f, 1.6f, 2.0f)};
+    EXPECT_FALSE(GoesThrough(along, hinge, middle, 0.4f));
+    // In the doorway already, and going away from it.
+    const std::array leaving{glm::vec3(0.2f, 1.6f, -0.2f), glm::vec3(0.2f, 1.6f, -2.0f)};
+    EXPECT_TRUE(GoesThrough(leaving, hinge, middle, 0.4f));
+    // Coming, but not there yet within the way.
+    const std::array coming{glm::vec3(0.0f, 1.6f, 4.0f), glm::vec3(0.0f, 1.6f, 1.0f)};
+    EXPECT_FALSE(GoesThrough(coming, hinge, middle, 0.4f));
+    // The hinge on the other side is the same doorway; a way of none is nowhere.
+    EXPECT_TRUE(GoesThrough(through, glm::vec3(0.9f, 0.0f, 0.0f), middle, 0.4f));
+    EXPECT_FALSE(GoesThrough(std::span<const glm::vec3>(), hinge, middle, 0.4f));
 }
 
 TEST(UseTest, WhatIsInAPieceOfFurnitureAndWhatLiesOnIt) {

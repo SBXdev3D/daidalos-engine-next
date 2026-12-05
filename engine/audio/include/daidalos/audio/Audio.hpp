@@ -82,6 +82,9 @@ public:
     void SetVolumes(float volume, float effectsVolume, float musicVolume);
     /// The mix's gain, as AudioConfig::gain sets it at the start.
     void SetGain(float gain);
+    /// Logs each sound as it starts: its file, its volume, where it is and how far from the listener, and whether
+    /// it loops; to find which sound is heard (audio.log, ADR-0192).
+    void SetLogging(bool logging);
 
     struct Impl;
     [[nodiscard]] Impl& Internals() { return *m_impl; }
@@ -161,7 +164,8 @@ public:
     [[nodiscard]] std::size_t ClipCount() const;
 
     /// Returns a null voice if the clip is null, when silent, when too many sounds are playing, or when paused
-    /// for a sound played once. A loop played while paused starts when the pause ends.
+    /// for a sound played once. A loop played while paused starts when the pause ends. A sound in the world played
+    /// before the first SetListener starts with it, heard from there (ADR-0192).
     VoiceHandle Play(ClipHandle clip, const PlayOptions& options = {});
     /// A voice that ended, or a null one, is ignored.
     void Stop(VoiceHandle voice);
@@ -188,7 +192,7 @@ public:
     void SetPaused(bool paused);
     [[nodiscard]] bool IsPaused() const;
 
-    /// Direction and up must be normalized.
+    /// Direction and up must be normalized. The first call starts the sounds in the world that waited for it.
     void SetListener(const glm::vec3& position, const glm::vec3& forward, const glm::vec3& up);
 
     /// Geometry that stops and muffles sound (ADR-0065), in world space: the level's walls and floors. With
