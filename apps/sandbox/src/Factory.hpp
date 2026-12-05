@@ -195,6 +195,9 @@ struct Player {
     float switching = 0.0f;
     /// The weapon is put away (ADR-0188): none is in the hands and none fires until it is drawn (DrawWeapon).
     bool holstered = false;
+    /// The weapon put away is held there (ADR-0191): the player cannot draw it until the game lets it go, when the
+    /// first of the dead shows (FreeWeapon). The manor starts so; the factory with the weapon in hand.
+    bool weaponHeld = false;
     /// It was asked to be drawn: it comes up once no cinematic has the camera, so that it is seen to.
     bool drawWanted = false;
     /// The trigger that drew it is still held: it fires once let go and pulled again.

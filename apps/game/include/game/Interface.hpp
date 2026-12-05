@@ -5,11 +5,13 @@
 #pragma once
 
 #include <daidalos/core/Result.hpp>
+#include <daidalos/rhi/Types.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Text.hpp>
 #include <daidalos/ui/Canvas.hpp>
 
 #include <glm/gtc/quaternion.hpp>
+#include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
 #include <filesystem>
@@ -79,5 +81,14 @@ void DrawCaptions(daidalos::ui::Canvas& canvas, const InterfaceAssets& hud,
 /// bottom-right corner; over the current level, darkened, when there is one. seconds is how long it has
 /// been loading, which turns the gear. There is no progress bar: a level is one file, loaded at once.
 void DrawLoading(daidalos::ui::Canvas& canvas, const InterfaceAssets& hud, bool coverScreen, float seconds);
+
+/// The part of a picture of size pixels that fills a screen of that size as a print fills a frame (ADR-0191), from
+/// 0 to 1 across the picture: all of it along one side, the middle of it along the other. Empty for a size of nothing.
+[[nodiscard]] daidalos::ui::Rect CoverSource(daidalos::rhi::Extent size, glm::vec2 screen);
+
+/// A picture over the whole screen, as a print fills a frame (ADR-0191): it keeps its shape, and what is too much of
+/// it for the screen's is cut off at its sides, or at its top and bottom (CoverSource). Its size, in pixels, gives
+/// that shape.
+void DrawPicture(daidalos::ui::Canvas& canvas, daidalos::rhi::TextureHandle picture, daidalos::rhi::Extent size);
 
 } // namespace game

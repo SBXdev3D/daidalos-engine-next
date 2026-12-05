@@ -526,7 +526,7 @@ SoundBank LoadSounds(scene::Scene& scene) {
         bank.tension.push_back(LoadSound(scene, std::format("Music/tension_{}.wav", layer)));
     }
     bank.stingers = {LoadSound(scene, "Music/stinger_1.wav"), LoadSound(scene, "Music/stinger_2.wav")};
-    bank.hum = LoadSound(scene, "Music/hum.wav");
+    bank.hum = LoadSound(scene, "Ambience/lamp.wav");
     for (int variant = 0; variant < 3; ++variant) {
         bank.thunder.push_back(LoadSound(scene, std::format("Ambience/thunder_{}.wav", variant)));
     }
@@ -759,9 +759,9 @@ bool UseItem(Player& player, std::size_t slot) {
         for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
             if (kWeaponItems[kind].weapon == stack.id) {
                 player.weapon = static_cast<WeaponKind>(kind);
-                // Taken in hand: a weapon put away is drawn (ADR-0188).
+                // Taken in hand: a weapon put away is drawn (ADR-0188), unless it is held (ADR-0191).
                 DrawWeapon(player);
-                return true;
+                return !player.weaponHeld;
             }
         }
         return false;
@@ -998,6 +998,7 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     data.Put("player.armor", static_cast<double>(player.armor));
     data.Put("player.weapon", static_cast<double>(static_cast<int>(player.weapon)));
     data.Put("player.holstered", player.holstered && !player.drawWanted);
+    data.Put("player.weapon_held", player.weaponHeld);
     for (std::size_t kind = 0; kind < player.weapons.size(); ++kind) {
         const std::string prefix = std::format("player.weapons.{}", kind);
         data.Put(prefix + ".owned", player.weapons[kind].owned);
@@ -1124,6 +1125,8 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     player.weapon = static_cast<WeaponKind>(data.Number("player.weapon").value_or(0.0));
     // A save made before the weapon was put away (ADR-0188) had it in hand.
     player.holstered = data.Flag("player.holstered").value_or(false);
+    // A save made before the weapon was held (ADR-0191) holds it if it was put away.
+    player.weaponHeld = player.holstered && data.Flag("player.weapon_held").value_or(true);
     player.drawWanted = false;
     for (std::size_t kind = 0; kind < player.weapons.size(); ++kind) {
         const std::string prefix = std::format("player.weapons.{}", kind);
@@ -2349,6 +2352,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.takesByHand = options.takeByHand;
     newPlayer.flashlightCandela = options.flashlightCandela > 0.0f ? options.flashlightCandela : kFlashlightCandela;
     newPlayer.holstered = options.startHolstered;
+    newPlayer.weaponHeld = options.startHolstered;
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
     if (options.inventory) {
         newPlayer.inventory.emplace(kStartSlots);
@@ -2729,7 +2733,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     } else {
         DAI_LOG_WARNING("sandbox", "No navigation mesh: {}", core::Format(mesh.error()));
     }
-    // Tired tubes hum, and their hum dies when they do (ADR-0068).
+    // Tired tubes hum, and their hum dies when they do (ADR-0068): a recorded fluorescent tube (ADR-0191).
     std::vector<ecs::Entity> humming;
     world.Each<scene::Light>([&humming](ecs::Entity entity, const scene::Light& light) {
         if (light.animation.pattern == scene::LightPattern::Buzz ||
@@ -3006,9 +3010,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                     }
                 });
             }
-            // The weapon put away comes up (ADR-0188), as the cinematic hands the camera back.
+            // The weapon put away comes up (ADR-0188), as the cinematic hands the camera back, and is free from then
+            // on (ADR-0191).
             if (event == "draw") {
-                DrawWeapon(world.Get<Player>(entity));
+                FreeWeapon(world.Get<Player>(entity));
             }
             // An ambush: a noise where the player is, loud enough for the zombies around to come.
             if (event == "ambush") {
@@ -3034,9 +3039,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             }
         }
         const Threat threat = ZombieThreat(scene, state.feet);
-        // The first zombie that hunts the player has them draw the weapon they had put away (ADR-0188).
+        // The first zombie that hunts the player has them draw the weapon they had put away (ADR-0188): the first of
+        // the dead lets it go (ADR-0191).
         if (threat.hunting > 0) {
-            DrawWeapon(world.Get<Player>(entity));
+            FreeWeapon(world.Get<Player>(entity));
         }
         // In a save room (ADR-0152), the score falls silent and the room's music comes in, over two seconds.
         const MapRoom* here = RoomAt(state.mapRooms, state.feet + (math::kUp * 0.5f));

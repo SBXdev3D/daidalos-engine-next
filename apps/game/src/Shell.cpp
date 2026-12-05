@@ -157,6 +157,13 @@ struct Shell::State {
             AddDevTools(app);
         }
 
+        // The main menu stands over the game's picture, and the level is built when a game begins (ADR-0191):
+        // nothing is built, heard or simulated behind the menu. What plays instead of it, or a start without it,
+        // needs the level at once.
+        if (menuAtStart && startSequence.empty() && !rules->PlaysBeforeMenu()) {
+            ShowFront(app);
+            return {};
+        }
         // The first scene is current at once: the renderer's owner then releases it on any failure. Started inside
         // the editor's loop, it becomes current at the next frame, so it is loaded through its own reference.
         auto first = std::make_unique<scene::Scene>(app.Renderer(), assetRoot, app.Audio());
@@ -165,6 +172,45 @@ struct Shell::State {
         LoadLevel(app, target);
         app.MainWindow().SetMouseCaptured(true);
         return {};
+    }
+
+    /// The main menu over the game's picture, with no level built (ADR-0191); the first start begins with the
+    /// brightness.
+    void ShowFront(app::Application& app) {
+        if (!identity.menuPicture.empty()) {
+            if (const core::Result<rhi::TextureHandle> picture = interfaceAssets->LoadTexture(identity.menuPicture)) {
+                menuPicture = *picture;
+                menuPictureSize = app.Renderer().Device().TextureExtent(*picture);
+            } else {
+                DAI_LOG_WARNING(identity.prefix, "The menu's picture: {}", core::Format(picture.error()));
+            }
+        }
+        DAI_LOG_INFO(identity.prefix, "The main menu over its picture: the level is built when a game begins");
+        // Filmed when record.directory says where (ADR-0123), to look at it: until the frame limit, or a game begun
+        // from it to its end. The front has no sequence that ends it.
+        if (app.RecordingAvailable()) {
+            StartRecording(app);
+            recordingSequence = false;
+        }
+        if (calibrated) {
+            OpenScreen(app, Screen::Main);
+        } else {
+            screen = Screen::Main;
+            OpenScreen(app, Screen::Calibration);
+        }
+        ShowScreensAtStart(app);
+    }
+
+    /// The credits, or a menu, asked for at the start to look at them, over whatever the game started with.
+    void ShowScreensAtStart(app::Application& app) {
+        if (std::exchange(creditsAtStart, false)) {
+            OpenScreen(app, Screen::Credits);
+        }
+        if (screenAtStart == "main") {
+            OpenScreen(app, Screen::Main);
+        } else if (screenAtStart == "difficulty" && !rules->Difficulties().empty()) {
+            OpenScreen(app, Screen::Difficulty);
+        }
     }
 
     /// Records the sequence that starts, when record.directory says where (ADR-0123), without the developer
@@ -222,8 +268,8 @@ struct Shell::State {
         if (quitAfterRecording && !app.Recording()) {
             app.RequestQuit();
         }
-        // <prefix>.new_game: the menu's new game, without the menu.
-        if (!loading && levelShown && !newGameAtStart.empty()) {
+        // <prefix>.new_game: the menu's new game, without the menu: from its picture, or from the level built.
+        if (!loading && !newGameAtStart.empty()) {
             BeginNewGame(app, std::exchange(newGameAtStart, {}));
         }
         // A menu closes in one frame and the game goes on in a later one, once the button that closed it
@@ -415,7 +461,7 @@ struct Shell::State {
 
     void OnLevelLoaded(app::Application& app, scene::Scene& target, const core::Result<scene::Level>& level) {
         loading = false;
-        levelShown = true;
+        const bool builtAgain = std::exchange(levelShown, true);
         // Its sounds wait (ADR-0189): building it takes seconds, and the menu, or the game going on, says when they
         // are heard.
         target.SetPaused(true);
@@ -438,8 +484,8 @@ struct Shell::State {
             OpenScreen(app, Screen::None);
             // A new game that had to be built again, for its difficulty (ADR-0167), opens as the first would have.
             if (std::exchange(openingPending, false)) {
-                DAI_LOG_INFO(identity.prefix, "A new game on the '{}' difficulty: its level was built again",
-                             rules->Difficulty());
+                DAI_LOG_INFO(identity.prefix, "A new game on the '{}' difficulty: its level was built{}",
+                             rules->Difficulty(), builtAgain ? " again" : "");
                 PlayOpening(target);
             }
             return;
@@ -480,15 +526,7 @@ struct Shell::State {
                 recordingScript = std::exchange(recordingSequence, false);
             }
         }
-        // The credits over whatever the game started with, once.
-        if (std::exchange(creditsAtStart, false)) {
-            OpenScreen(app, Screen::Credits);
-        }
-        if (screenAtStart == "main") {
-            OpenScreen(app, Screen::Main);
-        } else if (screenAtStart == "difficulty" && !rules->Difficulties().empty()) {
-            OpenScreen(app, Screen::Difficulty);
-        }
+        ShowScreensAtStart(app);
     }
 
     /// The save the next level is put back to, or none to start anew.
@@ -507,10 +545,11 @@ struct Shell::State {
         }
     }
 
-    /// A new game from the main menu, on a difficulty if the game has them (ADR-0167). The level that waits behind
-    /// the menu is played if it was built for that; otherwise it is built again.
+    /// A new game from the main menu, on a difficulty if the game has them (ADR-0167). Over the game's picture, the
+    /// level is built (ADR-0191). A level that waits behind the menu is played if it was built for that; otherwise it
+    /// is built again.
     void BeginNewGame(app::Application& app, std::string_view difficulty) {
-        if (rules->Difficulty() == difficulty && !loadsSave) {
+        if (levelShown && rules->Difficulty() == difficulty && !loadsSave) {
             OpenScreen(app, Screen::None);
             if (scene::Scene* current = app.CurrentScene()) {
                 PlayOpening(*current);
@@ -720,6 +759,10 @@ struct Shell::State {
             DrawLoading(canvas, hud, !levelShown, loadingSeconds);
             return;
         }
+        // Before a level is built, the main menu and its screens stand over the game's picture (ADR-0191).
+        if (!levelShown && !menuPicture.IsNull()) {
+            DrawPicture(canvas, menuPicture, menuPictureSize);
+        }
         scene::Scene* current = app.CurrentScene();
         // A cinematic shows the scene alone, with its subtitles (ADR-0086).
         const bool cinematic = current != nullptr && current->InCinematic();
@@ -833,6 +876,9 @@ struct Shell::State {
     std::unique_ptr<scene::Scene> nextScene;
     std::unique_ptr<scene::AssetLibrary> interfaceAssets;
     InterfaceAssets hud;
+    /// What the main menu stands over before a level is built (ADR-0191), and its size in pixels.
+    rhi::TextureHandle menuPicture;
+    rhi::Extent menuPictureSize{};
     /// The interface's text in the player's language, which hud points to (ADR-0075).
     scene::TextTable text;
     std::string language;
@@ -888,7 +934,8 @@ struct Shell::State {
     int restartIn = 0;
     /// The models of the level being loaded (ADR-0105).
     std::shared_ptr<scene::ModelBatch> batch;
-    /// False until the first level is built: loading covers the screen until then.
+    /// False until the first level is built: loading covers the screen until then, or the main menu stands over the
+    /// game's picture (ADR-0191).
     bool levelShown = false;
     bool mouseCaptured = true;
     std::optional<core::Error> failure;

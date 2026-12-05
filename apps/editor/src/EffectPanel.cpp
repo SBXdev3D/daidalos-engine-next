@@ -381,6 +381,7 @@ void EffectPanel::DrawParticles() {
             changed |= Number("Range (m)", "light.range", 5.0f, 0.05f, 0.0f, 100.0f);
             changed |= Number("Flicker rate", "light.flickerRate", 0.0f, 0.1f, 0.0f, 60.0f);
             changed |= Number("Flicker depth", "light.flickerDepth", 0.0f, 0.01f, 0.0f, 1.0f);
+            changed |= Flag("Lights the fog", "light.fog", true);
         }
     }
     if (changed) {

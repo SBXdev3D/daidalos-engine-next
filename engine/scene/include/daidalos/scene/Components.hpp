@@ -290,6 +290,8 @@ struct EmitterLight {
     float fade = 0.5f;
     float flickerRate = 0.0f;
     float flickerDepth = 0.0f;
+    /// It lights the fog (renderer::Light::fog, ADR-0191): a candle's does not.
+    bool fog = true;
 };
 
 /// How an emitter emits (ADR-0053): an effect file gives its emitters these, which each can change.

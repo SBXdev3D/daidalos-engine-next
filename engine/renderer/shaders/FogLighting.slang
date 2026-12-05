@@ -86,9 +86,12 @@ FogLight InScattered(FrameData frame, float3 position, float3 view, inout uint r
             break;
         }
         const LightContact contact = ContactLight(frame, choice.index, u, receiver);
-        // A flash is not the fog's: the history would hold its few frames of light for a third of a second.
-        const bool flash = (g_lightMaps[g_fog.lightMap][g_fog.previousLightCount + choice.index] & kLightFlash) != 0;
-        const float target = contact.valid && !flash
+        // A flash is not the fog's: the history would hold its few frames of light for a third of a second. Nor is a
+        // light that does not light it, as a candle's (Light::fog, ADR-0191). The fog's table never draws them, but
+        // when no light lights the fog it draws every light alike.
+        const bool outOfFog =
+            (g_lightMaps[g_fog.lightMap][g_fog.previousLightCount + choice.index] & kLightOutOfFog) != 0;
+        const float target = contact.valid && !outOfFog
                                  ? Luminance(contact.illuminance) * FogPhase(frame.fogAnisotropy, dot(contact.toLight, view))
                                  : 0.0;
         Stream(reservoir, choice.index, u, target / choice.probability, target, Random(random));

@@ -73,9 +73,12 @@ void GiveRifle(Player& player);
 /// Adds rounds to what the player carries for a weapon, up to what can be carried.
 void AddAmmo(Player& player, WeaponKind weapon, int rounds);
 
-/// Asks for the weapon put away (ADR-0188) to be drawn: it comes up in the hands, as a switch brings one, once no
-/// cinematic has the camera. Nothing for a weapon already in hand.
+/// The player asks for the weapon put away (ADR-0188) to be drawn: it comes up in the hands, as a switch brings one,
+/// once no cinematic has the camera. Nothing for a weapon already in hand. Held until the first of the dead
+/// (Player::weaponHeld, ADR-0191), it stays put away, and the player says why.
 void DrawWeapon(Player& player);
+/// The game lets the weapon put away go and brings it up (ADR-0191): a scene's "draw", the first zombie that hunts.
+void FreeWeapon(Player& player);
 
 /// Firing, reloading and switching, on every frame, so that no press is missed. A weapon put away is drawn by a
 /// pull of the trigger, which fires nothing.

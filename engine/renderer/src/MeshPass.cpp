@@ -1050,9 +1050,14 @@ core::Result<MeshPass::FrameLights> MeshPass::PrepareLights(FrameSlot& slot, con
                                                : glm::vec4(0.0f, 0.0f, 0.0f, -1.0f),
                                    .strength = glm::vec4(intensity, std::max(light.range, 0.0f), 0.0f, 0.0f)});
         }
-        fogPowers.push_back(FogSourceWeight(powers.back(), light.type == LightType::Directional
-                                                               ? kFogReach
-                                                               : glm::distance(light.position, cameraPosition)));
+        // A light the fog leaves out (a flash, a candle's: kLightOutOfFog, ADR-0191) is never one of its candidates,
+        // which go to the lights that light it: a room of candles leaves its fire's light in the fog as clean.
+        const bool lightsFog = light.fog && !light.flash;
+        fogPowers.push_back(lightsFog
+                                ? FogSourceWeight(powers.back(), light.type == LightType::Directional
+                                                                     ? kFogReach
+                                                                     : glm::distance(light.position, cameraPosition))
+                                : 0.0f);
         const std::uint64_t key = IdentityKey(light.id, index);
         ranges.push_back({key, index, 1});
         const auto previous = m_previousPlaces.find(key);
@@ -1225,8 +1230,8 @@ core::Result<MeshPass::FrameLights> MeshPass::PrepareLights(FrameSlot& slot, con
     }
     // The lights come first, in the view's order, before the emissive triangles.
     for (std::uint32_t index = 0; index < lightCount; ++index) {
-        if (view.lights[index].flash) {
-            fresh[index] |= kLightFlash;
+        if (view.lights[index].flash || !view.lights[index].fog) {
+            fresh[index] |= kLightOutOfFog;
         }
     }
     map.insert(map.end(), fresh.begin(), fresh.end());

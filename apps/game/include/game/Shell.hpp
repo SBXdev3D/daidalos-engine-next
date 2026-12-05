@@ -48,6 +48,9 @@ struct GameIdentity {
     std::string textDirectory;
     /// Where the saves go, beside the executable: two games in one archive keep theirs apart.
     std::string saves = "saves";
+    /// The picture the main menu stands over at the start, under the asset root (ADR-0191): no level is built until a
+    /// game begins. Empty for a black screen.
+    std::string menuPicture;
 };
 
 /// The game's actions that the shell answers to: the menus, the mouse's capture, photo mode, the restart and
@@ -110,6 +113,9 @@ public:
                                                     daidalos::scene::Scene& /*scene*/) {
         return Instead::Nothing;
     }
+    /// Whether PlayInsteadOfMenu will play something, once the game has started: the first level is then built at
+    /// the start, for it, rather than when a game begins from the main menu (ADR-0191).
+    [[nodiscard]] virtual bool PlaysBeforeMenu() const { return false; }
     /// Every frame, before the shell's own work.
     virtual void Update(daidalos::app::Application& /*app*/, float /*delta*/) {}
 

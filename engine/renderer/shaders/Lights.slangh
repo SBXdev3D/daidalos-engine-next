@@ -54,11 +54,11 @@ struct EmissiveTriangle {
 [[vk::binding(2, 0)]] StructuredBuffer<EmissiveDraw> g_emissiveDraws[];
 [[vk::binding(2, 0)]] StructuredBuffer<EmissiveTriangle> g_emissiveTriangles[];
 // For each of the last frame's lights, its index in this frame's, or kNoLight; then, for each of this frame's,
-// its flags: kLightNew if the last frame did not have it, kLightMoved if it moved since, kLightFlash if it is on
-// for a few frames only and the fog leaves it out (MeshPass::LightMapIndex). Match LightSampling.hpp.
+// its flags: kLightNew if the last frame did not have it, kLightMoved if it moved since, kLightOutOfFog if the fog
+// leaves it out, a flash or a light that does not light it (MeshPass::LightMapIndex). Match LightSampling.hpp.
 static const uint kLightNew = 1;
 static const uint kLightMoved = 2;
-static const uint kLightFlash = 4;
+static const uint kLightOutOfFog = 4;
 [[vk::binding(2, 0)]] StructuredBuffer<uint> g_lightMaps[];
 
 static const uint kNoLight = 0xFFFFFFFF;

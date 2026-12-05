@@ -78,6 +78,16 @@ set_tests_properties(manor.smoke.new-game PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
     PASS_REGULAR_EXPRESSION "A new game on the 'hard' difficulty: its level was built again[^`]*input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# The game as it starts (ADR-0191): the main menu over its picture, with no level, and a new game begun from it,
+# whose level is built then, opens and goes on.
+add_test(NAME manor.smoke.menu
+         COMMAND manor +renderer.validation true +manor.calibrated true +manor.new_game hard
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/wait.input" +input.script_quit true
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.menu PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    PASS_REGULAR_EXPRESSION "The main menu over its picture[^`]*A new game on the 'hard' difficulty: its level was built[^`]*input.script: played to its end"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 add_test(NAME manor.smoke.continue
          COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.difficulty normal
                  +manor.continue true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"

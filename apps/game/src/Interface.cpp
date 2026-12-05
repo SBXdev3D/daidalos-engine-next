@@ -103,4 +103,28 @@ void DrawLoading(ui::Canvas& canvas, const InterfaceAssets& hud, bool coverScree
                      {.rotation = glm::two_pi<float>() * kTurnsPerSecond * seconds});
 }
 
+ui::Rect CoverSource(rhi::Extent size, glm::vec2 screen) {
+    if (size.width == 0 || size.height == 0 || screen.x <= 0.0f || screen.y <= 0.0f) {
+        return {};
+    }
+    const float pictureShape = static_cast<float>(size.width) / static_cast<float>(size.height);
+    const float screenShape = screen.x / screen.y;
+    if (screenShape > pictureShape) {
+        // A wider screen: the top and the bottom go.
+        const float kept = pictureShape / screenShape;
+        return {{0.0f, (1.0f - kept) * 0.5f}, {1.0f, kept}};
+    }
+    const float kept = screenShape / pictureShape;
+    return {{(1.0f - kept) * 0.5f, 0.0f}, {kept, 1.0f}};
+}
+
+void DrawPicture(ui::Canvas& canvas, rhi::TextureHandle picture, rhi::Extent size) {
+    const glm::vec2 screen = canvas.Size();
+    const ui::Rect source = CoverSource(size, screen);
+    if (source.size.x <= 0.0f || source.size.y <= 0.0f) {
+        return;
+    }
+    canvas.DrawImage(picture, {{0.0f, 0.0f}, screen}, {.source = source});
+}
+
 } // namespace game

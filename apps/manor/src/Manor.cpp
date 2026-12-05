@@ -157,6 +157,7 @@ public:
     [[nodiscard]] game::Instead PlayInsteadOfMenu(app::Application& app, scene::Scene& scene) override {
         return m_factory->PlayInsteadOfMenu(app, scene);
     }
+    [[nodiscard]] bool PlaysBeforeMenu() const override { return m_factory->PlaysBeforeMenu(); }
     void Update(app::Application& app, float delta) override { m_factory->Update(app, delta); }
     void SetLoadSave(const std::filesystem::path& save) override { m_factory->SetLoadSave(save); }
     [[nodiscard]] std::span<const std::string_view> Difficulties() const override { return m_factory->Difficulties(); }
@@ -244,7 +245,9 @@ game::GameIdentity Identity() {
             .opening = "Manor/Sequences/arrival.sequence.json",
             .gear = "Factory/gear.png",
             .textDirectory = "Manor",
-            .saves = "saves/manor"};
+            .saves = "saves/manor",
+            // The house from its court, at night in the rain (ADR-0191).
+            .menuPicture = "Manor/UI/menu.jpg"};
 }
 
 std::unique_ptr<game::Rules> MakeRules() {
