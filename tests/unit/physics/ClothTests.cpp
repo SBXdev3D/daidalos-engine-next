@@ -207,6 +207,17 @@ TEST(Cloth, AGaleALongFrameAndNoTimeAtAllDoNotBreakIt) {
     }
 }
 
+TEST(Cloth, ALongerStepIsTakenInMoreStepsWithinIt) {
+    // ADR-0187: four for a frame at 60 a second or at 30, and none longer than 1/120 s: six for the longest step,
+    // which a longer frame is cut to.
+    EXPECT_EQ(physics::ClothSubsteps(1.0f / 60.0f), 4);
+    EXPECT_EQ(physics::ClothSubsteps(1.0f / 30.0f), 4);
+    EXPECT_EQ(physics::ClothSubsteps(1.0f / 24.0f), 5);
+    EXPECT_EQ(physics::ClothSubsteps(1.0f / 20.0f), 6);
+    EXPECT_EQ(physics::ClothSubsteps(1.0f), 6);
+    EXPECT_EQ(physics::ClothSubsteps(0.0f), 4);
+}
+
 TEST(Cloth, WhatItIsMadeAsIsKeptWithinWhatItCanBe) {
     const Cloth cloth({.width = -1.0f,
                        .height = 0.0f,

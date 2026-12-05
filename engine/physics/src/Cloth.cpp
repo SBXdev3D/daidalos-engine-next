@@ -14,8 +14,6 @@ namespace daidalos::physics {
 
 namespace {
 
-// Steps within a step: a cloth of stiff links is solved a little at a time.
-constexpr int kSubsteps = 4;
 // The longest step it takes at once: a frame that took longer moves it as one of this length. Three frames at 60
 // a second, for cloths that take turns (ADR-0187).
 constexpr float kLongestStep = 1.0f / 20.0f;
@@ -215,11 +213,18 @@ glm::mat3 Cloth::Frame(std::uint32_t column, std::uint32_t row) const {
     return {across, glm::cross(out, across), out};
 }
 
+int ClothSubsteps(float seconds) {
+    // A hair under, so that a step of exactly 1/30 s is not taken as needing a fifth.
+    const float needed = (std::min(seconds, kLongestStep) / kClothLongestSubstep) - 1e-3f;
+    return std::max(kClothSubsteps, static_cast<int>(std::ceil(needed)));
+}
+
 void Cloth::Step(const ClothStep& step) {
     const float seconds = std::min(step.seconds, kLongestStep);
     if (seconds <= 0.0f) {
         return;
     }
+    const int substeps = ClothSubsteps(seconds);
     const std::uint32_t columns = m_desc.columns;
     const std::size_t count = m_points.size();
 
@@ -236,16 +241,16 @@ void Cloth::Step(const ClothStep& step) {
         return;
     }
 
-    const float h = seconds / static_cast<float>(kSubsteps);
+    const float h = seconds / static_cast<float>(substeps);
     const float down = m_desc.height / static_cast<float>(m_desc.rows - 1);
     const float stiffen = 1.0f / (h * h);
     const float drag = std::min(kDrag / m_desc.weight, 0.5f / h);
     const float kept = std::max(1.0f - (step.damping * h), 0.0f);
     std::vector<std::uint8_t>& touched = m_touched;
     touched.assign(count, 0);
-    for (int substep = 0; substep < kSubsteps; ++substep) {
+    for (int substep = 0; substep < substeps; ++substep) {
         // The top edge goes with its rail, a share of the way each time.
-        const float share = 1.0f / static_cast<float>(kSubsteps - substep);
+        const float share = 1.0f / static_cast<float>(substeps - substep);
         for (std::uint32_t column = 0; column < columns; ++column) {
             m_previous[column] = m_points[column];
             m_points[column] += (rail[column] - m_points[column]) * share;

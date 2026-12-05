@@ -30,6 +30,8 @@ What there was:
 
 What a cloth is owed for the frames it missed still stops at two frames' time. A cloth's longest step (`physics::Cloth`) goes from 1/30 s to 1/20 s, three frames at 60 a second. A cloth that moves every second or third frame keeps its pace.
 
+A longer step is taken in more steps within it (`physics::ClothSubsteps`): four, as before, for a frame at 60 or 30 a second, and six for a step of 1/20 s, so that none is longer than 1/120 s, as none was before this. In four, a 1/20 s step left the links softer: in a 50 m/s gale (`Cloth.AGaleALongFrameAndNoTimeAtAllDoNotBreakIt`), a cloth stretched by 22% where it had stretched by 16%, and by 29% in the Linux build with ASan, over the test's 25%. In six, by 15%. Measured again on one machine, the eight curtains cost 0.97 ms a frame in six against 0.79 ms in four, since those that waited two frames take six; the 1.58 ms of the old bound is still far off.
+
 ### The flashlight: nearer the middle, and the game's strength
 
 - **Its place, in the shared rules:** 12 cm left of the eye instead of 30 cm, still 15 cm below it. From the eye its shadows would fall straight behind what casts them. At 12 cm they still show beside it, and the beam comes from by the pistol.
@@ -60,7 +62,7 @@ The enemies' marker is gone. A hit is seen where it lands: the blood thrown from
 
 ## Consequences
 
-- Cloth costs about half what it did: 0.86 ms a frame instead of 1.58 ms for a room of curtains in a draught. Of six curtains in reach, three move each frame.
+- Cloth costs about half what it did: 0.86 ms a frame instead of 1.58 ms for a room of curtains in a draught. Of six curtains in reach, three move each frame. Those that waited two frames take six steps within their step, which gives back some of it (0.79 ms to 0.97 ms on one machine), and keeps them as stiff as they were.
 - The same views of the manor, filmed before and after, are 22 to 31% darker on screen with both changes to the candles, about one stop of light. Halving the 96 flame lamps alone made 1 to 7%.
 - The manor's rooms are darker everywhere their flames light them. The bulbs a switch puts on are now what makes a room bright: a reason to find the switch.
 - The factory's beam is as bright as it was; only its place changed, in both games.
@@ -70,6 +72,7 @@ The enemies' marker is gone. A hit is seen where it lands: the blood thrown from
 ## Alternatives considered
 
 - **Cheaper cloth instead of less of it:** three substeps instead of four, or fewer points to a curtain. Both change how every curtain moves, and fewer points shows as coarser folds. Moving the farthest less often is not seen.
+- **A 1/20 s step in four steps within it:** cheaper, but softer in a strong wind (above). Counting the steps within in the frame's budget instead of the points kept the cost (0.70 ms), but moved 1000 points a frame instead of 1500: the curtains waited longer, lost their pace, and of eight, one moved once in eight frames.
 - **The manor exposed brighter, rather than a weaker beam:** EV 0 is set for the candles. The beam is the one light that is wrong there.
 - **Dimming the candles with the exposure:** that also darkens the bulbs, the fires and the beam, which were right.
 - **A softer marker for hits, a red tint, a thinner cross:** still a mark on the screen that the world does not make. The owner asked for realism.

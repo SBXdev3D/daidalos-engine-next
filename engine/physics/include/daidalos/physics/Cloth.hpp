@@ -66,6 +66,14 @@ struct ClothStep {
 /// Where a point of the cloth is when it is laid flat, in its frame: column 0 is at -X, row 0 the top edge.
 [[nodiscard]] glm::vec3 ClothFlat(const ClothDesc& desc, std::uint32_t column, std::uint32_t row);
 
+/// Steps within a step: a cloth of stiff links is solved a little at a time, in four at least, and in more for a
+/// longer step, so that none is longer than this (ADR-0187).
+inline constexpr int kClothSubsteps = 4;
+inline constexpr float kClothLongestSubstep = 1.0f / 120.0f;
+/// The steps within a step a cloth takes to move over so many seconds: what a step costs, four for a frame at 60 a
+/// second, six for its longest step.
+[[nodiscard]] int ClothSubsteps(float seconds);
+
 /// The simulation of a cloth (ADR-0186): points held apart by what the cloth is, pulled by their weight, pushed by
 /// the air on their faces, and kept out of capsules and planes. Position-based, in small steps, so it does not blow
 /// up whatever it is given. It knows no renderer and no world of bodies.
