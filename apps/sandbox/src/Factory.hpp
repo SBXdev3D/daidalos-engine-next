@@ -261,13 +261,17 @@ struct Player {
     float eyeLag = 0.0f;
     std::optional<Movement> movement;
     bool mayRun = true;
+    /// Whether the player can jump (ADR-0192, FactoryOptions::jumps): the manor's cannot.
+    bool mayJump = true;
     /// A run the button switched on, when it switches (RunMode::Toggle, ADR-0192): until the player stops, crouches
     /// or presses it again.
     bool runToggled = false;
     /// Whether the player runs, as the last fixed step moved them: for the view, the breath, the steps.
     bool running = false;
-    /// How out of breath the player is, from 0 to 1 (ADR-0192): up while running, down a while after.
+    /// How out of breath the player is, from 0 to 1 (ADR-0192): up once the player has run a while, down a while
+    /// after. runTime is the seconds run, less what rest gave back.
     float winded = 0.0f;
+    float runTime = 0.0f;
     float lookScale = 1.0f;
     float stepVolume = 1.0f;
     /// Steps walked: the whole part counts the footsteps, the rest is how far through the next one the feet are, each
@@ -379,6 +383,10 @@ enum class RunMode : std::uint8_t { Hold, Toggle, Always };
 /// Whether the player runs, by the way the button runs, whether it is held and whether a toggled run is on.
 [[nodiscard]] bool Runs(RunMode mode, bool held, bool toggled);
 
+/// The player's breath over a frame (ADR-0192): running counts up to 4 s, and only then is the player winded, fully
+/// 1.5 s later; at rest the breath and the run come back over 6 s.
+void Wind(Player& player, float delta);
+
 /// Settings of the game, which must outlive the scene.
 struct Settings {
     float mouseSensitivity = 0.0025f;
@@ -458,6 +466,8 @@ struct BuildOptions {
     bool startHolstered = false;
     /// The player's voice (ADR-0192): a directory under the assets, as FactoryOptions::voice.
     std::string_view voice;
+    /// Whether the player can jump (ADR-0192), as FactoryOptions::jumps.
+    bool jumps = true;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,

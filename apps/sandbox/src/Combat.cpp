@@ -164,9 +164,7 @@ constexpr float kReloadVolume = 0.8f; // -2 dB
 constexpr float kChangeVolume = 0.8f; // -2 dB
 constexpr float kHurtVolume = 2.0f;   // +6 dB
 constexpr float kDieVolume = 2.5f;    // +8 dB
-// The player's breath (ADR-0192): seconds of running to be out of breath, and to have it back; how loud it is then.
-constexpr float kWindUp = 2.5f;
-constexpr float kWindDown = 6.0f;
+// How loud the player's breath is, out of breath (ADR-0192).
 constexpr float kBreathVolume = 1.0f;
 // A voice's hurt_<n>.wav are looked for up to this one.
 constexpr int kMostHurts = 8;
@@ -2146,10 +2144,10 @@ void FreeWeapon(Player& player) {
 
 namespace {
 
-/// The player's breath (ADR-0192): winded while running and a while after, the voice's loop as loud as that.
+/// The player's breath (ADR-0192): winded after 4 s of running and a while after it ends (Wind), the voice's loop as
+/// loud as that.
 void Breathe(scene::Scene& scene, Player& player, Arsenal* arsenal, float delta) {
-    player.winded = player.running && !player.dead ? std::min(player.winded + (delta / kWindUp), 1.0f)
-                                                   : std::max(player.winded - (delta / kWindDown), 0.0f);
+    Wind(player, delta);
     if (arsenal == nullptr || arsenal->breath.IsNull()) {
         return;
     }

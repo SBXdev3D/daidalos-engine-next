@@ -229,7 +229,8 @@ public:
                                                                     .takeByHand = m_options.takeByHand,
                                                                     .flashlightCandela = m_options.flashlightCandela,
                                                                     .startHolstered = m_options.startHolstered,
-                                                                    .voice = m_options.voice});
+                                                                    .voice = m_options.voice,
+                                                                    .jumps = m_options.jumps});
             if (!player) {
                 return tl::unexpected(player.error());
             }

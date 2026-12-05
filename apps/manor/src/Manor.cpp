@@ -68,12 +68,16 @@ public:
                                                            .flashlightCandela = kFlashlightCandela,
                                                            .startHolstered = true,
                                                            // Hers (ADR-0192): hurt, killed, out of breath.
-                                                           .voice = "Manor/Sounds/Voice"})) {
+                                                           .voice = "Manor/Sounds/Voice",
+                                                           // She does not jump (ADR-0192): the button only skips
+                                                           // the scenes.
+                                                           .jumps = false})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.
         std::erase_if(m_controls, [](const game::Control& control) {
-            return control.id == "quick_save" || control.id == "quick_load";
+            // Nor is the jump (ADR-0192): its key still skips a scene, as the action button does.
+            return control.id == "quick_save" || control.id == "quick_load" || control.id == "jump";
         });
         for (game::Control& control : m_controls) {
             if (control.id == "run") {

@@ -1,8 +1,8 @@
-# ADR-0192: The sixth playtest: a run that toggles, rain heard from above, the groundskeeper's office furnished, a camera that opens only the doors it goes through, her voice, recorded reloads, no burst at the start, a small aim assist
+# ADR-0192: The sixth playtest: a run that toggles, rain heard from above, the groundskeeper's office furnished, a camera that opens only the doors it goes through, her voice, recorded reloads, no burst at the start, a small aim assist, no jump in the manor
 
 - **Status:** Accepted
 - **Date:** 2026-12-05
-- **Amends:** ADR-0150 and ADR-0152 (the safe rooms), ADR-0177 (the run), ADR-0188 (the doors a sequence's camera opens), ADR-0189 (the rain's sound), ADR-0190 (the player's cries and the handgun's reload)
+- **Amends:** ADR-0150 and ADR-0152 (the safe rooms), ADR-0177 (the run, the manor's jump), ADR-0188 (the doors a sequence's camera opens), ADR-0189 (the rain's sound), ADR-0190 (the player's cries and the handgun's reload)
 
 ## Context
 
@@ -17,6 +17,11 @@ The project's owner, after the fifth playtest (ADR-0191), on 5 December 2026:
 - "See if you can find a better sound for the handgun reloading"
 - "Add a small aim assist while using a controller"
 
+And on the same day, playing the branch of this decision:
+
+- "Disable the jump mecanic for the manor"
+- "Increase the distance the player must make before triggering the sound heavy breath after a run to 4s"
+
 And, standing since the first playtest: "Any improvement should be done globally if possible, either on the engine part, or game logic, not only in the manor demo".
 
 What there was:
@@ -29,6 +34,7 @@ What there was:
 - **The handgun's reload** was the legacy demo's sound, levelled (ADR-0190); the pistol's reload from empty (ADR-0177) played it too.
 - **At the start**, a sound in the world played before the level's camera placed the listener was heard from the world's origin. The manor's origin is at its front door: for the frames before the first scene placed the listener, the level's loops (fires, steam, water, the rain) were heard from there, all at once.
 - **Aiming** with a gamepad's stick had no help.
+- **The jump:** the manor's player jumped as the factory's (ADR-0177, 3.1 m/s up), with the factory's jump and landing sounds, though nothing in the house asks for it.
 
 ## Decision
 
@@ -60,9 +66,13 @@ A game names a folder for the player's voice (`FactoryOptions::voice`; the manor
 
 - `hurt_1.wav` to `hurt_8.wav`, as many as there are: a wound plays one at random, never the one before.
 - `die.wav`: a scream at death.
-- `breath_run.wav`: a loop of heavy breathing. Running winds the player in 2.5 s; she gets her breath back over 6 s; the loop's volume follows (`Player::winded`, `Breathe`, a smoothstep of it). It stops at death.
+- `breath_run.wav`: a loop of heavy breathing, only after a run of 4 s (`kBreathAfter`, the owner's second ask): the seconds run count up to it (`Player::runTime`), and from then she is winded, fully 1.5 s later (`Player::winded`, `Wind`). At rest both come back over 6 s, so that a short stop does not start the count over, and the breath fades as she gets it back. The loop's volume follows a smoothstep of `winded` (`Breathe`); it stops at death.
 
 The factory names none and keeps its own `hurt.wav` and `die.wav`, and no breath. The recordings are CC0 from Freesound (`make_recorded_sounds.py`'s `VOICE` and its loops): four grunts and a scream cut from Volonda's "Female Battle Cries v1" and "Girl_Screams_Raw_File", and the breath from MelvinJaepel's "woman run and breath", 5 s looped. Grunts and the scream are at -30 LUFS over their loudest 400 ms, the breath -34 integrated (`LEVELS`).
+
+### No jump in the manor
+
+`FactoryOptions::jumps` (true by default) says whether the player can jump (`Player::mayJump`); the manor's cannot, in first person as in third. Its jump button (Space, the pad's south button) still skips a scene, as the action button does; the Controls page no longer lists it, as it does not list the quick saves. The factory jumps as before.
 
 ### Recorded reloads
 
@@ -91,9 +101,11 @@ Each in the manor's Release build, by `input.script` with `audio.log true`, film
 - **The hall's scene:** only its own cues are heard at the front door (it opens, slams, is locked); no door of the hall opens.
 - **The start:** the level's loops start once the listener is placed, each at its distance from the player (steam 28 m away, water 79 m), none from the origin.
 - **The rain**, momentary loudness standing after the opening, median over 10 s: the court -30 LUFS, as it was; the garden -30, where it was -16.
-- **The run, toggled**, across the court for 20 m: 23 steps, all but the first at a run's loudness, and the breath from the second. Between the steps the floor rose from -36 dBFS (the rain) to -22 to -25 once she was winded, 8 to 10 dB under the steps' peaks (-14 to -17). A toggled run pushed against the fountain's rim plays no breath (it did before `kRunOverWalk`).
+- **The run, toggled**, across the court for 20 m, before the owner's 4 s: 23 steps, all but the first at a run's loudness, and the breath from the second. Between the steps the floor rose from -36 dBFS (the rain) to -22 to -25 once she was winded, 8 to 10 dB under the steps' peaks (-14 to -17). A toggled run pushed against the fountain's rim plays no breath (it did before `kRunOverWalk`).
 - **The reloads:** 15 shots, then a pull on the empty pistol plays `handgun_reload_empty.wav`; one more shot and R plays `handgun_reload.wav`.
 - **Her voice:** the hall's zombie, left to it, drew six grunts in turn, never one twice in a row, then the scream, in two runs.
+- **The breath after 4 s:** the same run with `kBreathAfter`: the run at full speed from 06.2 s on the log's clock, its first step at 05.9 s, the breath's loop from 09.8 s, 3.9 s after it began.
+- **No jump:** Space pressed twice while running in the court plays no jump; the build before it jumped at each press. Space pressed through the opening still skips it: the first step 0.4 s after its first thunder, 14.2 s without.
 - **Checks:** the Release build; every unit test (the audio tests' parallel flakes passing alone); the GPU scene tests; the 19 smoke tests one by one; clang-tidy with the Linux warnings and the include check on the changed files.
 
 ## Consequences
@@ -102,11 +114,12 @@ Each in the manor's Release build, by `input.script` with `audio.log true`, film
 - The rain is heard alike in the court and the garden.
 - Every safe room has its typewriter on a table.
 - A sequence's camera opens a door only to go through it.
-- The manor's heroine breathes when she has run, grunts when hurt and screams when she dies; any game can name such a voice.
+- The manor's player cannot jump; its jump button only skips scenes.
+- The manor's heroine breathes when she has run for 4 s, grunts when hurt and screams when she dies; any game can name such a voice.
 - The handgun's reloads are recordings, the one from empty with the slide let go.
 - Nothing is heard from the world's origin before a level shows.
 - A pad's aim is helped a little, the mouse's not at all.
-- Tests: the run modes; the camera's way through a doorway or past it; where a sequence will have the camera; a sound in the world waiting for the listener; the aim's friction, pull and range.
+- Tests: the run modes; the breath after 4 s of running and back with rest; the camera's way through a doorway or past it; where a sequence will have the camera; a sound in the world waiting for the listener; the aim's friction, pull and range.
 
 ## Alternatives
 
@@ -115,4 +128,6 @@ Each in the manor's Release build, by `input.script` with `audio.log true`, film
 - **The camera opening no door at all:** a scene that walks the camera through a doorway would then look through the shut door. Opening only on the way keeps both.
 - **Bullet magnetism (shots bent onto a target) or snapping the view on aiming:** both move the shot or the view without the player, which a small help should not; friction and a pull while turning keep the crosshair the player's.
 - **A woman's voice synthesized or taken from the factory's:** the owner prefers recordings, and the factory's is a man's.
+- **The jump's speed set to nothing in the manor's movement:** the jump and landing sounds would still play, and the third-person view, which keeps the factory's movement, would still jump. A flag on the player stops both.
+- **The breath after 4 s of a single run, the count starting over at each stop:** stopping at a door for a second would start it over, and a long run in short pieces would never wind her.
 - **The listener placed before the level's sounds start, by each game:** a sound can be played from anywhere before a camera is set; waiting in the sound world fixes it once, for every game.
