@@ -53,6 +53,8 @@ struct FactoryOptions {
     /// The player's voice (ADR-0192): a directory under the assets with hurt_<n>.wav, die.wav and breath_run.wav. Empty
     /// for the factory's hurt.wav and die.wav, and no breath.
     std::string voice;
+    /// Whether the player can jump (ADR-0192). The jump button still skips scenes when not.
+    bool jumps = true;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms

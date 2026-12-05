@@ -74,6 +74,10 @@ constexpr float kStillWish = 0.2f;
 // A run is this much faster than a walk at least, or it is not one: against a wall, sideways where running goes
 // forward.
 constexpr float kRunOverWalk = 1.2f;
+// The player's breath (ADR-0192): seconds of running before it comes, seconds it takes to come on, and to come back.
+constexpr float kBreathAfter = 4.0f;
+constexpr float kWindUp = 1.5f;
+constexpr float kWindDown = 6.0f;
 // Opens this close to a cinematic camera (ADR-0120), which moves faster than the player: up by the time it passes.
 constexpr float kCameraDoorRadius = 6.0f;
 // A leaf on hinges opens for the camera only if its way goes through the doorway within these seconds (ADR-0192),
@@ -1393,6 +1397,19 @@ bool Runs(RunMode mode, bool held, bool toggled) {
     return held;
 }
 
+void Wind(Player& player, float delta) {
+    if (player.running && !player.dead) {
+        player.runTime = std::min(player.runTime + delta, kBreathAfter);
+        if (player.runTime >= kBreathAfter) {
+            player.winded = std::min(player.winded + (delta / kWindUp), 1.0f);
+        }
+        return;
+    }
+    // Rest gives the run back as it gives the breath back, both over kWindDown.
+    player.runTime = std::max(player.runTime - (delta * kBreathAfter / kWindDown), 0.0f);
+    player.winded = std::max(player.winded - (delta / kWindDown), 0.0f);
+}
+
 namespace {
 
 /// What the player does on every fixed step: walking, jumping, crouching and climbing.
@@ -1435,7 +1452,7 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
         speed *= 1.0f + ((movement.runFactor - 1.0f) * RunShare(wish, heading * math::kForward, movement));
     }
 
-    const bool jump = player.jumpPressed;
+    const bool jump = player.jumpPressed && player.mayJump;
     player.jumpPressed = false;
     // Moving up, the ground just left does not count as ground yet.
     const bool onGround = physics.IsOnGround(player.character) && player.verticalSpeed <= 0.0f;
@@ -2427,6 +2444,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.flashlightCandela = options.flashlightCandela > 0.0f ? options.flashlightCandela : kFlashlightCandela;
     newPlayer.holstered = options.startHolstered;
     newPlayer.weaponHeld = options.startHolstered;
+    newPlayer.mayJump = options.jumps;
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
     if (options.inventory) {
         newPlayer.inventory.emplace(kStartSlots);
