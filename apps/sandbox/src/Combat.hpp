@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 
+#include "AimAssist.hpp"
 #include "Factory.hpp"
 
 namespace sandbox {
@@ -23,8 +24,10 @@ namespace sandbox {
 // player they see, with no path finding.
 
 /// Loads the sounds of the fight, and puts the weapons in the player's hands. Their models are found
-/// in the level's directory. Missing models leave the weapons invisible, with a warning.
-void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, const std::string& directory);
+/// in the level's directory. Missing models leave the weapons invisible, with a warning. The player's voice is the
+/// directory's under the assets (ADR-0192, FactoryOptions::voice), or the factory's.
+void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, const std::string& directory,
+                 std::string_view voice = {});
 
 /// Holds a weapon as another model (ADR-0178): the weapon with the hands that hold it, for a first person. The model
 /// stands where the weapon's own did, in the weapon's space, and plays the clips of the same names. path is under the
@@ -107,6 +110,10 @@ void PlaceZombies(daidalos::scene::Scene& scene);
 
 /// Where the zombies that are not dead are, at their feet: one in a doorway keeps its leaf open (ADR-0180).
 [[nodiscard]] std::vector<glm::vec3> ZombiePlaces(daidalos::scene::Scene& scene);
+/// What a gamepad's aim is helped onto (ADR-0192): the chests of the zombies awake and not dead, within
+/// kAimAssistRange of the eye and seen from it, past the body ignored (the player's own).
+[[nodiscard]] std::vector<AimTarget> AimTargets(daidalos::scene::Scene& scene, const glm::vec3& eye,
+                                                daidalos::physics::BodyId ignore);
 /// Whether a body is a zombie's: a first person's weapon makes room for a wall, not for what it shoots (ADR-0177).
 [[nodiscard]] bool IsZombie(daidalos::scene::Scene& scene, daidalos::physics::BodyId body);
 /// Hides the weapons in hand, for a photo (ADR-0077); the next frame of play shows them again.

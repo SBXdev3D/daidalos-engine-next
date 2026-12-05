@@ -210,12 +210,16 @@ float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& h
         ui.Hold(state.capturing.has_value());
     }
 
-    constexpr float kRow = 46.0f;
     constexpr float kColumnGap = 24.0f;
     constexpr float kCell = 112.0f;
     constexpr float kCellGap = 6.0f;
     const float columnWidth = (kRowWidth - kColumnGap) * 0.5f;
     const std::size_t perColumn = (controls.size() + 1) / 2;
+    // Rows as tall as fit between the options above and the page's buttons (ADR-0192): the heads, the rows, the
+    // default button under them, then the page's buttons and a margin.
+    const float room = canvas.Size().y - (top + 30.0f) - 8.0f - 16.0f - kButtonHeight - 12.0f;
+    const float rowHeight = std::clamp(
+        (room - (static_cast<float>(perColumn) * kCellGap)) / (static_cast<float>(perColumn) + 1.0f), 32.0f, 46.0f);
     const ui::TextStyle labelStyle{.size = 30.0f,
                                    .color = {0.9f, 0.9f, 0.9f, 1.0f},
                                    .horizontal = ui::Align::Start,
@@ -238,8 +242,8 @@ float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& h
         const Control& control = controls[index];
         const std::size_t column = index / perColumn;
         const float x = left + (static_cast<float>(column) * (columnWidth + kColumnGap));
-        const float y = rows + (static_cast<float>(index % perColumn) * (kRow + kCellGap));
-        canvas.DrawText(*hud.font, T(hud, std::format("options.control.{}", control.id)), {x, y + (kRow * 0.5f)},
+        const float y = rows + (static_cast<float>(index % perColumn) * (rowHeight + kCellGap));
+        canvas.DrawText(*hud.font, T(hud, std::format("options.control.{}", control.id)), {x, y + (rowHeight * 0.5f)},
                         labelStyle);
         for (const Device device : {Device::KeyboardMouse, Device::Gamepad}) {
             const float cellX =
@@ -247,14 +251,14 @@ float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& h
             const bool waiting = state.capturing == index && state.device == device;
             const std::optional<input::ActionMap::Button> bound = BoundButton(app.CVars(), control, device);
             const std::string label = waiting ? std::string("...") : (bound ? ShortName(*bound) : std::string("-"));
-            if (ui.Button(label, {{cellX, y}, {kCell, kRow}}) && !state.capturing.has_value()) {
+            if (ui.Button(label, {{cellX, y}, {kCell, rowHeight}}) && !state.capturing.has_value()) {
                 state.capturing = index;
                 state.device = device;
                 ui.Hold(true);
             }
         }
     }
-    const float y = rows + (static_cast<float>(perColumn) * (kRow + kCellGap));
+    const float y = rows + (static_cast<float>(perColumn) * (rowHeight + kCellGap));
     if (state.capturing.has_value()) {
         canvas.DrawText(*hud.font,
                         T(hud, state.device == Device::Gamepad ? "options.press_button" : "options.press_key"),
@@ -265,7 +269,7 @@ float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& h
                          .vertical = ui::Align::Center,
                          .shadowColor = kShadow});
     } else if (ui.Button(T(hud, "options.default_controls"),
-                         {{left + ((kRowWidth - kButtonWidth) * 0.5f), y}, {kButtonWidth, kRow}})) {
+                         {{left + ((kRowWidth - kButtonWidth) * 0.5f), y}, {kButtonWidth, rowHeight}})) {
         for (const Control& control : controls) {
             for (const Device device : {Device::KeyboardMouse, Device::Gamepad}) {
                 app.ResetSetting(BindingSetting(control, device));
@@ -274,7 +278,7 @@ float DrawBindings(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& h
         }
         state.rebound = true;
     }
-    return y + kRow + 8.0f;
+    return y + rowHeight + 8.0f;
 }
 
 } // namespace
@@ -435,6 +439,14 @@ MenuChoice DrawOptions(ui::Context& ui, ui::Canvas& canvas, const InterfaceAsset
             [](float value) { return std::format("{:.2f}", value * 1000.0f); },
             [](float value) { return std::format("{:.5f}", value); }, 0.0025);
         slider("options.rumble", "input.rumble", 0.0f, 1.0f, 0.1f, percent, twoDecimals, 1.0);
+        // How the run button runs, and how much a gamepad's aim is helped (ADR-0192): the games' rules read them.
+        {
+            constexpr std::array<std::string_view, 3> kRunModes{"hold", "toggle", "always"};
+            constexpr std::array<std::string_view, 3> kRunModeNames{"options.run.hold", "options.run.toggle",
+                                                                    "options.run.always"};
+            choice("options.run", "input.run", kRunModes, kRunModeNames, "hold");
+        }
+        slider("options.aim_assist", "input.aim_assist", 0.0f, 1.0f, 0.25f, percent, twoDecimals, 0.5);
         y = DrawBindings(ui, canvas, hud, app, controls, state, changed, left, y);
         break;
     case OptionsPage::Accessibility: {

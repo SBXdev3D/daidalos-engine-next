@@ -267,8 +267,8 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     const glm::vec3 eye = EyePosition(scene, player);
     const float across = glm::dot(eyes.velocity, facing * math::kRight);
     const float ahead = glm::dot(eyes.velocity, facing * math::kForward);
-    const bool running = !player.crouching && player.mayRun && eyes.grounded && actions.IsDown(input, sandbox::Run) &&
-                         ahead > kWalkSpeed * 1.4f;
+    // The rules' run, however the button runs (ADR-0192).
+    const bool running = player.running && eyes.grounded && ahead > kWalkSpeed * 1.4f;
 
     ViewInput told;
     told.velocity = {across, ahead};

@@ -568,6 +568,9 @@ core::Result<void> Application::LoadConfiguration() {
             "audio.gain", kMixGainDecibels,
             "The mix's level over its sounds' own, in decibels (ADR-0190): sounds are made with room to spare, and "
             "a limiter holds the output under -2 dBFS. Not an option: the player's volumes lower it");
+        m_audioLog = m_cvars.Register<bool>(
+            "audio.log", false,
+            "Log each sound as it starts, with its volume and how far it is (ADR-0192): to find which one is heard");
         m_mouseSensitivity =
             m_cvars.Register<double>("input.mouse_sensitivity", 0.0025, "Radians of turn per mouse unit");
         m_rumbleStrength =
@@ -1471,6 +1474,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
         // The gain is the game's, in a recording too (ADR-0190).
         if (m_audio.has_value()) {
             m_audio->SetGain(MixGain());
+            m_audio->SetLogging(m_audioLog->Get());
         }
 
         const auto now = std::chrono::steady_clock::now();

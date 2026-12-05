@@ -66,6 +66,40 @@ bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius) {
     return std::atan2(y, x) <= turned + margin;
 }
 
+bool GoesThrough(std::span<const glm::vec3> way, const glm::vec3& hinge, const glm::vec3& middle, float margin) {
+    // Seen from above, along the doorway's line (x, from its middle) and across it (y).
+    glm::vec3 along = middle - hinge;
+    along.y = 0.0f;
+    const float half = glm::length(along);
+    if (half <= 0.0f || way.empty()) {
+        return false;
+    }
+    along /= half;
+    const glm::vec3 across = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), along);
+    const auto seen = [&](const glm::vec3& place) {
+        const glm::vec3 from = place - middle;
+        return std::pair{glm::dot(from, along), glm::dot(from, across)};
+    };
+    const float width = half + margin;
+    auto [x, y] = seen(way.front());
+    if (std::abs(x) <= width && std::abs(y) <= margin) {
+        return true;
+    }
+    for (const glm::vec3& place : way.subspan(1)) {
+        const auto [nextX, nextY] = seen(place);
+        // Crossing the line between two places: where, along it.
+        if ((y < 0.0f) != (nextY < 0.0f)) {
+            const float crossing = x + ((nextX - x) * y / (y - nextY));
+            if (std::abs(crossing) <= width) {
+                return true;
+            }
+        }
+        x = nextX;
+        y = nextY;
+    }
+    return false;
+}
+
 bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& high) {
     return at.x >= low.x && at.x <= high.x && at.z >= low.z && at.z <= high.z && at.y >= low.y &&
            at.y <= high.y - kOnTop;

@@ -6,6 +6,7 @@
 #include <daidalos/core/Assert.hpp>
 #include <daidalos/core/Profile.hpp>
 #include <daidalos/core/SlotPool.hpp>
+#include <daidalos/logging/Log.hpp>
 
 #include <glm/geometric.hpp>
 
@@ -183,6 +184,7 @@ struct AudioEngine::Impl {
     float gain = 1.0f;
     float effectsVolume = 1.0f;
     float musicVolume = 1.0f;
+    bool logging = false;
     /// Fed by the engine on the audio thread, through its process callback.
     Limiter limiter;
     MixSnapshot mix;
@@ -262,6 +264,10 @@ void AudioEngine::SetGain(float gain) {
     ma_engine_set_volume(&m_impl->engine, m_impl->volume * m_impl->gain);
 }
 
+void AudioEngine::SetLogging(bool logging) {
+    m_impl->logging = logging;
+}
+
 struct SoundWorld::State {
     struct Clip {
         std::filesystem::path file;
@@ -301,6 +307,8 @@ struct SoundWorld::State {
         float maxDistance = 35.0f;
         float ducking = 0.0f;
         float volume = 1.0f;
+        /// A sound in the world played before the world had a listener: it starts when it has one (ADR-0192).
+        bool waits = false;
     };
 
     State(AudioEngine* owner, std::filesystem::path assetRoot) : engine(owner), root(std::move(assetRoot)) {}
@@ -360,6 +368,9 @@ struct SoundWorld::State {
     core::SlotPool<Voice, VoiceTag> voices;
     std::vector<VoiceHandle> playing;
     bool paused = false;
+    /// Whether SetListener placed the listener yet: until then it stands at the world's origin, and a sound in the
+    /// world would be heard from there (ADR-0192).
+    bool listenerPlaced = false;
 };
 
 SoundWorld::SoundWorld(AudioEngine* engine, std::filesystem::path root)
@@ -458,6 +469,7 @@ VoiceHandle SoundWorld::Play(ClipHandle clip, const PlayOptions& options) {
     }
     playing.ducking = std::clamp(options.ducking, 0.0f, 1.0f);
     playing.volume = options.volume;
+    playing.waits = options.position.has_value() && !state.listenerPlaced;
     if (options.delay > 0.0f) {
         // On the mixer's clock, so that voices played together start together.
         const ma_uint64 now = ma_engine_get_time_in_pcm_frames(engine);
@@ -472,11 +484,23 @@ VoiceHandle SoundWorld::Play(ClipHandle clip, const PlayOptions& options) {
         const std::array<VoiceHandle, 1> just{handle};
         state.Simulate(just);
     }
-    if (!state.paused && ma_sound_start(state.voices.Get(handle).sound->Get()) != MA_SUCCESS) {
+    if (!state.paused && !state.voices.Get(handle).waits &&
+        ma_sound_start(state.voices.Get(handle).sound->Get()) != MA_SUCCESS) {
         state.voices.Remove(handle);
         return {};
     }
     state.playing.push_back(handle);
+    if (state.engine->Internals().logging) {
+        if (options.position.has_value()) {
+            DAI_LOG_INFO(kModule, "Plays '{}' at {:.2f}{}, {:.1f} m away at ({:.1f}, {:.1f}, {:.1f})",
+                         found->file.filename().generic_string(), options.volume, options.loop ? ", looped" : "",
+                         glm::distance(*options.position, state.listener.position), options.position->x,
+                         options.position->y, options.position->z);
+        } else {
+            DAI_LOG_INFO(kModule, "Plays '{}' at {:.2f}{}, everywhere", found->file.filename().generic_string(),
+                         options.volume, options.loop ? ", looped" : "");
+        }
+    }
     return handle;
 }
 
@@ -560,13 +584,14 @@ void SoundWorld::SetPaused(bool paused) {
         return;
     }
     state.paused = paused;
-    // Stopping keeps a sound's place: starting it again goes on from there.
+    // Stopping keeps a sound's place: starting it again goes on from there. A sound in the world that waits for
+    // the listener waits on.
     for (const VoiceHandle handle : state.playing) {
-        ma_sound* sound = state.voices.Get(handle).sound->Get();
+        const State::Voice& voice = state.voices.Get(handle);
         if (paused) {
-            ma_sound_stop(sound);
-        } else {
-            ma_sound_start(sound);
+            ma_sound_stop(voice.sound->Get());
+        } else if (!voice.waits) {
+            ma_sound_start(voice.sound->Get());
         }
     }
 }
@@ -576,11 +601,33 @@ bool SoundWorld::IsPaused() const {
 }
 
 void SoundWorld::SetListener(const glm::vec3& position, const glm::vec3& forward, const glm::vec3& up) {
-    m_state->listener = {position, forward, up};
-    if (ma_engine* engine = m_state->Engine()) {
+    State& state = *m_state;
+    state.listener = {position, forward, up};
+    if (ma_engine* engine = state.Engine()) {
         ma_engine_listener_set_position(engine, 0, position.x, position.y, position.z);
         ma_engine_listener_set_direction(engine, 0, forward.x, forward.y, forward.z);
         ma_engine_listener_set_world_up(engine, 0, up.x, up.y, up.z);
+    }
+    if (state.listenerPlaced) {
+        return;
+    }
+    // The first time: the sounds in the world played before are heard from here, through what stands between, from
+    // their first sample (ADR-0192). Started at the world's origin, a level's loops were all heard at once from
+    // there for the frames before its camera placed the listener.
+    state.listenerPlaced = true;
+    std::vector<VoiceHandle> waiting;
+    for (const VoiceHandle handle : state.playing) {
+        State::Voice& voice = state.voices.Get(handle);
+        if (voice.waits) {
+            voice.waits = false;
+            waiting.push_back(handle);
+        }
+    }
+    state.Simulate(waiting);
+    if (!state.paused) {
+        for (const VoiceHandle handle : waiting) {
+            ma_sound_start(state.voices.Get(handle).sound->Get());
+        }
     }
 }
 

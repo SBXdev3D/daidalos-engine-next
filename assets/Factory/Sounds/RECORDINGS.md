@@ -24,6 +24,7 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Doors/unlock_1.wav` | [double door lock](https://freesound.org/s/397314/) | DesignDean |
 | `Doors/unlock_2.wav` | [Door_Unlocking.wav](https://freesound.org/s/422852/) | IPaddeh |
 | `Doors/slam.wav` | [Doorslam.wav](https://freesound.org/s/216872/) | CastIronCarousel |
+| `handgun_reload.wav`, `handgun_reload_empty.wav` | [Browning Hi-Power handgun being reloaded while empty. Full sequence](https://freesound.org/s/674569/) | serøutōnin//deprivəd |
 | `Surfaces/impact_concrete_1.wav`, `Surfaces/impact_concrete_2.wav`, `Surfaces/impact_concrete_3.wav`, `Physics/hit_concrete_heavy_2.wav`, `Physics/hit_concrete_heavy_3.wav` | [Rock Smash](https://freesound.org/s/512243/) | NeoSpica |
 | `Surfaces/impact_metal_1.wav`, `Surfaces/impact_metal_2.wav`, `Surfaces/impact_metal_3.wav` | [Foley bullet hit metal 02.wav](https://freesound.org/s/182263/) | martian |
 | `Surfaces/impact_tile_1.wav`, `Surfaces/impact_tile_2.wav`, `Surfaces/impact_tile_3.wav` | [Foley_Impact_Smash_Tiles_Stereo.wav](https://freesound.org/s/554367/) | Nox_Sound |
@@ -58,6 +59,8 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Ambience/thunder_2.wav` | [sfx_thunder blast.wav](https://freesound.org/s/399656/) | bajko |
 | `Ambience/explosion.wav` | [S18-07 Medium distant explosions; cluster.wav](https://freesound.org/s/674900/) | craigsmith |
 | `Ambience/zap.wav` | [Electric Sparks.wav](https://freesound.org/s/396470/) | kev_durr |
+| `Manor/Sounds/Voice/hurt_1.wav`, `Manor/Sounds/Voice/hurt_2.wav`, `Manor/Sounds/Voice/hurt_3.wav`, `Manor/Sounds/Voice/hurt_4.wav` | [Female Battle Cries v1 mp3.mp3](https://freesound.org/s/439516/) | Volonda |
+| `Manor/Sounds/Voice/die.wav` | [Girl_Screams_Raw_File_mp3_v1.mp3](https://freesound.org/s/439518/) | Volonda |
 | `Ambience/rain.wav` | [Rain on roofs](https://freesound.org/s/669487/) | xkeril |
 | `Ambience/fire.wav` | [Aachen_Burning Fireplace Crackling Fire Sounds.wav](https://freesound.org/s/501417/) | visionear |
 | `Ambience/wind.wav` | [wind2.wav](https://freesound.org/s/30444/) | moxobna |
@@ -69,6 +72,7 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Ambience/lamp.wav` | [Fluorescent Lightbulb Hum.aif](https://freesound.org/s/119910/) | ftpalad |
 | `Manor/Sounds/Ambience/drip.wav` | [Water Drops](https://freesound.org/s/554161/) | ianna.lpl |
 | `Manor/Sounds/Ambience/music_box.wav` | [Music Box Slowing Down.wav](https://freesound.org/s/346181/) | VSokorelos |
+| `Manor/Sounds/Voice/breath_run.wav` | [woman run and breath.wav](https://freesound.org/s/435468/) | MelvinJaepel |
 | `Physics/roll_glass.wav` | [Foley Rolling Glass Bottle](https://freesound.org/s/535410/) | Kinoton |
 | `Physics/roll_metal.wav` | [Metal barrel rolling](https://freesound.org/s/432217/) | caquet |
 | `Physics/roll_wood.wav` | [Foley_Elements_Wood_Small-Wooden-Wheeled-Cart-Rolling-On-Wooden-Surface_Mono_192000.wav](https://freesound.org/s/518790/) | Sonicquinn |

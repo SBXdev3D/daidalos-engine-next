@@ -332,11 +332,11 @@ glm::vec4 Scene::Fade() const {
     return {m_fade.color, glm::mix(m_fade.from, m_fade.to, t * t * (3.0f - 2.0f * t))};
 }
 
-std::optional<glm::vec3> Scene::CinematicPosition() const {
+std::optional<glm::vec3> Scene::CinematicPosition(float ahead) const {
     if (!m_cinematic.has_value()) {
         return std::nullopt;
     }
-    return CameraAt(m_cinematic->keys, m_cinematic->time, m_cinematic->path).position;
+    return CameraAt(m_cinematic->keys, m_cinematic->time + ahead, m_cinematic->path).position;
 }
 
 std::optional<glm::vec3> Scene::CinematicTarget() const {

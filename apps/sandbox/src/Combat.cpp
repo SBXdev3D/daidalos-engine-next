@@ -51,6 +51,8 @@ struct WeaponSpec {
     const char* model;
     const char* fireSound;
     const char* reloadSound;
+    /// The reload of an empty weapon, whose action is let go at its end (ADR-0192); none plays reloadSound.
+    const char* reloadEmptySound;
     /// How loud a shot is heard, over the reference its sound is made at (ADR-0190).
     float fireVolume;
     int magazine;
@@ -89,11 +91,12 @@ struct WeaponSpec {
 // with a magazine of fifteen, whose slide, trigger and magazine move by its clips. The rifle is Poly Haven's
 // (fetch_showcase_props.py), at its real size: a bolt action, which replaced the legacy shotgun. It holds five
 // rounds, fires one at a time, slowly, and kills a zombie with one hit. The sounds are still the legacy handgun's and
-// shotgun's.
+// shotgun's, but for the handgun's reloads, recorded on the times of its clips (ADR-0192).
 constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
     {.model = "Weapons/pistol_9mm/pistol_9mm.gltf",
      .fireSound = "handgun_fire.wav",
      .reloadSound = "handgun_reload.wav",
+     .reloadEmptySound = "handgun_reload_empty.wav",
      .fireVolume = 2.24f, // +7 dB
      .magazine = kHandgunMagazine,
      .maxReserve = 108,
@@ -116,6 +119,7 @@ constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
     {.model = "Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
      .fireSound = "shotgun_fire.wav",
      .reloadSound = "shotgun_reload.wav",
+     .reloadEmptySound = nullptr,
      .fireVolume = 2.8f, // +9 dB
      .magazine = 5,
      .maxReserve = 30,
@@ -156,10 +160,14 @@ constexpr float kGunshotNoise = 30.0f; // Meters a shot carries, walked around w
 // How loud each kind is heard (ADR-0190), over the reference its sounds are made at: loudness.py's for a sound played
 // once, -30 LUFS at its loudest. With the mix's 6 dB, a handgun's shot is heard at about -17 LUFS and the rifle's at
 // -15, a zombie's voice within a few meters at -18, a reload at -26, against rooms at -25 to -29.
-constexpr float kReloadVolume = 0.8f;      // -2 dB
-constexpr float kChangeVolume = 0.8f;      // -2 dB
-constexpr float kHurtVolume = 2.0f;        // +6 dB
-constexpr float kDieVolume = 2.5f;         // +8 dB
+constexpr float kReloadVolume = 0.8f; // -2 dB
+constexpr float kChangeVolume = 0.8f; // -2 dB
+constexpr float kHurtVolume = 2.0f;   // +6 dB
+constexpr float kDieVolume = 2.5f;    // +8 dB
+// How loud the player's breath is, out of breath (ADR-0192).
+constexpr float kBreathVolume = 1.0f;
+// A voice's hurt_<n>.wav are looked for up to this one.
+constexpr int kMostHurts = 8;
 constexpr float kZombieVoiceVolume = 2.0f; // +6 dB
 // Smoke from a hot barrel (ADR-0053): wisps per second while it has this many seconds of smoke or more, fewer
 // as it cools, and no more than this many seconds of it however fast the shots come.
@@ -325,9 +333,15 @@ constexpr float kSlowestLimp = 0.45f;
 struct Arsenal {
     std::array<audio::ClipHandle, kWeaponKinds> fire;
     std::array<audio::ClipHandle, kWeaponKinds> reload;
+    std::array<audio::ClipHandle, kWeaponKinds> reloadEmpty;
     audio::ClipHandle change;
-    audio::ClipHandle hurt;
+    /// The player's voice (ADR-0192): hurt, one of these in turn at random, never the same twice; killed; out of
+    /// breath, a loop that plays while the player is winded.
+    std::vector<audio::ClipHandle> hurts;
+    std::size_t lastHurt = 0;
     audio::ClipHandle die;
+    audio::ClipHandle breath;
+    audio::VoiceHandle breathing;
     audio::ClipHandle moan;
     std::array<audio::ClipHandle, 3> groans;
     std::array<ecs::Entity, kWeaponKinds> models;
@@ -398,7 +412,7 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     }
     // On the hard difficulty a blow takes more (ADR-0167).
     damage = BlowTaken(damage, player.hard);
-    const Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity);
+    Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity);
     // Armor takes half of each wound, for as long as it lasts.
     const int absorbed = std::min(player.armor, damage / 2);
     player.armor -= absorbed;
@@ -411,8 +425,15 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     }
     Kick(player, 0.9f, 0.4f, 0.35f);
     if (player.health > 0) {
-        if (arsenal != nullptr) {
-            scene.Sounds().Play(arsenal->hurt, {.volume = kHurtVolume});
+        if (arsenal != nullptr && !arsenal->hurts.empty()) {
+            // Never the same twice in a row (ADR-0192).
+            std::size_t which = 0;
+            if (arsenal->hurts.size() > 1) {
+                which = std::uniform_int_distribution<std::size_t>(0, arsenal->hurts.size() - 2)(arsenal->random);
+                which += which >= arsenal->lastHurt ? 1 : 0;
+            }
+            arsenal->lastHurt = which;
+            scene.Sounds().Play(arsenal->hurts[which], {.volume = kHurtVolume});
         }
         return;
     }
@@ -423,6 +444,7 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     player.message = "message.dead";
     player.messageTime = kDeadMessageTime;
     if (arsenal != nullptr) {
+        scene.Sounds().Stop(std::exchange(arsenal->breathing, {}));
         scene.Sounds().Play(arsenal->die, {.volume = kDieVolume});
     }
 }
@@ -1417,10 +1439,12 @@ void StartReload(scene::Scene& scene, Player& player, Arsenal* arsenal) {
     player.weaponBusy = spec.reloadTime;
     if (arsenal != nullptr) {
         const auto kind = static_cast<std::size_t>(player.weapon);
-        scene.Sounds().Play(arsenal->reload[kind], {.volume = kReloadVolume});
         const ecs::Entity model = arsenal->models[kind];
-        // From an action held open, the clip that lets it go at the end (ADR-0177).
+        // From an action held open, the clip that lets it go at the end (ADR-0177), and its sound (ADR-0192).
         const bool open = std::exchange(arsenal->open[kind], false) && HasClip(scene.World(), model, "reload_empty");
+        scene.Sounds().Play(open && !arsenal->reloadEmpty[kind].IsNull() ? arsenal->reloadEmpty[kind]
+                                                                         : arsenal->reload[kind],
+                            {.volume = kReloadVolume});
         const std::string_view clip = open ? "reload_empty" : "reload";
         const float length = ClipLength(scene.World(), model, clip);
         const float speed = length > 0.0f ? length / spec.reloadTime : 1.0f;
@@ -1918,16 +1942,39 @@ ecs::Entity HoldWeaponAs(scene::Scene& scene, ecs::Entity playerEntity, WeaponKi
     return model;
 }
 
-void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, const std::string& directory) {
+void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, const std::string& directory, std::string_view voice) {
     ecs::World& world = scene.World();
     Arsenal arsenal;
     for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
         arsenal.fire[kind] = LoadSound(scene, kWeapons[kind].fireSound);
         arsenal.reload[kind] = LoadSound(scene, kWeapons[kind].reloadSound);
+        if (kWeapons[kind].reloadEmptySound != nullptr) {
+            arsenal.reloadEmpty[kind] = LoadSound(scene, kWeapons[kind].reloadEmptySound);
+        }
     }
     arsenal.change = LoadSound(scene, "change_weapon.wav");
-    arsenal.hurt = LoadSound(scene, "hurt.wav");
-    arsenal.die = LoadSound(scene, "die.wav");
+    if (voice.empty()) {
+        arsenal.hurts = {LoadSound(scene, "hurt.wav")};
+        arsenal.die = LoadSound(scene, "die.wav");
+    } else {
+        // A voice of its own (ADR-0192): its hurt_<n>.wav as many as there are, from 1.
+        const auto load = [&](std::string_view name) {
+            core::Result<audio::ClipHandle> clip = scene.Sounds().Load(std::format("{}/{}", voice, name));
+            return clip ? *clip : audio::ClipHandle{};
+        };
+        for (int index = 1; index <= kMostHurts; ++index) {
+            const audio::ClipHandle hurt = load(std::format("hurt_{}.wav", index));
+            if (hurt.IsNull()) {
+                break;
+            }
+            arsenal.hurts.push_back(hurt);
+        }
+        arsenal.die = load("die.wav");
+        arsenal.breath = load("breath_run.wav");
+        if (arsenal.hurts.empty() || arsenal.die.IsNull()) {
+            DAI_LOG_WARNING("sandbox", "The voice in '{}' has no hurt_1.wav or no die.wav", voice);
+        }
+    }
     arsenal.moan = LoadSound(scene, "zombie_moan.wav");
     arsenal.groans = {LoadSound(scene, "zombie_groan1.wav"), LoadSound(scene, "zombie_groan2.wav"),
                       LoadSound(scene, "zombie_groan3.wav")};
@@ -2095,6 +2142,30 @@ void FreeWeapon(Player& player) {
     DrawWeapon(player);
 }
 
+namespace {
+
+/// The player's breath (ADR-0192): winded after 4 s of running and a while after it ends (Wind), the voice's loop as
+/// loud as that.
+void Breathe(scene::Scene& scene, Player& player, Arsenal* arsenal, float delta) {
+    Wind(player, delta);
+    if (arsenal == nullptr || arsenal->breath.IsNull()) {
+        return;
+    }
+    audio::SoundWorld& sounds = scene.Sounds();
+    if (player.winded <= 0.0f || player.dead) {
+        sounds.Stop(std::exchange(arsenal->breathing, {}));
+        return;
+    }
+    if (!sounds.IsPlaying(arsenal->breathing)) {
+        arsenal->breathing = sounds.Play(arsenal->breath, {.volume = 0.0f, .loop = true});
+    }
+    // Eased: it comes on as the run goes on, and dies away slowly once it ends.
+    const float level = player.winded * player.winded * (3.0f - (2.0f * player.winded));
+    sounds.SetVolume(arsenal->breathing, kBreathVolume * level);
+}
+
+} // namespace
+
 void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::InputState& input,
                    const input::ActionMap& actions, float delta) {
     ecs::World& world = scene.World();
@@ -2104,6 +2175,7 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     player.switching = std::min(player.switching + delta, kSwitchTime);
     player.hurtTime = std::max(player.hurtTime - delta, 0.0f);
     player.hurtMarker = std::max(player.hurtMarker - delta, 0.0f);
+    Breathe(scene, player, arsenal, delta);
     player.barrelHeat = std::max(player.barrelHeat - delta, 0.0f);
     player.sinceShot = std::min(player.sinceShot + delta, 10.0f);
     const bool trigger = actions.IsDown(input, Fire) || actions.Value(input, FireTrigger) > 0.5f;
@@ -2436,6 +2508,28 @@ std::vector<glm::vec3> ZombiePlaces(scene::Scene& scene) {
         }
     });
     return places;
+}
+
+std::vector<AimTarget> AimTargets(scene::Scene& scene, const glm::vec3& eye, physics::BodyId ignore) {
+    std::vector<AimTarget> targets;
+    const physics::PhysicsWorld& physics = scene.Physics();
+    scene.World().Each<Zombie>([&](ecs::Entity, const Zombie& zombie) {
+        if (zombie.asleep || zombie.state == ZombieState::Dying) {
+            return;
+        }
+        const glm::vec3 point = zombie.feet + (math::kUp * (zombie.breed->height * kAimHeight));
+        const glm::vec3 toward = point - eye;
+        const float distance = glm::length(toward);
+        if (distance < 0.1f || distance > kAimAssistRange) {
+            return;
+        }
+        // Not through a wall, nor through another of them.
+        const std::optional<physics::RayHit> hit = physics.CastRay(eye, toward / distance, distance + 0.5f, ignore);
+        if (hit.has_value() && hit->body == zombie.body) {
+            targets.push_back({.point = point, .radius = zombie.breed->radius});
+        }
+    });
+    return targets;
 }
 
 bool IsZombie(scene::Scene& scene, physics::BodyId body) {
