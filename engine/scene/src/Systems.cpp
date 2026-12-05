@@ -627,7 +627,8 @@ void AddEmitterLight(renderer::SceneView& view, ecs::Entity entity, const Emitte
                   intensity,
          .range = light.range,
          .radius = light.radius,
-         .id = SceneIdOf(entity) | tag});
+         .id = SceneIdOf(entity) | tag,
+         .fog = light.fog});
 }
 
 // Names that keep emitters' lights apart from the entity's own.

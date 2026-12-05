@@ -107,6 +107,7 @@
   "message.red_card": "Red access card",
   "message.locked": "Locked: it needs a red card",
   "message.dead": "You are dead.",
+  "message.weapon_held": "Not here. Not until I need it.",
   "message.saved": "Game saved",
   "message.checkpoint": "Checkpoint",
   "message.door_blocked": "Something is in the way.",

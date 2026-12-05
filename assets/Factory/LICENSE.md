@@ -14,8 +14,10 @@ These terms cover this directory. The author's own files are under the repositor
 | `Sky/`, the six faces of the sky seen through the level's openings | Made by the project's author | Same as the repository |
 | Other textures (`*_d.png`, `*d.png` and the rest) | Free textures from a website | Free licence that allows commercial use |
 | `Source/`, the 2048 px albedo, normal, roughness, metalness and height maps provided in November 2026, and the `*.ktx2` files encoded from them | Provided by the project's author; origin not recorded yet | To be recorded |
-| `Sounds/Doors/` and the footsteps `Sounds/Surfaces/step_*.wav` (ADR-0189) | Recordings on [Freesound](https://freesound.org), cut and levelled by `make_recorded_sounds.py`: [Sounds/RECORDINGS.md](Sounds/RECORDINGS.md) lists each with its author | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `Sounds/` | Free sounds, and `enter_the_maze.ogg` converted from the original WAV | Free licence that allows commercial use |
+| `Sounds/Doors/`, `Sounds/Surfaces/` (steps and impacts), `Sounds/Physics/` and `Sounds/Ambience/`, and the manor's `../Manor/Sounds/Ambience/` (ADR-0189, ADR-0191) | Recordings on [Freesound](https://freesound.org), cut and levelled by `make_recorded_sounds.py`: [Sounds/RECORDINGS.md](Sounds/RECORDINGS.md) lists each with its author | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `Sounds/Music/`, the layered score and its stingers (ADR-0068), and `../Manor/Sounds/Music/` | Synthesized by the project's scripts (`make_music.py`, `make_safe_room_music.py`) | Same as the repository |
+| `UI/menu.jpg` and `../Manor/UI/menu.jpg`, the main menus' pictures (ADR-0191) | Frames of the games, filmed by `make_menu_pictures.py`; they show the textures above | Same as the repository, the textures in them as above |
+| `Sounds/`, the rest: the legacy demo's shots, cries, clicks and pickups | Free sounds, and `enter_the_maze.ogg` converted from the original WAV | Free licence that allows commercial use |
 
 The source site and the exact licences of the free assets are not recorded yet. The author confirmed the terms above from memory, so check them before releasing the demo, and add any attribution they require. On 8 November 2026 the author confirmed that screenshots showing the textures can be published on Patreon.
 

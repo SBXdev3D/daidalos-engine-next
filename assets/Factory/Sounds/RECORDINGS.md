@@ -1,6 +1,6 @@
 # Recorded sounds
 
-Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
+Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
 
 | Sounds | Recording | Author |
 |---|---|---|
@@ -24,3 +24,60 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Doors/unlock_1.wav` | [double door lock](https://freesound.org/s/397314/) | DesignDean |
 | `Doors/unlock_2.wav` | [Door_Unlocking.wav](https://freesound.org/s/422852/) | IPaddeh |
 | `Doors/slam.wav` | [Doorslam.wav](https://freesound.org/s/216872/) | CastIronCarousel |
+| `Surfaces/impact_concrete_1.wav`, `Surfaces/impact_concrete_2.wav`, `Surfaces/impact_concrete_3.wav`, `Physics/hit_concrete_heavy_2.wav`, `Physics/hit_concrete_heavy_3.wav` | [Rock Smash](https://freesound.org/s/512243/) | NeoSpica |
+| `Surfaces/impact_metal_1.wav`, `Surfaces/impact_metal_2.wav`, `Surfaces/impact_metal_3.wav` | [Foley bullet hit metal 02.wav](https://freesound.org/s/182263/) | martian |
+| `Surfaces/impact_tile_1.wav`, `Surfaces/impact_tile_2.wav`, `Surfaces/impact_tile_3.wav` | [Foley_Impact_Smash_Tiles_Stereo.wav](https://freesound.org/s/554367/) | Nox_Sound |
+| `Surfaces/impact_glass_1.wav` | [Breaking a glass bottle](https://freesound.org/s/212698/) | dasebr |
+| `Surfaces/impact_glass_2.wav`, `Surfaces/impact_glass_3.wav` | [lightbulb_smash.wav](https://freesound.org/s/126465/) | pillonoise |
+| `Surfaces/impact_wood_1.wav`, `Surfaces/impact_wood_2.wav` | [wood impact axe chop real int echo.flac](https://freesound.org/s/454381/) | kyles |
+| `Surfaces/impact_wood_3.wav` | [Wooden Impacts.aiff](https://freesound.org/s/676730/) | obbus |
+| `Surfaces/impact_flesh_1.wav` | [Bullet Blood 1](https://freesound.org/s/138478/) | JustInvoke |
+| `Surfaces/impact_flesh_2.wav` | [Bullet Blood 2](https://freesound.org/s/138479/) | JustInvoke |
+| `Surfaces/impact_flesh_3.wav` | [Bullet Blood 3](https://freesound.org/s/138480/) | JustInvoke |
+| `Physics/hit_metal_light_1.wav`, `Physics/hit_metal_light_2.wav`, `Physics/hit_metal_light_3.wav` | [34 Wrench on concrete floor, indoor, 5 impacts.wav](https://freesound.org/s/426848/) | Bibow |
+| `Physics/hit_metal_heavy_1.wav`, `Physics/hit_metal_heavy_2.wav`, `Physics/hit_metal_heavy_3.wav` | [Metallic Pipe Hits on Concrete in Basement.aif](https://freesound.org/s/104373/) | RutgerMuller |
+| `Physics/hit_wood_light_1.wav`, `Physics/hit_wood_light_2.wav`, `Physics/hit_wood_light_3.wav` | [Hitting Wood](https://freesound.org/s/174633/) | altfuture |
+| `Physics/hit_wood_heavy_1.wav`, `Physics/hit_wood_heavy_2.wav`, `Physics/hit_wood_heavy_3.wav` | [Planks Clattering](https://freesound.org/s/478238/) | Fission9 |
+| `Physics/hit_glass_light_1.wav`, `Physics/hit_glass_light_2.wav`, `Physics/hit_glass_light_3.wav`, `Physics/hit_glass_heavy_1.wav`, `Physics/hit_glass_heavy_2.wav`, `Physics/hit_glass_heavy_3.wav` | [Glass Drop Knock On Table Floor Pack.wav](https://freesound.org/s/565724/) | ralph.whitehead |
+| `Physics/hit_plastic_light_1.wav`, `Physics/hit_plastic_light_2.wav`, `Physics/hit_plastic_light_3.wav` | [Plastic bottle hitting hard floor](https://freesound.org/s/509172/) | Karmoon |
+| `Physics/hit_plastic_heavy_1.wav`, `Physics/hit_plastic_heavy_2.wav`, `Physics/hit_plastic_heavy_3.wav` | [plastic bucket drop.wav](https://freesound.org/s/128618/) | N.A.N.I. |
+| `Physics/hit_cloth_light_1.wav`, `Physics/hit_cloth_light_2.wav`, `Physics/hit_cloth_light_3.wav`, `Physics/hit_cloth_heavy_2.wav`, `Physics/hit_cloth_heavy_3.wav` | [backpack.wav](https://freesound.org/s/95560/) | j1987 |
+| `Physics/hit_cloth_heavy_1.wav` | [Large duffel bag drop](https://freesound.org/s/438988/) | vintage2005 |
+| `Physics/hit_rubber_light_1.wav`, `Physics/hit_rubber_light_2.wav`, `Physics/hit_rubber_light_3.wav`, `Physics/hit_rubber_heavy_1.wav`, `Physics/hit_rubber_heavy_2.wav`, `Physics/hit_rubber_heavy_3.wav` | [Bouncing Ball Recordings](https://freesound.org/s/734241/) | yfjesse |
+| `Physics/hit_concrete_light_1.wav`, `Physics/hit_concrete_light_2.wav`, `Physics/hit_concrete_light_3.wav` | [Small Rock and Stone Hits.wav](https://freesound.org/s/179365/) | lolamadeus |
+| `Physics/hit_concrete_heavy_1.wav` | [Brick dropped on other bricks](https://freesound.org/s/429402/) | jackthemurray |
+| `Physics/hit_tile_light_1.wav`, `Physics/hit_tile_light_2.wav`, `Physics/hit_tile_light_3.wav`, `Physics/hit_tile_heavy_1.wav`, `Physics/hit_tile_heavy_2.wav`, `Physics/hit_tile_heavy_3.wav` | [Ceramic jug, bowl and bottle clank](https://freesound.org/s/264760/) | kessir |
+| `Physics/hit_flesh_light_1.wav`, `Physics/hit_flesh_light_2.wav`, `Physics/hit_flesh_light_3.wav` | [falling on floor](https://freesound.org/s/268166/) | skradz |
+| `Physics/hit_flesh_heavy_1.wav`, `Physics/hit_flesh_heavy_2.wav`, `Physics/hit_flesh_heavy_3.wav` | [Wooden Floor Body Slams](https://freesound.org/s/128103/) | Project_Trident |
+| `Physics/snap_wood.wav` | [Crack of branch 3.wav](https://freesound.org/s/164472/) | deleted_user_2104797 |
+| `Physics/snap_metal.wav` | [Cracking, snapping, and clanging (metal can)](https://freesound.org/s/518731/) | Ashley12275 |
+| `Physics/snap_plastic.wav` | [Plastic Snap Snapping](https://freesound.org/s/383862/) | deleted_user_7146007 |
+| `Physics/snap_cloth.wav` | [Fabric Rip.wav](https://freesound.org/s/93346/) | fotoshop |
+| `Ambience/thunder_0.wav` | [Heavy Thunder Strike - no Rain - QUADRO.wav](https://freesound.org/s/446753/) | BlueDelta |
+| `Ambience/thunder_1.wav` | [Thunder Clap OWB KY 441x16.wav](https://freesound.org/s/194364/) | Dave Welsh |
+| `Ambience/thunder_2.wav` | [sfx_thunder blast.wav](https://freesound.org/s/399656/) | bajko |
+| `Ambience/explosion.wav` | [S18-07 Medium distant explosions; cluster.wav](https://freesound.org/s/674900/) | craigsmith |
+| `Ambience/zap.wav` | [Electric Sparks.wav](https://freesound.org/s/396470/) | kev_durr |
+| `Ambience/rain.wav` | [Rain on roofs](https://freesound.org/s/669487/) | xkeril |
+| `Ambience/fire.wav` | [Aachen_Burning Fireplace Crackling Fire Sounds.wav](https://freesound.org/s/501417/) | visionear |
+| `Ambience/wind.wav` | [wind2.wav](https://freesound.org/s/30444/) | moxobna |
+| `Ambience/hum.wav` | [boiler room](https://freesound.org/s/164746/) | rucisko |
+| `Ambience/steam.wav` | [FOL-gas-leak-01.wav](https://freesound.org/s/615668/) | henrikcederblad |
+| `Ambience/cryo.wav` | [FOL-gas-leak-02.wav](https://freesound.org/s/615667/) | henrikcederblad |
+| `Ambience/water.wav` | [Water lapping on lake Pukaki,South Island,New Zealand.mp3](https://freesound.org/s/528067/) | laughatlantic |
+| `Ambience/flies.wav` | [flys-I.wav](https://freesound.org/s/46938/) | galeku |
+| `Ambience/lamp.wav` | [Fluorescent Lightbulb Hum.aif](https://freesound.org/s/119910/) | ftpalad |
+| `Manor/Sounds/Ambience/drip.wav` | [Water Drops](https://freesound.org/s/554161/) | ianna.lpl |
+| `Manor/Sounds/Ambience/music_box.wav` | [Music Box Slowing Down.wav](https://freesound.org/s/346181/) | VSokorelos |
+| `Physics/roll_glass.wav` | [Foley Rolling Glass Bottle](https://freesound.org/s/535410/) | Kinoton |
+| `Physics/roll_metal.wav` | [Metal barrel rolling](https://freesound.org/s/432217/) | caquet |
+| `Physics/roll_wood.wav` | [Foley_Elements_Wood_Small-Wooden-Wheeled-Cart-Rolling-On-Wooden-Surface_Mono_192000.wav](https://freesound.org/s/518790/) | Sonicquinn |
+| `Physics/roll_plastic.wav` | [bouteille_roule01.WAV](https://freesound.org/s/56094/) | 1demidegt2 |
+| `Physics/roll_rubber.wav` | [Tire Roll.mp3](https://freesound.org/s/490905/) | JuandreSound |
+| `Physics/roll_concrete.wav` | [Tumbling Rocks](https://freesound.org/s/488660/) | Fission9 |
+| `Physics/scrape_concrete.wav` | [cinderblock scrape 5.wav](https://freesound.org/s/530990/) | patchytherat |
+| `Physics/scrape_metal.wav` | [Metal Pipe Scraped on Concrete in Basement.aif](https://freesound.org/s/104361/) | RutgerMuller |
+| `Physics/scrape_wood.wav` | [Wood Plank Scraping Close-Mic Long.aif](https://freesound.org/s/104013/) | RutgerMuller |
+| `Physics/scrape_plastic.wav` | [Scraping Plastic-Metal Chair over Concrete in Large Basement.aif](https://freesound.org/s/104348/) | RutgerMuller |
+| `Physics/scrape_cloth.wav` | [Dragging_On_Carpet.aif](https://freesound.org/s/154630/) | crcavol |
+| `Physics/scrape_flesh.wav` | [Dragging a body across a concrete floor 2](https://freesound.org/s/578493/) | PostProdDog |

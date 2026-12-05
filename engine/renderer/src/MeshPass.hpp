@@ -291,8 +291,8 @@ public:
     /// Where each light of the frame prepared before this one is in this one's list (ADR-0044): the storage
     /// index of a uint per light, kGone for a light that is gone, and the number of lights it maps. Then a
     /// uint per light of the prepared frame, of flags: kLightNew for a light the frame before did not have,
-    /// kLightMoved for one that moved since, whose light the histories must follow at once, kLightFlash for a
-    /// flash, which the fog leaves out.
+    /// kLightMoved for one that moved since, whose light the histories must follow at once, kLightOutOfFog for
+    /// one the fog leaves out: a flash, or a light that does not light it.
     [[nodiscard]] std::uint32_t LightMapIndex() const;
     [[nodiscard]] std::uint32_t PreviousLightCount() const { return m_mappedLightCount; }
     /// The point and spot lights that change (ADR-0137), where the radiance cache, which lags, forgets faster:

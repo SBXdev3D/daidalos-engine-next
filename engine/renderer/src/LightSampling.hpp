@@ -46,10 +46,11 @@ inline constexpr float kDirectionalReach = 10.0f;
 inline constexpr float kFogReach = 4.0f;
 
 /// The flags each light of a frame has in the second part of the light map (MeshPass::LightMapIndex): the
-/// frame before did not have it, it moved since, or it is a flash (Light::flash), which the fog leaves out.
+/// frame before did not have it, it moved since, or the fog leaves it out: a flash (Light::flash), or a light that
+/// does not light it (Light::fog).
 inline constexpr std::uint32_t kLightNew = 1;
 inline constexpr std::uint32_t kLightMoved = 2;
-inline constexpr std::uint32_t kLightFlash = 4;
+inline constexpr std::uint32_t kLightOutOfFog = 4;
 
 /// The lights that change that the radiance cache knows of, at most (MeshPass::DynamicLightsIndex, ADR-0137).
 /// Matches kMaxDynamicLights in shaders/GlobalIllumination.slangh.

@@ -187,6 +187,8 @@ constexpr float kFloorDrop = 20.0f;  // Meters below it.
 
 constexpr float kZombieFlinch = 0.3f; // Seconds a wound stops a zombie.
 constexpr float kDeadMessageTime = 3600.0f;
+// Seconds the player says why the weapon stays put away (ADR-0191).
+constexpr float kHeldMessageTime = 2.5f;
 
 // What a zombie is doing (ADR-0070). Waiting and patrolling, it knows nothing; the others, it hunts.
 enum class ZombieState : std::uint8_t {
@@ -2077,9 +2079,20 @@ void AddAmmo(Player& player, WeaponKind weapon, int rounds) {
 }
 
 void DrawWeapon(Player& player) {
-    if (player.holstered) {
-        player.drawWanted = true;
+    if (!player.holstered) {
+        return;
     }
+    if (player.weaponHeld) {
+        player.message = "message.weapon_held";
+        player.messageTime = kHeldMessageTime;
+        return;
+    }
+    player.drawWanted = true;
+}
+
+void FreeWeapon(Player& player) {
+    player.weaponHeld = false;
+    DrawWeapon(player);
 }
 
 void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::InputState& input,
@@ -2123,14 +2136,14 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     // switch brings a weapon, once the camera is the player's again.
     if (player.holstered && !player.dead) {
         if (trigger && !player.held.IsValid() && !player.throwPressed) {
-            player.drawWanted = true;
+            DrawWeapon(player);
             player.drawnByTrigger = true;
         }
         if (wanted.has_value() || next) {
             if (wanted.has_value() && player.weapons[static_cast<std::size_t>(*wanted)].owned) {
                 player.weapon = *wanted;
             }
-            player.drawWanted = true;
+            DrawWeapon(player);
             wanted.reset();
             next = false;
         }

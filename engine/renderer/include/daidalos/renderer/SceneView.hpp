@@ -271,6 +271,9 @@ struct Light {
     /// It is on for a few frames, as a shot's flash: the fog leaves it out (ADR-0051). The fog's history would
     /// show a twentieth of a second of light as a third of a second of glowing haze in front of the camera.
     bool flash = false;
+    /// It lights the fog. False leaves it out of the fog alone (ADR-0191): a candle's flame, whose halo in a
+    /// room's haze reads as smoke around every candle, still lights the room.
+    bool fog = true;
 };
 
 /// What the renderer draws in one frame. It holds copies, so that rendering never touches the ECS

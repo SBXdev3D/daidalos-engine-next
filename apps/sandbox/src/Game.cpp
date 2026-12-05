@@ -260,6 +260,7 @@ public:
         m_settings.darkness = m_tourDarkness;
         return game::Instead::Played;
     }
+    [[nodiscard]] bool PlaysBeforeMenu() const override { return m_tour; }
 
     void Update(app::Application& app, float delta) override {
         m_settings.mouseSensitivity = app.MouseSensitivity();
@@ -621,7 +622,8 @@ game::GameIdentity sandbox::FactoryIdentity() {
     return {.prefix = "sandbox",
             .title = "Daidalos Sandbox",
             .level = "Factory/Factory.level.json",
-            .opening = "Factory/Sequences/opening.sequence.json"};
+            .opening = "Factory/Sequences/opening.sequence.json",
+            .menuPicture = "Factory/UI/menu.jpg"};
 }
 
 std::unique_ptr<game::Rules> sandbox::MakeFactoryRules(game::GameIdentity identity, FactoryOptions options) {

@@ -107,6 +107,7 @@
   "message.red_card": "Carte d'accès rouge",
   "message.locked": "Verrouillé : il faut une carte rouge",
   "message.dead": "Vous êtes mort.",
+  "message.weapon_held": "Pas ici. Pas avant d'en avoir besoin.",
   "message.saved": "Partie sauvegardée",
   "message.checkpoint": "Point de sauvegarde",
   "message.door_blocked": "Quelque chose gêne.",

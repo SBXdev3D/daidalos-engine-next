@@ -612,6 +612,10 @@ TEST(ExtractEmitterLights, AnEmitterLightsAsItEmitsAndFadesAfter) {
     EXPECT_FLOAT_EQ(lit[0].range, 6.0f);
     EXPECT_FLOAT_EQ(lit[0].radius, 0.2f);
     EXPECT_NE(lit[0].id, 0U);
+    EXPECT_TRUE(lit[0].fog) << "it lights the fog";
+    // A candle's lights the room but not the air (ADR-0191).
+    world.Get<scene::ParticleEmitter>(fire).emission.light->fog = false;
+    EXPECT_FALSE(lights(0.1f)[0].fog);
 
     world.Get<scene::ParticleEmitter>(fire).enabled = false;
     lit = lights(1.0f);

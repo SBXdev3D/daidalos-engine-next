@@ -78,7 +78,7 @@ struct ParticleEffectFile {
 ///   "count", "interval" and "repeats", and "distance" and "radius", within which it may be seen;
 /// - "lightMaps" is the paths of the two six-way light maps, positive then negative;
 /// - "light" gives EmitterLight: "color", "temperature", "intensity", "range", "radius", "offset", "fade",
-///   "flickerRate" and "flickerDepth";
+///   "flickerRate", "flickerDepth" and "fog";
 /// - "comment" is free text.
 /// Anything else, a value of the wrong kind, or a flipbook that does not fit in the grid is a ParseError that
 /// names the key, so that a typo does not go unnoticed.

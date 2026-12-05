@@ -298,6 +298,8 @@ core::Result<EmitterLight> Light(Element value) {
             DAI_TRY_ASSIGN(light.flickerRate, Number(field, key));
         } else if (name == "flickerDepth") {
             DAI_TRY_ASSIGN(light.flickerDepth, Number(field, key));
+        } else if (name == "fog") {
+            DAI_TRY_ASSIGN(light.fog, Boolean(field, key));
         } else {
             return Invalid(key, "is not a key of a light");
         }

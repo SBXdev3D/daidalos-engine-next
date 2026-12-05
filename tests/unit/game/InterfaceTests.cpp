@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <game/Interface.hpp>
+#include <glm/vec2.hpp>
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -20,6 +21,25 @@ void Write(const std::filesystem::path& file, std::string_view json) {
 }
 
 } // namespace
+
+TEST(GameInterfaceTest, TheMenusPictureFillsTheScreenAndKeepsItsShape) {
+    // ADR-0191: a 16:9 picture on a 16:9 screen is shown whole.
+    ui::Rect source = game::CoverSource({2560, 1440}, {1920.0f, 1080.0f});
+    EXPECT_EQ(source.position, glm::vec2(0.0f));
+    EXPECT_EQ(source.size, glm::vec2(1.0f));
+    // On a 16:10 screen, the sides go, as much on each.
+    source = game::CoverSource({2560, 1440}, {1920.0f, 1200.0f});
+    EXPECT_FLOAT_EQ(source.size.y, 1.0f);
+    EXPECT_FLOAT_EQ(source.size.x, (16.0f / 10.0f) / (16.0f / 9.0f));
+    EXPECT_FLOAT_EQ(source.position.x * 2.0f + source.size.x, 1.0f) << "centred";
+    // On an ultrawide screen, the top and the bottom.
+    source = game::CoverSource({2560, 1440}, {3440.0f, 1440.0f});
+    EXPECT_FLOAT_EQ(source.size.x, 1.0f);
+    EXPECT_FLOAT_EQ(source.size.y, (2560.0f / 1440.0f) / (3440.0f / 1440.0f));
+    EXPECT_FLOAT_EQ(source.position.y * 2.0f + source.size.y, 1.0f) << "centred";
+    // A picture that did not load has no size, and nothing is shown of it.
+    EXPECT_EQ(game::CoverSource({0, 0}, {1920.0f, 1080.0f}).size, glm::vec2(0.0f));
+}
 
 TEST(GameInterfaceTest, AGamesOwnTextGoesOverTheEnginesInEachLanguage) {
     const std::filesystem::path root = std::filesystem::temp_directory_path() / "daidalos-game-text";

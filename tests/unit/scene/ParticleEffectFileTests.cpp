@@ -43,7 +43,7 @@ TEST(ParseParticleEffect, ReadsEveryKey) {
         "turbulence": 1.5, "turbulenceScale": 0.25, "anisotropy": 0.5, "distortion": 0.01,
         "traced": false, "fog_density": 1.5,
         "light": {"color": [1, 0.5, 0.2], "temperature": 1800, "intensity": 40, "range": 6, "radius": 0.3,
-                  "offset": [0, 0.4, 0], "fade": 0.2, "flickerRate": 9, "flickerDepth": 0.3},
+                  "offset": [0, 0.4, 0], "fade": 0.2, "flickerRate": 9, "flickerDepth": 0.3, "fog": false},
         "lifetime": [1, 2], "size": 0.5,
         "orientation": "velocity", "axis": [1, 0, 0], "stretch": 0.05,
         "shape": "cone", "spawnBox": [1, 2, 3], "spawnRadius": 0.25, "direction": [0, 0, -1], "spread": 90,
@@ -94,6 +94,7 @@ TEST(ParseParticleEffect, ReadsEveryKey) {
     EXPECT_FLOAT_EQ(light.fade, 0.2f);
     EXPECT_FLOAT_EQ(light.flickerRate, 9.0f);
     EXPECT_FLOAT_EQ(light.flickerDepth, 0.3f);
+    EXPECT_FALSE(light.fog) << "a candle's: it lights the room, not the air (ADR-0191)";
     EXPECT_FLOAT_EQ(desc.bounce, 0.6f);
     EXPECT_EQ(desc.lifetime, glm::vec2(1.0f, 2.0f));
     EXPECT_EQ(desc.size, glm::vec2(0.5f)) << "a number is picked between itself and itself";
@@ -292,6 +293,7 @@ TEST(ParseRibbonEffect, ReadsEveryKey) {
     EXPECT_FLOAT_EQ(effect.spacing, 0.1f);
     ASSERT_TRUE(effect.light.has_value());
     EXPECT_FLOAT_EQ(effect.light->intensity, 30.0f);
+    EXPECT_TRUE(effect.light->fog) << "a light lights the fog unless it says not";
 }
 
 TEST(ParseRibbonEffect, AnEmptyFileIsAWhiteLine) {

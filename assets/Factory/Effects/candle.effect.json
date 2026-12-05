@@ -1,5 +1,5 @@
 {
-    "comment": "A candle's flame: a small flipbook flame standing up, and its small flickering light, of one candela, as a candle gives (ADR-0187).",
+    "comment": "A candle's flame: a small flipbook flame standing up, and its small flickering light, of one candela, as a candle gives (ADR-0187). It does not light the fog (ADR-0191): a hundred halos in the rooms' haze read as smoke around every candle.",
     "texture": "fire.ktx2",
     "columns": 8,
     "rows": 8,
@@ -68,6 +68,7 @@
             0
         ],
         "flickerRate": 9,
-        "flickerDepth": 0.2
+        "flickerDepth": 0.2,
+        "fog": false
     }
 }
