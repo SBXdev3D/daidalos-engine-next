@@ -78,6 +78,40 @@ ma_result ProbeFile(const std::filesystem::path& path) {
     return result;
 }
 
+/// The mix's last stage (ADR-0190): every sample held under kLimiterCeiling, at once, and the gain back to 1 over
+/// about a tenth of a second once the peaks are gone. Without looking ahead, a peak far over the ceiling is shaped
+/// a little; the levels are set so that it seldom has to.
+struct Limiter {
+    static constexpr double kReleaseSeconds = 0.1;
+
+    ma_uint32 channels = 2;
+    /// What the gain gets back of what it lacks, each frame.
+    float release = 0.0f;
+    float reduction = 1.0f;
+
+    Limiter() = default;
+    Limiter(ma_uint32 channelCount, ma_uint32 sampleRate)
+        : channels(channelCount),
+          release(static_cast<float>(1.0 - std::exp(-1.0 / (kReleaseSeconds * static_cast<double>(sampleRate))))) {}
+
+    // Called by miniaudio on the audio thread, after the mix, on its samples interleaved by channel.
+    static void Process(void* user, float* frames, ma_uint64 count) {
+        Limiter& limiter = *static_cast<Limiter*>(user);
+        for (ma_uint64 frame = 0; frame < count; ++frame) {
+            float* const samples = frames + (frame * limiter.channels);
+            float peak = 0.0f;
+            for (ma_uint32 channel = 0; channel < limiter.channels; ++channel) {
+                peak = std::max(peak, std::abs(samples[channel]));
+            }
+            const float needed = peak > kLimiterCeiling ? kLimiterCeiling / peak : 1.0f;
+            limiter.reduction = std::min(needed, limiter.reduction + ((1.0f - limiter.reduction) * limiter.release));
+            for (ma_uint32 channel = 0; channel < limiter.channels; ++channel) {
+                samples[channel] *= limiter.reduction;
+            }
+        }
+    }
+};
+
 } // namespace
 
 struct AudioEngine::Impl {
@@ -145,8 +179,12 @@ struct AudioEngine::Impl {
     bool filterReady = false;
     bool filtered = false;
     float filterCutoff = 20000.0f;
+    float volume = 1.0f;
+    float gain = 1.0f;
     float effectsVolume = 1.0f;
     float musicVolume = 1.0f;
+    /// Fed by the engine on the audio thread, through its process callback.
+    Limiter limiter;
     MixSnapshot mix;
     float ducking = 0.0f;
     /// Steam Audio's context, or null when sounds are panned by miniaudio (ADR-0065).
@@ -163,6 +201,10 @@ core::Result<AudioEngine> AudioEngine::Create(const AudioConfig& config) {
     engineConfig.channels = config.channels;
     engineConfig.sampleRate = config.sampleRate;
     engineConfig.noDevice = config.useDevice ? MA_FALSE : MA_TRUE;
+    // The limiter lives in the Impl, which does not move: miniaudio keeps its address.
+    impl->limiter = Limiter(config.channels, config.sampleRate);
+    engineConfig.onProcess = &Limiter::Process;
+    engineConfig.pProcessUserData = &impl->limiter;
     if (const ma_result result = ma_engine_init(&engineConfig, &impl->engine); result != MA_SUCCESS) {
         return tl::unexpected(AudioError(core::ErrorCode::DeviceError, "No audio output", result));
     }
@@ -187,7 +229,9 @@ core::Result<AudioEngine> AudioEngine::Create(const AudioConfig& config) {
         impl->steam = steam::Context::Create(config.sampleRate);
     }
 
-    ma_engine_set_volume(&impl->engine, config.volume);
+    impl->volume = std::clamp(config.volume, 0.0f, 1.0f);
+    impl->gain = std::max(config.gain, 0.0f);
+    ma_engine_set_volume(&impl->engine, impl->volume * impl->gain);
     impl->effectsVolume = config.effectsVolume;
     impl->musicVolume = config.musicVolume;
     impl->ApplyVolumes();
@@ -206,10 +250,16 @@ void AudioEngine::Read(std::span<float> samples) {
 }
 
 void AudioEngine::SetVolumes(float volume, float effectsVolume, float musicVolume) {
-    ma_engine_set_volume(&m_impl->engine, std::clamp(volume, 0.0f, 1.0f));
+    m_impl->volume = std::clamp(volume, 0.0f, 1.0f);
+    ma_engine_set_volume(&m_impl->engine, m_impl->volume * m_impl->gain);
     m_impl->effectsVolume = std::clamp(effectsVolume, 0.0f, 1.0f);
     m_impl->musicVolume = std::clamp(musicVolume, 0.0f, 1.0f);
     m_impl->ApplyVolumes();
+}
+
+void AudioEngine::SetGain(float gain) {
+    m_impl->gain = std::max(gain, 0.0f);
+    ma_engine_set_volume(&m_impl->engine, m_impl->volume * m_impl->gain);
 }
 
 struct SoundWorld::State {

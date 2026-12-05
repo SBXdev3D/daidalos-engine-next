@@ -34,6 +34,9 @@ constexpr float kLoudestHit = 5.0f;
 constexpr float kHitPause = 0.12f;
 constexpr int kHitsPerStep = 6;
 constexpr float kHeavyMomentum = 30.0f;
+// How loud the bodies are heard (ADR-0190): their sounds are made at their own levels, a heavy hit louder than a light
+// one, and the mix's gain would lift them 6 dB, as much as the rooms they are heard in. They take 3 back.
+constexpr float kFeedbackVolume = 0.7f;
 // Dust from landings at least this fast and this heavy.
 constexpr float kDustSpeed = 2.5f;
 constexpr float kDustMomentum = 60.0f;
@@ -256,8 +259,10 @@ void PhysicsFeedback::Update(ecs::World& world, const physics::PhysicsWorld& phy
             const audio::ClipHandle* clip =
                 Find(m_sounds.snaps, found != held.end() ? found->second : std::string_view{});
             if (clip != nullptr) {
-                sounds.Play(*clip,
-                            {.position = snap.position, .volume = 0.9f, .minDistance = 1.5f, .maxDistance = 35.0f});
+                sounds.Play(*clip, {.position = snap.position,
+                                    .volume = kFeedbackVolume * 0.9f,
+                                    .minDistance = 1.5f,
+                                    .maxDistance = 35.0f});
             }
             ++m_snaps;
         }
@@ -326,7 +331,7 @@ void PhysicsFeedback::Hit(audio::SoundWorld& sounds, std::string_view surface, c
     const float wobble = 0.94f + 0.12f * static_cast<float>(m_random() % 1000) / 1000.0f;
     const float volume = HitVolume(approach);
     sounds.Play(clip, {.position = point,
-                       .volume = 0.25f + 0.75f * volume,
+                       .volume = kFeedbackVolume * (0.25f + 0.75f * volume),
                        .minDistance = 1.0f,
                        .maxDistance = 30.0f,
                        .pitch = HitPitch(mass) * wobble});
@@ -343,11 +348,14 @@ void PhysicsFeedback::Loop(audio::SoundWorld& sounds, audio::VoiceHandle& voice,
         return;
     }
     if (voice.IsNull()) {
-        voice = sounds.Play(
-            clip, {.position = position, .volume = level, .loop = true, .minDistance = 1.0f, .maxDistance = 25.0f});
+        voice = sounds.Play(clip, {.position = position,
+                                   .volume = kFeedbackVolume * level,
+                                   .loop = true,
+                                   .minDistance = 1.0f,
+                                   .maxDistance = 25.0f});
         return;
     }
-    sounds.SetVolume(voice, level);
+    sounds.SetVolume(voice, kFeedbackVolume * level);
     sounds.SetPosition(voice, position);
 }
 

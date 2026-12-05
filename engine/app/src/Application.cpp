@@ -41,6 +41,10 @@ constexpr std::uint32_t kProbeFrames = 120;
 /// Frames of a recording being encoded at once (ADR-0123): drawing waits beyond, so that they do not pile up
 /// in memory.
 constexpr std::size_t kMaxRecordedFramesWriting = 8;
+/// audio.gain by default (ADR-0190): sounds made at loudness.py's references (a loop at -23 LUFS, a sound played
+/// once at -30 at its loudest) and played at the volumes the games give them sit about 6 dB under the level a game
+/// is played at, measured in the manor's hall and court and in the factory.
+constexpr double kMixGainDecibels = 6.0;
 // The settings the presets decide, which ChooseQuality puts back to the preset.
 constexpr std::array<std::string_view, 17> kPresetSettings{"renderer.render_scale",
                                                            "renderer.min_render_scale",
@@ -560,6 +564,10 @@ core::Result<void> Application::LoadConfiguration() {
             "Raise or lower a recording's sound so that its loudest sample is at -1 dBFS; off, it is as mixed");
         m_effectsVolume = m_cvars.Register<double>("audio.effects", 1.0, "Volume of sound effects, from 0 to 1");
         m_musicVolume = m_cvars.Register<double>("audio.music", 1.0, "Volume of music, from 0 to 1");
+        m_mixGain = m_cvars.Register<double>(
+            "audio.gain", kMixGainDecibels,
+            "The mix's level over its sounds' own, in decibels (ADR-0190): sounds are made with room to spare, and "
+            "a limiter holds the output under -2 dBFS. Not an option: the player's volumes lower it");
         m_mouseSensitivity =
             m_cvars.Register<double>("input.mouse_sensitivity", 0.0025, "Radians of turn per mouse unit");
         m_rumbleStrength =
@@ -952,6 +960,11 @@ core::Result<void> Application::CreateMainWindow() {
     return {};
 }
 
+float Application::MixGain() const {
+    const double decibels = m_mixGain.has_value() ? std::clamp(m_mixGain->Get(), -40.0, 24.0) : kMixGainDecibels;
+    return static_cast<float>(std::pow(10.0, decibels / 20.0));
+}
+
 void Application::CreateAudio() {
     if (!m_config.audio) {
         return;
@@ -966,6 +979,7 @@ void Application::CreateAudio() {
         .volume = static_cast<float>(m_volume->Get()),
         .effectsVolume = static_cast<float>(m_effectsVolume->Get()),
         .musicVolume = static_cast<float>(m_musicVolume->Get()),
+        .gain = MixGain(),
     });
     if (created) {
         m_audio.emplace(std::move(*created));
@@ -1453,6 +1467,10 @@ void Application::MainLoop(IApplicationHandler& handler) {
         } else if (m_audio.has_value()) {
             m_audio->SetVolumes(static_cast<float>(m_volume->Get()), static_cast<float>(m_effectsVolume->Get()),
                                 static_cast<float>(m_musicVolume->Get()));
+        }
+        // The gain is the game's, in a recording too (ADR-0190).
+        if (m_audio.has_value()) {
+            m_audio->SetGain(MixGain());
         }
 
         const auto now = std::chrono::steady_clock::now();

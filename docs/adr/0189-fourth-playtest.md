@@ -43,6 +43,8 @@ The steps and the doors are recordings from [Freesound](https://freesound.org), 
 - **a sound played once** (a step, a door) to -30 LUFS over its loudest 400 ms. A step lands in a few tens of milliseconds: at -23 its peak would clip.
 - **thunder** to -23 LUFS over its loudest 400 ms, a loop's level.
 
+The sounds kept from the legacy factory (the shots, the cries, the pickups) were left at their own levels: ADR-0190 brings them to the references, gives each kind its volume and lifts the mix.
+
 Only the gain changed: the synthesized loops come out of their scripts as before, scaled (rain 6 dB down, steam 8, cryo 11, fire 2). A level's volume for a room sound now says how loud it is heard: rain at 0.8 is rain at 0.8, whatever the file.
 
 In the manor, levelled so, the fires stood out of the rooms: every fireplace is at 0.35 (the hall's was 0.5, the drawing room's 0.7, the east rooms' 0.4), the bedroom's small grate at 0.25 and the cellar's boiler at 0.7, as before. The rain over the front court is heard whole within 12 m of its middle, at 1.0 (6 m, 0.8), and the garden's within 10 m (7 m).

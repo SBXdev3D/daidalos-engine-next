@@ -225,6 +225,33 @@ TEST_F(AudioTest, VolumesChangeWhilePlaying) {
     EXPECT_NEAR(Mix().left, full * 0.25f, full * 0.05f);
 }
 
+TEST_F(AudioTest, TheGainLiftsTheWholeMix) {
+    m_sounds->Play(Clip("long.wav"), {.loop = true});
+    const float full = Mix().left;
+    m_engine->SetGain(1.25f);
+    Mix(); // Volume changes are smoothed.
+    EXPECT_NEAR(Mix().left, full * 1.25f, full * 0.05f);
+}
+
+TEST_F(AudioTest, TheLimiterHoldsTheMixUnderItsCeilingAndLetsGoAfter) {
+    const audio::VoiceHandle loud = m_sounds->Play(Clip("long.wav"), {.loop = true});
+    const float full = Mix().left;
+    ASSERT_LT(full, audio::kLimiterCeiling);
+    m_engine->SetGain(4.0f);
+    Mix();
+    const float limited = Mix().left;
+    EXPECT_LE(limited, audio::kLimiterCeiling + 1e-4f);
+    EXPECT_GT(limited, audio::kLimiterCeiling * 0.9f);
+
+    // Back under the ceiling, the mix is as loud as it was within half a second.
+    m_engine->SetGain(1.0f);
+    for (int block = 0; block < 5; ++block) {
+        Mix();
+    }
+    EXPECT_NEAR(Mix().left, full, full * 0.05f);
+    m_sounds->Stop(loud);
+}
+
 TEST_F(AudioTest, PausedVoicesHoldTheirPlaceAndGoOn) {
     const audio::VoiceHandle voice = m_sounds->Play(Clip("short.wav"));
     Mix();

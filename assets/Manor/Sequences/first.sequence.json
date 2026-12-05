@@ -94,7 +94,7 @@
       "sound": {
         "clip": "Factory/Sounds/Doors/slam.wav",
         "entity": "Front door inside",
-        "volume": 2.5
+        "volume": 1.6
       }
     },
     {

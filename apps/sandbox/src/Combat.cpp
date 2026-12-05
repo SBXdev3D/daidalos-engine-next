@@ -51,6 +51,8 @@ struct WeaponSpec {
     const char* model;
     const char* fireSound;
     const char* reloadSound;
+    /// How loud a shot is heard, over the reference its sound is made at (ADR-0190).
+    float fireVolume;
     int magazine;
     int maxReserve;
     int damage;
@@ -92,6 +94,7 @@ constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
     {.model = "Weapons/pistol_9mm/pistol_9mm.gltf",
      .fireSound = "handgun_fire.wav",
      .reloadSound = "handgun_reload.wav",
+     .fireVolume = 2.24f, // +7 dB
      .magazine = kHandgunMagazine,
      .maxReserve = 108,
      .damage = 10,
@@ -113,6 +116,7 @@ constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
     {.model = "Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
      .fireSound = "shotgun_fire.wav",
      .reloadSound = "shotgun_reload.wav",
+     .fireVolume = 2.8f, // +9 dB
      .magazine = 5,
      .maxReserve = 30,
      .damage = 50,
@@ -149,6 +153,14 @@ constexpr float kKillPush = 2.0f;
 constexpr float kSwitchTime = 0.4f;    // Seconds for the new weapon to come up.
 constexpr float kWeaponDrop = 0.6f;    // Meters below its place, where a weapon is out of view.
 constexpr float kGunshotNoise = 30.0f; // Meters a shot carries, walked around walls (ADR-0070).
+// How loud each kind is heard (ADR-0190), over the reference its sounds are made at: loudness.py's for a sound played
+// once, -30 LUFS at its loudest. With the mix's 6 dB, a handgun's shot is heard at about -17 LUFS and the rifle's at
+// -15, a zombie's voice within a few meters at -18, a reload at -26, against rooms at -25 to -29.
+constexpr float kReloadVolume = 0.8f;      // -2 dB
+constexpr float kChangeVolume = 0.8f;      // -2 dB
+constexpr float kHurtVolume = 2.0f;        // +6 dB
+constexpr float kDieVolume = 2.5f;         // +8 dB
+constexpr float kZombieVoiceVolume = 2.0f; // +6 dB
 // Smoke from a hot barrel (ADR-0053): wisps per second while it has this many seconds of smoke or more, fewer
 // as it cools, and no more than this many seconds of it however fast the shots come.
 constexpr float kBarrelSmokeRate = 30.0f;
@@ -398,7 +410,7 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     Kick(player, 0.9f, 0.4f, 0.35f);
     if (player.health > 0) {
         if (arsenal != nullptr) {
-            scene.Sounds().Play(arsenal->hurt);
+            scene.Sounds().Play(arsenal->hurt, {.volume = kHurtVolume});
         }
         return;
     }
@@ -409,7 +421,7 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     player.message = "message.dead";
     player.messageTime = kDeadMessageTime;
     if (arsenal != nullptr) {
-        scene.Sounds().Play(arsenal->die);
+        scene.Sounds().Play(arsenal->die, {.volume = kDieVolume});
     }
 }
 
@@ -1137,9 +1149,11 @@ void Turn(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal, const ParticleE
     }
     Play(scene.World(), zombie.model, "hit_head", {.loop = false, .speed = 0.45f, .fade = 0.1f, .restart = true});
     if (arsenal != nullptr) {
-        scene.Sounds().Play(
-            arsenal->moan,
-            {.position = zombie.feet, .minDistance = 4.0f, .maxDistance = 40.0f, .pitch = now.voicePitch * 0.85f});
+        scene.Sounds().Play(arsenal->moan, {.position = zombie.feet,
+                                            .volume = kZombieVoiceVolume,
+                                            .minDistance = 4.0f,
+                                            .maxDistance = 40.0f,
+                                            .pitch = now.voicePitch * 0.85f});
         scene.ShowCaption({.text = std::string(now.cry), .seconds = 3.0f, .position = zombie.feet, .reach = 40.0f});
     }
     DAI_LOG_INFO("sandbox", "A creature turns at {} of health", zombie.health);
@@ -1287,7 +1301,7 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
     std::minstd_rand fallback;
     std::minstd_rand& random = arsenal != nullptr ? arsenal->random : fallback;
     if (arsenal != nullptr) {
-        scene.Sounds().Play(arsenal->fire[static_cast<std::size_t>(player.weapon)]);
+        scene.Sounds().Play(arsenal->fire[static_cast<std::size_t>(player.weapon)], {.volume = spec.fireVolume});
         scene.MakeNoise({.position = player.feet, .reach = kGunshotNoise, .maker = playerEntity});
         const ecs::Entity model = arsenal->models[static_cast<std::size_t>(player.weapon)];
         // The last round leaves the action held open (ADR-0177), by the weapon's "empty" clip.
@@ -1374,7 +1388,7 @@ void FireCueShots(scene::Scene& scene, ecs::Entity playerEntity) {
         }
         // Heard where it is fired; seen only where it lands, with no spread: the same shot every time.
         if (const Arsenal* arsenal = scene.World().TryGet<Arsenal>(playerEntity)) {
-            scene.Sounds().Play(arsenal->fire[index], {.position = shot.from});
+            scene.Sounds().Play(arsenal->fire[index], {.position = shot.from, .volume = kWeapons[index].fireVolume});
         }
         const glm::vec3 aim = toward / distance;
         std::vector<physics::RayHit> hits;
@@ -1401,7 +1415,7 @@ void StartReload(scene::Scene& scene, Player& player, Arsenal* arsenal) {
     player.weaponBusy = spec.reloadTime;
     if (arsenal != nullptr) {
         const auto kind = static_cast<std::size_t>(player.weapon);
-        scene.Sounds().Play(arsenal->reload[kind]);
+        scene.Sounds().Play(arsenal->reload[kind], {.volume = kReloadVolume});
         const ecs::Entity model = arsenal->models[kind];
         // From an action held open, the clip that lets it go at the end (ADR-0177).
         const bool open = std::exchange(arsenal->open[kind], false) && HasClip(scene.World(), model, "reload_empty");
@@ -1499,9 +1513,11 @@ void Groan(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal, float step) {
     }
     zombie.groanTime = Random(arsenal->random, 4.0f, 9.0f);
     const std::size_t which = arsenal->random() % arsenal->groans.size();
-    scene.Sounds().Play(
-        arsenal->groans[which],
-        {.position = zombie.feet, .minDistance = 2.0f, .maxDistance = 25.0f, .pitch = zombie.breed->voicePitch});
+    scene.Sounds().Play(arsenal->groans[which], {.position = zombie.feet,
+                                                 .volume = kZombieVoiceVolume,
+                                                 .minDistance = 2.0f,
+                                                 .maxDistance = 25.0f,
+                                                 .pitch = zombie.breed->voicePitch});
     scene.ShowCaption(
         {.text = std::string(zombie.breed->groan), .seconds = 2.5f, .position = zombie.feet, .reach = 15.0f});
 }
@@ -1652,6 +1668,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
                 zombie.calling = !zombie.pack.empty();
                 if (arsenal != nullptr) {
                     scene.Sounds().Play(arsenal->moan, {.position = zombie.feet,
+                                                        .volume = kZombieVoiceVolume,
                                                         .minDistance = 2.0f,
                                                         .maxDistance = 25.0f,
                                                         .pitch = breed.voicePitch});
@@ -2125,7 +2142,7 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
             player.weaponBusy = kSwitchTime;
             player.switching = 0.0f;
             if (arsenal != nullptr) {
-                scene.Sounds().Play(arsenal->change);
+                scene.Sounds().Play(arsenal->change, {.volume = kChangeVolume});
             }
         }
     }
@@ -2141,7 +2158,7 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
             player.weaponBusy = kSwitchTime;
             player.switching = 0.0f;
             if (arsenal != nullptr) {
-                scene.Sounds().Play(arsenal->change);
+                scene.Sounds().Play(arsenal->change, {.volume = kChangeVolume});
             }
         }
 
@@ -2202,6 +2219,7 @@ void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
             Play(world, zombie.model, "wait", {.fade = 0.0f, .restart = true});
             if (const Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity)) {
                 scene.Sounds().Play(arsenal->moan, {.position = zombie.feet,
+                                                    .volume = kZombieVoiceVolume,
                                                     .minDistance = 4.0f,
                                                     .maxDistance = 40.0f,
                                                     .pitch = zombie.breed->voicePitch});
