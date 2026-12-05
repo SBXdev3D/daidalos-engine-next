@@ -107,6 +107,10 @@ constexpr float kAlarmSpeed = 70.0f; // Degrees per second, when the level does 
 // Sounds. Distances are the steps of the original, and a fall is heard from about 0.7 m high.
 constexpr float kLadderDistance = 1.05f; // Meters climbed between two sounds.
 constexpr float kMusicVolume = 0.35f;
+// The score's layers (ADR-0068): all four at full tension are as loud as a loop at -16 LUFS at 1.0, the calm one alone
+// at -35. At 0.2 (ADR-0190; 0.56 before the mix's gain) a fight's score is heard at about -19 LUFS, under the shots and
+// the zombies' voices it plays with.
+constexpr float kTensionVolume = 0.2f;
 // The old demo's track under the score, low, all through play: the music of the place, which the score's
 // layers then add their danger to.
 constexpr float kClassicUnderScore = 0.1f;
@@ -172,15 +176,29 @@ struct LoopedSound {
 /// The surfaces steps were recorded on (ADR-0189), and how many steps of each.
 constexpr std::array<std::pair<std::string_view, int>, 7> kStepSounds{
     {{"wood", 6}, {"stone", 6}, {"concrete", 6}, {"gravel", 4}, {"cloth", 6}, {"metal", 6}, {"water", 6}}};
-/// A walking step's volume (ADR-0189). The files are all as loud (make_recorded_sounds.py): a step's loudest 50 ms
-/// stand about as high over a room's own sound as the room's own peaks do (the hall's fire, the rain), where the
-/// old steps stood 10 to 13 dB over it.
-constexpr float kStepVolume = 0.5f;
+/// A walking step's volume (ADR-0189, ADR-0190). The files are all as loud (make_recorded_sounds.py). The old steps
+/// stood 10 to 13 dB over a room's own sound and were too loud; at 0.5, about as high as the room's own peaks (the
+/// hall's fire, the rain), they were lost in it. At 0.7 they stand 3 dB higher.
+constexpr float kStepVolume = 0.7f;
 /// A wooden door opening or closing (ADR-0189): its creak and its thud, spread over a second or two, as loud as the
 /// old motor's sounds were.
 constexpr float kHingedDoorVolume = 2.0f;
 /// Its handle tried while locked, and its key: short and sharp, they stand out at far less.
 constexpr float kDoorHandleVolume = 0.7f;
+/// How loud the other kinds are heard (ADR-0190), over the reference their sounds are made at: loudness.py's for a
+/// sound played once, -30 LUFS at its loudest, to which the mix adds 6 dB. A factory door's motor as a wooden door
+/// (+6 dB); a jump, a landing, a switch's or the flashlight's click as a step (-6 dB); a ladder's rung a little more
+/// (-3 dB). A pickup is heard at the reference, -24 LUFS with the mix's gain.
+constexpr float kMotorDoorVolume = 2.0f;
+constexpr float kBodyVolume = 0.5f;
+constexpr float kClickVolume = 0.5f;
+constexpr float kLadderVolume = 0.7f;
+/// Bullet impacts and thunder are made at their own levels: the mix's 6 dB would lift them as much as the rooms they
+/// are heard in, and they take 3 back. Thunder at its nearest is then heard at about -20 LUFS, under a shot.
+constexpr float kImpactVolume = 0.57f;
+constexpr float kThunderVolume = 0.7f;
+/// The factory's stingers (its scripted scares), heard at about -18 LUFS with the mix's gain.
+constexpr float kStingerVolume = 0.3f;
 /// Seconds a key takes to turn in a wooden door's lock before the door opens (ADR-0189): the recordings' length.
 constexpr float kKeyTurnSeconds = 1.0f;
 
@@ -532,7 +550,7 @@ void StartLoopedSounds(scene::Scene& scene, ecs::Entity playerEntity, bool class
         if (tour && !classicMusic && !voice.IsNull()) {
             bank->tourMusic = voice;
         } else if (!classicMusic) {
-            sounds.PlayLayers(bank->tension, kMusicVolume * 1.6f);
+            sounds.PlayLayers(bank->tension, kTensionVolume);
         }
     }
     std::vector<std::pair<ecs::Entity, audio::VoiceHandle>> started;
@@ -839,7 +857,7 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     if (player.hasFlashlight && actions.WasPressed(input, ToggleFlashlight)) {
         player.flashlightOn = !player.flashlightOn;
         if (const SoundBank* bank = scene.World().TryGet<SoundBank>(entity)) {
-            scene.Sounds().Play(bank->flashlight);
+            scene.Sounds().Play(bank->flashlight, {.volume = kClickVolume});
         }
     }
     player.messageTime = std::max(player.messageTime - delta, 0.0f);
@@ -1187,7 +1205,7 @@ void PlayImpact(scene::Scene& scene, ecs::Entity player, std::string_view surfac
     }
     if (impacts != bank->surfaceImpacts.end() && !impacts->second.empty()) {
         scene.Sounds().Play(impacts->second[bank->random() % impacts->second.size()],
-                            {.position = position, .volume = 0.8f, .minDistance = 1.0f, .maxDistance = 40.0f});
+                            {.position = position, .volume = kImpactVolume, .minDistance = 1.0f, .maxDistance = 40.0f});
     }
 }
 
@@ -1254,7 +1272,7 @@ void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, 
         bank->ladderDistance += std::abs(moved.y);
         if (bank->ladderDistance >= kLadderDistance) {
             bank->ladderDistance = 0.0f;
-            scene.Sounds().Play(bank->ladder);
+            scene.Sounds().Play(bank->ladder, {.volume = kLadderVolume});
         }
         return;
     }
@@ -1373,11 +1391,11 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
         }
     } else if (onGround) {
         if (bank != nullptr && player.verticalSpeed <= -movement.landingSpeed) {
-            scene.Sounds().Play(bank->land);
+            scene.Sounds().Play(bank->land, {.volume = kBodyVolume});
         }
         const bool jumps = jump && !player.crouching;
         if (bank != nullptr && jumps) {
-            scene.Sounds().Play(bank->jump);
+            scene.Sounds().Play(bank->jump, {.volume = kBodyVolume});
         }
         player.verticalSpeed = jumps ? movement.jumpSpeed : 0.0f;
     } else {
@@ -1506,8 +1524,8 @@ void UsePuzzle(scene::Scene& scene, Player& player, ecs::Entity nearest, const S
         Say(player, turn.said);
     }
     if (turn.turned && bank != nullptr) {
-        scene.Sounds().Play(bank->doorStop,
-                            {.position = glm::vec3(world.Get<ecs::WorldTransform>(nearest).matrix[3]), .volume = 0.6f});
+        scene.Sounds().Play(bank->doorStop, {.position = glm::vec3(world.Get<ecs::WorldTransform>(nearest).matrix[3]),
+                                             .volume = kMotorDoorVolume * 0.6f});
     }
     // What a solved puzzle does in the level: the doors its key names open, and its sequence plays.
     if (!turn.unlocks.empty()) {
@@ -1738,7 +1756,7 @@ void UpdateUse(scene::Scene& scene, ecs::Entity playerEntity) {
             const std::string circuit = lightSwitch->circuit;
             SetCircuit(scene, circuit, use.kind == UseKind::SwitchOn, true);
             if (const SoundBank* bank = world.TryGet<SoundBank>(playerEntity)) {
-                scene.Sounds().Play(bank->flashlight);
+                scene.Sounds().Play(bank->flashlight, {.volume = kClickVolume});
             }
         }
         break;
@@ -1805,7 +1823,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         }
         if (clip) {
             const bool handle = sound == DoorSound::Locked || sound == DoorSound::Unlock;
-            const float volume = !wooden ? 1.0f : handle ? kDoorHandleVolume : kHingedDoorVolume;
+            const float volume = !wooden ? kMotorDoorVolume : handle ? kDoorHandleVolume : kHingedDoorVolume;
             scene.Sounds().Play(clip, {.position = door.middle, .volume = volume, .delay = delay});
         }
         // Each with its caption (ADR-0075).
@@ -1940,7 +1958,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         const float rise = std::clamp(door.rise + (door.open ? step : -step), 0.0f, kDoorRise);
         // A motor stops; a wooden leaf's recordings end where it does.
         if (rise != door.rise && (rise == 0.0f || rise == kDoorRise) && door.swing <= 0.0f && bank != nullptr) {
-            scene.Sounds().Play(bank->doorStop, {.position = door.middle});
+            scene.Sounds().Play(bank->doorStop, {.position = door.middle, .volume = kMotorDoorVolume});
         }
         if (door.swing > 0.0f) {
             // A leaf on hinges (ADR-0170): it swings away from who opened it.
@@ -2906,7 +2924,8 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 static_cast<std::size_t>(std::abs(rumble.position.x * 7.0f + rumble.position.z * 13.0f)) %
                 bank->thunder.size();
             const float volume = std::clamp(1.0f - (rumble.distance / 3000.0f), 0.3f, 1.0f);
-            scene.Sounds().Play(bank->thunder[variant], {.volume = volume, .bus = audio::Bus::Ambience});
+            scene.Sounds().Play(bank->thunder[variant],
+                                {.volume = kThunderVolume * volume, .bus = audio::Bus::Ambience});
         }
     });
     // While a camera cue has the camera, the player waits (ADR-0086).
@@ -2997,7 +3016,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             }
             if (event == "stinger" && !bank->stingers.empty()) {
                 scene.Sounds().Play(bank->stingers[bank->random() % bank->stingers.size()],
-                                    {.volume = 0.6f, .bus = audio::Bus::Interface, .ducking = 0.6f});
+                                    {.volume = kStingerVolume, .bus = audio::Bus::Interface, .ducking = 0.6f});
                 scene.ShowCaption({.text = "caption.stinger", .seconds = 3.0f});
             }
         }
@@ -3005,7 +3024,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             // The tour has handed over: its track comes down to where it plays under the score, over three seconds,
             // as the score comes in.
             if (bank->tourMusicLevel == 1.0f) {
-                scene.Sounds().PlayLayers(bank->tension, kMusicVolume * 1.6f);
+                scene.Sounds().PlayLayers(bank->tension, kTensionVolume);
             }
             bank->tourMusicLevel = std::max(bank->tourMusicLevel - (static_cast<float>(delta.count()) / 3.0f), 0.0f);
             scene.Sounds().SetVolume(bank->tourMusic,

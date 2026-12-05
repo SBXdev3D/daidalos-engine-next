@@ -14,7 +14,7 @@
       "sound": {
         "clip": "Factory/Sounds/Doors/slam.wav",
         "entity": "Chapel door inside",
-        "volume": 2.5
+        "volume": 1.6
       }
     },
     {

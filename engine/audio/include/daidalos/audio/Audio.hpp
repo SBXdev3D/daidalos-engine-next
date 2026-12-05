@@ -56,7 +56,14 @@ struct AudioConfig {
     float volume = 1.0f;
     float effectsVolume = 1.0f;
     float musicVolume = 1.0f;
+    /// The mix's level over its sounds' own (ADR-0190): sounds are made with room to spare, and a gain above 1
+    /// brings them to how loud a game is played. The limiter after it holds every sample under kLimiterCeiling.
+    float gain = 1.0f;
 };
+
+/// The limiter's ceiling, -2 dBFS: no sample of the mix goes over it, and with the peaks between samples a shot's
+/// sharp start reaches about -1 dBTP (ADR-0190).
+inline constexpr float kLimiterCeiling = 0.794f;
 
 /// The output and the mixer (ADR-0019). The application owns one, which must outlive every SoundWorld.
 class AudioEngine {
@@ -73,6 +80,8 @@ public:
 
     /// The overall volume and those of the buses, from 0 to 1, as AudioConfig sets them at the start.
     void SetVolumes(float volume, float effectsVolume, float musicVolume);
+    /// The mix's gain, as AudioConfig::gain sets it at the start.
+    void SetGain(float gain);
 
     struct Impl;
     [[nodiscard]] Impl& Internals() { return *m_impl; }

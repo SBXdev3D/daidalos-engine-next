@@ -247,6 +247,8 @@ private:
     [[nodiscard]] std::filesystem::path PipelineCachePath() const;
     core::Result<void> CreateMainWindow();
     void CreateAudio();
+    /// audio.gain as a factor, from -40 to +24 dB.
+    [[nodiscard]] float MixGain() const;
     core::Result<void> CreateRenderer();
     /// The renderer.gi_* variables.
     [[nodiscard]] renderer::IndirectLightConfig IndirectLight() const;
@@ -345,6 +347,8 @@ private:
     std::optional<core::CVar<double>> m_volume;
     std::optional<core::CVar<double>> m_effectsVolume;
     std::optional<core::CVar<double>> m_musicVolume;
+    /// audio.gain, in decibels (ADR-0190).
+    std::optional<core::CVar<double>> m_mixGain;
     std::optional<core::CVar<double>> m_mouseSensitivity;
     std::optional<core::CVar<double>> m_rumbleStrength;
     input::RumbleMixer m_rumble;
