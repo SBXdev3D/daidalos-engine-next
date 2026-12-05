@@ -71,7 +71,7 @@ A zombie that starts hunting plays nothing more: it is heard by its own sounds, 
 ### No level heard behind the menu
 
 - **The engine:** `SoundWorld::Play` while paused keeps a loop paused, to start when the pause ends, and drops a sound played once, as it did.
-- **The shell:** a level is paused from the moment its scene is made, before it is built (`Shell`, `OnLevelLoaded`). The menu, or the game going on, lets it go.
+- **The shell:** a level is paused from the moment its scene is made, before it is built (`Shell`, `OnLevelLoaded`). The menu, or the game going on, lets it go. A level built again (a new game on another difficulty, a save gone on with, a restart) is given to `Application::SetScene` during a frame and is the current scene only from the next one: the shell lets it go once `Application::ScenePending` is false, or it would let the old scene go and leave the new one paused, its opening frozen. `manor.smoke.new-game` now plays a short input script, whose clock runs only while the game does, to its end.
 
 ### A flashlight left on
 

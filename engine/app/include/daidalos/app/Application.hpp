@@ -129,6 +129,9 @@ public:
     [[nodiscard]] std::unique_ptr<scene::Scene> ExchangeScene(std::unique_ptr<scene::Scene> scene);
     /// Null without a scene.
     [[nodiscard]] scene::Scene* CurrentScene() noexcept { return m_currentScene.get(); }
+    /// Whether a scene given to SetScene during a frame waits for the next one to be in place: until then,
+    /// CurrentScene is still the old one.
+    [[nodiscard]] bool ScenePending() const noexcept { return m_scenePending; }
 
     /// Valid between OnStart and OnStop.
     [[nodiscard]] platform::Window& MainWindow();

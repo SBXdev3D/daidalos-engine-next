@@ -68,13 +68,15 @@ set_tests_properties(manor.smoke.save PROPERTIES
     PASS_REGULAR_EXPRESSION "Saved the checkpoint, on the hard difficulty"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # A new game on the hard difficulty, as the menu starts one: the level, first built for the normal one, is built
-# again, and the opening plays in it.
+# again, and the opening plays in it. The game must go on there (ADR-0189: it is built paused): a short input script,
+# whose clock runs only while the game does, must play to its end.
 add_test(NAME manor.smoke.new-game
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.new_game hard
+         COMMAND manor +renderer.validation true +manor.menu false +manor.new_game hard
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/wait.input" +input.script_quit true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.new-game PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
-    PASS_REGULAR_EXPRESSION "A new game on the 'hard' difficulty: its level was built again"
+    PASS_REGULAR_EXPRESSION "A new game on the 'hard' difficulty: its level was built again[^`]*input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 add_test(NAME manor.smoke.continue
          COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.difficulty normal
