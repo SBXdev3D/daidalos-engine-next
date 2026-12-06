@@ -11,6 +11,7 @@
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/MeshPicker.hpp>
+#include <daidalos/scene/Perception.hpp>
 
 #include <glm/common.hpp>
 #include <glm/ext/quaternion_trigonometric.hpp>
@@ -129,6 +130,10 @@ constexpr float kTensionVolume = 0.2f;
 // The old demo's track under the score, low, all through play: the music of the place, which the score's
 // layers then add their danger to.
 constexpr float kClassicUnderScore = 0.1f;
+// The house's mind (ADR-0194): seconds between two measures of the dark where she stands, and how much a blow startles
+// her.
+constexpr float kHouseMeasure = 0.25f;
+constexpr float kBlowStartle = 0.15f;
 
 enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle, Key, Pouch, Item, Map };
 constexpr std::size_t kPickupKinds = 11;
@@ -1065,6 +1070,11 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     for (std::size_t index = 0; index < player.files.size(); ++index) {
         data.Put(std::format("player.file.{}", index), player.files[index]);
     }
+    // Whether the house has woken, and how much it wants her (ADR-0194). Her fear and its rests start anew.
+    if (const House* house = world.TryGet<House>(playerEntity)) {
+        data.Put("house.woken", house->woken);
+        data.Put("house.menace", static_cast<double>(house->mind.Menace()));
+    }
     // The inventory and the item box (ADR-0150), slot by slot: "id*count".
     if (player.inventory.has_value()) {
         const auto put = [&data](std::string_view prefix, const Inventory& inventory) {
@@ -1158,6 +1168,11 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
         }
     }
     LoadZombies(scene, data);
+    if (House* house = world.TryGet<House>(playerEntity)) {
+        house->woken = data.Flag("house.woken").value_or(false);
+        house->mind = game::HouseMind();
+        house->mind.SetMenace(static_cast<float>(data.Number("house.menace").value_or(0.0)));
+    }
     Player& player = world.Get<Player>(playerEntity);
     player.yaw = static_cast<float>(data.Number("player.yaw").value_or(player.yaw));
     player.pitch = static_cast<float>(data.Number("player.pitch").value_or(player.pitch));
@@ -2450,6 +2465,10 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.holstered = options.startHolstered;
     newPlayer.weaponHeld = options.startHolstered;
     newPlayer.mayJump = options.jumps;
+    // The house's mind (ADR-0194), asleep until a sequence wakes it.
+    if (options.house) {
+        world.Add<House>(playerEntity);
+    }
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
     if (options.inventory) {
         newPlayer.inventory.emplace(kStartSlots);
@@ -3112,6 +3131,13 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             if (event == "draw") {
                 FreeWeapon(world.Get<Player>(entity));
             }
+            // The house wakes (ADR-0194): from here its mind counts.
+            if (event == "house") {
+                if (House* house = world.TryGet<House>(entity); house != nullptr && !house->woken) {
+                    house->woken = true;
+                    DAI_LOG_INFO("house", "The house has woken");
+                }
+            }
             // An ambush: a noise where the player is, loud enough for the zombies around to come.
             if (event == "ambush") {
                 scene.MakeNoise({.position = state.feet, .reach = 30.0f, .maker = entity});
@@ -3177,6 +3203,64 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
         world.Get<Player>(entity).kick = {};
         // A zombie that starts hunting plays no stinger (ADR-0189): it is heard by its own sounds, and the score's
         // layers rise with the tension. A sequence still plays one where a scene wants it.
+    });
+    // The house's mind (ADR-0194): her fear, measured, and the house's mood from it, her way through the house and her
+    // noise. What the house then does is its events' (ADR-0195).
+    systems.Add("House", [&scene, player](ecs::World& world, core::Seconds delta) {
+        const ecs::Entity entity = player();
+        House* house = world.IsAlive(entity) ? world.TryGet<House>(entity) : nullptr;
+        if (house == nullptr || scene.InCinematic()) {
+            return;
+        }
+        Player& state = world.Get<Player>(entity);
+        const float seconds = static_cast<float>(delta.count());
+        // How dark it is where she stands, by the lamps alone: a few times a second is enough, as it is the dark she
+        // has walked into, not a flicker.
+        house->measureIn -= seconds;
+        if (house->measureIn <= 0.0f) {
+            house->measureIn = kHouseMeasure;
+            const glm::vec3 chest = state.feet + math::kUp * (state.eyeHeight * 0.7f);
+            house->darkness =
+                1.0f - scene::Exposure(scene::Illuminance(world, &scene.Physics(), chest, state.flashlight,
+                                                          scene.Physics().CharacterBody(state.character)));
+        }
+        const MapRoom* here = RoomAt(state.mapRooms, state.feet + (math::kUp * 0.5f));
+        const bool sheltered = here != nullptr && here->safe;
+        // A blow startles her, as much again as the score's fear of it.
+        const float startle = house->health >= 0 && state.health < house->health ? kBlowStartle : 0.0f;
+        house->health = state.health;
+        const float wounds = std::clamp(
+            static_cast<float>(kCautionHealth - state.health) / static_cast<float>(kCautionHealth), 0.0f, 1.0f);
+        state.fear = game::NextFear(state.fear,
+                                    {.threat = ZombieThreat(scene, state.feet).tension,
+                                     .darkness = house->darkness,
+                                     .flashlightOn = state.flashlightOn,
+                                     .wounds = wounds,
+                                     .startle = startle,
+                                     .sheltered = sheltered,
+                                     .dead = state.dead},
+                                    seconds);
+        // Her noise: a shot, a run, a walk, less crouched.
+        const glm::vec3 moved = state.feet - state.previousFeet;
+        const bool walking = glm::dot(glm::vec2(moved.x, moved.z), glm::vec2(moved.x, moved.z)) > 1e-6f;
+        house->noise = state.sinceShot < 0.5f ? 1.0f
+                       : state.running        ? 0.6f
+                       : walking              ? (state.crouching ? 0.05f : 0.2f)
+                                              : 0.0f;
+        house->progress = state.mapRooms.empty() ? 0.0f
+                                                 : static_cast<float>(state.visitedRooms.size()) /
+                                                       static_cast<float>(state.mapRooms.size());
+        house->mind.Update({.seconds = seconds,
+                            .progress = house->progress,
+                            .fear = state.fear,
+                            .noise = house->noise,
+                            .sheltered = sheltered,
+                            .woken = house->woken && !state.dead});
+        if (const game::HouseMood mood = house->mind.Mood(); mood != house->logged) {
+            house->logged = mood;
+            DAI_LOG_INFO("house", "The house is {} (menace {:.2f}, her fear {:.2f}, {:.0f}% of the house)",
+                         game::NameOf(mood), house->mind.Menace(), state.fear, house->progress * 100.0f);
+        }
     });
     systems.Add("Lights", [&, player, handedOver = false](ecs::World& world, core::Seconds delta) mutable {
         const float seconds = static_cast<float>(delta.count());

@@ -90,6 +90,10 @@
       "event": "seal Door Front court - Entrance hall"
     },
     {
+      "at": 1.9,
+      "event": "house"
+    },
+    {
       "at": 2.9,
       "sound": {
         "clip": "Factory/Sounds/Doors/slam.wav",

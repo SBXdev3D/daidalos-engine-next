@@ -13,6 +13,7 @@
 #include <daidalos/scene/Scene.hpp>
 
 #include <game/Flashlight.hpp>
+#include <game/House.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
@@ -318,6 +319,26 @@ struct Player {
     } kick;
     /// Where the heartbeat the gamepad gives under tension is in its beat, from 0 to 1.
     float heartbeat = 0.0f;
+    /// How afraid she is, from 0 to 1 (ADR-0194): the dead about, the dark, her wounds, what startled her. Kept in a
+    /// game whose house has a mind.
+    float fear = 0.0f;
+};
+
+/// The house's mind (ADR-0194), on the player's entity in a game that has one, the manor: what it measures of her,
+/// and when it last did what.
+struct House {
+    game::HouseMind mind;
+    /// The house has woken: a sequence's "house" event, in the manor the front door's slam. Saved.
+    bool woken = false;
+    /// Seconds to the next measure of how dark it is where she stands, and the last: by the lamps alone, from 0 to 1.
+    float measureIn = 0.0f;
+    float darkness = 0.0f;
+    /// Her health last step, so that a blow startles her.
+    int health = -1;
+    /// For the developer tools: her share of the rooms entered, her noise, and the mood last logged.
+    float progress = 0.0f;
+    float noise = 0.0f;
+    game::HouseMood logged = game::HouseMood::Dormant;
 };
 
 /// The speed across the ground after a fixed step, from the one before towards the one asked for: at once without an
@@ -470,6 +491,8 @@ struct BuildOptions {
     std::string_view voice;
     /// Whether the player can jump (ADR-0192), as FactoryOptions::jumps.
     bool jumps = true;
+    /// The house has a mind (ADR-0194), as FactoryOptions::house.
+    bool house = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,
