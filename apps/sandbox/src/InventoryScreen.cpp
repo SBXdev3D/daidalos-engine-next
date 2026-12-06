@@ -95,9 +95,20 @@ std::string Name(const HudAssets& hud, std::string_view id) {
 }
 
 /// Whether an item is the weapon in the player's hands.
+constexpr std::array<std::string_view, kWeaponKinds> kWeaponIds{"handgun", "rifle"};
+
 bool InHand(const Player& player, std::string_view id) {
-    static constexpr std::array<std::string_view, kWeaponKinds> kWeaponIds{"handgun", "rifle"};
     return id == kWeaponIds[static_cast<std::size_t>(player.weapon)];
+}
+
+/// The weapon an item is, by its place in the player's weapons; none for what is not one.
+std::optional<std::size_t> WeaponIndexOf(std::string_view id) {
+    for (std::size_t index = 0; index < kWeaponIds.size(); ++index) {
+        if (id == kWeaponIds[index]) {
+            return index;
+        }
+    }
+    return std::nullopt;
 }
 
 /// Whether a slot's count is worth writing: more than one, or rounds, of which one is still a count.
@@ -149,6 +160,17 @@ void DrawCell(ui::Canvas& canvas, const HudAssets& hud, const Player& player, co
             *hud.boldFont, std::format("{}", stack.count), cell.position + cell.size - glm::vec2(12.0f, 8.0f),
             {.size = 30.0f, .horizontal = ui::Align::End, .vertical = ui::Align::End, .shadowColor = shadow});
     }
+    // A weapon's rounds in it (ADR-0193): the HUD no longer says them.
+    if (const std::optional<std::size_t> weapon = WeaponIndexOf(stack.id); weapon.has_value()) {
+        const WeaponState& state = player.weapons[*weapon];
+        canvas.DrawText(*hud.boldFont, std::format("{}", state.magazine),
+                        cell.position + cell.size - glm::vec2(12.0f, 8.0f),
+                        {.size = 30.0f,
+                         .color = state.magazine > 0 ? glm::vec4(0.55f, 0.85f, 0.5f, 1.0f) : kAccent,
+                         .horizontal = ui::Align::End,
+                         .vertical = ui::Align::End,
+                         .shadowColor = shadow});
+    }
     if (InHand(player, stack.id)) {
         canvas.FillRect({cell.position + glm::vec2(10.0f, 12.0f), {4.0f, 20.0f}}, kAccent);
         canvas.DrawText(*hud.font, T(hud, "inventory.in_hand"), cell.position + glm::vec2(22.0f, 10.0f),
@@ -156,19 +178,19 @@ void DrawCell(ui::Canvas& canvas, const HudAssets& hud, const Player& player, co
     }
 }
 
-/// The player's health as a bar, under its name and its number.
+/// How the player is (ADR-0193), in a word and its color, under its name: no number, no bar.
 void DrawHealth(ui::Canvas& canvas, const HudAssets& hud, const Player& player, glm::vec2 corner, float width) {
-    const float health = std::clamp(static_cast<float>(player.health) / static_cast<float>(kMaxHealth), 0.0f, 1.0f);
     // Green while it is safe, amber when a few blows are left, red at the last.
-    const glm::vec4 color = health > 0.6f   ? glm::vec4(0.38f, 0.72f, 0.4f, 1.0f)
-                            : health > 0.3f ? glm::vec4(0.88f, 0.66f, 0.2f, 1.0f)
-                                            : kAccent;
+    const Condition condition = ConditionOf(player.health);
+    const glm::vec4 color = condition == Condition::Fine      ? glm::vec4(0.38f, 0.72f, 0.4f, 1.0f)
+                            : condition == Condition::Caution ? glm::vec4(0.88f, 0.66f, 0.2f, 1.0f)
+                                                              : kAccent;
+    const std::string_view word = condition == Condition::Fine      ? "inventory.fine"
+                                  : condition == Condition::Caution ? "inventory.caution"
+                                                                    : "inventory.danger";
     canvas.DrawText(*hud.font, T(hud, "inventory.health"), corner, {.size = 28.0f, .color = kFaint});
-    canvas.DrawText(*hud.boldFont, std::format("{}%", std::max(player.health, 0)), {corner.x + width, corner.y},
+    canvas.DrawText(*hud.boldFont, T(hud, word), {corner.x + width, corner.y},
                     {.size = 28.0f, .color = color, .horizontal = ui::Align::End});
-    const ui::Rect track{{corner.x, corner.y + 40.0f}, {width, 8.0f}};
-    canvas.FillRect(track, {1.0f, 1.0f, 1.0f, 0.14f});
-    canvas.FillRect({track.position, {width * health, track.size.y}}, color);
 }
 
 /// A model's bounds in its own space, from its nodes' parts.

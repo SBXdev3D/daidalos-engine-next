@@ -87,11 +87,13 @@ inline constexpr float kOnTop = 0.03f;
 [[nodiscard]] bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& high);
 
 /// What the player is about to use (ADR-0180): found on each step, shown as the prompt, and done on the action
-/// button. name is the text key of what it is, for the things that have one: an item's.
+/// button. name is the text key of what it is, for the things that have one: an item's. place is where it is, which
+/// the manor marks on the screen (ADR-0193).
 struct Use {
     UseKind kind = UseKind::None;
     daidalos::ecs::Entity entity;
     std::string name;
+    glm::vec3 place{0.0f};
 };
 
 } // namespace sandbox
