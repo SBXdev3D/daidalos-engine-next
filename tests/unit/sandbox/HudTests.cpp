@@ -2,11 +2,16 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <glm/ext/matrix_transform.hpp>
 #include <glm/geometric.hpp>
+#include <glm/mat4x4.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 #include <gtest/gtest.h>
+
+#include <cmath>
+#include <optional>
 
 #include "Factory.hpp"
 #include "Hud.hpp"
@@ -86,4 +91,53 @@ TEST(WoundView, LowOnHealthTheEdgesStayAndInDeathTheyAreFull) {
     player.dead = true;
     EXPECT_EQ(WoundViewOf(player).edges, 1.0f);
     EXPECT_EQ(WoundViewOf(player).blot, 0.0f);
+}
+
+// Without the HUD (ADR-0193), what the action button would be used on is marked where it is.
+TEST(PromptMarks, AHandForWhatIsDoneAndAnEyeForWhatIsLookedAt) {
+    using sandbox::MarkOf;
+    using sandbox::PromptMark;
+    using sandbox::UseKind;
+    EXPECT_EQ(MarkOf(UseKind::Take), PromptMark::Hand);
+    EXPECT_EQ(MarkOf(UseKind::Open), PromptMark::Hand);
+    EXPECT_EQ(MarkOf(UseKind::Search), PromptMark::Hand);
+    EXPECT_EQ(MarkOf(UseKind::Typewriter), PromptMark::Hand);
+    EXPECT_EQ(MarkOf(UseKind::Examine), PromptMark::Eye);
+    EXPECT_EQ(MarkOf(UseKind::Read), PromptMark::Eye);
+    EXPECT_EQ(MarkOf(UseKind::Drop), PromptMark::None);
+    EXPECT_EQ(MarkOf(UseKind::None), PromptMark::None);
+}
+
+TEST(PromptMarks, APointAheadShowsWhereTheCameraSeesIt) {
+    const glm::vec2 canvas{1920.0f, 1080.0f};
+    const float fov = glm::radians(60.0f);
+    // A camera at 1.5 m looking along -Z: the point straight ahead is in the middle.
+    glm::mat4 camera(1.0f);
+    camera[3] = glm::vec4(0.0f, 1.5f, 0.0f, 1.0f);
+    const std::optional<glm::vec2> ahead = sandbox::ToCanvas(camera, fov, canvas, {0.0f, 1.5f, -3.0f});
+    ASSERT_TRUE(ahead.has_value());
+    EXPECT_NEAR(ahead->x, 960.0f, 1e-3f);
+    EXPECT_NEAR(ahead->y, 540.0f, 1e-3f);
+    // At the top edge of the view: 30 degrees up.
+    const std::optional<glm::vec2> top =
+        sandbox::ToCanvas(camera, fov, canvas, {0.0f, 1.5f + (3.0f * std::tan(fov * 0.5f)), -3.0f});
+    ASSERT_TRUE(top.has_value());
+    EXPECT_NEAR(top->y, 0.0f, 1e-2f);
+    // To the right shows to the right, below shows lower (y down).
+    const std::optional<glm::vec2> right = sandbox::ToCanvas(camera, fov, canvas, {1.0f, 1.0f, -3.0f});
+    ASSERT_TRUE(right.has_value());
+    EXPECT_GT(right->x, 960.0f);
+    EXPECT_GT(right->y, 540.0f);
+    // Behind the camera, nowhere.
+    EXPECT_FALSE(sandbox::ToCanvas(camera, fov, canvas, {0.0f, 1.5f, 3.0f}).has_value());
+}
+
+TEST(PromptMarks, TheCamerasTurnIsFollowed) {
+    // Turned a quarter to the left, it looks along -X.
+    const glm::mat4 camera = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    const std::optional<glm::vec2> seen =
+        sandbox::ToCanvas(camera, glm::radians(60.0f), {800.0f, 600.0f}, {-2.0f, 0.0f, 0.0f});
+    ASSERT_TRUE(seen.has_value());
+    EXPECT_NEAR(seen->x, 400.0f, 1e-3f);
+    EXPECT_NEAR(seen->y, 300.0f, 1e-3f);
 }

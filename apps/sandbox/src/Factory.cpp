@@ -552,13 +552,18 @@ SoundBank LoadSounds(scene::Scene& scene) {
 
 /// Starts what plays for the whole level. Waiting for the scene to run keeps a restart, which builds
 /// the new scene while the old one plays, from doubling every sound.
-void StartLoopedSounds(scene::Scene& scene, ecs::Entity playerEntity, bool classicMusic, bool tour) {
+void StartLoopedSounds(scene::Scene& scene, ecs::Entity playerEntity, bool classicMusic, bool tour, bool demoTrack) {
     ecs::World& world = scene.World();
     audio::SoundWorld& sounds = scene.Sounds();
     if (SoundBank* bank = world.TryGet<SoundBank>(playerEntity)) {
         // The score rises with the danger (ADR-0068), over the old demo's track played low; with the setting,
         // the old track alone at full volume. The tour flies to the old track at full volume, as the legacy flight
         // did, and the score comes in under it as it comes down (ADR-0120).
+        // Another game's levels have the score alone (ADR-0193).
+        if (!demoTrack) {
+            sounds.PlayLayers(bank->tension, kTensionVolume);
+            return;
+        }
         const bool loud = classicMusic || tour;
         const audio::VoiceHandle voice = sounds.Play(
             bank->music, {.volume = loud ? kMusicVolume : kClassicUnderScore, .loop = true, .bus = audio::Bus::Music});
@@ -1778,7 +1783,7 @@ Use FindUse(scene::Scene& scene, ecs::Entity playerEntity) {
                 continue;
             }
         }
-        Use use{.kind = thing.kind, .entity = thing.entity, .name = {}};
+        Use use{.kind = thing.kind, .entity = thing.entity, .name = {}, .place = thing.place};
         if (const Pickup* pickup = thing.kind == UseKind::Take ? world.TryGet<Pickup>(thing.entity) : nullptr) {
             use.name = NameOf(*pickup);
         }
@@ -3059,7 +3064,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 [&scene, &settings, player, started = false](ecs::World& /*world*/, core::Seconds) mutable {
                     if (!started) {
                         started = true;
-                        StartLoopedSounds(scene, player(), settings.classicMusic, settings.tour);
+                        StartLoopedSounds(scene, player(), settings.classicMusic, settings.tour, settings.demoTrack);
                     }
                 });
     // The score follows the danger (ADR-0068); a stinger only where a sequence asks for one (ADR-0189).

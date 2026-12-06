@@ -14,6 +14,8 @@
 #include <daidalos/renderer/DarkCorridor.hpp>
 #include <daidalos/renderer/MirrorRoom.hpp>
 #include <daidalos/renderer/Primitives.hpp>
+#include <daidalos/renderer/SceneView.hpp>
+#include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
 
 #include <game/Shell.hpp>
@@ -37,6 +39,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -182,7 +185,13 @@ public:
         m_settings.rumble = &app.Rumble();
         m_settings.movement.walkSpeed = m_options.walkSpeed;
         m_settings.movement.runFactor = m_options.runFactor;
+        m_settings.demoTrack = m_options.demoTrack;
+        m_fieldOfView = cvars.Obtain<double>("view.fov", 90.0,
+                                             "Degrees across the view, from 30 to 150, for cameras without their own");
         DAI_TRY_ASSIGN(m_hud, sandbox::LoadHud(interfaceAssets));
+        if (!m_options.marks.empty()) {
+            DAI_TRY_ASSIGN(m_hud.marks, interfaceAssets.LoadTexture(m_options.marks));
+        }
         return {};
     }
 
@@ -413,7 +422,11 @@ public:
 
     void DrawHud(ui::Canvas& canvas, scene::Scene& scene) override {
         if (const sandbox::Player* player = FindPlayer(scene)) {
-            sandbox::DrawHud(canvas, m_hud, *player, ActionButton());
+            sandbox::HudStyle style{.screen = m_options.hud};
+            if (!m_options.hud) {
+                style.markAt = MarkAt(canvas, scene, *player);
+            }
+            sandbox::DrawHud(canvas, m_hud, *player, ActionButton(), style);
         }
     }
 
@@ -586,7 +599,26 @@ private:
     }
 
     const core::CVarRegistry* m_cvars = nullptr;
+    /// Where what the action button would be used on shows on the canvas, through the active camera (ADR-0193).
+    std::optional<glm::vec2> MarkAt(const ui::Canvas& canvas, scene::Scene& scene,
+                                    const sandbox::Player& player) const {
+        const ecs::Entity camera = scene.ActiveCamera();
+        const ecs::WorldTransform* placed = scene.World().TryGet<ecs::WorldTransform>(camera);
+        if (player.use.kind == sandbox::UseKind::None || placed == nullptr) {
+            return std::nullopt;
+        }
+        const glm::vec2 size = canvas.Size();
+        const scene::Camera* lens = scene.World().TryGet<scene::Camera>(camera);
+        const float across = glm::radians(m_fieldOfView ? static_cast<float>(m_fieldOfView->Get()) : 90.0f);
+        const float unzoomed = lens != nullptr && lens->verticalFov.has_value()
+                                   ? *lens->verticalFov
+                                   : 2.0f * std::atan(std::tan(across * 0.5f) / std::max(size.x / size.y, 0.01f));
+        const float vertical = renderer::ZoomedFieldOfView(unzoomed, lens != nullptr ? lens->zoom : 1.0f);
+        return sandbox::ToCanvas(placed->matrix, vertical, size, player.use.place);
+    }
+
     std::optional<core::CVar<std::string>> m_runMode;
+    std::optional<core::CVar<double>> m_fieldOfView;
     std::optional<core::CVar<double>> m_aimAssist;
     input::Device m_device = input::Device::KeyboardMouse;
     game::GameIdentity m_identity;

@@ -11,6 +11,7 @@
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <glm/matrix.hpp>
 
 #include <algorithm>
 #include <array>
@@ -18,6 +19,8 @@
 #include <format>
 #include <string>
 #include <string_view>
+
+#include "Balance.hpp"
 
 using namespace daidalos;
 
@@ -97,13 +100,19 @@ std::string_view PromptOf(UseKind kind) {
 constexpr float kBlowEdges = 0.8f;
 constexpr float kLingerEdges = 0.4f;
 // Below this health the edges stay red, up to this much of them at the last point.
-constexpr int kLowHealth = 35;
+constexpr int kLowHealth = kDangerHealth;
 constexpr float kLowHealthEdges = 0.6f;
 // How dark the view is in death, besides the blood.
 constexpr float kDeathShade = 0.3f;
 // The blot is this many heights of the view across, its heart this share of it past the edge.
 constexpr float kBlotSize = 1.3f;
 constexpr float kBlotOut = 0.22f;
+
+// Without the screen (ADR-0193): a wound darkens the edges, in this color, rather than bloodying them. The mark is
+// this many canvas units across, at this much of its color.
+constexpr glm::vec4 kWoundShade{0.04f, 0.0f, 0.0f, 0.9f};
+constexpr float kMarkSize = 46.0f;
+constexpr float kMarkAlpha = 0.8f;
 
 float Smooth(float x) {
     x = std::clamp(x, 0.0f, 1.0f);
@@ -116,6 +125,21 @@ ui::TextStyle Label(glm::vec4 color, ui::Align horizontal) {
             .horizontal = horizontal,
             .vertical = ui::Align::Center,
             .shadowColor = kShadow};
+}
+
+/// The last message, above the middle of the view. It fades out over its final second.
+void DrawMessage(ui::Canvas& canvas, const HudAssets& hud, const Player& player) {
+    if (player.messageTime <= 0.0f || player.message.empty()) {
+        return;
+    }
+    const float alpha = std::min(player.messageTime, 1.0f);
+    const glm::vec2 center = canvas.Size() * 0.5f;
+    canvas.DrawText(*hud.font, T(hud, player.message), {center.x, center.y - 120.0f},
+                    {.size = kMessageSize,
+                     .color = {1.0f, 0.85f, 0.4f, alpha},
+                     .horizontal = ui::Align::Center,
+                     .vertical = ui::Align::Center,
+                     .shadowColor = {0.0f, 0.0f, 0.0f, 0.6f * alpha}});
 }
 
 } // namespace
@@ -154,7 +178,32 @@ WoundView WoundViewOf(const Player& player) {
     return view;
 }
 
-void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std::string_view actionButton) {
+PromptMark MarkOf(UseKind kind) {
+    switch (kind) {
+    case UseKind::Examine:
+    case UseKind::Read:
+        return PromptMark::Eye;
+    case UseKind::None:
+    case UseKind::Drop:
+        return PromptMark::None;
+    default:
+        return PromptMark::Hand;
+    }
+}
+
+std::optional<glm::vec2> ToCanvas(const glm::mat4& camera, float verticalFov, glm::vec2 canvas,
+                                  const glm::vec3& point) {
+    // In the camera's own space it looks down -Z, with +Y up.
+    const glm::vec3 seen = glm::vec3(glm::inverse(camera) * glm::vec4(point, 1.0f));
+    if (seen.z >= -1e-3f || canvas.y <= 0.0f) {
+        return std::nullopt;
+    }
+    const float scale = (canvas.y * 0.5f) / std::tan(verticalFov * 0.5f);
+    return glm::vec2((canvas.x * 0.5f) + (scale * seen.x / -seen.z), (canvas.y * 0.5f) - (scale * seen.y / -seen.z));
+}
+
+void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std::string_view actionButton,
+             const HudStyle& style) {
     const glm::vec2 size = canvas.Size();
     if (size.x <= 0.0f) {
         return;
@@ -167,8 +216,11 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std
     if (player.dead) {
         canvas.FillRect({{0.0f, 0.0f}, size}, {0.05f, 0.0f, 0.0f, kDeathShade});
     }
+    // Blood, or without the screen a darkening of the same shape (ADR-0193).
+    const glm::vec4 tint = style.screen ? glm::vec4(1.0f) : kWoundShade;
     if (wounds.edges > 0.0f) {
-        canvas.DrawImage(hud.hurtEdges, {{0.0f, 0.0f}, size}, {.color = {1.0f, 1.0f, 1.0f, wounds.edges}});
+        canvas.DrawImage(hud.hurtEdges, {{0.0f, 0.0f}, size},
+                         {.color = {tint.r, tint.g, tint.b, tint.a * wounds.edges}});
     }
     if (wounds.blot > 0.0f) {
         // Where the way from the middle leaves the view.
@@ -176,9 +228,21 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std
         const float out = std::min(way.x > 1e-4f ? center.x / way.x : 1e9f, way.y > 1e-4f ? center.y / way.y : 1e9f);
         const float across = size.y * kBlotSize;
         const glm::vec2 heart = center + (wounds.toward * (out + (across * kBlotOut)));
-        canvas.DrawImage(
-            hud.hurtBlot, {heart - (across * 0.5f), glm::vec2(across)},
-            {.color = {1.0f, 1.0f, 1.0f, wounds.blot}, .rotation = std::atan2(wounds.toward.y, wounds.toward.x)});
+        canvas.DrawImage(hud.hurtBlot, {heart - (across * 0.5f), glm::vec2(across)},
+                         {.color = {tint.r, tint.g, tint.b, tint.a * wounds.blot},
+                          .rotation = std::atan2(wounds.toward.y, wounds.toward.x)});
+    }
+    if (!style.screen) {
+        // Nothing but a mark at what the action button would be used on, and what was last said.
+        const PromptMark mark = MarkOf(player.use.kind);
+        if (mark != PromptMark::None && !player.dead && style.markAt.has_value() && !hud.marks.IsNull()) {
+            const glm::vec2 at = glm::clamp(*style.markAt, glm::vec2(kMarkSize), size - kMarkSize);
+            const float cell = mark == PromptMark::Hand ? 0.0f : 0.5f;
+            canvas.DrawImage(hud.marks, {at - (kMarkSize * 0.5f), glm::vec2(kMarkSize)},
+                             {.source = {{cell, 0.0f}, {0.5f, 1.0f}}, .color = {1.0f, 1.0f, 1.0f, kMarkAlpha}});
+        }
+        DrawMessage(canvas, hud, player);
+        return;
     }
     if (!player.dead && !player.holstered && player.showCrosshair) {
         canvas.DrawImage(hud.crosshair, {center - (kCrosshairSize * 0.5f), glm::vec2(kCrosshairSize)},
@@ -250,16 +314,7 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std
                          .shadowColor = kShadow});
     }
 
-    // The last message fades out over its final second.
-    if (player.messageTime > 0.0f && !player.message.empty()) {
-        const float alpha = std::min(player.messageTime, 1.0f);
-        canvas.DrawText(*hud.font, T(hud, player.message), {center.x, center.y - 120.0f},
-                        {.size = kMessageSize,
-                         .color = {1.0f, 0.85f, 0.4f, alpha},
-                         .horizontal = ui::Align::Center,
-                         .vertical = ui::Align::Center,
-                         .shadowColor = {0.0f, 0.0f, 0.0f, 0.6f * alpha}});
-    }
+    DrawMessage(canvas, hud, player);
 }
 
 game::MenuChoice DrawDeathScreen(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const HudAssets& hud,
