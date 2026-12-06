@@ -79,7 +79,10 @@ public:
                                                            // marked where it is, and the house's own sound.
                                                            .hud = false,
                                                            .marks = std::string(kMarks),
-                                                           .demoTrack = false})) {
+                                                           .demoTrack = false,
+                                                           // The house is the villain (ADR-0194): it has a mind,
+                                                           // which its front door's slam wakes.
+                                                           .house = true})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.
