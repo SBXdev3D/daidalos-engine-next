@@ -55,6 +55,13 @@ struct FactoryOptions {
     std::string voice;
     /// Whether the player can jump (ADR-0192). The jump button still skips scenes when not.
     bool jumps = true;
+    /// The factory's heads-up display (ADR-0193). Without it, the player's state is heard and seen in the world, and
+    /// what the action button would be used on is marked where it is, with the marks below.
+    bool hud = true;
+    /// The marks' texture under the assets, as HudAssets::marks; empty for the button's text.
+    std::string marks;
+    /// The old demo's music track low under the score (ADR-0068); a game with its own sound has none (ADR-0193).
+    bool demoTrack = true;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms

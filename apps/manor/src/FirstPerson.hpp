@@ -160,7 +160,7 @@ struct FirstPersonSetup {
 [[nodiscard]] daidalos::core::Result<void> AddFirstPerson(daidalos::scene::Scene& scene, const FirstPersonSetup& setup);
 
 /// The first person's reticle: a dot and four ticks, apart by how wide the shots would go, at the hip only. With
-/// the sights raised, they are the reticle.
+/// the sights raised, they are the reticle. Without the HUD (ADR-0193) only on manor.hip_reticle.
 void DrawFirstPersonReticle(daidalos::ui::Canvas& canvas, daidalos::scene::Scene& scene);
 
 } // namespace manor

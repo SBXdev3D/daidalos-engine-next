@@ -185,3 +185,15 @@ TEST(BalanceTest, TheDeadCanBeWalkedRoundButNotWhatRunsFasterOrHasAHide) {
     late[0].suppliesFirst = false;
     EXPECT_EQ(sandbox::PlayThrough(late, weak, false).end, Playthrough::End::OutOfRounds);
 }
+
+// The inventory says how she is in a word (ADR-0193): danger where she limps, caution before it.
+TEST(BalanceTest, HerConditionIsAWordNotANumber) {
+    using sandbox::Condition;
+    using sandbox::ConditionOf;
+    EXPECT_EQ(ConditionOf(100), Condition::Fine);
+    EXPECT_EQ(ConditionOf(71), Condition::Fine);
+    EXPECT_EQ(ConditionOf(70), Condition::Caution);
+    EXPECT_EQ(ConditionOf(36), Condition::Caution);
+    EXPECT_EQ(ConditionOf(35), Condition::Danger);
+    EXPECT_EQ(ConditionOf(1), Condition::Danger);
+}

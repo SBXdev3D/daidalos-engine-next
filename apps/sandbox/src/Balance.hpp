@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
@@ -17,6 +18,17 @@ struct Breed;
 inline constexpr int kMaxHealth = 100;
 inline constexpr int kHandgunAmmoBonus = 12;
 inline constexpr int kRifleAmmoBonus = 10;
+
+/// How the player is, as the inventory says it without a number (ADR-0193), after the first Resident Evil: fine;
+/// caution from 70 down; danger from 35 down, where she limps and the wound stays at the edges of the view.
+enum class Condition : std::uint8_t { Fine, Caution, Danger };
+inline constexpr int kCautionHealth = 70;
+inline constexpr int kDangerHealth = 35;
+[[nodiscard]] constexpr Condition ConditionOf(int health) {
+    return health <= kDangerHealth    ? Condition::Danger
+           : health <= kCautionHealth ? Condition::Caution
+                                      : Condition::Fine;
+}
 
 /// The difficulties a game with an inventory is played on (ADR-0167), as its settings, its saves and its text keys
 /// (difficulty.<name>) name them. On the hard one a blow takes half as much again, a level holds less (what it

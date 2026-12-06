@@ -30,6 +30,8 @@ constexpr std::string_view kInvestigator = "Manor/Characters/investigator/invest
 constexpr std::string_view kPistol = "Factory/Weapons/pistol_9mm/pistol_9mm.gltf";
 /// The same pistol with the hands that hold it (ADR-0178), for the first person.
 constexpr std::string_view kHands = "Factory/Weapons/pistol_9mm/pistol_9mm_hands.gltf";
+/// What the action button would be used on is marked with these, a hand and an eye (ADR-0193).
+constexpr std::string_view kMarks = "Manor/UI/marks.png";
 /// The flashlight's candela (ADR-0187). The house is exposed at EV 0 for its candles, three stops over the factory's
 /// EV 3, and the factory's 1090 cd burnt out whatever it lit.
 constexpr float kFlashlightCandela = 180.0f;
@@ -71,7 +73,13 @@ public:
                                                            .voice = "Manor/Sounds/Voice",
                                                            // She does not jump (ADR-0192): the button only skips
                                                            // the scenes.
-                                                           .jumps = false})) {
+                                                           .jumps = false,
+                                                           // Nothing on the screen but the house (ADR-0193): her
+                                                           // state in her body and her voice, what she can use
+                                                           // marked where it is, and the house's own sound.
+                                                           .hud = false,
+                                                           .marks = std::string(kMarks),
+                                                           .demoTrack = false})) {
         const std::span<const game::Control> factory = m_factory->Controls();
         m_controls.assign(factory.begin(), factory.end());
         // The house is saved at its typewriters (ADR-0152): the factory's quick save and load are not offered.
@@ -117,6 +125,11 @@ public:
                                           "See the investigator from behind (ADR-0144), not through her eyes "
                                           "(ADR-0177); read at startup")
                             .Get();
+        m_hipReticle = app.CVars()
+                           .Obtain<bool>("manor.hip_reticle", false,
+                                         "Show the first person's reticle at the hip (ADR-0177); without it the "
+                                         "raised sights are the only one (ADR-0193)")
+                           .Get();
         if (!m_thirdPerson) {
             // No shoulder to swap: the control leaves the options.
             std::erase_if(m_controls, [](const game::Control& control) { return control.id == "swap_shoulder"; });
@@ -181,7 +194,8 @@ public:
         m_factory->DrawHud(canvas, scene);
         if (m_thirdPerson) {
             DrawReticle(canvas, scene);
-        } else {
+        } else if (m_hipReticle) {
+            // Without the HUD (ADR-0193) the sights are the only reticle, unless asked for at the hip.
             DrawFirstPersonReticle(canvas, scene);
         }
     }
@@ -237,6 +251,7 @@ private:
     std::vector<game::Control> m_controls;
     bool m_holdAim = false;
     bool m_thirdPerson = false;
+    bool m_hipReticle = false;
     std::string m_give;
     std::string m_openScreen;
 };
