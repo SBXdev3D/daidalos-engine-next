@@ -239,7 +239,8 @@ public:
                                                                     .flashlightCandela = m_options.flashlightCandela,
                                                                     .startHolstered = m_options.startHolstered,
                                                                     .voice = m_options.voice,
-                                                                    .jumps = m_options.jumps});
+                                                                    .jumps = m_options.jumps,
+                                                                    .house = m_options.house});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -466,6 +467,33 @@ public:
             ImGui::TextDisabled("WASD: move. Shift: run. Space: jump. C: crouch. E: use. F: flashlight.");
             ImGui::TextDisabled("Esc: menu. F5: restart. Tab: free the mouse.");
             ImGui::TextDisabled("Left button: fire. R: reload. 1, 2, Q or the wheel: weapons.");
+        });
+        // The house's mind (ADR-0194): its mood and what it measures of her, and a way to wake it or end its rest.
+        tools->AddWindow("House", [&app] {
+            scene::Scene* current = app.CurrentScene();
+            if (current == nullptr) {
+                return;
+            }
+            current->World().Each<sandbox::House, sandbox::Player>(
+                [](ecs::Entity /*entity*/, sandbox::House& house, const sandbox::Player& player) {
+                    ImGui::Text("Mood: %s%s", std::string(game::NameOf(house.mind.Mood())).c_str(),
+                                house.woken ? "" : " (asleep)");
+                    ImGui::ProgressBar(house.mind.Menace(), ImVec2(-1.0f, 0.0f), "menace");
+                    ImGui::ProgressBar(player.fear, ImVec2(-1.0f, 0.0f), "her fear");
+                    ImGui::Text("Rest %.0f s, clock %.0f s", house.mind.Rest(), house.mind.Clock());
+                    ImGui::Text("Dark %.2f, noise %.2f, %.0f%% of the house", house.darkness, house.noise,
+                                house.progress * 100.0f);
+                    if (!house.woken && ImGui::Button("Wake it")) {
+                        house.woken = true;
+                    }
+                    if (ImGui::Button("Fill its menace")) {
+                        house.mind.SetMenace(1.0f);
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("End its rest")) {
+                        house.mind.EndRest();
+                    }
+                });
         });
         tools->AddInspector<sandbox::Player>("Player", [](sandbox::Player& player) {
             ImGui::SliderInt("Health", &player.health, 0, 200);

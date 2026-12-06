@@ -1,10 +1,11 @@
 # What every game shares (ADR-0140): the shell of menus, options, loading, saves' keys, photo mode and captions, the
-# controls that players rebind, and the flashlight's beam. The factory (apps/sandbox) and the manor (apps/manor) are
+# controls that players rebind, the flashlight's beam, and the house's mind (ADR-0194). The factory (apps/sandbox) and the manor (apps/manor) are
 # its rules.
 add_library(game STATIC
     include/game/Controls.hpp
     include/game/Credits.hpp
     include/game/Flashlight.hpp
+    include/game/House.hpp
     include/game/Interface.hpp
     include/game/Menus.hpp
     include/game/PhotoMode.hpp
@@ -12,6 +13,7 @@ add_library(game STATIC
     src/Controls.cpp
     src/Credits.cpp
     src/Flashlight.cpp
+    src/House.cpp
     src/Interface.cpp
     src/Menus.cpp
     src/PhotoMode.cpp
