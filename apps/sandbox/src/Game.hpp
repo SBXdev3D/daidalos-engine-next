@@ -62,6 +62,8 @@ struct FactoryOptions {
     std::string marks;
     /// The old demo's music track low under the score (ADR-0068); a game with its own sound has none (ADR-0193).
     bool demoTrack = true;
+    /// The house has a mind (ADR-0194): her fear is kept, and the house's mood, which its events need (ADR-0195).
+    bool house = false;
 };
 
 /// The factory's rules of the shared game shell (ADR-0140), under a game's identity. The manor plays its grey rooms
