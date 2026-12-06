@@ -1,6 +1,6 @@
 # Proposal: the manor's feel, the house as the villain
 
-*2026-12-06. Proposed. The owner finds the manor's feel "average" and asked for proposals on four points:*
+*2026-12-06. Accepted on 2026-12-06, not started (the owner will say when). The owner finds the manor's feel "average" and asked for proposals on four points:*
 
 - *Feeling that you are her, not only playing her.*
 - *Being immersed in the manor.*
@@ -14,6 +14,7 @@
 - *Doors stay RE style, on the action button, but her body can push an unlatched door open.*
 - *The HUD goes completely.*
 - *No safe room is ever betrayed: safe rooms stay safe.*
+- *The plan is approved as written, the aim reticle kept while aiming. The steps stop for the owner's review after 31.4 and after 31.6.*
 
 *Sizes are guesses from reading the code.*
 
