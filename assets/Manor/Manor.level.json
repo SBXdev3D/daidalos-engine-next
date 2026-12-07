@@ -72261,6 +72261,1197 @@
         "volume": "0.7",
         "ducking": "0.5"
       }
+    },
+    {
+      "name": "Hall armchair turned",
+      "model": "Props/armchair/armchair.gltf",
+      "transform": {
+        "translation": [
+          4.55,
+          0.0004,
+          -6.75
+        ],
+        "rotation": [
+          0.0,
+          0.9510565,
+          0.0,
+          -0.309017
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.5321,
+          -0.0344
+        ],
+        "size": [
+          0.8484,
+          1.0651,
+          0.7658
+        ]
+      },
+      "id": 2693
+    },
+    {
+      "id": 2694,
+      "name": "House stage hall armchair turned to the stairs",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.12",
+        "target": "Hall armchair #50",
+        "show": "Hall armchair turned"
+      }
+    },
+    {
+      "id": 2695,
+      "name": "House stage hall portrait gone",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.22",
+        "target": "Hall portrait geest frame #1",
+        "show": ""
+      }
+    },
+    {
+      "id": 2696,
+      "name": "Hall footprint 1",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.291,
+          0.0,
+          -0.814
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2697,
+      "name": "Hall footprint 2",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.58,
+          0.0,
+          -1.329
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2698,
+      "name": "Hall footprint 3",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.434,
+          0.0,
+          -1.9
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2699,
+      "name": "Hall footprint 4",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.723,
+          0.0,
+          -2.414
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2700,
+      "name": "Hall footprint 5",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.577,
+          0.0,
+          -2.986
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2701,
+      "name": "Hall footprint 6",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.866,
+          0.0,
+          -3.5
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2702,
+      "name": "Hall footprint 7",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.72,
+          0.0,
+          -4.071
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2703,
+      "name": "Hall footprint 8",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          1.009,
+          0.0,
+          -4.586
+        ],
+        "rotation": [
+          -0.7055945,
+          -0.0462215,
+          -0.0462215,
+          0.7055945
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2704,
+      "name": "House stage hall wet footprints",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.32",
+        "target": "",
+        "show": "Hall footprint 1, Hall footprint 2, Hall footprint 3, Hall footprint 4, Hall footprint 5, Hall footprint 6, Hall footprint 7, Hall footprint 8"
+      }
+    },
+    {
+      "name": "Dining place on the hall's fire table",
+      "model": "Props/Detail/place_setting.gltf",
+      "transform": {
+        "translation": [
+          4.0,
+          0.551,
+          -8.2
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "id": 2705
+    },
+    {
+      "id": 2706,
+      "name": "House stage hall table set for one",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.42",
+        "target": "",
+        "show": "Dining place on the hall's fire table"
+      }
+    },
+    {
+      "id": 2707,
+      "name": "House stage hall fire out",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.55",
+        "target": "Hall fire #30, Hall fire light #31, Hall fire sound #32",
+        "show": ""
+      }
+    },
+    {
+      "name": "Dining chair north -14.2 in the hall",
+      "model": "Props/gothic_chair/gothic_chair.gltf",
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          -4.2
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.1354,
+          -0.0379
+        ],
+        "size": [
+          0.6882,
+          2.2735,
+          0.6585
+        ]
+      },
+      "id": 2708
+    },
+    {
+      "id": 2709,
+      "name": "House stage hall chair facing the door",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.7",
+        "target": "",
+        "show": "Dining chair north -14.2 in the hall"
+      }
+    },
+    {
+      "name": "Dining shards by the table",
+      "model": "Props/Detail/shards.gltf",
+      "transform": {
+        "translation": [
+          -12.4,
+          -0.001,
+          -5.9
+        ],
+        "rotation": [
+          0.0,
+          0.3420201,
+          0.0,
+          0.9396926
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "id": 2710
+    },
+    {
+      "id": 2711,
+      "name": "House stage dining plate broken",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.3",
+        "target": "",
+        "show": "Dining shards by the table"
+      }
+    },
+    {
+      "id": 2712,
+      "name": "Dining footprint 1",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -7.783,
+          0.0,
+          -3.291
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2713,
+      "name": "Dining footprint 2",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -8.508,
+          0.0,
+          -3.4
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2714,
+      "name": "Dining footprint 3",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -9.165,
+          0.0,
+          -3.073
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2715,
+      "name": "Dining footprint 4",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -9.89,
+          0.0,
+          -3.181
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2716,
+      "name": "Dining footprint 5",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -10.546,
+          0.0,
+          -2.855
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2717,
+      "name": "Dining footprint 6",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -11.272,
+          0.0,
+          -2.963
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2718,
+      "name": "Dining footprint 7",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -11.928,
+          0.0,
+          -2.637
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2719,
+      "name": "Dining footprint 8",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -12.654,
+          0.0,
+          -2.745
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2720,
+      "name": "Dining footprint 9",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -13.31,
+          0.0,
+          -2.419
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2721,
+      "name": "Dining footprint 10",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -14.035,
+          0.0,
+          -2.527
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2722,
+      "name": "Dining footprint 11",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -14.692,
+          0.0,
+          -2.2
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_left.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2723,
+      "name": "Dining footprint 12",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -15.417,
+          0.0,
+          -2.309
+        ],
+        "rotation": [
+          -0.4593576,
+          0.5375785,
+          0.5375785,
+          0.4593576
+        ],
+        "scale": [
+          0.15,
+          0.3,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "Decals/footprint_right.png",
+        "color": [
+          0.015,
+          0.012,
+          0.01
+        ],
+        "roughness": 0.12,
+        "opacity": 0.95
+      }
+    },
+    {
+      "id": 2724,
+      "name": "House stage dining wet footprints",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.6",
+        "target": "",
+        "show": "Dining footprint 1, Dining footprint 2, Dining footprint 3, Dining footprint 4, Dining footprint 5, Dining footprint 6, Dining footprint 7, Dining footprint 8, Dining footprint 9, Dining footprint 10, Dining footprint 11, Dining footprint 12"
+      }
+    },
+    {
+      "name": "Drawing piano stool pulled out",
+      "model": "Props/Made/piano_stool.gltf",
+      "transform": {
+        "translation": [
+          9.3,
+          0.0,
+          -6.9
+        ],
+        "rotation": [
+          0.0,
+          -0.5735764,
+          0.0,
+          0.819152
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.2625,
+          0.0
+        ],
+        "size": [
+          0.4,
+          0.525,
+          0.3939
+        ]
+      },
+      "id": 2725
+    },
+    {
+      "id": 2726,
+      "name": "House stage drawing stool pulled out",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.25",
+        "target": "Drawing piano stool #32",
+        "show": "Drawing piano stool pulled out"
+      }
+    },
+    {
+      "name": "Drawing piano bust turned",
+      "model": "Props/marble_bust/marble_bust.gltf",
+      "transform": {
+        "translation": [
+          10.1,
+          1.2899,
+          -8.56
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.013,
+          0.2575,
+          0.0053
+        ],
+        "size": [
+          0.2717,
+          0.5149,
+          0.2997
+        ]
+      },
+      "id": 2727
+    },
+    {
+      "id": 2728,
+      "name": "House stage drawing bust turned",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "4",
+        "cost": "0.1",
+        "startle": "0.0",
+        "near": "1000",
+        "after": "0.5",
+        "target": "Drawing piano bust #34",
+        "show": "Drawing piano bust turned"
+      }
+    },
+    {
+      "id": 2729,
+      "name": "House wakes the dogs",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          30.0,
+          1.5,
+          -47.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "awake",
+        "weight": "8",
+        "once": "true",
+        "cost": "0.1",
+        "startle": "0.1",
+        "near": "1000",
+        "clip": "Manor/Sounds/House/howl.wav",
+        "volume": "1.4",
+        "reach": "120"
+      }
+    },
+    {
+      "id": 2730,
+      "name": "House sends its dead",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "send",
+        "needs": "awake",
+        "weight": "1",
+        "cooldown": "240",
+        "cost": "0.4",
+        "startle": "0.1",
+        "near": "30",
+        "clip": "Manor/Sounds/House/creak.wav",
+        "volume": "0.7"
+      }
     }
   ],
   "environment": {
