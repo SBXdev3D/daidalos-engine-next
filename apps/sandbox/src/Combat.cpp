@@ -2277,6 +2277,31 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     }
 }
 
+bool SendZombie(scene::Scene& scene, ecs::Entity playerEntity, float within,
+                const std::function<bool(const glm::vec3&)>& unseen) {
+    // Not one already in the room with her: it would be seen setting off.
+    constexpr float kSentFrom = 8.0f;
+    ecs::World& world = scene.World();
+    const glm::vec3 feet = world.Get<Player>(playerEntity).feet;
+    Zombie* sent = nullptr;
+    float nearest = within;
+    world.Each<Zombie>([&](ecs::Entity /*entity*/, Zombie& zombie) {
+        const bool idle = zombie.state == ZombieState::Waiting || zombie.state == ZombieState::Patrolling;
+        const float distance = glm::distance(zombie.feet, feet);
+        if (!idle || zombie.asleep || zombie.lying || zombie.heard.has_value() || distance < kSentFrom ||
+            distance >= nearest || !unseen(zombie.feet + (math::kUp * 1.2f))) {
+            return;
+        }
+        sent = &zombie;
+        nearest = distance;
+    });
+    if (sent == nullptr) {
+        return false;
+    }
+    sent->heard = feet;
+    return true;
+}
+
 void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view name) {
     ecs::World& world = scene.World();
     const glm::vec3 playerFeet = world.Get<Player>(playerEntity).feet;

@@ -60,6 +60,25 @@ TEST(HouseEvents, UnknownActsAreNotEventsAndSwapsHappenOnce) {
     EXPECT_FLOAT_EQ(door->weight, 1.0f);
 }
 
+TEST(HouseEvents, StagesWaitForHerProgressAndTheDeadAreSent) {
+    // A stage of a room on her revisits (ADR-0196): it waits for her to have gone this far through the house.
+    const std::optional<HouseEvent> stage =
+        Read({{"event", "swap"}, {"after", "0.42"}, {"show", "Dining place hall copy"}});
+    ASSERT_TRUE(stage.has_value());
+    EXPECT_FLOAT_EQ(stage->after, 0.42f);
+    EXPECT_EQ(stage->show, (std::vector<std::string>{"Dining place hall copy"}));
+    EXPECT_TRUE(stage->targets.empty());
+    // The dead it sends come from as far as its near; the dogs it wakes are heard from far.
+    const std::optional<HouseEvent> send = Read({{"event", "send"}, {"needs", "awake"}, {"near", "30"}});
+    ASSERT_TRUE(send.has_value());
+    EXPECT_EQ(send->act, HouseAct::Send);
+    EXPECT_FLOAT_EQ(send->near, 30.0f);
+    EXPECT_FLOAT_EQ(send->after, 0.0f);
+    const std::optional<HouseEvent> howl = Read({{"event", "sound"}, {"reach", "120"}});
+    ASSERT_TRUE(howl.has_value());
+    EXPECT_FLOAT_EQ(howl->reach, 120.0f);
+}
+
 TEST(HouseEvents, TargetsNameOneOrAllThatStartSo) {
     EXPECT_TRUE(NameMatches("Door Kitchen - Pantry", "Door Kitchen - Pantry"));
     EXPECT_FALSE(NameMatches("Door Kitchen", "Door Kitchen - Pantry"));

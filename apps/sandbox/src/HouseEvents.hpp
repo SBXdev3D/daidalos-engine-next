@@ -44,6 +44,8 @@ enum class HouseAct : std::uint8_t {
     Steps,
     /// The house exhales: the draughts around gust, the curtains lift, and its breath is heard.
     Exhale,
+    /// It sends one of its dead, out of her sight, to where she is (ADR-0196).
+    Send,
 };
 [[nodiscard]] std::optional<HouseAct> HouseActOf(std::string_view name);
 [[nodiscard]] std::optional<game::HouseMood> HouseMoodOf(std::string_view name);
@@ -66,14 +68,19 @@ struct HouseEvent {
     float cost = 0.3f;
     bool peak = false;
     float startle = 0.1f;
-    /// Meters from her within which it is noticed: farther, it waits.
+    /// Meters from her within which it is noticed: farther, it waits. For the dead it sends, how far they may come
+    /// from.
     float near = 14.0f;
+    /// Her progress through the house (ADR-0194), from 0 to 1, before which it does not happen: a room's stages on
+    /// her revisits (ADR-0196).
+    float after = 0.0f;
     /// It happens only out of her sight (InView, and walls): what moves, goes out or appears. Sounds need not.
     bool unseen = true;
     /// The level's entities it acts on, by name; a name ending in * names all that start so. One of them, possible
     /// now, is chosen each time.
     std::vector<std::string> targets;
-    /// A swap's entities shown as its targets are hidden, and a circuit's name.
+    /// A swap's entities shown as its targets are hidden (with their flames, lamps, sounds and decals), and a circuit's
+    /// name.
     std::vector<std::string> show;
     std::string circuit;
     /// The map rooms (ADR-0151) she must be in for it, if any: a circuit's own, the rooms under a floor for steps
@@ -82,6 +89,8 @@ struct HouseEvent {
     /// Its sound, under the assets, how loud, where, and how much it lowers the music and the ambience while it plays.
     std::string clip;
     float volume = 1.0f;
+    /// Meters its sound carries (audio::PlayOptions::maxDistance): far, for the kennels' dogs heard from the house.
+    float reach = 35.0f;
     HousePlace place = HousePlace::Here;
     float ducking = 0.0f;
     /// When it last happened, on the mind's clock, and on which target: a candle that went out stays out, a swap stays
@@ -121,6 +130,9 @@ struct HouseDraught {
 
 /// Finds the events' targets and clips, and hides what swaps show, once the level is built.
 void PrepareHouseEvents(daidalos::scene::Scene& scene);
+
+/// Every stage (a swap that waits for her progress, ADR-0196) made at once, silently, for a developer's look.
+void MakeAllStages(daidalos::scene::Scene& scene);
 
 /// Lets the house act (ADR-0195), on the player's House: a few times a second, when its mind may, one of the events
 /// possible now, chosen by game::ChooseEvent, is done.
