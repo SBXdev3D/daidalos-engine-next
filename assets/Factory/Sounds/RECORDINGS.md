@@ -69,6 +69,7 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Manor/Sounds/House/exhale.wav` | [Wind howling, Wind whispering, Wind whistles through my door](https://freesound.org/s/728737/) | Borgory |
 | `Manor/Sounds/House/candle_out.wav` | [blowing out candle.wav](https://freesound.org/s/242867/) | Reitanna |
 | `Manor/Sounds/House/chair.wav` | [Wooden chair, slide scrape on wood floor.wav](https://freesound.org/s/188204/) | SpliceSound |
+| `Manor/Sounds/House/howl.wav` | [Dog singing during the night (Brazil)](https://freesound.org/s/463694/) | felix.blume |
 | `Manor/Sounds/Voice/hurt_1.wav`, `Manor/Sounds/Voice/hurt_2.wav`, `Manor/Sounds/Voice/hurt_3.wav`, `Manor/Sounds/Voice/hurt_4.wav` | [Female Battle Cries v1 mp3.mp3](https://freesound.org/s/439516/) | Volonda |
 | `Manor/Sounds/Voice/die.wav` | [Girl_Screams_Raw_File_mp3_v1.mp3](https://freesound.org/s/439518/) | Volonda |
 | `Ambience/rain.wav` | [Rain on roofs](https://freesound.org/s/669487/) | xkeril |

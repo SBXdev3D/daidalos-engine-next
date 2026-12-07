@@ -2506,6 +2506,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             house.mind = game::HouseMind(
                 {.growth = 0.05f, .awakeProgress = 0.0f, .hostileProgress = 0.0f, .rest = 4.0f, .peakRest = 8.0f});
             house.woken = true;
+            house.restless = true;
         }
     }
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
@@ -2863,6 +2864,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     world.Add<BodySurfaces>(playerEntity, std::move(surfaces));
     RestPickups(world);
     PrepareHouseEvents(scene);
+    if (options.allStages) {
+        MakeAllStages(scene);
+    }
     // The rooms whose light is off as the game starts (ADR-0183); the others' switches stand at on.
     std::vector<std::string> allCircuits;
     world.Each<LightSwitch>(
@@ -3307,9 +3311,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                        : state.running        ? 0.6f
                        : walking              ? (state.crouching ? 0.05f : 0.2f)
                                               : 0.0f;
-        house->progress = state.mapRooms.empty() ? 0.0f
-                                                 : static_cast<float>(state.visitedRooms.size()) /
-                                                       static_cast<float>(state.mapRooms.size());
+        house->progress = house->restless          ? 1.0f
+                          : state.mapRooms.empty() ? 0.0f
+                                                   : static_cast<float>(state.visitedRooms.size()) /
+                                                         static_cast<float>(state.mapRooms.size());
         house->mind.Update({.seconds = seconds,
                             .progress = house->progress,
                             .fear = state.fear,

@@ -350,6 +350,8 @@ struct House {
     /// In the quiet: awake, with no dead about, out of the safe rooms. The score falls to a murmur, and only the house
     /// is heard.
     bool quiet = false;
+    /// For a developer's test (ADR-0195): as if she had been through the whole house, so that every stage may come.
+    bool restless = false;
     /// For the random choices: which event, which target, which side.
     std::uint32_t seed = 0x9E3779B9u;
 };
@@ -520,6 +522,8 @@ struct BuildOptions {
     /// (ADR-0195), it hardly rests and does not wait for her to go further.
     bool house = false;
     bool restlessHouse = false;
+    /// For a look at what the house does to its rooms (ADR-0196): every stage made as the level starts.
+    bool allStages = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,
