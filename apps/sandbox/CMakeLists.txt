@@ -18,6 +18,8 @@ add_library(sandbox_game STATIC
     src/FilesScreen.hpp
     src/Game.cpp
     src/Game.hpp
+    src/HouseEvents.cpp
+    src/HouseEvents.hpp
     src/Hud.cpp
     src/Hud.hpp
     src/Inventory.cpp

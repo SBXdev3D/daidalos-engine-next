@@ -100,6 +100,7 @@ public:
     [[nodiscard]] float Rest() const { return m_rest; }
     /// Seconds since it woke, the clock its events are timed by.
     [[nodiscard]] float Clock() const { return m_clock; }
+    [[nodiscard]] const HouseTuning& Tuning() const { return m_tuning; }
 
     /// Whether an event that needs a mood may happen now: the house is that awake, not resting, she is not in a safe
     /// room, and not already too afraid.
