@@ -21,6 +21,7 @@
 #include <sstream>
 #include <utility>
 
+#include "Combat.hpp"
 #include "Factory.hpp"
 #include "Map.hpp"
 
@@ -89,11 +90,26 @@ std::string NameOf(ecs::World& world, ecs::Entity entity) {
     return name != nullptr ? name->value : std::string{};
 }
 
-void Show(ecs::World& world, ecs::Entity entity, bool shown) {
+void Show(scene::Scene& scene, ecs::Entity entity, bool shown) {
+    ecs::World& world = scene.World();
     scene::RayVisibility& visibility = world.Has<scene::RayVisibility>(entity)
                                            ? world.Get<scene::RayVisibility>(entity)
                                            : world.Add<scene::RayVisibility>(entity);
     visibility = {shown, shown, shown, shown};
+    // What it gives off goes with it: a fire's flames, light and crackle; a decal.
+    if (scene::Decal* decal = world.TryGet<scene::Decal>(entity)) {
+        decal->enabled = shown;
+    }
+    if (scene::ParticleEmitter* emitter = world.TryGet<scene::ParticleEmitter>(entity)) {
+        emitter->enabled = shown;
+    }
+    if (scene::Light* light = world.TryGet<scene::Light>(entity)) {
+        light->enabled = shown;
+    }
+    if (scene::SoundEmitter* sound = world.TryGet<scene::SoundEmitter>(entity)) {
+        sound->volume = shown ? std::max(sound->volume, 0.0f) : 0.0f;
+        scene.Sounds().SetVolume(sound->voice, sound->volume);
+    }
 }
 
 /// A flame goes out, and the lamps beside it.
@@ -111,15 +127,15 @@ void Snuff(ecs::World& world, ecs::Entity flame) {
 }
 
 /// What a swap or a candle left, put back silently, as a save had it.
-void Lasting(ecs::World& world, const HouseEvent& event, ecs::Entity target) {
+void Lasting(scene::Scene& scene, const HouseEvent& event, ecs::Entity target) {
     if (event.act == HouseAct::Candle) {
-        Snuff(world, target);
+        Snuff(scene.World(), target);
     } else if (event.act == HouseAct::Swap) {
         for (const ecs::Entity hidden : event.found) {
-            Show(world, hidden, false);
+            Show(scene, hidden, false);
         }
         for (const ecs::Entity shown : event.shown) {
-            Show(world, shown, true);
+            Show(scene, shown, true);
         }
     }
 }
@@ -132,8 +148,11 @@ struct Possible {
 
 std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity, const HouseEvent& event,
                                    ecs::Entity eventEntity, ecs::Entity target, const glm::vec3& eye,
-                                   const Player& player) {
+                                   const Player& player, float progress) {
     ecs::World& world = scene.World();
+    if (progress < event.after) {
+        return std::nullopt;
+    }
     if (!event.rooms.empty()) {
         const MapRoom* here = RoomAt(player.mapRooms, player.feet + (math::kUp * 0.5f));
         if (here == nullptr || std::ranges::find(event.rooms, here->id) == event.rooms.end()) {
@@ -166,21 +185,38 @@ std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity
             return std::nullopt;
         }
         break;
-    case HouseAct::Swap:
+    case HouseAct::Swap: {
         if (event.last.has_value()) {
             return std::nullopt;
         }
+        // All it hides and all it shows, out of her sight: a trail of footprints, a whole room's change.
+        const auto unseen = [&](const ecs::Entity entity) {
+            return OutOfSight(scene, playerEntity, PlaceOf(world, entity), 0.5f);
+        };
+        if (!std::ranges::all_of(event.found, unseen) || !std::ranges::all_of(event.shown, unseen)) {
+            return std::nullopt;
+        }
+        const std::vector<ecs::Entity>& some = event.found.empty() ? event.shown : event.found;
+        if (!some.empty()) {
+            place = PlaceOf(world, some.front());
+        }
         break;
+    }
     case HouseAct::Sound:
     case HouseAct::Steps:
     case HouseAct::Exhale:
+        break;
+    case HouseAct::Send:
+        // Where she is: whether one of the dead can come is known only as it is sent.
+        place = eye;
         break;
     }
     if (glm::distance(place, eye) > event.near) {
         return std::nullopt;
     }
-    const bool moves = event.act != HouseAct::Sound && event.act != HouseAct::Steps && event.act != HouseAct::Exhale &&
-                       event.act != HouseAct::Circuit;
+    // What moves before her, as she might turn: a swap checked all it changes above; the dead it sends are checked as
+    // they are sent.
+    const bool moves = event.act == HouseAct::Door || event.act == HouseAct::Slam || event.act == HouseAct::Candle;
     if (event.unseen && moves && !OutOfSight(scene, playerEntity, place, 0.5f)) {
         return std::nullopt;
     }
@@ -188,15 +224,18 @@ std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity
 }
 
 /// The event done, on its target.
-void Do(scene::Scene& scene, House& house, HouseEvent& event, const Possible& on, const glm::vec3& eye,
-        const glm::vec3& look) {
+bool Do(scene::Scene& scene, ecs::Entity playerEntity, House& house, HouseEvent& event, const Possible& on,
+        const glm::vec3& eye, const glm::vec3& look) {
     ecs::World& world = scene.World();
     const auto play = [&](std::optional<glm::vec3> at, float delay = 0.0f, std::size_t which = 0) {
         if (event.sounds.empty()) {
             return;
         }
-        scene.Sounds().Play(event.sounds[which % event.sounds.size()],
-                            {.position = at, .volume = event.volume, .ducking = event.ducking, .delay = delay});
+        scene.Sounds().Play(event.sounds[which % event.sounds.size()], {.position = at,
+                                                                        .volume = event.volume,
+                                                                        .maxDistance = event.reach,
+                                                                        .ducking = event.ducking,
+                                                                        .delay = delay});
     };
     switch (event.act) {
     case HouseAct::Door:
@@ -218,7 +257,7 @@ void Do(scene::Scene& scene, House& house, HouseEvent& event, const Possible& on
         play(on.place);
         break;
     case HouseAct::Swap:
-        Lasting(world, event, on.target);
+        Lasting(scene, event, on.target);
         play(on.place);
         break;
     case HouseAct::Sound:
@@ -239,20 +278,30 @@ void Do(scene::Scene& scene, House& house, HouseEvent& event, const Possible& on
         house.exhaleLeft = kExhaleSeconds;
         play(std::nullopt);
         break;
+    case HouseAct::Send:
+        if (!SendZombie(scene, playerEntity, event.near, [&scene, playerEntity](const glm::vec3& place) {
+                return OutOfSight(scene, playerEntity, place, 0.5f);
+            })) {
+            return false;
+        }
+        play(PlaceOfSound(HousePlace::Near, eye, look, Random(house)));
+        break;
     }
+    return true;
 }
 
 } // namespace
 
 std::optional<HouseAct> HouseActOf(std::string_view name) {
-    static constexpr std::array<std::pair<std::string_view, HouseAct>, 8> kActs{{{"door", HouseAct::Door},
+    static constexpr std::array<std::pair<std::string_view, HouseAct>, 9> kActs{{{"door", HouseAct::Door},
                                                                                  {"slam", HouseAct::Slam},
                                                                                  {"candle", HouseAct::Candle},
                                                                                  {"circuit", HouseAct::Circuit},
                                                                                  {"swap", HouseAct::Swap},
                                                                                  {"sound", HouseAct::Sound},
                                                                                  {"steps", HouseAct::Steps},
-                                                                                 {"exhale", HouseAct::Exhale}}};
+                                                                                 {"exhale", HouseAct::Exhale},
+                                                                                 {"send", HouseAct::Send}}};
     for (const auto& [text, act] : kActs) {
         if (text == name) {
             return act;
@@ -286,6 +335,7 @@ std::optional<HouseEvent> ReadHouseEvent(std::string_view name,
     event.peak = tag("peak") == "true";
     event.startle = Number(tag("startle"), event.startle);
     event.near = Number(tag("near"), event.near);
+    event.after = Number(tag("after"), event.after);
     event.unseen = tag("unseen") != "false";
     event.targets = Names(tag("target"));
     event.show = Names(tag("show"));
@@ -293,6 +343,7 @@ std::optional<HouseEvent> ReadHouseEvent(std::string_view name,
     event.rooms = Names(tag("rooms"));
     event.clip = std::string(tag("clip"));
     event.volume = Number(tag("volume"), event.volume);
+    event.reach = Number(tag("reach"), event.reach);
     event.ducking = Number(tag("ducking"), event.ducking);
     const std::string_view place = tag("place");
     event.place = place == "above"    ? HousePlace::Above
@@ -398,7 +449,7 @@ void PrepareHouseEvents(scene::Scene& scene) {
         // What a swap shows is not there until it happens.
         if (!event.last.has_value()) {
             for (const ecs::Entity shown : event.shown) {
-                Show(world, shown, false);
+                Show(scene, shown, false);
             }
         }
         if (event.sounds.empty()) {
@@ -452,13 +503,14 @@ void UpdateHouseEvents(scene::Scene& scene, ecs::Entity playerEntity, House& hou
         std::optional<Possible> possible;
         if (house.mind.MayAct(event.needs)) {
             if (event.found.empty() && event.targets.empty()) {
-                possible = PossibleOn(scene, playerEntity, event, entity, {}, eye, player);
+                possible = PossibleOn(scene, playerEntity, event, entity, {}, eye, player, house.progress);
             } else if (!event.found.empty()) {
                 // From a random one of its targets, the first possible.
                 const auto first = static_cast<std::size_t>(Random(house) * static_cast<float>(event.found.size()));
                 for (std::size_t index = 0; index < event.found.size() && !possible.has_value(); ++index) {
-                    possible = PossibleOn(scene, playerEntity, event, entity,
-                                          event.found[(first + index) % event.found.size()], eye, player);
+                    possible =
+                        PossibleOn(scene, playerEntity, event, entity,
+                                   event.found[(first + index) % event.found.size()], eye, player, house.progress);
                 }
             }
         }
@@ -478,13 +530,24 @@ void UpdateHouseEvents(scene::Scene& scene, ecs::Entity playerEntity, House& hou
     }
     HouseEvent& event = world.Get<HouseEvent>(entities[*chosen]);
     const Possible& on = *where[*chosen];
-    Do(scene, house, event, on, eye, look);
+    if (!Do(scene, playerEntity, house, event, on, eye, look)) {
+        return;
+    }
     event.last = house.mind.Clock();
     event.lastTarget = on.target.IsNull() ? std::string{} : NameOf(world, on.target);
     house.mind.Acted(event.cost, event.peak);
     house.startle += event.startle;
     DAI_LOG_INFO("house", "{}{}{} ({} house, her fear {:.2f})", event.id, event.lastTarget.empty() ? "" : ": ",
                  event.lastTarget, game::NameOf(house.mind.Mood()), player.fear);
+}
+
+void MakeAllStages(scene::Scene& scene) {
+    scene.World().Each<HouseEvent>([&scene](ecs::Entity /*entity*/, HouseEvent& event) {
+        if (event.act == HouseAct::Swap && event.after > 0.0f) {
+            Lasting(scene, event, {});
+            event.last = 0.0f;
+        }
+    });
 }
 
 void SaveHouseEvents(scene::Scene& scene, scene::SaveData& data) {
@@ -512,7 +575,7 @@ void LoadHouseEvents(scene::Scene& scene, const scene::SaveData& data) {
                 target = found;
             }
         }
-        Lasting(world, event, target);
+        Lasting(scene, event, target);
     });
 }
 

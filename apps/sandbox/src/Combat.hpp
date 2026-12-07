@@ -11,6 +11,7 @@
 #include <daidalos/scene/SaveGame.hpp>
 #include <daidalos/scene/Scene.hpp>
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -101,6 +102,11 @@ void FireCueShots(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
 /// Wakes the zombies that wait for this name (ADR-0162): each is seen from then on, where it was told to stand,
 /// and comes for the player.
 void WakeZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, std::string_view name);
+
+/// The house sends one of its dead (ADR-0196): the nearest that idles out of her sight (unseen says what is), from
+/// kSentFrom to within meters of her, goes to where she is as to a noise it heard. Whether one was sent.
+bool SendZombie(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, float within,
+                const std::function<bool(const glm::vec3&)>& unseen);
 
 /// What the zombies see, decide and do, on every fixed step.
 void UpdateZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, float step);
