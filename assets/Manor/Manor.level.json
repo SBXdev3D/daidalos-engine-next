@@ -71405,6 +71405,862 @@
         "on": "false"
       },
       "id": 2660
+    },
+    {
+      "id": 2661,
+      "name": "House snuffs a flame",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "candle",
+        "needs": "watching",
+        "weight": "1.5",
+        "cooldown": "90",
+        "cost": "0.2",
+        "startle": "0.05",
+        "near": "12",
+        "target": "Bathroom stool flame #84, Bedroom dressing table flame #61, Bedroom mantel flame #48, Bedroom night flame #33, Candle Dining room 1, Candle Dining room 2, Candle Dining room 3, Candle Dining room 4, Candle Dining room 5, Candle Hall console left, Candle Hall console right, Candle Kitchen table, Chapel altar flame #158, Chapel altar flame #160, Chapel altar flame #164, Chapel altar flame #166, Chapel corona flame #178, Chapel corona flame #179, Chapel corona flame #180, Chapel corona flame #181, Chapel corona flame #182, Chapel corona flame #184, Chapel corona flame #185, Chapel corona flame #186, Chapel corona flame #187, Chapel corona flame #188, Chapel stand flame #170, Chapel stand flame #174, Corridor sconce flame #170, Corridor sconce flame #171, Corridor sconce flame #174, Corridor sconce flame #175, Corridor sconce flame #178, Corridor sconce flame #179, Dining mantel flame #150, Dining mantel flame #152, Dining sconce flame #160, Dining sconce flame #161, Dining sconce flame #164, Dining sconce flame #165, Drawing console flame #49, Drawing mantel flame #6, Drawing mantel flame #8, Drawing sconce east flame #13, Drawing sconce east flame #14, Drawing sconce east flame #17, Drawing sconce east flame #18, Drawing sconce north flame #40, Drawing sconce north flame #41, Drawing sconce north flame #44, Drawing sconce north flame #45, East corridor sconce flame #87, East corridor sconce flame #88, East corridor sconce flame #91, East corridor sconce flame #92, Gallery sconce flame #256, Gallery sconce flame #257, Gallery sconce flame #260, Gallery sconce flame #261, Hall candle stand flame #90, Hall candle stand flame #94, Hall candle stand flame #98, Hall mantel flame #35, Hall mantel flame #37, Hall sconce east flame #42, Hall sconce east flame #43, Hall sconce east flame #46, Hall sconce east flame #47, Hall sconce north flame #105, Hall sconce north flame #106, Hall sconce north flame #109, Hall sconce north flame #110, Hall sconce south flame #72, Hall sconce south flame #73, Hall sconce south flame #76, Hall sconce south flame #77, Hall sconce west flame #58, Hall sconce west flame #59, Hall sconce west flame #62, Hall sconce west flame #63, Hall sconce west flame #68, Hall sconce west flame #69, Library candle stand flame #140, Library candle stand flame #144, Library fire table flame #109, Linen sconce flame #169, Linen sconce flame #170, Nursery sconce flame #146, Nursery sconce flame #147, Nursery table flame #132, Pantry crate flame #246, Study mantel flame #169, Study mantel flame #171, Study sconce flame #187, Study sconce flame #188, Study sconce flame #191, Study sconce flame #192, Upper corridor sconce flame #14, Upper corridor sconce flame #15, Wine cellar table flame #56",
+        "clip": "Manor/Sounds/House/candle_out.wav",
+        "volume": "0.7"
+      }
+    },
+    {
+      "id": 2662,
+      "name": "House moves a door",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "door",
+        "needs": "watching",
+        "weight": "2",
+        "cooldown": "150",
+        "cost": "0.25",
+        "startle": "0.1",
+        "near": "16",
+        "target": "Door *"
+      }
+    },
+    {
+      "id": 2663,
+      "name": "House slams a door",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "slam",
+        "needs": "awake",
+        "weight": "1",
+        "cooldown": "240",
+        "cost": "0.4",
+        "startle": "0.3",
+        "near": "18",
+        "target": "Door *"
+      }
+    },
+    {
+      "id": 2664,
+      "name": "House kills the lights entrance_hall",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "entrance_hall",
+        "rooms": "entrance_hall"
+      }
+    },
+    {
+      "id": 2665,
+      "name": "House kills the lights dining_room",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "dining_room",
+        "rooms": "dining_room"
+      }
+    },
+    {
+      "id": 2666,
+      "name": "House kills the lights servants_corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "servants_corridor",
+        "rooms": "servants_corridor"
+      }
+    },
+    {
+      "id": 2667,
+      "name": "House kills the lights kitchen",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "kitchen",
+        "rooms": "kitchen"
+      }
+    },
+    {
+      "id": 2668,
+      "name": "House kills the lights drawing_room",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "drawing_room",
+        "rooms": "drawing_room"
+      }
+    },
+    {
+      "id": 2669,
+      "name": "House kills the lights east_corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "east_corridor",
+        "rooms": "east_corridor"
+      }
+    },
+    {
+      "id": 2670,
+      "name": "House kills the lights library",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "library",
+        "rooms": "library"
+      }
+    },
+    {
+      "id": 2671,
+      "name": "House kills the lights portrait_gallery",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "portrait_gallery",
+        "rooms": "portrait_gallery"
+      }
+    },
+    {
+      "id": 2672,
+      "name": "House kills the lights upper_corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "circuit",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.35",
+        "startle": "0.25",
+        "near": "1000",
+        "circuit": "upper_corridor",
+        "rooms": "upper_corridor"
+      }
+    },
+    {
+      "name": "Dining chair north -13.0 turned",
+      "model": "Props/gothic_chair/gothic_chair.gltf",
+      "transform": {
+        "translation": [
+          -13.0,
+          0.0,
+          -5.4
+        ],
+        "rotation": [
+          0.0,
+          0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.1354,
+          -0.0379
+        ],
+        "size": [
+          0.6882,
+          2.2735,
+          0.6585
+        ]
+      },
+      "id": 2673
+    },
+    {
+      "id": 2674,
+      "name": "House turns Dining chair north -13.0",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -13.0,
+          0.0,
+          -5.4
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "1",
+        "cost": "0.3",
+        "startle": "0.1",
+        "near": "10",
+        "target": "Dining chair north -13.0",
+        "show": "Dining chair north -13.0 turned",
+        "clip": "Manor/Sounds/House/chair.wav",
+        "volume": "0.8"
+      }
+    },
+    {
+      "name": "Dining chair south -11.8 turned",
+      "model": "Props/gothic_chair/gothic_chair.gltf",
+      "transform": {
+        "translation": [
+          -11.55,
+          0.0,
+          -3.05
+        ],
+        "rotation": [
+          0.0,
+          0.9848078,
+          0.0,
+          -0.1736482
+        ]
+      },
+      "editor": {
+        "folder": "House"
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          1.1354,
+          -0.0379
+        ],
+        "size": [
+          0.6882,
+          2.2735,
+          0.6585
+        ]
+      },
+      "id": 2675
+    },
+    {
+      "id": 2676,
+      "name": "House turns Dining chair south -11.8",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -11.8,
+          0.0,
+          -3.6
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "swap",
+        "needs": "watching",
+        "weight": "1",
+        "cost": "0.3",
+        "startle": "0.1",
+        "near": "10",
+        "target": "Dining chair south -11.8",
+        "show": "Dining chair south -11.8 turned",
+        "clip": "Manor/Sounds/House/chair.wav",
+        "volume": "0.8"
+      }
+    },
+    {
+      "id": 2677,
+      "name": "House rings the bells",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -13.0,
+          2.5,
+          -10.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "1",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "26",
+        "clip": "Manor/Sounds/House/bell.wav",
+        "volume": "0.9"
+      }
+    },
+    {
+      "id": 2678,
+      "name": "House plays a note",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          9.6,
+          1.0,
+          -8.76
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "1",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "22",
+        "clip": "Manor/Sounds/House/piano.wav",
+        "volume": "1.0"
+      }
+    },
+    {
+      "id": 2679,
+      "name": "House winds the music box",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -14.98,
+          4.335,
+          -15.12
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "0.7",
+        "cooldown": "600",
+        "cost": "0.25",
+        "startle": "0.1",
+        "near": "20",
+        "clip": "Manor/Sounds/Ambience/music_box.wav",
+        "volume": "0.8"
+      }
+    },
+    {
+      "id": 2680,
+      "name": "House creaks above",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "2",
+        "cooldown": "60",
+        "cost": "0.1",
+        "startle": "0.05",
+        "near": "1000",
+        "place": "above",
+        "rooms": "dining_room, servants_corridor, kitchen, pantry, nursery",
+        "clip": "Manor/Sounds/House/creak.wav",
+        "volume": "0.8"
+      }
+    },
+    {
+      "id": 2681,
+      "name": "House knocks in the pipes kitchen",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -15.0,
+          1.2,
+          -22.8
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "1",
+        "cooldown": "180",
+        "cost": "0.1",
+        "startle": "0.05",
+        "near": "16",
+        "clip": "Manor/Sounds/House/pipes.wav",
+        "volume": "0.7"
+      }
+    },
+    {
+      "id": 2682,
+      "name": "House knocks in the pipes bathroom",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -22.8,
+          4.8,
+          -4.5
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "1",
+        "cooldown": "180",
+        "cost": "0.1",
+        "startle": "0.05",
+        "near": "16",
+        "clip": "Manor/Sounds/House/pipes.wav",
+        "volume": "0.7"
+      }
+    },
+    {
+      "id": 2683,
+      "name": "House knocks in the pipes boiler room",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -1.0,
+          -2.2,
+          -34.8
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "1",
+        "cooldown": "180",
+        "cost": "0.1",
+        "startle": "0.05",
+        "near": "16",
+        "clip": "Manor/Sounds/House/pipes.wav",
+        "volume": "0.7"
+      }
+    },
+    {
+      "id": 2684,
+      "name": "House knocks in the wall hall",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -6.8,
+          1.6,
+          -12.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "awake",
+        "weight": "1",
+        "cooldown": "300",
+        "cost": "0.25",
+        "startle": "0.2",
+        "near": "10",
+        "clip": "Manor/Sounds/House/knock_wall.wav",
+        "volume": "1.0"
+      }
+    },
+    {
+      "id": 2685,
+      "name": "House knocks in the wall east corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          13.0,
+          1.6,
+          -10.8
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "awake",
+        "weight": "1",
+        "cooldown": "300",
+        "cost": "0.25",
+        "startle": "0.2",
+        "near": "10",
+        "clip": "Manor/Sounds/House/knock_wall.wav",
+        "volume": "1.0"
+      }
+    },
+    {
+      "id": 2686,
+      "name": "House knocks in the wall upper corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -13.0,
+          5.0,
+          -10.8
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "awake",
+        "weight": "1",
+        "cooldown": "300",
+        "cost": "0.25",
+        "startle": "0.2",
+        "near": "10",
+        "clip": "Manor/Sounds/House/knock_wall.wav",
+        "volume": "1.0"
+      }
+    },
+    {
+      "id": 2687,
+      "name": "House knocks behind Door Entrance hall - Portrait gallery",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -7.0,
+          1.4,
+          -13.45
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "awake",
+        "weight": "0.8",
+        "cooldown": "600",
+        "cost": "0.3",
+        "startle": "0.25",
+        "near": "8",
+        "clip": "Manor/Sounds/House/knock_door.wav",
+        "volume": "1.0"
+      }
+    },
+    {
+      "id": 2688,
+      "name": "House knocks behind Door Kitchen - Cellar stairs",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -19.0,
+          1.4,
+          -11.45
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "awake",
+        "weight": "0.8",
+        "cooldown": "600",
+        "cost": "0.3",
+        "startle": "0.25",
+        "near": "8",
+        "clip": "Manor/Sounds/House/knock_door.wav",
+        "volume": "1.0"
+      }
+    },
+    {
+      "id": 2689,
+      "name": "House walks above",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "steps",
+        "needs": "awake",
+        "weight": "1",
+        "cooldown": "300",
+        "cost": "0.35",
+        "startle": "0.2",
+        "near": "1000",
+        "rooms": "dining_room, servants_corridor, kitchen, pantry, nursery",
+        "volume": "0.9"
+      }
+    },
+    {
+      "id": 2690,
+      "name": "House drags a chair above",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "awake",
+        "weight": "0.6",
+        "cooldown": "420",
+        "cost": "0.25",
+        "startle": "0.15",
+        "near": "1000",
+        "place": "above",
+        "rooms": "dining_room, servants_corridor, kitchen, pantry, nursery",
+        "clip": "Manor/Sounds/House/chair.wav",
+        "volume": "0.9"
+      }
+    },
+    {
+      "id": 2691,
+      "name": "House exhales",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "exhale",
+        "needs": "watching",
+        "weight": "1",
+        "cooldown": "150",
+        "cost": "0.15",
+        "startle": "0.05",
+        "near": "1000",
+        "clip": "Manor/Sounds/House/exhale.wav",
+        "volume": "0.6"
+      }
+    },
+    {
+      "id": 2692,
+      "name": "House whispers",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "hostile",
+        "weight": "0.5",
+        "cooldown": "900",
+        "cost": "0.6",
+        "peak": "true",
+        "startle": "0.4",
+        "near": "1000",
+        "place": "behind",
+        "clip": "Manor/Sounds/House/whisper.wav",
+        "volume": "0.7",
+        "ducking": "0.5"
+      }
     }
   ],
   "environment": {
