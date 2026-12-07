@@ -59,6 +59,16 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Ambience/thunder_2.wav` | [sfx_thunder blast.wav](https://freesound.org/s/399656/) | bajko |
 | `Ambience/explosion.wav` | [S18-07 Medium distant explosions; cluster.wav](https://freesound.org/s/674900/) | craigsmith |
 | `Ambience/zap.wav` | [Electric Sparks.wav](https://freesound.org/s/396470/) | kev_durr |
+| `Manor/Sounds/House/bell.wav` | [Old Style Door Bell.flac](https://freesound.org/s/397621/) | laft2k |
+| `Manor/Sounds/House/piano.wav` | [soft press of piano key of old 80s acoustic piano](https://freesound.org/s/740481/) | FOSSarts |
+| `Manor/Sounds/House/knock_door.wav` | [knocking on a door inside.WAV](https://freesound.org/s/538534/) | stern93de |
+| `Manor/Sounds/House/knock_wall.wav` | [knocking on the wall from the next room](https://freesound.org/s/795281/) | spaghettiSFX |
+| `Manor/Sounds/House/creak.wav` | [Wood Creak Single V3](https://freesound.org/s/502511/) | Rudmer_Rotteveel |
+| `Manor/Sounds/House/pipes.wav` | [water_hammer.wav](https://freesound.org/s/520957/) | Engineer_815 |
+| `Manor/Sounds/House/whisper.wav` | [Four_Voices_Whispering_2.wav](https://freesound.org/s/193811/) | geoneo0 |
+| `Manor/Sounds/House/exhale.wav` | [Wind howling, Wind whispering, Wind whistles through my door](https://freesound.org/s/728737/) | Borgory |
+| `Manor/Sounds/House/candle_out.wav` | [blowing out candle.wav](https://freesound.org/s/242867/) | Reitanna |
+| `Manor/Sounds/House/chair.wav` | [Wooden chair, slide scrape on wood floor.wav](https://freesound.org/s/188204/) | SpliceSound |
 | `Manor/Sounds/Voice/hurt_1.wav`, `Manor/Sounds/Voice/hurt_2.wav`, `Manor/Sounds/Voice/hurt_3.wav`, `Manor/Sounds/Voice/hurt_4.wav` | [Female Battle Cries v1 mp3.mp3](https://freesound.org/s/439516/) | Volonda |
 | `Manor/Sounds/Voice/die.wav` | [Girl_Screams_Raw_File_mp3_v1.mp3](https://freesound.org/s/439518/) | Volonda |
 | `Ambience/rain.wav` | [Rain on roofs](https://freesound.org/s/669487/) | xkeril |

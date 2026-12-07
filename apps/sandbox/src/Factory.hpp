@@ -339,6 +339,19 @@ struct House {
     float progress = 0.0f;
     float noise = 0.0f;
     game::HouseMood logged = game::HouseMood::Dormant;
+    /// Seconds to the next time the house looks for something to do (ADR-0195), and a startle it gave her, for her
+    /// fear's next step.
+    float decideIn = 0.0f;
+    float startle = 0.0f;
+    /// The house breathes (ADR-0195): the seconds into its slow breath, which swells the draughts, and the seconds
+    /// left of an exhale, which blows them harder.
+    float breath = 0.0f;
+    float exhaleLeft = 0.0f;
+    /// In the quiet: awake, with no dead about, out of the safe rooms. The score falls to a murmur, and only the house
+    /// is heard.
+    bool quiet = false;
+    /// For the random choices: which event, which target, which side.
+    std::uint32_t seed = 0x9E3779B9u;
 };
 
 /// The speed across the ground after a fixed step, from the one before towards the one asked for: at once without an
@@ -457,6 +470,18 @@ struct SaveSummary {
 /// Makes the flashlight fail for this long: it stutters and dies at random, as scripted scares want.
 void FailFlashlight(Player& player, float seconds);
 
+/// What the house's events (ADR-0195) do with the factory's rules: a circuit switched as if seen (ADR-0183); a door on
+/// hinges opened by hand, where it is, whether it is open and whether a lock or a scene holds it; and such a door
+/// moved by no one, on the doors' next step, as a hand would but onto no one: opened, closed, or slammed.
+void SwitchCircuit(daidalos::scene::Scene& scene, std::string_view circuit, bool on);
+struct HandDoor {
+    glm::vec3 middle{0.0f};
+    bool open = false;
+    bool shut = false;
+};
+[[nodiscard]] std::optional<HandDoor> HandDoorOf(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity);
+void MoveDoor(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, bool open, bool slam);
+
 /// A sound that does not stop the game when it is missing, because the game can be played without it.
 /// The name is a file of Factory/Sounds.
 [[nodiscard]] daidalos::audio::ClipHandle LoadSound(daidalos::scene::Scene& scene, std::string_view name,
@@ -491,8 +516,10 @@ struct BuildOptions {
     std::string_view voice;
     /// Whether the player can jump (ADR-0192), as FactoryOptions::jumps.
     bool jumps = true;
-    /// The house has a mind (ADR-0194), as FactoryOptions::house.
+    /// The house has a mind (ADR-0194), as FactoryOptions::house; restless, for a developer's test of what it does
+    /// (ADR-0195), it hardly rests and does not wait for her to go further.
     bool house = false;
+    bool restlessHouse = false;
 };
 [[nodiscard]] daidalos::core::Result<daidalos::ecs::Entity> BuildLevel(daidalos::scene::Scene& scene,
                                                                        const daidalos::scene::Level& level,
