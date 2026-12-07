@@ -1,0 +1,519 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include "HouseEvents.hpp"
+
+#include <daidalos/ecs/Transform.hpp>
+#include <daidalos/logging/Log.hpp>
+#include <daidalos/math/Axes.hpp>
+#include <daidalos/scene/Components.hpp>
+
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/trigonometric.hpp>
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cstddef>
+#include <format>
+#include <sstream>
+#include <utility>
+
+#include "Factory.hpp"
+#include "Map.hpp"
+
+using namespace daidalos;
+
+namespace sandbox {
+
+namespace {
+
+// How often the house looks for something to do, in seconds, once its mind lets it.
+constexpr float kDecideEvery = 0.5f;
+// The view the house keeps out of (OutOfSight): wider than the menu's widest field of view, 120 degrees across at
+// 16:9, so that what it changes is never at the edge of the screen either, and the margin past it.
+constexpr float kSightVertical = 1.54f;
+constexpr float kSightAspect = 16.0f / 9.0f;
+constexpr float kSightMargin = 0.15f;
+// A door moves only with her at least this far from it, and the lamps within this of a flame go out with it.
+constexpr float kDoorClearance = 2.5f;
+constexpr float kFlameLamps = 0.5f;
+// Steps above: how many, how far apart in seconds, from how far aside, and how high above her ears.
+constexpr int kSteps = 6;
+constexpr float kStepApart = 0.7f;
+constexpr float kStepsFrom = 5.0f;
+constexpr float kFloorAbove = 3.0f;
+// The house's breath: seconds from one to the next, and how much harder the draughts blow at its height. An exhale
+// blows them this many times as hard, for this long.
+constexpr float kBreathSeconds = 14.0f;
+constexpr float kBreathSwell = 0.6f;
+constexpr float kExhaleFactor = 4.0f;
+constexpr float kExhaleSeconds = 2.5f;
+
+float Number(std::string_view text, float fallback) {
+    float value = fallback;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    return error == std::errc{} && end == text.data() + text.size() ? value : fallback;
+}
+
+std::vector<std::string> Names(std::string_view list) {
+    std::vector<std::string> names;
+    std::istringstream stream{std::string(list)};
+    for (std::string name; std::getline(stream, name, ',');) {
+        const std::size_t first = name.find_first_not_of(' ');
+        const std::size_t last = name.find_last_not_of(' ');
+        if (first != std::string::npos) {
+            names.push_back(name.substr(first, last - first + 1));
+        }
+    }
+    return names;
+}
+
+/// The next of the house's random numbers, from 0 to 1.
+float Random(House& house) {
+    house.seed ^= house.seed << 13U;
+    house.seed ^= house.seed >> 17U;
+    house.seed ^= house.seed << 5U;
+    return static_cast<float>(house.seed >> 8U) / static_cast<float>(1U << 24U);
+}
+
+glm::vec3 PlaceOf(ecs::World& world, ecs::Entity entity) {
+    const ecs::WorldTransform* placed = world.TryGet<ecs::WorldTransform>(entity);
+    return placed != nullptr ? glm::vec3(placed->matrix[3]) : glm::vec3(0.0f);
+}
+
+std::string NameOf(ecs::World& world, ecs::Entity entity) {
+    const scene::NodeName* name = world.TryGet<scene::NodeName>(entity);
+    return name != nullptr ? name->value : std::string{};
+}
+
+void Show(ecs::World& world, ecs::Entity entity, bool shown) {
+    scene::RayVisibility& visibility = world.Has<scene::RayVisibility>(entity)
+                                           ? world.Get<scene::RayVisibility>(entity)
+                                           : world.Add<scene::RayVisibility>(entity);
+    visibility = {shown, shown, shown, shown};
+}
+
+/// A flame goes out, and the lamps beside it.
+void Snuff(ecs::World& world, ecs::Entity flame) {
+    if (scene::ParticleEmitter* emitter = world.TryGet<scene::ParticleEmitter>(flame)) {
+        emitter->enabled = false;
+    }
+    const glm::vec3 at = PlaceOf(world, flame);
+    world.Each<scene::Light, ecs::WorldTransform>(
+        [&at](ecs::Entity /*entity*/, scene::Light& light, const ecs::WorldTransform& placed) {
+            if (glm::distance(glm::vec3(placed.matrix[3]), at) < kFlameLamps) {
+                light.enabled = false;
+            }
+        });
+}
+
+/// What a swap or a candle left, put back silently, as a save had it.
+void Lasting(ecs::World& world, const HouseEvent& event, ecs::Entity target) {
+    if (event.act == HouseAct::Candle) {
+        Snuff(world, target);
+    } else if (event.act == HouseAct::Swap) {
+        for (const ecs::Entity hidden : event.found) {
+            Show(world, hidden, false);
+        }
+        for (const ecs::Entity shown : event.shown) {
+            Show(world, shown, true);
+        }
+    }
+}
+
+/// Whether an event can happen now on a target, and where: its place for the sight test and the distance.
+struct Possible {
+    ecs::Entity target;
+    glm::vec3 place{0.0f};
+};
+
+std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity, const HouseEvent& event,
+                                   ecs::Entity eventEntity, ecs::Entity target, const glm::vec3& eye,
+                                   const Player& player) {
+    ecs::World& world = scene.World();
+    if (!event.rooms.empty()) {
+        const MapRoom* here = RoomAt(player.mapRooms, player.feet + (math::kUp * 0.5f));
+        if (here == nullptr || std::ranges::find(event.rooms, here->id) == event.rooms.end()) {
+            return std::nullopt;
+        }
+    }
+    glm::vec3 place = target.IsNull() ? PlaceOf(world, eventEntity) : PlaceOf(world, target);
+    switch (event.act) {
+    case HouseAct::Door:
+    case HouseAct::Slam: {
+        const std::optional<HandDoor> door = HandDoorOf(scene, target);
+        if (!door.has_value() || door->shut || (event.act == HouseAct::Slam && !door->open)) {
+            return std::nullopt;
+        }
+        place = door->middle + (math::kUp * 1.0f);
+        if (glm::distance(door->middle, player.feet) < kDoorClearance) {
+            return std::nullopt;
+        }
+        break;
+    }
+    case HouseAct::Candle: {
+        const scene::ParticleEmitter* emitter = world.TryGet<scene::ParticleEmitter>(target);
+        if (emitter == nullptr || !emitter->enabled) {
+            return std::nullopt;
+        }
+        break;
+    }
+    case HouseAct::Circuit:
+        if (!scene.Power().IsOn(event.circuit)) {
+            return std::nullopt;
+        }
+        break;
+    case HouseAct::Swap:
+        if (event.last.has_value()) {
+            return std::nullopt;
+        }
+        break;
+    case HouseAct::Sound:
+    case HouseAct::Steps:
+    case HouseAct::Exhale:
+        break;
+    }
+    if (glm::distance(place, eye) > event.near) {
+        return std::nullopt;
+    }
+    const bool moves = event.act != HouseAct::Sound && event.act != HouseAct::Steps && event.act != HouseAct::Exhale &&
+                       event.act != HouseAct::Circuit;
+    if (event.unseen && moves && !OutOfSight(scene, playerEntity, place, 0.5f)) {
+        return std::nullopt;
+    }
+    return Possible{target, place};
+}
+
+/// The event done, on its target.
+void Do(scene::Scene& scene, House& house, HouseEvent& event, const Possible& on, const glm::vec3& eye,
+        const glm::vec3& look) {
+    ecs::World& world = scene.World();
+    const auto play = [&](std::optional<glm::vec3> at, float delay = 0.0f, std::size_t which = 0) {
+        if (event.sounds.empty()) {
+            return;
+        }
+        scene.Sounds().Play(event.sounds[which % event.sounds.size()],
+                            {.position = at, .volume = event.volume, .ducking = event.ducking, .delay = delay});
+    };
+    switch (event.act) {
+    case HouseAct::Door:
+        if (const std::optional<HandDoor> door = HandDoorOf(scene, on.target)) {
+            MoveDoor(scene, on.target, !door->open, false);
+        }
+        break;
+    case HouseAct::Slam:
+        // The house exhales as it slams.
+        MoveDoor(scene, on.target, false, true);
+        house.exhaleLeft = kExhaleSeconds;
+        break;
+    case HouseAct::Candle:
+        Snuff(world, on.target);
+        play(on.place);
+        break;
+    case HouseAct::Circuit:
+        SwitchCircuit(scene, event.circuit, false);
+        play(on.place);
+        break;
+    case HouseAct::Swap:
+        Lasting(world, event, on.target);
+        play(on.place);
+        break;
+    case HouseAct::Sound:
+        play(event.place == HousePlace::Here ? on.place : PlaceOfSound(event.place, eye, look, Random(house)));
+        break;
+    case HouseAct::Steps: {
+        // From aside, across the floor above, to stand over her.
+        const glm::vec3 above = eye + (math::kUp * kFloorAbove);
+        const float angle = Random(house) * 6.2832f;
+        const glm::vec3 from = above + (glm::vec3(std::cos(angle), 0.0f, std::sin(angle)) * kStepsFrom);
+        for (int step = 0; step < kSteps; ++step) {
+            const float along = static_cast<float>(step) / static_cast<float>(kSteps - 1);
+            play(glm::mix(from, above, along), static_cast<float>(step) * kStepApart, static_cast<std::size_t>(step));
+        }
+        break;
+    }
+    case HouseAct::Exhale:
+        house.exhaleLeft = kExhaleSeconds;
+        play(std::nullopt);
+        break;
+    }
+}
+
+} // namespace
+
+std::optional<HouseAct> HouseActOf(std::string_view name) {
+    static constexpr std::array<std::pair<std::string_view, HouseAct>, 8> kActs{{{"door", HouseAct::Door},
+                                                                                 {"slam", HouseAct::Slam},
+                                                                                 {"candle", HouseAct::Candle},
+                                                                                 {"circuit", HouseAct::Circuit},
+                                                                                 {"swap", HouseAct::Swap},
+                                                                                 {"sound", HouseAct::Sound},
+                                                                                 {"steps", HouseAct::Steps},
+                                                                                 {"exhale", HouseAct::Exhale}}};
+    for (const auto& [text, act] : kActs) {
+        if (text == name) {
+            return act;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<game::HouseMood> HouseMoodOf(std::string_view name) {
+    for (const game::HouseMood mood : {game::HouseMood::Watching, game::HouseMood::Awake, game::HouseMood::Hostile}) {
+        if (game::NameOf(mood) == name) {
+            return mood;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<HouseEvent> ReadHouseEvent(std::string_view name,
+                                         const std::function<std::string_view(std::string_view)>& tag) {
+    const std::optional<HouseAct> act = HouseActOf(tag("event"));
+    if (!act.has_value()) {
+        return std::nullopt;
+    }
+    HouseEvent event{.id = std::string(name), .act = *act};
+    event.needs = HouseMoodOf(tag("needs")).value_or(game::HouseMood::Watching);
+    event.weight = Number(tag("weight"), event.weight);
+    event.cooldown = Number(tag("cooldown"), event.cooldown);
+    // What is moved stays moved: a swap happens once.
+    event.once = tag("once") == "true" || *act == HouseAct::Swap;
+    event.cost = Number(tag("cost"), event.cost);
+    event.peak = tag("peak") == "true";
+    event.startle = Number(tag("startle"), event.startle);
+    event.near = Number(tag("near"), event.near);
+    event.unseen = tag("unseen") != "false";
+    event.targets = Names(tag("target"));
+    event.show = Names(tag("show"));
+    event.circuit = std::string(tag("circuit"));
+    event.rooms = Names(tag("rooms"));
+    event.clip = std::string(tag("clip"));
+    event.volume = Number(tag("volume"), event.volume);
+    event.ducking = Number(tag("ducking"), event.ducking);
+    const std::string_view place = tag("place");
+    event.place = place == "above"    ? HousePlace::Above
+                  : place == "behind" ? HousePlace::Behind
+                  : place == "near"   ? HousePlace::Near
+                                      : HousePlace::Here;
+    return event;
+}
+
+bool NameMatches(std::string_view target, std::string_view name) {
+    if (target.ends_with('*')) {
+        return name.starts_with(target.substr(0, target.size() - 1));
+    }
+    return target == name;
+}
+
+glm::vec3 PlaceOfSound(HousePlace place, const glm::vec3& eye, const glm::vec3& look, float turn) {
+    glm::vec3 flat{look.x, 0.0f, look.z};
+    flat = glm::dot(flat, flat) > 1e-6f ? glm::normalize(flat) : math::kForward;
+    const glm::vec3 side{-flat.z, 0.0f, flat.x};
+    const float sign = turn < 0.5f ? -1.0f : 1.0f;
+    switch (place) {
+    case HousePlace::Above:
+        return eye + (math::kUp * kFloorAbove) + (side * sign * 1.5f);
+    case HousePlace::Behind:
+        return eye - (flat * 2.0f) + (side * sign * 0.4f);
+    case HousePlace::Near:
+        // To a side and back: out of the view, where she must turn to look.
+        return eye + (glm::normalize((side * sign) - (flat * 0.6f)) * 5.0f);
+    case HousePlace::Here:
+        break;
+    }
+    return eye;
+}
+
+bool OutOfSight(scene::Scene& scene, ecs::Entity player, const glm::vec3& place, float radius) {
+    ecs::World& world = scene.World();
+    const ecs::WorldTransform* eyes = world.TryGet<ecs::WorldTransform>(player);
+    const Player* body = world.TryGet<Player>(player);
+    if (eyes == nullptr || body == nullptr) {
+        return true;
+    }
+    if (!game::InView(eyes->matrix, kSightVertical, kSightAspect, place, radius, kSightMargin)) {
+        return true;
+    }
+    const glm::vec3 eye{eyes->matrix[3]};
+    const glm::vec3 to = place - eye;
+    const float distance = glm::length(to);
+    if (distance < 0.01f) {
+        return false;
+    }
+    const std::optional<physics::RayHit> hit =
+        scene.Physics().CastRay(eye, to / distance, distance, scene.Physics().CharacterBody(body->character));
+    return hit.has_value() && hit->distance < distance - radius - 0.3f;
+}
+
+float BreathOf(float phase) {
+    // In over two fifths of it, out over the next two, then still.
+    const float t = phase - std::floor(phase);
+    constexpr float kIn = 0.4f;
+    constexpr float kOut = 0.8f;
+    if (t < kIn) {
+        return 0.5f - (0.5f * std::cos(t / kIn * glm::pi<float>()));
+    }
+    if (t < kOut) {
+        return 0.5f + (0.5f * std::cos((t - kIn) / (kOut - kIn) * glm::pi<float>()));
+    }
+    return 0.0f;
+}
+
+void PrepareHouseEvents(scene::Scene& scene) {
+    ecs::World& world = scene.World();
+    // The draughts as the level placed them, which the house's breath swells.
+    std::vector<std::pair<ecs::Entity, glm::vec3>> draughts;
+    world.Each<scene::WindVolume>([&](ecs::Entity entity, const scene::WindVolume& wind) {
+        if (!world.Has<HouseDraught>(entity)) {
+            draughts.emplace_back(entity, wind.velocity);
+        }
+    });
+    for (const auto& [entity, velocity] : draughts) {
+        world.Add<HouseDraught>(entity, HouseDraught{velocity});
+    }
+    std::vector<std::pair<std::string, ecs::Entity>> named;
+    world.Each<scene::NodeName>(
+        [&named](ecs::Entity entity, const scene::NodeName& name) { named.emplace_back(name.value, entity); });
+    world.Each<HouseEvent>([&](ecs::Entity /*entity*/, HouseEvent& event) {
+        const auto find = [&named](const std::vector<std::string>& names) {
+            std::vector<ecs::Entity> found;
+            for (const std::string& name : names) {
+                for (const auto& [value, entity] : named) {
+                    if (NameMatches(name, value)) {
+                        found.push_back(entity);
+                    }
+                }
+            }
+            return found;
+        };
+        event.found = find(event.targets);
+        event.shown = find(event.show);
+        if (!event.targets.empty() && event.found.empty()) {
+            DAI_LOG_WARNING("house", "{}: none of its targets is in the level", event.id);
+        }
+        // What a swap shows is not there until it happens.
+        if (!event.last.has_value()) {
+            for (const ecs::Entity shown : event.shown) {
+                Show(world, shown, false);
+            }
+        }
+        if (event.sounds.empty()) {
+            // Steps are the recorded steps on wood (ADR-0189); the others, their clip.
+            std::vector<std::string> clips;
+            if (event.act == HouseAct::Steps && event.clip.empty()) {
+                for (int step = 1; step <= kSteps; ++step) {
+                    clips.push_back(std::format("Factory/Sounds/Surfaces/step_wood_{}.wav", step));
+                }
+            } else if (!event.clip.empty()) {
+                clips.push_back(event.clip);
+            }
+            for (const std::string& clip : clips) {
+                if (core::Result<audio::ClipHandle> loaded = scene.Sounds().Load(clip)) {
+                    event.sounds.push_back(*loaded);
+                } else {
+                    DAI_LOG_WARNING("house", "{}: {}", event.id, core::Format(loaded.error()));
+                }
+            }
+        }
+    });
+}
+
+void UpdateHouseEvents(scene::Scene& scene, ecs::Entity playerEntity, House& house, float seconds) {
+    ecs::World& world = scene.World();
+    // Its breath, in the draughts: slow, and a gust when it exhales, the flames and the curtains leaning with them.
+    house.breath = std::fmod(house.breath + seconds, kBreathSeconds);
+    house.exhaleLeft = std::max(house.exhaleLeft - seconds, 0.0f);
+    const float exhale =
+        house.exhaleLeft > 0.0f ? std::sin(house.exhaleLeft / kExhaleSeconds * glm::pi<float>()) : 0.0f;
+    const float swell = BreathOf(house.breath / kBreathSeconds);
+    world.Each<HouseDraught, scene::WindVolume>([&](ecs::Entity /*entity*/, const HouseDraught& draught,
+                                                    scene::WindVolume& wind) {
+        wind.velocity = draught.velocity * (1.0f + (kBreathSwell * swell)) * (1.0f + ((kExhaleFactor - 1.0f) * exhale));
+    });
+    house.decideIn -= seconds;
+    if (house.decideIn > 0.0f || !house.mind.MayAct(game::HouseMood::Watching)) {
+        return;
+    }
+    house.decideIn = kDecideEvery;
+    const Player& player = world.Get<Player>(playerEntity);
+    const ecs::LocalTransform& view = world.Get<ecs::LocalTransform>(playerEntity);
+    const glm::vec3 eye = view.translation;
+    const glm::vec3 look = view.rotation * math::kForward;
+
+    // Each event, possible or not now, and on which of its targets; one of them chosen by the mind's rules.
+    std::vector<ecs::Entity> entities;
+    std::vector<game::HouseEventChoice> choices;
+    std::vector<std::optional<Possible>> where;
+    world.Each<HouseEvent>([&](ecs::Entity entity, const HouseEvent& event) {
+        std::optional<Possible> possible;
+        if (house.mind.MayAct(event.needs)) {
+            if (event.found.empty() && event.targets.empty()) {
+                possible = PossibleOn(scene, playerEntity, event, entity, {}, eye, player);
+            } else if (!event.found.empty()) {
+                // From a random one of its targets, the first possible.
+                const auto first = static_cast<std::size_t>(Random(house) * static_cast<float>(event.found.size()));
+                for (std::size_t index = 0; index < event.found.size() && !possible.has_value(); ++index) {
+                    possible = PossibleOn(scene, playerEntity, event, entity,
+                                          event.found[(first + index) % event.found.size()], eye, player);
+                }
+            }
+        }
+        entities.push_back(entity);
+        where.push_back(possible);
+        choices.push_back({.needs = event.needs,
+                           .weight = event.weight,
+                           .cooldown = event.cooldown,
+                           .last = event.last,
+                           .once = event.once,
+                           .possible = possible.has_value()});
+    });
+    const std::optional<std::size_t> chosen =
+        game::ChooseEvent(choices, house.mind.Mood(), house.mind.Clock(), Random(house));
+    if (!chosen.has_value()) {
+        return;
+    }
+    HouseEvent& event = world.Get<HouseEvent>(entities[*chosen]);
+    const Possible& on = *where[*chosen];
+    Do(scene, house, event, on, eye, look);
+    event.last = house.mind.Clock();
+    event.lastTarget = on.target.IsNull() ? std::string{} : NameOf(world, on.target);
+    house.mind.Acted(event.cost, event.peak);
+    house.startle += event.startle;
+    DAI_LOG_INFO("house", "{}{}{} ({} house, her fear {:.2f})", event.id, event.lastTarget.empty() ? "" : ": ",
+                 event.lastTarget, game::NameOf(house.mind.Mood()), player.fear);
+}
+
+void SaveHouseEvents(scene::Scene& scene, scene::SaveData& data) {
+    scene.World().Each<HouseEvent>([&data](ecs::Entity /*entity*/, const HouseEvent& event) {
+        if (event.last.has_value()) {
+            data.Put("house.event." + event.id, static_cast<double>(*event.last));
+            data.Put("house.event." + event.id + ".target", event.lastTarget);
+        }
+    });
+}
+
+void LoadHouseEvents(scene::Scene& scene, const scene::SaveData& data) {
+    ecs::World& world = scene.World();
+    PrepareHouseEvents(scene);
+    world.Each<HouseEvent>([&](ecs::Entity /*entity*/, HouseEvent& event) {
+        const std::optional<double> last = data.Number("house.event." + event.id);
+        if (!last.has_value()) {
+            return;
+        }
+        event.last = static_cast<float>(*last);
+        event.lastTarget = data.Text("house.event." + event.id + ".target").value_or("");
+        ecs::Entity target;
+        for (const ecs::Entity found : event.found) {
+            if (NameOf(world, found) == event.lastTarget) {
+                target = found;
+            }
+        }
+        Lasting(world, event, target);
+    });
+}
+
+} // namespace sandbox

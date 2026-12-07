@@ -10,6 +10,7 @@ dai_add_test(NAME daidalos_sandbox_tests
         ControlsTests.cpp
         FilesTests.cpp
         HolsterTests.cpp
+        HouseEventsTests.cpp
         HudTests.cpp
         InventoryTests.cpp
         MapTests.cpp

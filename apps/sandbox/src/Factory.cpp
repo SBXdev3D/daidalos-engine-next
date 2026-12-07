@@ -44,6 +44,7 @@
 #include "Balance.hpp"
 #include "Combat.hpp"
 #include "Files.hpp"
+#include "HouseEvents.hpp"
 #include "Puzzles.hpp"
 
 using namespace daidalos;
@@ -134,6 +135,9 @@ constexpr float kClassicUnderScore = 0.1f;
 // her.
 constexpr float kHouseMeasure = 0.25f;
 constexpr float kBlowStartle = 0.15f;
+// Below this tension (ADR-0068), with the house awake, the score is a murmur at this share of its volume (ADR-0195).
+constexpr float kQuietThreat = 0.05f;
+constexpr float kQuietScore = 0.3f;
 
 enum class PickupKind { Health, Armor, HandgunAmmo, RifleAmmo, Flashlight, RedCard, Rifle, Key, Pouch, Item, Map };
 constexpr std::size_t kPickupKinds = 11;
@@ -234,7 +238,9 @@ struct SoundBank {
     std::vector<audio::ClipHandle> hingedClose;
     std::vector<audio::ClipHandle> hingedLocked;
     std::vector<audio::ClipHandle> hingedUnlock;
-    /// The mix the player's state asks for (ADR-0067): 0 normal, 1 hurt, 2 dead.
+    /// A door the house slams (ADR-0195).
+    audio::ClipHandle slam;
+    /// The mix the player's state asks for (ADR-0067): 0 normal, 1 hurt, 2 dead, 3 the house's quiet (ADR-0195).
     int mixState = 0;
     std::array<audio::ClipHandle, kPickupKinds> pickups;
     audio::ClipHandle jump;
@@ -319,6 +325,9 @@ struct Door {
     float leafLength = 0.0f;
     /// Seconds before an opened leaf moves: its key turns first (ADR-0189).
     float wait = 0.0f;
+    /// The house moves it (ADR-0195): opened or closed by no one, on the doors' next step, or slammed shut.
+    std::optional<bool> houseWants;
+    bool houseSlam = false;
 };
 
 /// What a door is heard doing (ADR-0189).
@@ -525,6 +534,7 @@ SoundBank LoadSounds(scene::Scene& scene) {
     };
     bank.hingedOpen = doorSounds("open", 3);
     bank.hingedClose = doorSounds("close", 4);
+    bank.slam = LoadSound(scene, "Doors/slam.wav");
     bank.hingedLocked = doorSounds("locked", 4);
     bank.hingedUnlock = doorSounds("unlock", 2);
     for (const char* surface : {"concrete", "metal", "wood", "tile", "glass", "flesh"}) {
@@ -1074,6 +1084,7 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     if (const House* house = world.TryGet<House>(playerEntity)) {
         data.Put("house.woken", house->woken);
         data.Put("house.menace", static_cast<double>(house->mind.Menace()));
+        SaveHouseEvents(scene, data);
     }
     // The inventory and the item box (ADR-0150), slot by slot: "id*count".
     if (player.inventory.has_value()) {
@@ -1170,8 +1181,9 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     LoadZombies(scene, data);
     if (House* house = world.TryGet<House>(playerEntity)) {
         house->woken = data.Flag("house.woken").value_or(false);
-        house->mind = game::HouseMind();
+        house->mind = game::HouseMind(house->mind.Tuning());
         house->mind.SetMenace(static_cast<float>(data.Number("house.menace").value_or(0.0)));
+        LoadHouseEvents(scene, data);
     }
     Player& player = world.Get<Player>(playerEntity);
     player.yaw = static_cast<float>(data.Number("player.yaw").value_or(player.yaw));
@@ -1993,6 +2005,28 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         const bool used = byHand && entity == usedDoor;
         // A leaf on hinges that a hand opened stays open until a hand closes it (ADR-0180).
         const bool hinged = byHand && door.swing > 0.0f;
+        // The house moves it (ADR-0195), as a hand would, but none: never onto someone, never a lock.
+        if (const std::optional<bool> wants = std::exchange(door.houseWants, std::nullopt); wants.has_value()) {
+            const bool slam = std::exchange(door.houseSlam, false);
+            if (!*wants && door.open && !inTheWay(door)) {
+                door.open = false;
+                door.openedForCamera = false;
+                if (slam && bank != nullptr && bank->slam) {
+                    // The recording's blow when the leaf meets the frame.
+                    scene.Sounds().Play(bank->slam, {.position = door.middle,
+                                                     .volume = kHingedDoorVolume,
+                                                     .delay = std::max((door.rise / kDoorSpeed) - 0.1f, 0.0f)});
+                } else {
+                    play(door, DoorSound::Close);
+                }
+            } else if (*wants && !door.open && !door.locked && !door.sealed) {
+                door.open = true;
+                door.openedForCamera = false;
+                door.timeLeft = kDoorOpenTime;
+                door.openedFrom = eye;
+                play(door, DoorSound::Open);
+            }
+        }
         if (door.open && used && hinged) {
             if (inTheWay(door)) {
                 Say(player, "message.door_blocked");
@@ -2467,7 +2501,12 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.mayJump = options.jumps;
     // The house's mind (ADR-0194), asleep until a sequence wakes it.
     if (options.house) {
-        world.Add<House>(playerEntity);
+        House& house = world.Add<House>(playerEntity);
+        if (options.restlessHouse) {
+            house.mind = game::HouseMind(
+                {.growth = 0.05f, .awakeProgress = 0.0f, .hostileProgress = 0.0f, .rest = 4.0f, .peakRest = 8.0f});
+            house.woken = true;
+        }
     }
     // The manor's player carries what they find (ADR-0150): the handgun, to begin with.
     if (options.inventory) {
@@ -2624,6 +2663,16 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             SetDial(world, entity, dial, Number(tags, "position", 0));
             world.Add<PuzzleDial>(entity, std::move(dial));
             world.Add<scene::SaveKey>(entity, keyOf(entity));
+        } else if (tags.kind == "house") {
+            // Something the house can do (ADR-0195).
+            const scene::NodeName* name = world.TryGet<scene::NodeName>(entity);
+            if (std::optional<HouseEvent> event =
+                    ReadHouseEvent(name != nullptr ? std::string_view(name->value) : std::string_view("house event"),
+                                   [&tags](std::string_view key) { return tags.Value(key); })) {
+                world.Add<HouseEvent>(entity, std::move(*event));
+            } else {
+                DAI_LOG_WARNING("house", "{}: no event the house knows", keyOf(entity));
+            }
         } else if (tags.kind == "examine") {
             world.Add<Examine>(entity, Examine{std::string(tags.Value("text")), std::string(tags.Value("file"))});
         } else if (tags.kind == "map_room") {
@@ -2813,6 +2862,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     }
     world.Add<BodySurfaces>(playerEntity, std::move(surfaces));
     RestPickups(world);
+    PrepareHouseEvents(scene);
     // The rooms whose light is off as the game starts (ADR-0183); the others' switches stand at on.
     std::vector<std::string> allCircuits;
     world.Each<LightSwitch>(
@@ -3014,7 +3064,9 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             return;
         }
         const Player& state = world.Get<Player>(entity);
-        const int wanted = state.dead ? 2 : (state.hurtTime > 0.0f ? 1 : 0);
+        const House* house = world.TryGet<House>(entity);
+        const bool quiet = house != nullptr && house->quiet;
+        const int wanted = state.dead ? 2 : (state.hurtTime > 0.0f ? 1 : (quiet ? 3 : 0));
         if (wanted == bank->mixState) {
             return;
         }
@@ -3025,6 +3077,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             break;
         case 1:
             scene.Sounds().SetSnapshot({.buses = {1.0f, 0.8f, 1.0f, 1.0f}, .lowpass = 1800.0f}, 0.05f);
+            break;
+        case 3:
+            // The quiet (ADR-0195): the score falls away slowly, and only the house is heard.
+            scene.Sounds().SetSnapshot({.buses = {1.0f, kQuietScore, 1.0f, 1.0f}}, 6.0f);
             break;
         default:
             scene.Sounds().SetSnapshot({}, 0.6f);
@@ -3227,12 +3283,16 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
         const MapRoom* here = RoomAt(state.mapRooms, state.feet + (math::kUp * 0.5f));
         const bool sheltered = here != nullptr && here->safe;
         // A blow startles her, as much again as the score's fear of it.
-        const float startle = house->health >= 0 && state.health < house->health ? kBlowStartle : 0.0f;
+        // And what the house did, as it did it (ADR-0195).
+        const float startle = (house->health >= 0 && state.health < house->health ? kBlowStartle : 0.0f) +
+                              std::exchange(house->startle, 0.0f);
         house->health = state.health;
         const float wounds = std::clamp(
             static_cast<float>(kCautionHealth - state.health) / static_cast<float>(kCautionHealth), 0.0f, 1.0f);
+        const float threat = ZombieThreat(scene, state.feet).tension;
+        house->quiet = house->woken && !state.dead && !sheltered && threat < kQuietThreat;
         state.fear = game::NextFear(state.fear,
-                                    {.threat = ZombieThreat(scene, state.feet).tension,
+                                    {.threat = threat,
                                      .darkness = house->darkness,
                                      .flashlightOn = state.flashlightOn,
                                      .wounds = wounds,
@@ -3260,6 +3320,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             house->logged = mood;
             DAI_LOG_INFO("house", "The house is {} (menace {:.2f}, her fear {:.2f}, {:.0f}% of the house)",
                          game::NameOf(mood), house->mind.Menace(), state.fear, house->progress * 100.0f);
+        }
+        // What it does (ADR-0195).
+        if (house->woken && !state.dead) {
+            UpdateHouseEvents(scene, entity, *house, seconds);
         }
     });
     systems.Add("Lights", [&, player, handedOver = false](ecs::World& world, core::Seconds delta) mutable {
@@ -3305,6 +3369,25 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
 
 void FailFlashlight(Player& player, float seconds) {
     player.torch.fault = std::max(player.torch.fault, seconds);
+}
+
+void SwitchCircuit(scene::Scene& scene, std::string_view circuit, bool on) {
+    SetCircuit(scene, circuit, on, true);
+}
+
+std::optional<HandDoor> HandDoorOf(scene::Scene& scene, ecs::Entity entity) {
+    const Door* door = scene.World().IsAlive(entity) ? scene.World().TryGet<Door>(entity) : nullptr;
+    if (door == nullptr || door->radius >= 0.0f || door->swing <= 0.0f) {
+        return std::nullopt;
+    }
+    return HandDoor{.middle = door->middle, .open = door->open, .shut = door->locked || door->sealed};
+}
+
+void MoveDoor(scene::Scene& scene, ecs::Entity entity, bool open, bool slam) {
+    if (Door* door = scene.World().TryGet<Door>(entity)) {
+        door->houseWants = open;
+        door->houseSlam = slam && !open;
+    }
 }
 
 } // namespace sandbox
