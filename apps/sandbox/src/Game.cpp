@@ -118,6 +118,11 @@ public:
             "input.run", "hold",
             "How the run button runs (ADR-0192): \"hold\"; \"toggle\", pressed once, until the player stops or "
             "presses it again; or \"always\", the button then walking");
+        m_restlessHouse = cvars
+                              .Obtain<bool>("house.restless", false,
+                                            "For a test of what the house does (ADR-0195): it hardly rests, and does "
+                                            "not wait for the player to go further into it")
+                              .Get();
         m_aimAssist = cvars.Obtain<double>(
             "input.aim_assist", sandbox::kAimAssistDefault,
             "How much a gamepad's aim is helped onto the dead (ADR-0192), from 0, none, to 1; the mouse's never is");
@@ -240,7 +245,8 @@ public:
                                                                     .startHolstered = m_options.startHolstered,
                                                                     .voice = m_options.voice,
                                                                     .jumps = m_options.jumps,
-                                                                    .house = m_options.house});
+                                                                    .house = m_options.house,
+                                                                    .restlessHouse = m_restlessHouse});
             if (!player) {
                 return tl::unexpected(player.error());
             }
@@ -648,6 +654,7 @@ private:
     std::optional<core::CVar<std::string>> m_runMode;
     std::optional<core::CVar<double>> m_fieldOfView;
     std::optional<core::CVar<double>> m_aimAssist;
+    bool m_restlessHouse = false;
     input::Device m_device = input::Device::KeyboardMouse;
     game::GameIdentity m_identity;
     sandbox::FactoryOptions m_options;
