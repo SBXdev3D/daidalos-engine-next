@@ -411,6 +411,9 @@ core::Result<void> Application::LoadConfiguration() {
                                                          "Red and blue split towards the edges, from 0 (none) to 1");
         m_lensDirt = m_cvars.Register<double>("renderer.lens_dirt", 0.5,
                                               "Smudges on the lens that bright light lights up, from 0 (none) to 1");
+        m_colorGrading = m_cvars.Register<bool>(
+            "renderer.color_grading", true,
+            "The level's colour grade; off shows the image ungraded, to compare before and after");
         m_colorVision = m_cvars.Register<std::string>(
             "renderer.color_vision", "normal",
             "Correct the image for color blindness: normal, protanopia, deuteranopia or tritanopia");
@@ -1048,7 +1051,8 @@ renderer::ImageConfig Application::Image() const {
             .chromaticAberration = static_cast<float>(std::clamp(m_chromaticAberration->Get(), 0.0, 1.0)),
             .lensDirt = static_cast<float>(std::clamp(m_lensDirt->Get(), 0.0, 1.0)),
             .motionBlur = static_cast<float>(std::clamp(m_motionBlur->Get(), 0.0, 1.0)),
-            .colorVision = ColorVisionNamed(m_colorVision->Get())};
+            .colorVision = ColorVisionNamed(m_colorVision->Get()),
+            .colorGrading = m_colorGrading->Get()};
 }
 
 renderer::ResolutionConfig Application::Resolution() const {

@@ -27,7 +27,7 @@ Category CategoryOf(const daidalos::scene::LevelEntity& entity) {
     if (entity.decal) {
         return Category::Decals;
     }
-    if (entity.fog || entity.wind || entity.wet) {
+    if (entity.fog || entity.wind || entity.wet || entity.grade) {
         return Category::Volumes;
     }
     if (entity.game) {

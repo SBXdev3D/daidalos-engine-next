@@ -5,6 +5,7 @@
 #pragma once
 
 #include <daidalos/core/Handle.hpp>
+#include <daidalos/renderer/ColorGrade.hpp>
 #include <daidalos/renderer/Particles.hpp>
 #include <daidalos/renderer/Portals.hpp>
 #include <daidalos/rhi/Types.hpp>
@@ -297,6 +298,10 @@ struct SceneView {
     /// the joints stood still.
     std::vector<glm::mat4> previousJointMatrices;
     Atmosphere atmosphere;
+    /// How the image is graded after the tone map (ADR-0197): the grade of where the camera is, and one over it,
+    /// as the house's when it is awake. Defaults change nothing.
+    ColorGrade grade;
+    ColorGrade gradeOverlay;
     std::vector<Light> lights;
     /// Boxes of fog, added to the atmosphere's (ADR-0051).
     std::vector<FogVolume> fogVolumes;

@@ -15,6 +15,7 @@
 #include <glm/matrix.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -198,6 +199,31 @@ void ExtractFogVolumes(ecs::World& world, renderer::SceneView& view) {
                                        .glow = volume.glow});
         });
 }
+
+/// The weighted grade of a layer: the everywhere grades blended by weight, then the boxes' over them.
+struct GradeLayer {
+    renderer::ColorGrade everywhere;
+    float everywhereWeight = 0.0f;
+    renderer::ColorGrade boxes;
+    float boxesWeight = 0.0f;
+
+    void Add(const renderer::ColorGrade& grade, float weight, bool isEverywhere) {
+        float& total = isEverywhere ? everywhereWeight : boxesWeight;
+        renderer::ColorGrade& sum = isEverywhere ? everywhere : boxes;
+        if (weight <= 0.0f) {
+            return;
+        }
+        // A running weighted average: the grade so far, towards this one by its share.
+        total += weight;
+        sum = renderer::Lerp(sum, grade, weight / total);
+    }
+
+    [[nodiscard]] renderer::ColorGrade Result() const {
+        const renderer::ColorGrade base =
+            renderer::Lerp(renderer::ColorGrade{}, everywhere, std::min(everywhereWeight, 1.0f));
+        return renderer::Lerp(base, boxes, std::min(boxesWeight, 1.0f));
+    }
+};
 
 void ExtractParticleForces(ecs::World& world, renderer::SceneView& view) {
     world.Each<ecs::WorldTransform, WindVolume>(
@@ -383,6 +409,46 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
     ExtractWetVolumes(world, view);
     ExtractCells(world, view);
     ExtractParticleForces(world, view);
+    view.grade = {};
+    view.gradeOverlay = {};
+    if (view.camera.has_value() && world.Count<ColorGradeVolume>() > 0) {
+        BlendColorGrades(world, glm::vec3(glm::inverse(view.camera->view)[3]), view.grade, view.gradeOverlay);
+    }
+}
+
+float ColorGradeWeight(const glm::mat4& box, float blend, const glm::vec3& point) {
+    // The point in the box's frame, in meters along each of its axes from its center.
+    float outside = -std::numeric_limits<float>::max();
+    const glm::vec3 local = glm::inverse(box) * glm::vec4(point, 1.0f);
+    for (int axis = 0; axis < 3; ++axis) {
+        const float size = glm::length(glm::vec3(box[axis]));
+        // How far past this pair of faces the point is, in meters: negative inside.
+        outside = std::max(outside, (std::abs(local[axis]) - 0.5f) * size);
+    }
+    const float half = std::max(blend, 1e-3f) * 0.5f;
+    const float t = std::clamp((half - outside) / (2.0f * half), 0.0f, 1.0f);
+    return t * t * (3.0f - (2.0f * t));
+}
+
+void BlendColorGrades(ecs::World& world, const glm::vec3& point, renderer::ColorGrade& grade,
+                      renderer::ColorGrade& overlay) {
+    std::array<GradeLayer, 2> layers;
+    world.Each<ColorGradeVolume>([&](ecs::Entity entity, const ColorGradeVolume& volume) {
+        if (!volume.enabled || volume.weight <= 0.0f) {
+            return;
+        }
+        float weight = std::min(volume.weight, 1.0f);
+        if (!volume.everywhere) {
+            const ecs::WorldTransform* transform = world.TryGet<ecs::WorldTransform>(entity);
+            if (transform == nullptr) {
+                return;
+            }
+            weight *= ColorGradeWeight(transform->matrix, volume.blend, point);
+        }
+        layers[volume.overlay ? 1 : 0].Add(volume.grade, weight, volume.everywhere);
+    });
+    grade = layers[0].Result();
+    overlay = layers[1].Result();
 }
 
 namespace {

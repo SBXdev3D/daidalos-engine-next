@@ -31,6 +31,16 @@ namespace daidalos::scene {
 /// the previous one; an entity drawn for the first time has no motion.
 void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity activeCamera = {});
 
+/// How much a ColorGradeVolume's box weighs at a point (ADR-0197), from 0 to 1: 1 deeper inside than half its blend,
+/// 0 further outside than half of it, and smoothly between; half at a face.
+[[nodiscard]] float ColorGradeWeight(const glm::mat4& box, float blend, const glm::vec3& point);
+
+/// The grades of the enabled ColorGradeVolumes at a point (ADR-0197). The grades: the everywhere ones, then the
+/// boxes' over them, each by its weight there, those that overlap shared out by weight. The overlay: the same
+/// among the overlays, over no grade. ExtractScene gives the camera's to the view.
+void BlendColorGrades(ecs::World& world, const glm::vec3& point, renderer::ColorGrade& grade,
+                      renderer::ColorGrade& overlay);
+
 /// Sets the brightness of every animated light for this time (ADR-0057): its LightState, and the
 /// EmissiveScale of its lamp, the entity it hangs from when that places a model, so that the lamp glows as it
 /// shines. Lights on a circuit that is cut go dark.

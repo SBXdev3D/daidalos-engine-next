@@ -1,6 +1,7 @@
 dai_add_test(NAME daidalos_renderer_tests
     SOURCES
         CanvasTests.cpp
+        ColorGradeTests.cpp
         ContextTests.cpp
         DisplayTransformTests.cpp
         CameraEffectsTests.cpp

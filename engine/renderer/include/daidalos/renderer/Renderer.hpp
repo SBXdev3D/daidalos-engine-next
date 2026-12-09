@@ -130,6 +130,8 @@ struct ImageConfig {
     float motionBlur = 0.0f;
     /// Corrects the whole image, interface included, for a kind of color blindness.
     ColorVision colorVision = ColorVision::Normal;
+    /// The scene's colour grade (SceneView::grade, ADR-0197). Off shows the image ungraded, for comparisons.
+    bool colorGrading = true;
 };
 
 /// The resolution the scene is rendered at, below the output's, and how it moves to hold the frame rate

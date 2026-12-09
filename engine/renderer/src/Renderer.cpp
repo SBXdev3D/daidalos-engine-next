@@ -29,6 +29,7 @@
 
 #include "Bloom.hpp"
 #include "CameraEffects.hpp"
+#include "ColorGradeTable.hpp"
 #include "Denoiser.hpp"
 #include "DepthProbe.hpp"
 #include "DirectLighting.hpp"
@@ -81,7 +82,9 @@ struct OutputPushConstants {
     float lensDirt;
     std::uint32_t frame;
     std::uint32_t colorVision;
-    std::array<std::uint32_t, 2> padding;
+    /// The colour grade's table (ADR-0197), or kNoTexture.
+    std::uint32_t grade;
+    std::uint32_t padding;
 };
 constexpr std::uint32_t kNoTexture = 0xFFFFFFFF;
 /// Stops between a level's darkest and brightest exposure beyond which the GPU's fixed exposure loses
@@ -135,6 +138,7 @@ struct Renderer::Impl {
         capture.reset();
         bloom.reset();
         cameraEffects.reset();
+        colorGrade.reset();
         temporalResolve.reset();
         fsr3.reset();
         denoiser.reset();
@@ -218,6 +222,7 @@ struct Renderer::Impl {
     std::optional<FrameCapture> capture;
     std::optional<Bloom> bloom;
     std::optional<CameraEffects> cameraEffects;
+    std::optional<ColorGradeTable> colorGrade;
     /// The eye's exposure, the last metering and histogram, and the range of the last frame (ADR-0048).
     EyeAdaptation eye;
     float meteredEv100 = std::numeric_limits<float>::quiet_NaN();
@@ -535,6 +540,8 @@ core::Result<Renderer> Renderer::Create(platform::Window& window, const Renderer
     impl->bloom.emplace(std::move(bloom));
     DAI_TRY_ASSIGN(CameraEffects cameraEffects, CameraEffects::Create(impl->device));
     impl->cameraEffects.emplace(std::move(cameraEffects));
+    DAI_TRY_ASSIGN(ColorGradeTable colorGrade, ColorGradeTable::Create(impl->device));
+    impl->colorGrade.emplace(std::move(colorGrade));
     DAI_TRY_ASSIGN(Denoiser denoiser, Denoiser::Create(impl->device));
     impl->denoiser.emplace(std::move(denoiser));
     DAI_TRY_ASSIGN(SkinScattering skin, SkinScattering::Create(impl->device));
@@ -1358,6 +1365,14 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
         const bool hdr10 = impl.swapchain.CurrentColorSpace() == rhi::ColorSpace::Hdr10;
         // The lens marks the lit scene, not debug views or the path tracer's reference.
         const bool lens = hasFrame && impl.debugView == DebugView::Off && !path;
+        // The level's colour grade, and the one over it (ADR-0197), on the lit scene too.
+        const bool graded = lens && impl.image.colorGrading;
+        const ColorGrade& grade = view.grade;
+        const rhi::TextureHandle gradeTable = graded && (ChangesColor(grade) || ChangesColor(view.gradeOverlay))
+                                                  ? impl.colorGrade->AddTo(graph, grade, view.gradeOverlay)
+                                                  : rhi::TextureHandle{};
+        const float grainScale = graded ? std::max(grade.grain * view.gradeOverlay.grain, 0.0f) : 1.0f;
+        const float vignetteScale = graded ? std::max(grade.vignette * view.gradeOverlay.vignette, 0.0f) : 1.0f;
         const OutputPushConstants push{
             .scene = impl.device.BindlessIndex(source),
             .bloom = blooms ? impl.device.BindlessIndex(impl.bloom->Output()) : kNoTexture,
@@ -1372,13 +1387,14 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
             .sharpness = resolve ? std::clamp(impl.image.sharpness, 0.0f, 1.0f) : 0.0f,
             .sceneX = sceneOffset.x,
             .sceneY = sceneOffset.y,
-            .grain = lens ? std::clamp(impl.image.filmGrain, 0.0f, 1.0f) : 0.0f,
-            .vignette = lens ? std::clamp(impl.image.vignette, 0.0f, 1.0f) : 0.0f,
+            .grain = lens ? std::clamp(impl.image.filmGrain * grainScale, 0.0f, 1.0f) : 0.0f,
+            .vignette = lens ? std::clamp(impl.image.vignette * vignetteScale, 0.0f, 1.0f) : 0.0f,
             .aberration = lens ? std::clamp(impl.image.chromaticAberration, 0.0f, 1.0f) : 0.0f,
             .lensDirt = lens && blooms ? std::clamp(impl.image.lensDirt, 0.0f, 1.0f) : 0.0f,
             .frame = static_cast<std::uint32_t>(impl.frameNumber),
             .colorVision = static_cast<std::uint32_t>(impl.image.colorVision),
-            .padding = {}};
+            .grade = gradeTable ? impl.device.BindlessIndex(gradeTable) : kNoTexture,
+            .padding = 0};
         std::vector<rhi::TextureUse> reads{{frame.backBuffer, rhi::Access::ColorTarget, true},
                                            {source, rhi::Access::FragmentShaderRead}};
         if (layerDrawn) {
@@ -1386,6 +1402,9 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
         }
         if (blooms) {
             reads.push_back({impl.bloom->Output(), rhi::Access::FragmentShaderRead});
+        }
+        if (gradeTable) {
+            reads.push_back({gradeTable, rhi::Access::FragmentShaderRead});
         }
         // A photo (ADR-0077): the same image without the interface, in SDR, and the scene's light it comes from.
         // A video frame (ADR-0123) keeps the interface, where the fades are, and needs no light.
@@ -1406,6 +1425,9 @@ core::Result<void> Renderer::Render(const SceneView& view, const ui::Canvas* can
                 }
                 if (withLayer) {
                     photoReads.push_back({impl.interfaceLayer, rhi::Access::FragmentShaderRead});
+                }
+                if (gradeTable) {
+                    photoReads.push_back({gradeTable, rhi::Access::FragmentShaderRead});
                 }
                 graph.AddPass({.name = "Capture",
                                .rendering = rhi::RenderingDesc{.colorTarget = *target},

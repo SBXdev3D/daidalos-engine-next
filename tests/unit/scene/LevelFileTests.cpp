@@ -63,6 +63,17 @@ Level Everything() {
                                            .burst = scene::ParticleBurst{.count = 3, .interval = 2.0f},
                                            .surface = scene::LevelNodeRef{.entity = 1, .node = "pit"}};
     leak.wind = scene::WindVolume{.velocity = {0.0f, 0.0f, -1.0f}, .gust = 0.5f};
+    leak.grade = scene::ColorGradeVolume{.grade = {.temperature = 0.25f,
+                                                   .lift = {0.0f, 0.01f, 0.0f},
+                                                   .gamma = {0.9f, 1.0f, 1.1f},
+                                                   .saturation = 0.6f,
+                                                   .keepWarm = 0.8f,
+                                                   .shadows = {0.9f, 1.0f, 0.95f},
+                                                   .black = 0.02f,
+                                                   .grain = 1.5f},
+                                         .blend = 2.0f,
+                                         .overlay = true,
+                                         .weight = 0.5f};
     leak.attractor = scene::LevelAttractor{.effect = "Effects/flies.effect.json", .strength = 3.0f, .vortex = 2.0f};
     leak.weather = scene::LevelWeather{.effect = "Effects/rain.effect.json", .rate = 60.0f};
     leak.ribbon = scene::LevelRibbon{.effect = "Effects/arc.ribbon.json", .target = 2};

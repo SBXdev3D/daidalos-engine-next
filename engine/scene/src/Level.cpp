@@ -545,6 +545,9 @@ void LevelInstance::Make(const LevelEntity& entity) {
     if (entity.fog) {
         world.Add<FogVolume>(created, *entity.fog);
     }
+    if (entity.grade) {
+        world.Add<ColorGradeVolume>(created, *entity.grade);
+    }
     if (entity.wind) {
         world.Add<WindVolume>(created, *entity.wind);
     }
