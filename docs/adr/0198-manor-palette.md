@@ -36,7 +36,7 @@ Step 31.6 of the manor's feel (`docs/proposals/manor-feel.md`), the content pass
 | Hall and the formal rooms | unchanged | candle pools, the lure |
 | Safe rooms | unchanged | warm: they stay safe |
 
-**The house's colour** (editor folder "Palette"): three bruised red lights, rare and deep: behind the chapel's altar, at the tunnel's far end by the boathouse door, and at the dark end of the upper corridor.
+**The house's colour** (editor folder "Palette"): three bruised red lights, rare and deep: behind the chapel's altar, at the tunnel's far end by the boathouse door, and at the dark end of the upper corridor. 7.5, 6 and 3 cd: under the 8 cd every lamp of the house keeps to (the owner's darkness).
 
 **The grades of 31.5, tuned** (`place_grades.py`):
 - **More green tint** in every grade: cooling orange light with the white balance alone tipped it to mauve;
