@@ -50,9 +50,9 @@
    "name": "paint_cream",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.6,
-     0.58,
-     0.48,
+     0.55,
+     0.5,
+     0.36,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -76,9 +76,9 @@
    "name": "damask_rose",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.55,
-     0.32,
-     0.33,
+     0.4,
+     0.27,
+     0.25,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -154,9 +154,9 @@
    "name": "damask_gold",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.8,
-     0.63,
-     0.36,
+     0.55,
+     0.47,
+     0.32,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -206,9 +206,9 @@
    "name": "linen",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
      0.58,
-     0.5,
+     0.52,
+     0.38,
      1.0
     ],
     "metallicFactor": 1.0,

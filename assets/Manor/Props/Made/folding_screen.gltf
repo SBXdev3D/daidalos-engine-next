@@ -50,9 +50,9 @@
    "name": "damask_rose",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.55,
-     0.32,
-     0.33,
+     0.4,
+     0.27,
+     0.25,
      1.0
     ],
     "metallicFactor": 1.0,

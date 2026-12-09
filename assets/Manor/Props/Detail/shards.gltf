@@ -40,9 +40,9 @@
    "name": "china",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.9,
-     0.88,
-     0.84,
+     0.74,
+     0.68,
+     0.52,
      1.0
     ],
     "metallicFactor": 0.0,

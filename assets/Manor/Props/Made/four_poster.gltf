@@ -50,9 +50,9 @@
    "name": "linen",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
      0.58,
-     0.5,
+     0.52,
+     0.38,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -76,9 +76,9 @@
    "name": "velvet_red",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.4,
-     0.09,
-     0.11,
+     0.24,
+     0.07,
+     0.06,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -112,13 +112,13 @@
    "name": "gilt",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
-     0.46,
-     0.2,
+     0.42,
+     0.36,
+     0.22,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.42
+    "roughnessFactor": 0.62
    },
    "extras": {
     "surface": "metal",
