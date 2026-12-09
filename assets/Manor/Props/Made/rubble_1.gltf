@@ -24,9 +24,9 @@
    "name": "earth_cellar",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.34,
-     0.3,
-     0.26,
+     0.28,
+     0.29,
+     0.24,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -54,9 +54,9 @@
    "name": "bricks_cellar",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.6,
-     0.52,
-     0.47,
+     0.5,
+     0.5,
+     0.42,
      1.0
     ],
     "metallicFactor": 1.0,

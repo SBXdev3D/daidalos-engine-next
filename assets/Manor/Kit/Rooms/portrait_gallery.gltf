@@ -50,9 +50,9 @@
    "name": "damask_red",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.4,
-     0.11,
-     0.1,
+     0.36,
+     0.38,
+     0.33,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -102,9 +102,9 @@
    "name": "plaster",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.82,
-     0.79,
-     0.72,
+     0.66,
+     0.6,
+     0.46,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -162,9 +162,9 @@
    "name": "plaster_old",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.86,
-     0.83,
-     0.76,
+     0.72,
+     0.65,
+     0.48,
      1.0
     ],
     "metallicFactor": 1.0,
@@ -192,13 +192,13 @@
    "name": "gilt",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
-     0.46,
-     0.2,
+     0.42,
+     0.36,
+     0.22,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.42
+    "roughnessFactor": 0.62
    },
    "extras": {
     "surface": "metal",

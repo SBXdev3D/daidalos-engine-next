@@ -50,9 +50,9 @@
    "name": "enamel_white",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
-     0.6,
+     0.56,
      0.52,
+     0.38,
      1.0
     ],
     "metallicFactor": 0.0,

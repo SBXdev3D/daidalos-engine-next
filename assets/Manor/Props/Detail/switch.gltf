@@ -101,13 +101,13 @@
    "name": "brass",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.78,
-     0.6,
-     0.3,
+     0.4,
+     0.33,
+     0.2,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.35
+    "roughnessFactor": 0.6
    },
    "extras": {
     "surface": "metal"

@@ -106,9 +106,9 @@
    "name": "cloth_top",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.75,
-     0.7,
-     0.6,
+     0.64,
+     0.58,
+     0.45,
      1.0
     ],
     "metallicFactor": 0.0,
