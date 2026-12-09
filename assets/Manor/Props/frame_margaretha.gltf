@@ -79,13 +79,13 @@
    "name": "gilt",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.72,
-     0.55,
-     0.28,
+     0.42,
+     0.36,
+     0.22,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.45
+    "roughnessFactor": 0.62
    },
    "extras": {
     "surface": "wood"
@@ -95,13 +95,13 @@
    "name": "gilt_inner",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.5,
-     0.36,
+     0.33,
+     0.28,
      0.17,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.55
+    "roughnessFactor": 0.66
    },
    "extras": {
     "surface": "wood"

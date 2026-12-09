@@ -145,13 +145,13 @@
    "name": "brass",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.52,
-     0.38,
-     0.17,
+     0.4,
+     0.33,
+     0.2,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.46
+    "roughnessFactor": 0.6
    },
    "extras": {
     "surface": "metal",
@@ -162,9 +162,9 @@
    "name": "enamel_white",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
-     0.6,
+     0.56,
      0.52,
+     0.38,
      1.0
     ],
     "metallicFactor": 0.0,

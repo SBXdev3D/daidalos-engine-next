@@ -50,13 +50,13 @@
    "name": "brass",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.78,
-     0.6,
-     0.3,
+     0.4,
+     0.33,
+     0.2,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.35
+    "roughnessFactor": 0.6
    },
    "extras": {
     "surface": "metal"
@@ -66,9 +66,9 @@
    "name": "cloth",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.12,
-     0.22,
-     0.14,
+     0.68,
+     0.62,
+     0.48,
      1.0
     ],
     "metallicFactor": 0.0,

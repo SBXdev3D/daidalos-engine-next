@@ -50,13 +50,13 @@
    "name": "brass",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.52,
-     0.38,
-     0.17,
+     0.4,
+     0.33,
+     0.2,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.46
+    "roughnessFactor": 0.6
    },
    "extras": {
     "surface": "metal",
@@ -99,13 +99,13 @@
    "name": "gilt",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.62,
-     0.46,
-     0.2,
+     0.42,
+     0.36,
+     0.22,
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.42
+    "roughnessFactor": 0.62
    },
    "extras": {
     "surface": "metal",

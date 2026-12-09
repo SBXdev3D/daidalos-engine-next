@@ -50,9 +50,9 @@
    "name": "plaster",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.74,
-     0.71,
-     0.64,
+     0.66,
+     0.6,
+     0.46,
      1.0
     ],
     "metallicFactor": 0.0,
