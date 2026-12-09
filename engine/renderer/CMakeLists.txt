@@ -1,5 +1,6 @@
 dai_add_module(NAME renderer
     SOURCES
+        include/daidalos/renderer/ColorGrade.hpp
         include/daidalos/renderer/CornellBox.hpp
         include/daidalos/renderer/DarkCorridor.hpp
         include/daidalos/renderer/DisplayTransform.hpp
@@ -20,6 +21,9 @@ dai_add_module(NAME renderer
         src/DarkCorridor.cpp
         src/Bloom.cpp
         src/CameraEffects.cpp
+        src/ColorGrade.cpp
+        src/ColorGradeTable.cpp
+        src/ColorGradeTable.hpp
         src/Bloom.hpp
         src/DisplayTransform.cpp
         src/DynamicResolution.cpp
@@ -85,7 +89,7 @@ dai_add_shaders(TARGET daidalos_renderer
         shaders/RestirCandidates.slang shaders/RestirTemporal.slang shaders/RestirSpatial.slang
         shaders/RestirSpatialUnbiased.slang shaders/RestirShade.slang
         shaders/EmissiveAverage.slang shaders/EmissiveTriangles.slang shaders/ExposureHistogram.slang shaders/Bloom.slang shaders/SkinScattering.slang
-        shaders/FogLighting.slang shaders/FogIntegrate.slang shaders/FogSmoke.slang shaders/CameraEffects.slang
+        shaders/FogLighting.slang shaders/FogIntegrate.slang shaders/FogSmoke.slang shaders/CameraEffects.slang shaders/ColorGrade.slang
         shaders/MaterialGrid.slang shaders/LightGrid.slang shaders/DepthProbe.slang
     INCLUDES shaders/Bsdf.slang shaders/RayQueries.slangh shaders/GlobalIllumination.slangh shaders/MeshCommon.slangh shaders/GBufferSurface.slangh shaders/MeshTypes.slangh shaders/Particles.slangh shaders/ParticleSpawning.slangh
         shaders/Denoiser.slangh shaders/Random.slangh shaders/Lights.slangh shaders/GBuffer.slangh shaders/Restir.slangh shaders/RestirSpatial.slangh shaders/Fog.slangh

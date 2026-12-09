@@ -244,14 +244,18 @@ flowchart LR
     H["Frame after<br/>temporal resolve"] -->|"histogram of log2 nits,<br/>center-weighted"| HI["Exposure<br/>(compute)"]
     HI -->|"read back a few<br/>frames later"| EY["Eye on the CPU<br/>metered EV100, adapted<br/>within the level's range"]
     H --> BL["Bloom<br/>six scales, averaged"]
-    H --> O["Output pass<br/>sharpening, 4% bloom,<br/>eye's exposure, AgX,<br/>interface layer"]
+    H --> O["Output pass<br/>sharpening, 4% bloom,<br/>eye's exposure, AgX,<br/>colour grade, interface layer"]
     BL --> O
+    G["Colour grade volumes<br/>blended at the camera"] -->|"baked when it changes"| T["Grade table<br/>32³ (compute)"]
+    T --> O
     EY -->|"scale"| O
     L["Interface layer<br/>canvas and overlay, sRGB"] --> O
     O -->|"sRGB, or HDR10 PQ<br/>at the system's paper<br/>white and peak"| S["Swapchain"]
 ```
 
 Auto-exposure is an eye: it closes fast in bright light (0.5 s) and opens slowly in the dark (3 s), towards what a center-weighted histogram of the frame meters, between the 40th and the 95th percentile of its weight. It never leaves the range the level sets (`Atmosphere::ev100Min` and `ev100Max`): a horror level stays as dark as its author wants. The GPU's light is exposed once, at the middle of that range, and the eye and the player's brightness only scale the image in the output pass, so no temporal history goes stale when they change. Bloom has no threshold: six downsampled levels blurred back up, averaged, replace 4% of the image (`renderer.bloom`), so bright lights glow and nothing pops. AgX (`renderer.tonemap`) takes bright light towards white instead of clipping it to saturated colors. On a display with HDR turned on, the swapchain is HDR10, and the image is spread up to the display's peak above the paper white the system was calibrated to; elsewhere it is sRGB. The game's interface and the developer tools draw into a layer of their own, which the output pass lays over the image, so their pipelines do not depend on the display. On first start, the sandbox asks the player to set the brightness until a symbol is barely visible; its color comes from `DisplayTransform`, the output pass's functions on the CPU. `renderer.debug_view bloom` shows the bloom, and the developer tools show the eye's exposure and the histogram.
+
+After the tone map, the image is graded (ADR-0197). A `scene::ColorGradeVolume` holds a `renderer::ColorGrade`, a colourist's controls on the display's colours: white balance, lift, gamma and gain, contrast, saturation that can spare bright warm light ("keep warm": the flames stay warm in a cold room), split toning, a black level, and how much of the player's grain and vignette the place wants. Volumes are boxes or everywhere; at the camera, the everywhere grades blend by weight, the boxes' come over them, fading in across their faces over their `blend` in meters, so two rooms meet at their doorway, and overlays (a mood, as the manor's house awake, whose weight the game moves) blend apart and apply after. A compute pass bakes the grade, then the overlay over it, into a 32³ table only when they change, and the output pass looks the gamma-encoded colour up in it, before the grain and before HDR10 spreads the highlights, so one grade holds in SDR and HDR. `renderer.color_grading false` shows the image ungraded, which `compare_grades.py` (content scripts) uses for before and after pictures.
 
 ## The render graph
 

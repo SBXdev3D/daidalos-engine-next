@@ -50,6 +50,21 @@ enum class HouseAct : std::uint8_t {
 [[nodiscard]] std::optional<HouseAct> HouseActOf(std::string_view name);
 [[nodiscard]] std::optional<game::HouseMood> HouseMoodOf(std::string_view name);
 
+/// ECS component: a colour grade overlay (scene::ColorGradeVolume) that the house's mood fades in (ADR-0197): from
+/// the mood it needs, the house's colder, greyer look comes over the rooms; it goes again as the house rests or she
+/// dies.
+struct HouseGrade {
+    game::HouseMood needs = game::HouseMood::Awake;
+    /// Its weight now, from 0 to 1, which follows the mood over kHouseGradeSeconds.
+    float weight = 0.0f;
+};
+/// Seconds an overlay takes to come or go entirely.
+inline constexpr float kHouseGradeSeconds = 8.0f;
+
+/// Moves each HouseGrade's weight towards 1 when the house's mood reaches what it needs and it is awake to her, and
+/// to 0 otherwise, and gives it to the entity's ColorGradeVolume.
+void UpdateHouseGrades(daidalos::ecs::World& world, game::HouseMood mood, bool active, float seconds);
+
 /// Where an event's sound is.
 enum class HousePlace : std::uint8_t { Here, Above, Behind, Near };
 

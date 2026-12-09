@@ -241,6 +241,8 @@ struct LevelEntity {
     std::optional<LevelSound> sound;
     std::optional<Light> light;
     std::optional<FogVolume> fog;
+    /// A colour grade in its box, or everywhere (ADR-0197).
+    std::optional<ColorGradeVolume> grade;
     std::optional<WindVolume> wind;
     std::optional<LevelParticles> particles;
     std::optional<LevelAttractor> attractor;

@@ -3401,7 +3401,7 @@ void Editor::DrawMarkers() {
         }
         // Volumes show their box; a light shows where it points.
         if (entity.fog || entity.wind || entity.weather || entity.lightning || entity.decal || entity.wet ||
-            entity.trigger || entity.cell) {
+            entity.trigger || entity.cell || (entity.grade && !entity.grade->everywhere)) {
             Box3D(draw, matrix, glm::vec3(-0.5f), glm::vec3(0.5f),
                   (color & 0x00FFFFFFU) | (selected ? 0xFF000000U : static_cast<ImU32>(fade * 90.0f) << 24),
                   selected ? 2.0f : 1.0f);
@@ -4630,6 +4630,12 @@ void Editor::DrawCreateItems() {
         entity.fog = scene::FogVolume{};
         entity.transform.scale = glm::vec3(4.0f, 2.0f, 4.0f);
         Create("Fog volume", std::move(entity));
+    }
+    if (ImGui::MenuItem("Colour grade volume")) {
+        scene::LevelEntity entity;
+        entity.grade = scene::ColorGradeVolume{};
+        entity.transform.scale = glm::vec3(4.0f, 3.0f, 4.0f);
+        Create("Colour grade", std::move(entity));
     }
     if (ImGui::MenuItem("Trigger")) {
         scene::LevelEntity entity;

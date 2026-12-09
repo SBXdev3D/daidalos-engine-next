@@ -378,6 +378,35 @@ TEST_F(RendererTest, DrawsTheLensAndShutter) {
     EXPECT_EQ(target->Device().ValidationErrorCount(), 0U);
 }
 
+TEST_F(RendererTest, GradesTheImageAndTheGradeOverIt) {
+    // A grade, then one over it that comes and goes, a grade that moves every frame, and grading off: the tables
+    // bake and are read without a validation error, and without a new pipeline (ADR-0197).
+    std::optional<renderer::Renderer> target = CreateRenderer();
+    if (!target.has_value()) {
+        GTEST_SKIP();
+    }
+    const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
+    ASSERT_TRUE(mesh.has_value());
+    renderer::SceneView view = TestView(*mesh);
+    target->SetImage({.filmGrain = 0.5f, .vignette = 0.5f});
+    RenderFrames(*target, view, 2);
+    target->Device().LockPipelineCreation(true);
+    view.grade = {.temperature = 0.3f, .saturation = 0.5f, .keepWarm = 1.0f, .black = 0.02f, .grain = 1.5f};
+    RenderFrames(*target, view, 2);
+    view.gradeOverlay = {.temperature = 0.2f, .saturation = 0.6f};
+    RenderFrames(*target, view, 2);
+    for (int frame = 0; frame < 4; ++frame) {
+        view.grade.temperature = 0.1f * static_cast<float>(frame);
+        RenderFrames(*target, view, 1);
+    }
+    view.gradeOverlay = {};
+    RenderFrames(*target, view, 2);
+    target->SetImage({.colorGrading = false});
+    RenderFrames(*target, view, 2);
+    EXPECT_EQ(target->Device().LatePipelineCount(), 0U);
+    EXPECT_EQ(target->Device().ValidationErrorCount(), 0U);
+}
+
 TEST_F(RendererTest, CreatesNoPipelineOnceItHasDrawnAFrame) {
     // Every setting a player or a quality preset can change, and every debug view, after the first frame:
     // none may create a pipeline, which would stall a frame in play (ADR-0052).

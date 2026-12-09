@@ -446,6 +446,43 @@ core::Result<FogVolume> ReadFog(Reader reader) {
     return fog;
 }
 
+core::Result<ColorGradeVolume> ReadGrade(Reader reader) {
+    ColorGradeVolume volume;
+    renderer::ColorGrade& grade = volume.grade;
+    DAI_LEVEL_TRY(reader.Number("temperature", grade.temperature));
+    DAI_LEVEL_TRY(reader.Number("tint", grade.tint));
+    DAI_LEVEL_TRY(reader.Vector("lift", grade.lift));
+    DAI_LEVEL_TRY(reader.Vector("gamma", grade.gamma));
+    DAI_LEVEL_TRY(reader.Vector("gain", grade.gain));
+    DAI_LEVEL_TRY(reader.Number("contrast", grade.contrast));
+    DAI_LEVEL_TRY(reader.Number("saturation", grade.saturation));
+    DAI_LEVEL_TRY(reader.Number("keep_warm", grade.keepWarm));
+    DAI_LEVEL_TRY(reader.Vector("shadows", grade.shadows));
+    DAI_LEVEL_TRY(reader.Vector("highlights", grade.highlights));
+    DAI_LEVEL_TRY(reader.Number("black", grade.black));
+    DAI_LEVEL_TRY(reader.Number("grain", grade.grain));
+    DAI_LEVEL_TRY(reader.Number("vignette", grade.vignette));
+    DAI_LEVEL_TRY(reader.Number("blend", volume.blend));
+    DAI_LEVEL_TRY(reader.Flag("everywhere", volume.everywhere));
+    DAI_LEVEL_TRY(reader.Flag("overlay", volume.overlay));
+    DAI_LEVEL_TRY(reader.Number("weight", volume.weight));
+    DAI_LEVEL_TRY(reader.Flag("enabled", volume.enabled));
+    DAI_LEVEL_TRY(reader.Finish());
+    if (!(grade.gamma.x > 0.0f) || !(grade.gamma.y > 0.0f) || !(grade.gamma.z > 0.0f)) {
+        return Invalid(reader.Where() + ".gamma", "must be above 0");
+    }
+    if (!(grade.contrast > 0.0f) || !(grade.saturation >= 0.0f)) {
+        return Invalid(reader.Where(), "contrast must be above 0, saturation 0 or more");
+    }
+    if (!(grade.keepWarm >= 0.0f) || grade.keepWarm > 1.0f || !(grade.black >= 0.0f) || grade.black > 0.5f) {
+        return Invalid(reader.Where(), "keep_warm must be from 0 to 1, black from 0 to 0.5");
+    }
+    if (!(volume.blend >= 0.0f) || !(volume.weight >= 0.0f) || volume.weight > 1.0f) {
+        return Invalid(reader.Where(), "blend must be 0 or more, weight from 0 to 1");
+    }
+    return volume;
+}
+
 core::Result<LevelCloth> ReadCloth(Reader reader) {
     LevelCloth cloth;
     DAI_LEVEL_TRY(reader.Vector("size", cloth.size));
@@ -664,6 +701,7 @@ core::Result<LevelEntity> ReadEntity(const JsonObject& object, std::size_t index
         }
     }
     DAI_LEVEL_TRY(component("fog", entity.fog, &ReadFog));
+    DAI_LEVEL_TRY(component("grade", entity.grade, &ReadGrade));
     DAI_LEVEL_TRY(component("wind", entity.wind, &ReadWind));
     DAI_LEVEL_TRY(component("particles", entity.particles, &ReadParticles));
     DAI_LEVEL_TRY(component("attractor", entity.attractor, &ReadAttractor));
@@ -870,6 +908,32 @@ Json WriteFog(const FogVolume& fog) {
     Put(object, "noise_velocity", fog.noiseVelocity, fallback.noiseVelocity);
     Put(object, "glow", fog.glow, fallback.glow);
     Put(object, "enabled", fog.enabled, fallback.enabled);
+    return Json{std::move(object)};
+}
+
+Json WriteGrade(const ColorGradeVolume& volume) {
+    const ColorGradeVolume fallback;
+    const renderer::ColorGrade& grade = volume.grade;
+    const renderer::ColorGrade& none = fallback.grade;
+    JsonObject object;
+    Put(object, "temperature", grade.temperature, none.temperature);
+    Put(object, "tint", grade.tint, none.tint);
+    Put(object, "lift", grade.lift, none.lift);
+    Put(object, "gamma", grade.gamma, none.gamma);
+    Put(object, "gain", grade.gain, none.gain);
+    Put(object, "contrast", grade.contrast, none.contrast);
+    Put(object, "saturation", grade.saturation, none.saturation);
+    Put(object, "keep_warm", grade.keepWarm, none.keepWarm);
+    Put(object, "shadows", grade.shadows, none.shadows);
+    Put(object, "highlights", grade.highlights, none.highlights);
+    Put(object, "black", grade.black, none.black);
+    Put(object, "grain", grade.grain, none.grain);
+    Put(object, "vignette", grade.vignette, none.vignette);
+    Put(object, "blend", volume.blend, fallback.blend);
+    Put(object, "everywhere", volume.everywhere, fallback.everywhere);
+    Put(object, "overlay", volume.overlay, fallback.overlay);
+    Put(object, "weight", volume.weight, fallback.weight);
+    Put(object, "enabled", volume.enabled, fallback.enabled);
     return Json{std::move(object)};
 }
 
@@ -1143,6 +1207,9 @@ Json WriteEntity(const LevelEntity& entity) {
     if (entity.fog) {
         object.emplace("fog", WriteFog(*entity.fog));
     }
+    if (entity.grade) {
+        object.emplace("grade", WriteGrade(*entity.grade));
+    }
     if (entity.cloth) {
         object.emplace("cloth", WriteCloth(*entity.cloth));
     }
@@ -1243,7 +1310,7 @@ bool LevelParticles::operator==(const LevelParticles& other) const {
 bool LevelEntity::operator==(const LevelEntity& other) const {
     return id == other.id && name == other.name && parent == other.parent && transform == other.transform &&
            model == other.model && prefab == other.prefab && light == other.light && fog == other.fog &&
-           wind == other.wind && particles == other.particles && attractor == other.attractor &&
+           grade == other.grade && wind == other.wind && particles == other.particles && attractor == other.attractor &&
            weather == other.weather && ribbon == other.ribbon && lightning == other.lightning && game == other.game &&
            visibility == other.visibility && decal == other.decal && wet == other.wet && cell == other.cell &&
            trigger == other.trigger && body == other.body && editing == other.editing && overrides == other.overrides &&

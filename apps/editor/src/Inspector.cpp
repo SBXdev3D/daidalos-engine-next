@@ -354,6 +354,34 @@ bool InspectFog(scene::FogVolume& fog) {
     return changed;
 }
 
+bool InspectGrade(scene::ColorGradeVolume& volume) {
+    bool changed = false;
+    renderer::ColorGrade& grade = volume.grade;
+    changed |= ImGui::Checkbox("Enabled", &volume.enabled);
+    ImGui::SameLine();
+    changed |= ImGui::Checkbox("Everywhere", &volume.everywhere);
+    ImGui::SameLine();
+    changed |= ImGui::Checkbox("Overlay", &volume.overlay);
+    changed |= ImGui::DragFloat("Weight", &volume.weight, 0.01f, 0.0f, 1.0f);
+    changed |= ImGui::DragFloat("Blend (m)", &volume.blend, 0.05f, 0.0f, 20.0f);
+    changed |= ImGui::DragFloat("Temperature", &grade.temperature, 0.01f, -1.0f, 1.0f);
+    changed |= ImGui::DragFloat("Tint", &grade.tint, 0.01f, -1.0f, 1.0f);
+    changed |= ImGui::DragFloat3("Lift", &grade.lift.x, 0.002f, -0.5f, 0.5f);
+    changed |= ImGui::DragFloat3("Gamma", &grade.gamma.x, 0.005f, 0.2f, 5.0f);
+    changed |= ImGui::DragFloat3("Gain", &grade.gain.x, 0.005f, 0.0f, 4.0f);
+    changed |= ImGui::DragFloat("Contrast", &grade.contrast, 0.005f, 0.2f, 3.0f);
+    changed |= ImGui::DragFloat("Saturation", &grade.saturation, 0.01f, 0.0f, 3.0f);
+    changed |= ImGui::DragFloat("Keep warm", &grade.keepWarm, 0.01f, 0.0f, 1.0f);
+    changed |= ImGui::ColorEdit3("Shadows", &grade.shadows.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+    changed |=
+        ImGui::ColorEdit3("Highlights", &grade.highlights.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+    changed |= ImGui::DragFloat("Black", &grade.black, 0.001f, 0.0f, 0.5f);
+    changed |= ImGui::DragFloat("Grain", &grade.grain, 0.01f, 0.0f, 4.0f);
+    changed |= ImGui::DragFloat("Vignette", &grade.vignette, 0.01f, 0.0f, 4.0f);
+    ImGui::TextDisabled("Grades the image where the camera is (ADR-0197)");
+    return changed;
+}
+
 bool InspectWind(scene::WindVolume& wind) {
     bool changed = false;
     changed |= ImGui::Checkbox("Enabled", &wind.enabled);
@@ -642,6 +670,7 @@ bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
     }
     changed |= Section("Light", entity.light, InspectLight);
     changed |= Section("Fog", entity.fog, InspectFog);
+    changed |= Section("Colour grade", entity.grade, InspectGrade);
     changed |= Section("Wind", entity.wind, InspectWind);
     changed |= Section("Particles", entity.particles, InspectParticles);
     changed |= Section("Attractor", entity.attractor, InspectAttractor);
@@ -713,6 +742,10 @@ bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
         }
         if (!entity.fog && ImGui::MenuItem("Fog")) {
             entity.fog = scene::FogVolume{};
+            changed = true;
+        }
+        if (!entity.grade && ImGui::MenuItem("Colour grade")) {
+            entity.grade = scene::ColorGradeVolume{};
             changed = true;
         }
         if (!entity.wind && ImGui::MenuItem("Wind")) {
@@ -791,6 +824,9 @@ const char* KindLabel(const scene::LevelEntity& entity) {
     if (entity.fog) {
         return "F";
     }
+    if (entity.grade) {
+        return "K";
+    }
     if (entity.weather) {
         return "W";
     }
@@ -830,7 +866,7 @@ unsigned MarkerColor(const scene::LevelEntity& entity) {
     if (entity.sound) {
         return IM_COL32(150, 120, 240, 255);
     }
-    if (entity.fog || entity.wind) {
+    if (entity.fog || entity.wind || entity.grade) {
         return IM_COL32(140, 200, 255, 255);
     }
     if (entity.game) {

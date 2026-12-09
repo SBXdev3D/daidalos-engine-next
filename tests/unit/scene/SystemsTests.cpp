@@ -431,6 +431,63 @@ TEST(ExtractScene, FogVolumesAreBoxesAtTheirEntity) {
     EXPECT_EQ(view.fogVolumes.size(), 1U) << "A view reused for the next frame starts over";
 }
 
+TEST(ColorGradeWeight, FullInsideNoneOutsideHalfAtTheFace) {
+    // A box 4 m wide along X, centred at the origin, that blends over 1 m.
+    const glm::mat4 box = glm::scale(glm::mat4(1.0f), glm::vec3(4.0f, 3.0f, 4.0f));
+    EXPECT_NEAR(scene::ColorGradeWeight(box, 1.0f, {0.0f, 0.0f, 0.0f}), 1.0f, 1e-5f);
+    EXPECT_NEAR(scene::ColorGradeWeight(box, 1.0f, {1.5f, 0.0f, 0.0f}), 1.0f, 1e-5f);
+    EXPECT_NEAR(scene::ColorGradeWeight(box, 1.0f, {2.0f, 0.0f, 0.0f}), 0.5f, 1e-5f);
+    EXPECT_NEAR(scene::ColorGradeWeight(box, 1.0f, {2.5f, 0.0f, 0.0f}), 0.0f, 1e-5f);
+    EXPECT_NEAR(scene::ColorGradeWeight(box, 1.0f, {0.0f, 0.0f, -9.0f}), 0.0f, 1e-5f);
+}
+
+TEST(BlendColorGrades, TwoRoomsMeetAtTheirDoorwayOverTheLevelsGrade) {
+    ecs::World world;
+    const renderer::ColorGrade level{.saturation = 0.8f};
+    const renderer::ColorGrade hall{.temperature = -0.2f, .saturation = 0.6f};
+    const renderer::ColorGrade chapel{.temperature = 0.6f, .saturation = 0.4f};
+    world.Add<scene::ColorGradeVolume>(AddAt(world, {}), scene::ColorGradeVolume{.grade = level, .everywhere = true});
+    const auto room = [&world](const glm::vec3& at, const renderer::ColorGrade& grade) {
+        const ecs::Entity entity = AddAt(world, at);
+        world.Get<ecs::LocalTransform>(entity).scale = glm::vec3(4.0f, 3.0f, 4.0f);
+        world.Add<scene::ColorGradeVolume>(entity, scene::ColorGradeVolume{.grade = grade, .blend = 1.0f});
+    };
+    // Side by side along X: the hall from -4 to 0, the chapel from 0 to 4.
+    room({-2.0f, 0.0f, 0.0f}, hall);
+    room({2.0f, 0.0f, 0.0f}, chapel);
+    ecs::PropagateTransforms(world);
+
+    renderer::ColorGrade grade;
+    renderer::ColorGrade overlay;
+    scene::BlendColorGrades(world, {-2.0f, 0.0f, 0.0f}, grade, overlay);
+    EXPECT_NEAR(grade.temperature, -0.2f, 1e-5f) << "Inside the hall, the hall's grade";
+    EXPECT_FALSE(renderer::ChangesColor(overlay)) << "No overlay: none";
+    scene::BlendColorGrades(world, {0.0f, 0.0f, 0.0f}, grade, overlay);
+    EXPECT_NEAR(grade.temperature, 0.2f, 1e-5f) << "At the doorway, half of each";
+    EXPECT_NEAR(grade.saturation, 0.5f, 1e-5f);
+    scene::BlendColorGrades(world, {0.0f, 0.0f, 9.0f}, grade, overlay);
+    EXPECT_EQ(grade, level) << "Outside both, the level's";
+}
+
+TEST(BlendColorGrades, AnOverlayComesByItsWeightOverNoGrade) {
+    ecs::World world;
+    const renderer::ColorGrade awake{.temperature = 0.4f, .saturation = 0.5f, .grain = 2.0f};
+    const ecs::Entity house = AddAt(world, {});
+    world.Add<scene::ColorGradeVolume>(
+        house, scene::ColorGradeVolume{.grade = awake, .everywhere = true, .overlay = true, .weight = 0.5f});
+    ecs::PropagateTransforms(world);
+    renderer::ColorGrade grade;
+    renderer::ColorGrade overlay;
+    scene::BlendColorGrades(world, {}, grade, overlay);
+    EXPECT_FALSE(renderer::ChangesColor(grade));
+    EXPECT_NEAR(overlay.temperature, 0.2f, 1e-5f);
+    EXPECT_NEAR(overlay.saturation, 0.75f, 1e-5f);
+    EXPECT_NEAR(overlay.grain, 1.5f, 1e-5f);
+    world.Get<scene::ColorGradeVolume>(house).weight = 0.0f;
+    scene::BlendColorGrades(world, {}, grade, overlay);
+    EXPECT_EQ(overlay, renderer::ColorGrade{});
+}
+
 TEST(ExtractScene, LightsAndDrawsAreNamedByTheirEntity) {
     ecs::World world;
     const ecs::Entity lamp = AddAt(world, {});

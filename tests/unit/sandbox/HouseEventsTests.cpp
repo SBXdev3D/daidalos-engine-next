@@ -115,3 +115,21 @@ TEST(HouseEvents, TheHouseBreathesInThenOutThenIsStill) {
 
 } // namespace
 } // namespace sandbox
+
+TEST(HouseGrades, TheHousesLookComesWithItsMoodAndGoesAsItRests) {
+    daidalos::ecs::World world;
+    const daidalos::ecs::Entity look = world.Create();
+    world.Add<daidalos::scene::ColorGradeVolume>(
+        look, daidalos::scene::ColorGradeVolume{.everywhere = true, .overlay = true, .weight = 0.0f});
+    world.Add<sandbox::HouseGrade>(look, sandbox::HouseGrade{.needs = game::HouseMood::Awake});
+    const auto weight = [&] { return world.Get<daidalos::scene::ColorGradeVolume>(look).weight; };
+
+    sandbox::UpdateHouseGrades(world, game::HouseMood::Watching, true, 4.0f);
+    EXPECT_EQ(weight(), 0.0f) << "Watching is not yet awake";
+    sandbox::UpdateHouseGrades(world, game::HouseMood::Awake, true, sandbox::kHouseGradeSeconds / 2.0f);
+    EXPECT_NEAR(weight(), 0.5f, 1e-5f) << "It comes over the grade's seconds";
+    sandbox::UpdateHouseGrades(world, game::HouseMood::Hostile, true, sandbox::kHouseGradeSeconds);
+    EXPECT_NEAR(weight(), 1.0f, 1e-5f) << "Hostile is awake too, and it stops at all of it";
+    sandbox::UpdateHouseGrades(world, game::HouseMood::Hostile, false, sandbox::kHouseGradeSeconds / 4.0f);
+    EXPECT_NEAR(weight(), 0.75f, 1e-5f) << "She died or it sleeps: it goes";
+}

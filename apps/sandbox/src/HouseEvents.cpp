@@ -541,6 +541,17 @@ void UpdateHouseEvents(scene::Scene& scene, ecs::Entity playerEntity, House& hou
                  event.lastTarget, game::NameOf(house.mind.Mood()), player.fear);
 }
 
+void UpdateHouseGrades(ecs::World& world, game::HouseMood mood, bool active, float seconds) {
+    const float step = seconds / kHouseGradeSeconds;
+    world.Each<HouseGrade, scene::ColorGradeVolume>(
+        [&](ecs::Entity /*entity*/, HouseGrade& grade, scene::ColorGradeVolume& volume) {
+            const float target = active && mood >= grade.needs ? 1.0f : 0.0f;
+            grade.weight =
+                target > grade.weight ? std::min(grade.weight + step, target) : std::max(grade.weight - step, target);
+            volume.weight = grade.weight;
+        });
+}
+
 void MakeAllStages(scene::Scene& scene) {
     scene.World().Each<HouseEvent>([&scene](ecs::Entity /*entity*/, HouseEvent& event) {
         if (event.act == HouseAct::Swap && event.after > 0.0f) {

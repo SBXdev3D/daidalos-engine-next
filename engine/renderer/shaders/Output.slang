@@ -26,14 +26,15 @@ struct OutputPushConstants {
     float lensDirt;   // Needs the bloom.
     uint frame;       // Moves the grain.
     uint colorVision; // 0 normal, 1 protanopia, 2 deuteranopia, 3 tritanopia (ADR-0075).
-    uint padding1;
-    uint padding2;
+    uint grade;       // The colour grade's 3D table (ADR-0197), or kNone.
+    uint padding;
 };
 
 static const uint kNone = 0xFFFFFFFF;
 
 [[vk::push_constant]] OutputPushConstants g_push;
 [[vk::binding(0, 0)]] Texture2D g_textures[];
+[[vk::binding(0, 0)]] Texture3D g_tables[];
 [[vk::binding(1, 0)]] SamplerState g_samplers[4];
 static const uint kSamplerLinearClamp = 0;
 
@@ -250,6 +251,16 @@ float4 PSMain(float4 position : SV_Position) : SV_Target {
         }
         color *= g_push.scale;
         color = g_push.toneMapper == 0 ? AgX(color) : PbrNeutral(color);
+        if (g_push.grade != kNone) {
+            // The colour grade (ADR-0197), looked up by the gamma-encoded colour, between the table's entries.
+            uint size;
+            uint height;
+            uint depth;
+            g_tables[g_push.grade].GetDimensions(size, height, depth);
+            const float entries = float(size);
+            const float3 place = pow(saturate(color), 1.0 / 2.2) * ((entries - 1.0) / entries) + 0.5 / entries;
+            color = g_tables[g_push.grade].SampleLevel(g_samplers[kSamplerLinearClamp], place, 0.0).rgb;
+        }
         if (g_push.grain > 0.0) {
             // Film grain, new each frame, added where the eye judges it: on the gamma-encoded image, so that a
             // step of grain looks the same size in every tone (ADR-0063). Strongest in the mid-tones, as silver

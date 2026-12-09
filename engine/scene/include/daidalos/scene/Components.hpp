@@ -242,6 +242,24 @@ struct FogVolume {
     [[nodiscard]] bool operator==(const FogVolume&) const = default;
 };
 
+/// ECS component: a colour grade (ADR-0197) in a box at the entity's WorldTransform, the cube from -0.5 to 0.5
+/// scaled to the box's size, or everywhere. The camera's place blends the grades (BlendColorGrades): a wing of a
+/// house looks cold, its chapel blue-black, and the two meet at the doorway.
+struct ColorGradeVolume {
+    renderer::ColorGrade grade;
+    /// Meters over which the grade fades in across the box's faces, half outside and half inside: two boxes that
+    /// meet at a doorway blend over this.
+    float blend = 1.0f;
+    /// Everywhere, whatever the box: the level's own grade, under the boxes'.
+    bool everywhere = false;
+    /// Over the other grades rather than among them, its own blend of overlays: a mood's, as the house's.
+    bool overlay = false;
+    /// How much of it applies, from 0 to 1: a game fades an overlay in and out by it.
+    float weight = 1.0f;
+    bool enabled = true;
+    [[nodiscard]] bool operator==(const ColorGradeVolume&) const = default;
+};
+
 /// ECS component: a box of wind at the entity's WorldTransform (ADR-0053), which carries particles by their
 /// drag: the cube from -0.5 to 0.5, scaled by the transform to the box's size. See renderer::WindVolume.
 struct WindVolume {

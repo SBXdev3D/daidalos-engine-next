@@ -2674,6 +2674,15 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             } else {
                 DAI_LOG_WARNING("house", "{}: no event the house knows", keyOf(entity));
             }
+        } else if (tags.kind == "house_grade") {
+            // A colour grade the house's mood fades in (ADR-0197).
+            if (world.Has<scene::ColorGradeVolume>(entity)) {
+                world.Get<scene::ColorGradeVolume>(entity).weight = 0.0f;
+                world.Add<HouseGrade>(
+                    entity, HouseGrade{.needs = HouseMoodOf(tags.Value("needs")).value_or(game::HouseMood::Awake)});
+            } else {
+                DAI_LOG_WARNING("house", "{}: a house grade without a colour grade", keyOf(entity));
+            }
         } else if (tags.kind == "examine") {
             world.Add<Examine>(entity, Examine{std::string(tags.Value("text")), std::string(tags.Value("file"))});
         } else if (tags.kind == "map_room") {
@@ -3326,7 +3335,8 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             DAI_LOG_INFO("house", "The house is {} (menace {:.2f}, her fear {:.2f}, {:.0f}% of the house)",
                          game::NameOf(mood), house->mind.Menace(), state.fear, house->progress * 100.0f);
         }
-        // What it does (ADR-0195).
+        // How the house looks (ADR-0197), then what it does (ADR-0195).
+        UpdateHouseGrades(world, house->mind.Mood(), house->woken && !state.dead, seconds);
         if (house->woken && !state.dead) {
             UpdateHouseEvents(scene, entity, *house, seconds);
         }
