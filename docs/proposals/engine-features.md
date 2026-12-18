@@ -80,12 +80,14 @@ Before more GPU work, and before 33.3 adds a path that only NVIDIA runs:
 
 ### 35.7 Bodies between animation and ragdoll
 
-- **Powered ragdolls:** the ragdoll's joints driven by motors toward the animated pose (Jolt's motors, ADR-0126), with a strength per bone. A shot bends the body where it lands and the animation takes it back: hit reactions without a clip per hit.
+*Corrected on 2026-12-18: the motors exist. `PhysicsWorld::DriveRagdoll` turns a ragdoll's joints toward a pose (ADR-0131), and `scene::Ragdolls` drives it from a clip; the clip-driven fall was tried and not kept, so the dead fall limp and a file's `drive` stays available. What is missing is their use on a body that lives.*
+
+- **Hit reactions on living bodies:** a zombie hit while it stands becomes, for a moment, a ragdoll driven by `DriveRagdoll` toward its animated pose, with a strength per bone (the one strength today becomes a list), weaker where the shot landed. The shot bends the body there and the animation takes it back: hit reactions without a clip per hit. Today a living body is never a ragdoll.
 - **Getting up:** a ragdoll at rest is matched to the nearest of two clips (face up, face down), blended from the ragdoll's pose into the clip's first frame, and played. This answers `manor-depth.md`'s first question either way: the dead can get up if the owner wants them to.
 - **Partial ragdolls:** a cut limb (ADR-0147) or a dead arm hangs as ragdoll while the rest animates.
 - The dog (ADR-0149) and the master (ADR-0165) take the same.
 
-**Size:** large. About 1,800 lines and two get-up clips retargeted from Quaternius' set, or keyed by script. **Risk:** motors that fight the animation; tuned in the physics gallery (ADR-0128), with a new room for it.
+**Size:** medium to large. About 1,400 lines (the motors exist) and two get-up clips retargeted from Quaternius' set, or keyed by script. **Risk:** motors that fight the animation; tuned in the physics gallery (ADR-0128), with a new room for it.
 
 ### 35.8 Stochastic texture filtering
 
