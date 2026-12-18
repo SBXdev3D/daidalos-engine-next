@@ -98,9 +98,15 @@ core::Result<void> Initialize(const LogConfig& config) {
             outputs.push_back(std::make_shared<spdlog::sinks::stdout_color_sink_mt>());
         }
         if (!config.filePath.empty()) {
-            // The last run's log stays, for the report of a crash it ended in (ADR-0080).
+            // The last run's log stays, for the report of a crash it ended in (ADR-0080). Only a file is
+            // moved: a directory at the path (on Linux, the system's temp directory) is left where it is.
             std::error_code error;
-            if (std::filesystem::exists(config.filePath, error)) {
+            const std::filesystem::file_status status = std::filesystem::status(config.filePath, error);
+            if (std::filesystem::exists(status) && !std::filesystem::is_regular_file(status)) {
+                return core::MakeError(core::ErrorCode::IoError, kModule,
+                                       "Cannot open log output '" + config.filePath.string() + "': not a file");
+            }
+            if (std::filesystem::is_regular_file(status)) {
                 std::filesystem::rename(config.filePath, PreviousLogPath(config.filePath), error);
             }
             outputs.push_back(std::make_shared<spdlog::sinks::basic_file_sink_mt>(config.filePath.string(), true));
