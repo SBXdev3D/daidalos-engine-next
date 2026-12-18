@@ -138,6 +138,12 @@ What each room holds stays one table (ADR-0167), but the route is longer and goe
 2. **The bolted garden stairs.** The other way round also works: enter by the garden stairs with the Serpent key, and bolt the kitchen's cellar door from below. The kitchen way keeps the walk back through the house; the garden way is shorter and leaves the cellar stairs as a shortcut found from below.
 3. **Strict or soft.** Must every room also have been *entered*, beyond what the chain forces? The map knows which rooms were seen (ADR-0151). The chapel door could also refuse while a room on the map is still unseen, which is gamey and not in the genre. This draft does not do it.
 
+## The owner's answers (2026-12-18)
+
+1. **The seal:** no.
+2. **The bolted stairs:** the kitchen way.
+3. **Strict or soft:** soft.
+
 ## Size
 
 Two steps, two stacked pull requests:

@@ -108,3 +108,9 @@ If only two steps are done: 32.1 and 32.2. Both build on systems that are alread
 1. **The dead getting up again** unless their head is gone or they burn: yes or no.
 2. **The grab's escape:** alternating inputs, or one held button?
 3. **Fuses:** a real choice (fewer fuses than wings), or only a sequence of rooms lit one after another?
+
+## The owner's answers (2026-12-18)
+
+1. **The dead get up again:** yes, unless their head is gone or they burn.
+2. **The grab's escape:** alternating inputs.
+3. **Fuses:** rooms lit one after another, no choice.

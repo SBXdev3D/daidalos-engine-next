@@ -135,6 +135,12 @@ If only two steps are done: 36.1 and 36.3.
 2. **Telemetry:** written locally only, for the owner's playtests: yes?
 3. **Things pushed in front of doors** (36.6): wanted, or too much like a puzzle game?
 
+## The owner's answers (2026-12-18)
+
+1. **Hiding places:** later, for another game; 36.1 is put aside.
+2. **Telemetry:** yes, written locally only.
+3. **Things pushed in front of doors:** only once, to reveal a hidden door or for a puzzle; no barricades against the dead.
+
 ## Sources
 
 - *The Perfect Organism: the AI of Alien: Isolation* (a director that knows, a creature that must find out): https://www.gamedeveloper.com/design/the-perfect-organism-the-ai-of-alien-isolation
