@@ -136,6 +136,13 @@ If only two steps are done: 35.1 and 35.2.
 3. **Video** (35.5): AV1 (smaller, a larger decoder) or Theora (older, light)?
 4. **The dead getting up** (35.7 with `manor-depth.md` 32.3): the same answer covers both.
 
+## The owner's answers (2026-12-18)
+
+1. **The other GPUs** (35.3): none borrowed; rented cloud machines.
+2. **Screens** (35.4): for the editor first.
+3. **Video** (35.5): AV1.
+4. **The dead getting up** (35.7): yes, as in `manor-depth.md`.
+
 ## Sources
 
 - NVIDIA, *ReSTIR PT Enhanced: Algorithmic Advances for Faster and More Robust ReSTIR Path Tracing* (2026): https://research.nvidia.com/labs/rtr/publication/lin2026restirptenhanced/

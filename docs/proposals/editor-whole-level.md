@@ -108,7 +108,7 @@ Node-graph materials and visual scripting, terrain, level streaming, several peo
 
 1. **Rooms:** the plan and Blender stay. Building rooms in the editor waits until the owner says (moved to Later).
 2. **Animation tools:** in this phase (34.6), right after editing several entities.
-3. **The scripting language:** asked about Lua. See below; open.
+3. **The scripting language:** Python for the editor's tools, and Luau only if a game ever gets scripts (answered 2026-12-18; see below).
 
 ## Which language for scripts
 
