@@ -22,7 +22,7 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 ### 36.1 Hiding places
 
 - **A level entity tagged `hide`** (a wardrobe, a bed, under the stairs, behind a curtain) is entered and left with the action button (ADR-0180), with a short clip or a camera move, and the view from inside through its gap.
-- **Perception:** the player hidden is not seen, unless a zombie saw her go in, and is heard only by her breath when one is near (her breath of ADR-0192, held with a button for a few seconds at a cost).
+- **Perception:** the player hidden is not seen, unless a zombie saw her go in, and is heard only by her breath when one is near (31.7's breath, which she holds near the dead; here held with a button for a few seconds at a cost).
 - **The AI:** a zombie that lost her searches the hiding places near where she was last heard, one or two, not all: the house's mind (ADR-0194) chooses how hard. Found, she is pulled out.
 - **The house's mind** counts hiding as a rest only if nothing searches.
 - Shared by any game in `apps/game`; the factory gets lockers.
@@ -57,19 +57,17 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 - **Obstacles at run time:** Detour's tile cache rebuilds the tiles under a box or a cylinder when one is added, moved or taken away. A wardrobe pushed in front of a door (36.6), a fallen bookcase, broken furniture (35.6), a barricade: the dead go round or stop.
 - **Ways off the mesh:** off-mesh links placed in the level (an entity tagged `link`, from, to, kind): a window climbed through, a drop from the floor above through a hole, a vent crawled through, a ladder. Each kind plays its clip. The house's servants (ADR-0196) come from where she does not look.
-- **Cached on disk:** the mesh and its tiles are written with the level's hash, as sound's pathing already is (ADR-0066), and read at load when the level has not changed.
+- **Cached on disk** (built with 33.6 and 36.10 as the roadmap's loading step, `docs/ROADMAP.md`): the mesh and its tiles are written with the level's hash, as sound's pathing already is (ADR-0066), and read at load when the level has not changed.
 
 **Size:** medium to large. About 1,500 lines, three clips (climb in, drop, crawl). **Risk:** the tile cache changes how the mesh is built; the doors' `SetBlocked` moves onto it.
 
 ### 36.6 Things moved by hand
 
-- **Held, not used:** drawers pulled, doors pushed ajar to look through, a cabinet's door swung, a lever pulled, with the mouse or the stick while the action button is held, through a joint to the held body (ADR-0126, ADR-0127's held bodies).
-- **Heavy things pushed:** a wardrobe or a chest pushed slowly, with her steps slowed and a scrape (36.8). In front of a door it is an obstacle (36.5): the dead bang and push it (32.3), and it gives in time.
-- A level entity says what can be moved and how (`"moves": "drawer" | "hinge" | "push"`); the rest keeps the action button.
-
-**Size:** medium. About 1,200 lines. **Risk:** physics that fights the player in tight rooms; pushed things move only along the floor, slowly.
+*Merged into 31.8 (`manor-feel.md`), whose drawers and doors pushed with her body are the same work; what this step added (things held through a joint, heavy things pushed, the `moves` tag) is written there. A heavy thing in front of a door is part of the roadmap's Doors step. See `docs/ROADMAP.md`.*
 
 ### 36.7 The AI in the engine
+
+*Done together with `manor-progression.md`'s step 0, as one move out of `sandbox_game` (the roadmap's A1, `docs/ROADMAP.md`).*
 
 - The zombies' states, senses and search move out of `apps/sandbox/src/Combat.cpp` into `scene` (or a new `ai` part of it): a component for what a body knows (seen, heard, last place, where it searched), one for its state, and the systems that update them on the fixed step.
 - What is the factory's (its breeds, its alarms) stays in the factory; what any game with the dead needs (perception, search, hiding places, crowds, links) is in the engine.
@@ -82,7 +80,7 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 - **Contacts that last:** a body sliding or rolling on another plays a loop by both surfaces (ADR-0125's surfaces), its volume and pitch by speed: a dragged chair, a bottle rolling, a crate pushed.
 - **Hinges that creak:** a door's or a cabinet's hinge plays a creak by its angular speed, slow is longer; a door the house moves (ADR-0195) is heard before it is seen.
-- **Voices** (later, if the story asks): a line spoken with its subtitle (ADR-0075), and the face's visemes for a face that is seen. Not needed while the story is read (ADR-0166).
+- **Voices:** her lines are 31.7's (`manor-feel.md`). The faces' visemes, for a face that is seen, wait until a character speaks on screen.
 
 **Size:** small to medium. About 600 lines, recorded loops (Freesound CC0, as ADR-0189).
 
@@ -114,6 +112,8 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 - **Lower input latency** (`VK_KHR_present_wait`, a low-latency mode): measured first.
 
 ## Order
+
+*The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
 
 36.2 and 36.3 first: small, and they change every encounter. Then 36.7 (the AI moved, no change), 36.1 and 36.4 on it. Then 36.9's recording and bot, which make each later playtest worth more. Then 36.5 with 36.6, 36.8, and 36.10 with 33.6.
 

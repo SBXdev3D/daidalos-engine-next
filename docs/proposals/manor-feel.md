@@ -159,7 +159,7 @@ A content pass, wing by wing.
 
 **Size:** large in content: materials and lights in 30 rooms through the content scripts.
 
-### 31.7 Her (ADR-0199)
+### 31.7 Her
 
 - **Her breathing follows her fear**, in layers: calm, uneasy, afraid, panicked.
   - She holds her breath when crouched near an enemy, and lets it out after.
@@ -176,7 +176,7 @@ A content pass, wing by wing.
 
 **Size:** medium. About 1,200 lines plus the voice.
 
-### 31.8 Her hands, and her body against doors (ADR-0200)
+### 31.8 Her hands, and her body against doors
 
 - **Her left hand holds the flashlight in view**, as Requiem's lighter is held. It lowers to support the pistol when aiming, as now.
 - **Her hand reaches** for items she takes, and for door handles.
@@ -189,7 +189,9 @@ A content pass, wing by wing.
 
 **Size:** medium–large. About 1,500 lines, the clips and the furniture parts.
 
-### 31.9 The servants' routines and the house in the notes (ADR-0201)
+*Merged with 36.6 (`engine-systems.md`) in `docs/ROADMAP.md`: things held while the action button is held (drawers pulled, doors pushed ajar, levers), through a joint to the held body; heavy things pushed slowly; a level entity's `moves` (`drawer`, `hinge`, `push`). About 800 lines more.*
+
+### 31.9 The servants' routines and the house in the notes
 
 - **The dead keep doing their jobs**, as in Requiem.
   - The maid lays the dining table.
@@ -203,15 +205,19 @@ A content pass, wing by wing.
 
 **Size:** medium.
 
-### 31.10 Her body (ADR-0202)
+### 31.10 Her body
 
 - **Mirrors first.** Her whole body is shown in reflections only, through a ray mask, on the shared player body from Phase 24 (still in the code for third person). This ends the floating pistol.
 - **Her shadow** comes from the same body, on the floor and on the walls in the flashlight and the candles.
 - **Her legs** show when she looks down. This is the last item, and the hardest: the legs must match the steps, and the camera must not clip into them.
 
+*Merged with 35.1 (`engine-features.md`) in `docs/ROADMAP.md`: the body is drawn with a `RayVisibility` (ADR-0059) that keeps it from the camera and in shadow and reflection rays, refit like other skinned draws (ADR-0156); her shadow is not cast by the flashlight she holds; the factory gets it too. It waits on 33.2, which keeps a still body's cost down.*
+
 **Size:** large. About 1,500 lines. The cost of the ray-traced body is measured, and the legs can be dropped if it's too high.
 
 ## Order and reviews
+
+*The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
 
 31.1 → 31.4 (the house), owner review, 31.5 → 31.6 (colour), owner review on HDR, then 31.7 → 31.10 (her).
 

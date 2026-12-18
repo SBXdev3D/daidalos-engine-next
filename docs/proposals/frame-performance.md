@@ -62,6 +62,8 @@ Today the frame's work runs on the main thread. `core::WorkerPool` exists but on
 
 ### 33.6 Loading (CPU)
 
+*Built with 36.10 (cooked assets) and 36.5's navigation mesh cache as one loading step (`docs/ROADMAP.md`).*
+
 Not a frame's cost, but what a player waits for.
 
 - What 33.1 finds dominant is spread over the workers: decoding textures and building meshes already are; acceleration structures can be built in batches on the GPU while the next files are read; pipelines kept in a pipeline cache on disk.
@@ -76,6 +78,8 @@ Not a frame's cost, but what a player waits for.
 - **Recording command buffers on several threads:** most of the frame is compute and ray queries, few draws; little to gain.
 
 ## Order
+
+*The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
 
 33.1 first, then 33.2 (small and sure), 33.5 (the stutters), 33.3 (the biggest GPU gain), 33.6, and 33.4 only if the capture asks for it. Each step one branch, one pull request and one ADR, stacked; each measured before and after in the same places as ADR-0168.
 

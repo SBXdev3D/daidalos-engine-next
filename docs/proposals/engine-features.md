@@ -19,12 +19,7 @@ Nine steps, each one branch, one pull request and one ADR, stacked.
 
 ### 35.1 Her body, seen by rays
 
-- The player's whole body (the investigator of ADR-0143, the hands of ADR-0178 kept for the camera) is skinned and placed at the capsule as in third person, with `RayVisibility` (ADR-0059) that keeps it out of the camera's view and in shadow and reflection rays.
-- **Her shadow** on the walls from the candles, the lamps and the lightning; not from the flashlight she holds, which is at her eye.
-- **Her reflection** in mirrors, glass and wet floors, with the first-person animation played on the whole body (the run, the aim, the reload).
-- The skinned draw is refit in the structure like the others (ADR-0156). In the factory too.
-
-**Size:** small to medium. About 500 lines, mostly the body's animation in first person. **Risk:** in a mirror the body must match what the hands do; where it does not, the mirror shows a body without the weapon held, and the step says so.
+*Merged into 31.10 (`manor-feel.md`), which planned it first; what this step added (`RayVisibility`, the refit, the factory) is written there. See `docs/ROADMAP.md`.*
 
 ### 35.2 Materials that are still missing
 
@@ -69,7 +64,7 @@ Before more GPU work, and before 33.3 adds a path that only NVIDIA runs:
 
 ### 35.6 Things that break
 
-32.1 breaks glass. This breaks the rest, the same way:
+32.1 breaks glass. This breaks the rest, the same way. *In `docs/ROADMAP.md`, 32.1's glass and this step are one step: one system of kinds, glass the first. A door broken through is part of the roadmap's Doors step, with 32.3's banging and 36.6's things pushed in front.*
 
 - **Pieces cut in advance:** a Blender script (beside the kit's, ADR-0170) cuts a model into Voronoi pieces, with an inside material for the cut faces, and writes them into the model's glTF.
 - **The break:** when a hit, a blast (ADR-0127) or a joint's break force (ADR-0126) passes the model's strength, it is swapped for its pieces as loose objects (Phase 21), with dust and sound by surface (32.1's effects).
@@ -79,6 +74,8 @@ Before more GPU work, and before 33.3 adds a path that only NVIDIA runs:
 **Size:** medium. About 1,200 lines and the cutting script. **Risk:** pieces in the acceleration structure; the frozen ones are merged into one draw after they sleep.
 
 ### 35.7 Bodies between animation and ragdoll
+
+*Built with 32.3 (`manor-depth.md`) as one step in `docs/ROADMAP.md`: the dead as the genre has them need these bodies.*
 
 *Corrected on 2026-12-18: the motors exist. `PhysicsWorld::DriveRagdoll` turns a ragdoll's joints toward a pose (ADR-0131), and `scene::Ragdolls` drives it from a clip; the clip-driven fall was tried and not kept, so the dead fall limp and a file's `drive` stays available. What is missing is their use on a body that lives.*
 
@@ -115,6 +112,8 @@ Before more GPU work, and before 33.3 adds a path that only NVIDIA runs:
 - **Motion matching:** it needs more motion capture than the free libraries have.
 
 ## Order
+
+*The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
 
 35.1, 35.2 and 35.3 first: small or medium, seen in every room, and 35.3 lowers the risk of everything after. Then 35.6 and 35.7, which finish the fight of `manor-depth.md`. Then 35.4 with 35.5, then 35.8, and 35.9 last.
 
