@@ -21,7 +21,7 @@ Seven steps, each one branch, one pull request and one ADR, stacked. Phase 31's 
 
 - **Holes with depth.** A bullet's decal gains a parallax depth in the decal material: a hole into plaster shows its edge and its dark inside, a hole into wood its splintered rim. One set per `surface` (plaster, wood, stone, metal), the surfaces blocks already have (ADR-0153).
 - **What comes off.** Plaster dust and chips from plaster, splinters from wood, sparks and a ring from metal, as effect files keyed by surface, like the footsteps' sounds.
-- **Glass that cracks.** Windows, mirrors and cabinet doors take a crack decal at a hit and break at the second: glass shards as loose objects, the pane gone, the rain heard louder through it. Breakable glass is a tag on a model's node, `"breaks": "glass"`.
+- **Glass that cracks** (built with 35.6 as one system of things that break, `docs/ROADMAP.md`). Windows, mirrors and cabinet doors take a crack decal at a hit and break at the second: glass shards as loose objects, the pane gone, the rain heard louder through it. Breakable glass is a tag on a model's node, `"breaks": "glass"`.
 - **Frames knocked crooked.** A painting hit swings on a hinge joint (ADR-0126) at its top nail and settles askew; a second hit drops it.
 - **The house keeps the marks.** Marks become two kinds: those that come and go (as now, 96), and those that stay, kept per room (a cell, ADR-0089) up to a budget, written in the save. The renderer still draws the 64 nearest of all, so the cost is memory, not frame time. Blood pools and trails (ADR-0185) become marks that stay.
 
@@ -44,7 +44,7 @@ The lights already have circuits, switches and a cut that the house uses (ADR-00
 - **Crawling:** a zombie whose legs are cut (ADR-0147) crawls, slowly, and grabs at ankles.
 - **The grab, in first person.** First person makes it cheaper than the third-person plan: only the zombie's side has to be animated, and her side is the view. The zombie takes her by the shoulders; the view is pulled toward its face; the player shakes free by alternating inputs (or one held button, an accessibility option), taking damage while held.
 - **A defence item.** A knife, or a flash grenade found in the house, is used at once on a grab: she is freed and the zombie stunned. One use each, in the inventory. A grab becomes a cost to plan for.
-- **Banging on doors.** A door she closes in a zombie's face (ADR-0180) is banged on, louder each time, and gives after a few seconds: she gains time, not safety. A locked door holds.
+- **Banging on doors** (with 35.6's doors broken through and 36.6's things pushed in front: the roadmap's Doors step, `docs/ROADMAP.md`). A door she closes in a zombie's face (ADR-0180) is banged on, louder each time, and gives after a few seconds: she gains time, not safety. A locked door holds.
 - **The owner's choice:** whether the dead get up again, as the remake's did, unless their head is gone or they are burnt (see 32.4). It is not a stalker (the owner said none), but it makes every body a question.
 
 **Size:** large. About 1,800 lines, three zombie clips keyed by script (as ADR-0178's hands were) or retargeted, and the AI's states. The grab's clip is the risk: see Risks.
@@ -86,6 +86,8 @@ The item view already turns a thing and finds what is hidden under it (`Reveal`,
 
 ## Order and reviews
 
+*The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
+
 32.1 → 32.2 → 32.3, then an owner playthrough (the fight is changed most there), then 32.4 → 32.7. As before, the pull requests are stacked and the owner merges.
 
 If only two steps are done: 32.1 and 32.2. Both build on systems that are already there and change every room.
@@ -106,4 +108,3 @@ If only two steps are done: 32.1 and 32.2. Both build on systems that are alread
 1. **The dead getting up again** unless their head is gone or they burn: yes or no.
 2. **The grab's escape:** alternating inputs, or one held button?
 3. **Fuses:** a real choice (fewer fuses than wings), or only a sequence of rooms lit one after another?
-4. 

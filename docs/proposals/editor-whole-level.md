@@ -77,6 +77,8 @@ Not Unreal's breadth: a team of one cannot rival a few thousand engineers everyw
 
 ### Later
 
+*Live panes and the effect editor's own preview are now planned, after 35.4's second view (the roadmap's H7, `docs/ROADMAP.md`).*
+
 - **Rooms built in the editor** (the owner's answer, 2026-12-15: the plan and Blender stay; the owner will say when). Then: kit pieces that snap on a grid of their own size; a wall tool that makes a room's walls, floor, ceiling and hidden collision blocks from its outline; a room owned by the plan or by the editor, one at a time. **The switch to hide the collision blocks** over the models (ADR-0170's) is small and comes with 34.4.
 - **Git in the asset browser** (changed, new, conflicts) and locks for binary files; packaging both games from the editor. Worth it when a second person works on the project.
 - **An editor for the game's interface** (menus, HUD) and **a table of the localized text** (`Text/en.json`, `fr.json`) with missing keys shown.
@@ -87,6 +89,8 @@ Not Unreal's breadth: a team of one cannot rival a few thousand engineers everyw
 Node-graph materials and visual scripting, terrain, level streaming, several people editing at once. Python (34.2) covers the extensibility visual scripting would.
 
 ## Order
+
+*The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
 
 34.1 and 34.2 first: they bring back into the editor what the manor had to do outside it. Then 34.4 (small, felt every day), 34.6 (animation, the owner's choice: now), 34.3, and 34.5 after Phase 33.1. Each step one branch, one pull request and one ADR, stacked.
 

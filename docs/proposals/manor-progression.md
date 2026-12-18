@@ -13,6 +13,8 @@
 
 ## Step 0: the survival systems out of the factory's library
 
+*Done together with 36.7 (`engine-systems.md`), which moves the dead's states, senses and search out of `sandbox_game` the same way: one move, the roadmap's A1 (`docs/ROADMAP.md`).*
+
 *Added at the owner's request: the next demos should find the doors, keys, pickups and puzzles in a shared layer, not in the factory.*
 
 ### Where things are
@@ -142,4 +144,3 @@ Two steps, two stacked pull requests:
 
 1. **Step 0, the shared layer:** about 1,500 lines moved and 200 new, no change in behaviour.
 2. **The progression:** about 400 lines of C++ in `apps/game` (lists in `needs` and `key`, the bolt, the reveal of two items, saves), 300 of tests, the level's edits, eight new strings per language plus four files, five small models.
-3. 
