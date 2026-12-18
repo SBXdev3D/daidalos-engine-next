@@ -178,9 +178,14 @@ TEST_F(LogTest, FileOutputContainsLevelModuleAndMessage) {
 }
 
 TEST_F(LogTest, UnopenableFileFailsWithIoErrorAndLeavesLoggingStopped) {
+    // A directory of its own, never the system's temp directory: before the fix, Initialize moved what stood at
+    // the log's path aside, and on Linux that moved /tmp itself.
+    const std::filesystem::path directory = std::filesystem::temp_directory_path() / "daidalos_log_directory_test";
+    std::filesystem::remove_all(directory);
+    std::filesystem::create_directories(directory / "inside");
     logging::LogConfig config;
     config.console = false;
-    config.filePath = std::filesystem::temp_directory_path(); // A directory cannot be opened as a file.
+    config.filePath = directory; // A directory cannot be opened as a file.
     config.sinks = {&m_sink};
 
     const core::Result<void> result = logging::Initialize(config);
@@ -188,6 +193,9 @@ TEST_F(LogTest, UnopenableFileFailsWithIoErrorAndLeavesLoggingStopped) {
     ASSERT_FALSE(result.has_value());
     EXPECT_EQ(result.error().code, core::ErrorCode::IoError);
     EXPECT_FALSE(logging::IsEnabled(Level::Critical));
+    EXPECT_TRUE(std::filesystem::is_directory(directory / "inside")) << "The directory must stay where it is";
+    EXPECT_FALSE(std::filesystem::exists(logging::PreviousLogPath(directory))) << "Nothing is moved aside";
     ASSERT_TRUE(logging::Initialize(SinkOnlyConfig(m_sink)).has_value())
         << "A failed Initialize must not block a retry";
+    std::filesystem::remove_all(directory);
 }
