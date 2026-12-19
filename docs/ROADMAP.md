@@ -1,6 +1,6 @@
 # Roadmap
 
-*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) added on 2026-12-19. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
+*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
 Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
@@ -16,6 +16,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md
 | `proposals/engine-features.md` | 35 | Draft | What the picture still lacks for interiors |
 | `proposals/engine-systems.md` | 36 | Draft | Sound, interactions, AI, physics, records and loading |
 | `proposals/elevators.md` | 37 | Draft; three questions open | Floors that carry, movers, elevators, and the dead riding them |
+| `proposals/ladders.md` | 38 | Draft; three questions open | Ladders climbed as people climb them: placed, hand over hand, on and off |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -61,6 +62,8 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **B1. 31.7** Her: breath by fear, heartbeat, her body's sounds, her voice | 1,200, and the voice lines | — |
 | **B2. 31.8 + 36.6** Her hands, and things moved by hand: the flashlight in view, hands that reach, drawers and cupboards, doors pushed with her body, things held; a heavy thing pushed only where the level asks, once, to reveal a hidden door or for a puzzle (answer 10) | 2,100, clips and furniture parts | A1 |
 | **B3. 31.10 + 35.1** Her body, in mirrors and shadows, then her legs | 1,500 | 33.2 (F1) |
+| **B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, clips fitted by IK, anchors to get on and off | 900 | — |
+| **B5. 38.2** Her climb: on and off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
 
 ### C. The house's progression
 
@@ -79,7 +82,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **D4. 32.2** Power and darkness: fuses that light the wings one after another, no choice (answer 7); sight that takes the light | 600 | A1 |
 | **D6. 32.3 + 35.7** The dead as the genre has them, and bodies between animation and ragdoll: the lunge, crawling, the grab, defence items, hit reactions, getting up: the dead get up again unless their head is gone or they burn (answer 5); the grab escaped by alternating inputs (answer 6) | 3,200, clips | D3 |
 | **D7. 32.4** Things thrown | 900 | D1, B2 |
-| **D8. 36.5** A navigation mesh that changes, and links off it | 1,300 | D3 |
+| **D8. 36.5** A navigation mesh that changes, and links off it; the dead climb ladders with B4's solver | 1,300 | D3, B4 |
 
 D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Later* below.
 
@@ -160,7 +163,7 @@ Put aside by the owner's answers; kept in their proposals.
 Six waves. Within a wave, steps of different tracks can be stacked in any order their **Waits on** allows; the waves are the order between them. The reasons: what lowers the risk first, then what the player feels in every room, then the engine's depth.
 
 1. **Foundations.** A1, A2, A3, then A4. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
-2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
+2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, once `ladders.md`'s clips are found; B4 waits on nothing and can go earlier. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D4, D6, then the owner's playthrough, then D7, D8. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, G1, G2, G3, H7.
@@ -177,7 +180,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | Track | Steps | Lines |
 |---|---|---|
 | A. Foundations | 4 | 2,900 new, 3,500 moved |
-| B. Her | 3 | 4,800 |
+| B. Her | 5 | 6,800 |
 | C. Progression | 2 | 1,800 |
 | D. The dead | 7 | 7,600 |
 | E. A house that breaks | 5 | 3,700 |
@@ -186,9 +189,9 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 4 | 2,650 |
-| **All** | **45** | **about 50,650 new, 3,500 moved** |
+| **All** | **47** | **about 52,650 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps, added after, make 45.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, make 47.
 
 ## The owner's answers (2026-12-18)
 
@@ -208,4 +211,4 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | 12 | Video: AV1 or Theora? | AV1 | Through dav1d (G3) |
 | 13 | Python for the editor, Luau only for game scripts? | Yes | (H2) |
 
-No question of these is open. `elevators.md` (Phase 37) has three, not yet answered: where the first lift stands, whether the dead ride, and which kinds.
+No question of these is open. `elevators.md` (Phase 37) has three, not yet answered: where the first lift stands, whether the dead ride, and which kinds. `ladders.md` (Phase 38) has three: clips (CC0 only or a paid pack), getting on (the action button or walking into it), and where the first ladders are.
