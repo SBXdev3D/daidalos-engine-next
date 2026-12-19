@@ -57,6 +57,7 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 - **Obstacles at run time:** Detour's tile cache rebuilds the tiles under a box or a cylinder when one is added, moved or taken away. A wardrobe pushed in front of a door (36.6), a fallen bookcase, broken furniture (35.6), a barricade: the dead go round or stop.
 - **Ways off the mesh:** off-mesh links placed in the level (an entity tagged `link`, from, to, kind): a window climbed through, a drop from the floor above through a hole, a vent crawled through, a ladder. Each kind plays its clip. The house's servants (ADR-0196) come from where she does not look.
+- **Lifts** are one more kind of link, `lift`, with a wait and a ride: `elevators.md`'s 37.4 (the roadmap's J4).
 - **Cached on disk** (built with 33.6 and 36.10 as the roadmap's loading step, `docs/ROADMAP.md`): the mesh and its tiles are written with the level's hash, as sound's pathing already is (ADR-0066), and read at load when the level has not changed.
 
 **Size:** medium to large. About 1,500 lines, three clips (climb in, drop, crawl). **Risk:** the tile cache changes how the mesh is built; the doors' `SetBlocked` moves onto it.
