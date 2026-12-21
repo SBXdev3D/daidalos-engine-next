@@ -58,11 +58,15 @@ In `apps/game`, for every game, after A1 has moved the doors there:
 - **The player inside:** the camera rides with her (37.1); the doors close behind her only when nothing is in them, as doors already check.
 - **The map** (ADR-0151) shows a lift as a mark on each floor it serves.
 - **Saved:** where the car is, the calls waiting, and whether it has power.
-- **A test level,** with a lift between three floors, a crate, the player and a scripted run, as the effects and physics galleries are.
+- **The factory's lift** (answers 1 and 3): the lift room's open platform, today part of the level's static mesh (its `lift_d.png` faces), is cut out into an entity of its own: a mover with no doors, its landings, and their call buttons. It is the first lift a player uses.
+- **A test level,** with a car with doors between three floors, a crate, the player and a scripted run, as the effects and physics galleries are: the kinds the factory does not have (answer 3).
+- **The dead do not ride** (answer 2): a lift is a way to leave them. Their search goes on from the landing she left, and they reach another floor only by its stairs.
 
 **Size:** medium. About 1,000 lines, sounds, a car model and panel models. **Risk:** a player trapped in a car that something stopped; the car always goes back to its last stop and opens.
 
 ### 37.4 The dead ride
+
+*Put aside by the owner's answer 2: the dead do not ride. Kept for a later game that wants them to.*
 
 In `engine/scene` (the AI, once A1 has moved it) and `engine/navigation`, on 36.5's off-mesh links:
 
@@ -82,17 +86,17 @@ In `engine/scene` (the AI, once A1 has moved it) and `engine/navigation`, on 36.
 
 ## Order
 
-After the roadmap's A1 (37.3 needs the doors in `apps/game`). 37.1 can be done at once: it is small, and any floor that moves needs it. Then 37.2 and 37.3. 37.4 after 36.5 (D8).
+After the roadmap's A1 (37.3 needs the doors in `apps/game`). 37.1 can be done at once: it is small, and any floor that moves needs it. Then 37.2 and 37.3, which makes the factory's lift work. 37.4 is put aside (answer 2).
 
 If only one step is done: 37.1.
 
 ## Sizes
 
-4 steps. About 2,650 lines of C++; a car, its panels, a few sounds and a test level.
+3 steps, with 37.4 put aside. About 2,150 lines of C++; the factory's platform cut out, a car, its panels, a few sounds and a test level.
 
 ## Risks
 
-- **A trap:** a lift that strands her, or a lift the dead use to reach her anywhere. Each lift is placed by the level, with stairs nearby, and whether the dead ride is the owner's choice (question 2).
+- **A trap:** a lift that strands her, or a lift the dead use to reach her anywhere. Each lift is placed by the level, with stairs nearby; the dead do not ride (answer 2).
 - **Saves during a ride,** where riders and the car must agree: the car is put at its next stop and its riders with it.
 - **Determinism** (36.9): the mover runs on the fixed step, with no random number, so recorded runs stay the same.
 
@@ -101,6 +105,12 @@ If only one step is done: 37.1.
 1. **Where is the first lift:** the factory's lift room (its car cut out of the static mesh), the manor (a service lift between the kitchen, the cellar and the floors above), or a test level only until a game asks?
 2. **Do the dead ride** (37.4), or only the player and the house's servants?
 3. **Which kinds:** a car with doors, a cage with a gate, an open platform?
+
+## The owner's answers (2026-12-21)
+
+1. **The first lift:** the factory's lift room. 37.3 cuts its platform out of the static mesh and makes it work.
+2. **The dead ride:** no. 37.4 is put aside; a lift is a way to leave them.
+3. **Kinds:** any. The factory's is an open platform; the test level has a car with doors.
 
 ## Sources
 
