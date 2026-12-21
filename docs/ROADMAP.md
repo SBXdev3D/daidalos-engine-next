@@ -15,8 +15,8 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md
 | `proposals/editor-whole-level.md` | 34 | Draft; three answers given | An editor that makes the whole level |
 | `proposals/engine-features.md` | 35 | Draft | What the picture still lacks for interiors |
 | `proposals/engine-systems.md` | 36 | Draft | Sound, interactions, AI, physics, records and loading |
-| `proposals/elevators.md` | 37 | Draft; three questions open | Floors that carry, movers, elevators, and the dead riding them |
-| `proposals/ladders.md` | 38 | Draft; three questions open | Ladders climbed as people climb them: placed, hand over hand, on and off |
+| `proposals/elevators.md` | 37 | Draft; answered | Floors that carry, movers, elevators; the factory's lift first |
+| `proposals/ladders.md` | 38 | Draft; answered | Ladders climbed as people climb them: placed, hand over hand, on and off |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -63,7 +63,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **B2. 31.8 + 36.6** Her hands, and things moved by hand: the flashlight in view, hands that reach, drawers and cupboards, doors pushed with her body, things held; a heavy thing pushed only where the level asks, once, to reveal a hidden door or for a puzzle (answer 10) | 2,100, clips and furniture parts | A1 |
 | **B3. 31.10 + 35.1** Her body, in mirrors and shadows, then her legs | 1,500 | 33.2 (F1) |
 | **B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, clips fitted by IK, anchors to get on and off | 900 | — |
-| **B5. 38.2** Her climb: on and off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
+| **B5. 38.2** Her climb: on with the action button (answer 18), off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes; the first ladder is the manor library's (answer 19) | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
 
 ### C. The house's progression
 
@@ -146,10 +146,9 @@ No engine work; made by the owner or by the content scripts, when the systems th
 |---|---|---|
 | **J1. 37.1** Floors that carry: characters ride what moves under them, at their own speed for footsteps and noise | 250 | — |
 | **J2. 37.2** Movers: stops, easing, children carried, what is in the way, a `ride` cue, saved, shown in the editor | 900 | J1 |
-| **J3. 37.3** Elevators: a car and its doors, calls and a panel, sounds, the map, a test level | 1,000, a car, sounds | J2, A1 (the doors in `apps/game`) |
-| **J4. 37.4** The dead ride, on 36.5's links, if the owner wants it (`elevators.md`, question 2) | 500 | J3, D8 |
+| **J3. 37.3** Elevators: the factory's lift room made to work, an open platform cut out of the static mesh (answers 14, 16); cars with doors in a test level; calls and a panel, sounds, the map | 1,000, a car, sounds | J2, A1 (the doors in `apps/game`) |
 
-Where the first lift stands is `elevators.md`'s first question; until it is answered, J3 ends with its test level.
+The dead do not ride (answer 15): 37.4 is put aside, see *Later*.
 
 ### Later
 
@@ -157,19 +156,20 @@ Put aside by the owner's answers; kept in their proposals.
 
 - **36.1 Hiding places** (`engine-systems.md`): for a later game (answer 8). 31.7's breath, held near the dead, stays.
 - **Screens in a game** (35.4's `screen` component): after the editor's views (answer 11).
+- **37.4 The dead ride** (`elevators.md`): the dead do not ride lifts (answer 15).
 
 ## Order
 
 Six waves. Within a wave, steps of different tracks can be stacked in any order their **Waits on** allows; the waves are the order between them. The reasons: what lowers the risk first, then what the player feels in every room, then the engine's depth.
 
 1. **Foundations.** A1, A2, A3, then A4. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
-2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, once `ladders.md`'s clips are found; B4 waits on nothing and can go earlier. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
+2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D4, D6, then the owner's playthrough, then D7, D8. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, G1, G2, G3, H7.
 6. **ReSTIR PT.** G4, last, kept only if it beats High at the same time.
 
-**Floors that move (J)** are their own track. J1 waits on nothing and is small: any wave. J2 and J3 go after A1, once the owner has said where the first lift stands; J4 in wave 3 or later, after D8.
+**Floors that move (J)** are their own track. J1 waits on nothing and is small: any wave. J2 and J3 go after A1; J3 makes the factory's lift work.
 
 **The editor (H)** is its own track. H3, H4 and H5 wait on nothing and can go in any wave; H1 and H2 go after A1, H6 after C2. The owner chooses when, as for Phase 34.
 
@@ -188,10 +188,10 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | G. Picture | 4 | 8,000 |
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
-| J. Floors that move | 4 | 2,650 |
-| **All** | **47** | **about 52,650 new, 3,500 moved** |
+| J. Floors that move | 3 | 2,150 |
+| **All** | **46** | **about 52,150 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, make 47.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46.
 
 ## The owner's answers (2026-12-18)
 
@@ -211,4 +211,15 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | 12 | Video: AV1 or Theora? | AV1 | Through dav1d (G3) |
 | 13 | Python for the editor, Luau only for game scripts? | Yes | (H2) |
 
-No question of these is open. `elevators.md` (Phase 37) has three, not yet answered: where the first lift stands, whether the dead ride, and which kinds. `ladders.md` (Phase 38) has three: clips (CC0 only or a paid pack), getting on (the action button or walking into it), and where the first ladders are.
+## The owner's answers (2026-12-21)
+
+| | Question | Answer | What it changes |
+|---|---|---|---|
+| 14 | Elevators: where is the first lift? | The factory | Its lift room's platform is cut out of the static mesh and made to work (J3) |
+| 15 | Do the dead ride lifts? | No | 37.4 put aside (*Later*); a lift is a way to leave them (J3) |
+| 16 | Which kinds of lift? | Any; the factory's is an open platform | The factory gets a platform with no doors; the test level has a car with doors (J3) |
+| 17 | Ladders: clips? | CC0 only | The CC0 libraries checked first; without a ladder in them, the climb is IK alone (B4, B5) |
+| 18 | Getting on a ladder? | The action button | Walking into one no longer starts a climb (B5) |
+| 19 | Where are the first ladders? | The manor's library | Its ladder prop becomes climbable, to a high shelf (B5) |
+
+No question is open.

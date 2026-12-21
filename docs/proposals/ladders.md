@@ -51,7 +51,7 @@ In `engine/scene`, for every game and every character:
 In `apps/game`, once A1 has moved her movement there from `sandbox_game`:
 
 - **Getting on:**
-  - **From the bottom:** within reach and facing the ladder, the action button (ADR-0180) and its hand mark (ADR-0193) on the ladder. A setting lets walking into it start the climb, as now, for players who prefer it.
+  - **From the bottom:** within reach and facing the ladder, the action button (ADR-0180) and its hand mark (ADR-0193) on the ladder (answer 2). Walking into it no longer starts a climb.
   - **From the top:** at the edge, the mark on the ladder's top; she turns and steps down onto it.
 - **Climbing:**
   - **Up and down** with forward and back, one cycle at a time. About 0.5 m/s, faster with run.
@@ -72,6 +72,7 @@ In `apps/game`, once A1 has moved her movement there from `sandbox_game`:
 - **Sounds:** each contact of the solver plays a hand or a foot on a rung, by the ladder's surface (a wooden ladder creaks, an iron one rings), with her clothes and her breath (31.7, B1). The rung's sound every 1.05 m goes.
 - **Third person** (`manor.third_person`, ADR-0177) and, with B3, mirrors and shadows show her whole body climbing from the same pose.
 - **The old ladders go:** the `ladder` box and `LadderTop`. No level has one to convert.
+- **The first ladder** is the manor library's (answer 3): its prop (`Props/Made/ladder.gltf`) becomes a `ladder` entity, up to a high shelf with something on it worth the climb.
 
 **Size:** medium. About 1,100 lines, the clips, sounds. **Risk:** clips. See *Clips* below.
 
@@ -84,7 +85,7 @@ What is needed: a step onto the ladder from the floor, a turn onto it from the t
   - The KIT motion database lists a capture, `86_13`, of walking up and stepping down a ladder. Its naming looks like the CMU database's, but that is not confirmed.
   - Both are checked by downloading them, before 38.1 starts.
 - **Without a clip,** the solver climbs by IK alone (38.1). That is enough for the dead, but not for her in third person or in a mirror.
-- **Otherwise:** a paid ladder pack (the stores have several, made for Unreal and Unity), which would be the first clips that are not CC0; or a capture of the owner's own.
+- **CC0 only** (answer 1): no paid pack. If neither library has a ladder, her climb is IK alone (38.1), made as natural as the solver allows: arcs, timing and the body's sway tuned by eye in third person.
 
 ## Not now
 
@@ -111,6 +112,12 @@ What is needed: a step onto the ladder from the floor, a turn onto it from the t
 1. **Clips:** CC0 only, falling back to IK alone, or a paid pack if the CC0 libraries have no ladder?
 2. **Getting on:** with the action button (as doors are), or by walking into it (as now), with the other as a setting?
 3. **Where are the first ladders:** the manor's library (its ladder made climbable, to a high shelf), another room of the manor, or the factory?
+
+## The owner's answers (2026-12-21)
+
+1. **Clips:** CC0 only. The two libraries are checked first; without a ladder in them, the climb is IK alone.
+2. **Getting on:** the action button. Walking into a ladder no longer starts a climb.
+3. **The first ladder:** the manor's library.
 
 ## Sources
 
