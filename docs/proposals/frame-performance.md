@@ -71,6 +71,23 @@ Not a frame's cost, but what a player waits for.
 
 **Size:** medium. Aim: under 15 s for the house on the owner's machine.
 
+### 33.7 Textures streamed under the card's memory budget (GPU and loading)
+
+*Added 2026-12-22 at the owner's request.*
+
+**Where things are:** every texture of a level is loaded whole, every mip, when the level loads (`scene::AssetLibrary::LoadTexture`). The device turns on `VK_EXT_memory_budget` (`rhi/src/Device.cpp`), so the allocator knows the budget, but nothing acts on it. A dense manor at the high texture setting will outgrow 8 GB cards, the tier 35.3 tests on.
+
+**The step:**
+
+- **Small mips always there:** each texture keeps its smallest mips (up to 128 px) loaded from the start; the rest is streamed.
+- **What the shaders ask for:** with ray tracing, reflections and indirect light sample textures the camera does not see, so residency cannot be decided by visibility alone. The shaders that sample a material (the G-buffer, and the hit shading of reflections and GI, by the ray cone's footprint, ADR-0101's mip by ray cone) write the finest mip they wanted into a small feedback buffer, one value per texture, read back a few frames late. This is what Unreal's and id Tech's streamers do in place of sampler feedback, which Vulkan does not have.
+- **Ahead of time:** the visibility cells (ADR-0089) next to the camera's request their textures' mips at a coarser level before she walks in, so a door opened does not show blurred walls.
+- **Under the budget:** a streamer on the workers reads the mips from the cooked archives (36.10, F3), uploads them on the transfer queue, and swaps the texture's view when they are in; it fades the finer mip in over a few frames (a mip bias that falls), so nothing pops. When the budget the driver reports is near, it drops the mips seen least recently first.
+- **Settings:** the texture quality setting becomes a budget, not a resolution; the first launch's preset (ADR-0052) sets it from the card's memory.
+- **Measured:** memory in use and mips waiting, in 33.1's tables; a test walks the manor under a 2 GB texture budget, and the stills of the four rooms, taken once streaming settles, match those taken with everything loaded.
+
+**Size:** medium to large. About 1,500 lines. **Risk:** the feedback arriving late, so a mip is blurred for a few frames when a reflection first sees a wall; the cells' prefetch and the fade hide most of it.
+
 ### Not now
 
 - **Shader Execution Reordering.** Now cross-vendor in Vulkan (`VK_EXT_ray_tracing_invocation_reorder`), but it needs ray-tracing pipelines and the engine traces with inline ray queries in compute. Moving GI and reflections to a pipeline is a project of its own; considered after 33.1 shows traversal divergence.
@@ -81,7 +98,7 @@ Not a frame's cost, but what a player waits for.
 
 *The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
 
-33.1 first, then 33.2 (small and sure), 33.5 (the stutters), 33.3 (the biggest GPU gain), 33.6, and 33.4 only if the capture asks for it. Each step one branch, one pull request and one ADR, stacked; each measured before and after in the same places as ADR-0168.
+33.1 first, then 33.2 (small and sure), 33.5 (the stutters), 33.3 (the biggest GPU gain), 33.6, 33.7 after it (it reads the cooked archives), and 33.4 only if the capture asks for it. Each step one branch, one pull request and one ADR, stacked; each measured before and after in the same places as ADR-0168.
 
 ## What must not change
 

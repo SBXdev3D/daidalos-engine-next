@@ -116,6 +116,7 @@ D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Lat
 | **F4. 33.3** DLSS Ray Reconstruction on NVIDIA | 1,200 | A3 |
 | **F5. 35.8** Stochastic texture filtering | 400 | A2 |
 | **F6. 33.4** Opacity micromaps, only if A2's capture asks for them | 900 | A2 |
+| **F7. 33.7** Textures streamed under the card's memory budget: small mips always there, the rest by what the shaders (rays included) ask for, the cells prefetched, faded in | 1,500 | F3 (cooked archives), A2 |
 
 ### G. Picture
 
@@ -174,7 +175,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
-5. **The frame and the picture.** F4, F5, F6 if asked, G1, G2, G3, H7.
+5. **The frame and the picture.** F4, F5, F6 if asked, F7, G1, G2, G3, H7. F7 moves earlier if A3 shows the 8 GB card running out of memory.
 6. **ReSTIR PT.** G4, last, kept only if it beats High at the same time.
 
 **Floors that move (J)** are their own track. J1 waits on nothing and is small: any wave. J2 and J3 go after A1; J3 makes the factory's lift work.
@@ -192,14 +193,14 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | C. Progression | 2 | 1,800 |
 | D. The dead | 11 | 10,100 |
 | E. A house that breaks | 6 | 4,800 |
-| F. Frame and loading | 6 | 6,800 |
+| F. Frame and loading | 7 | 8,300 |
 | G. Picture | 4 | 8,000 |
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **53** | **about 56,300 new, 3,500 moved** |
+| **All** | **54** | **about 57,800 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54.
 
 ## The owner's answers (2026-12-18)
 
