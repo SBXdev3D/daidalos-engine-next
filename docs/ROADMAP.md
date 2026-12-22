@@ -8,7 +8,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md
 
 | File | Phase | Status | What it is about |
 |---|---|---|---|
-| `proposals/manor-feel.md` | 31 | Accepted; 31.1 to 31.6 done; 31.11 and 31.12 added, three questions open | The manor's feel: the house as the villain, then her |
+| `proposals/manor-feel.md` | 31 | Accepted; 31.1 to 31.6 done; 31.11 and 31.12 added and answered | The manor's feel: the house as the villain, then her |
 | `proposals/manor-progression.md` | — | Draft | Every room before the master; step 0 moves the survival systems out of the factory's library |
 | `proposals/manor-depth.md` | 32 | Draft | Marks that stay, power and darkness, the dead, things thrown, puzzles, notes, windows |
 | `proposals/frame-performance.md` | 33 | Draft | A faster frame without a worse picture, and loading |
@@ -64,7 +64,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **B3. 31.10 + 35.1** Her body, in mirrors and shadows, then her legs | 1,500 | 33.2 (F1) |
 | **B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, clips fitted by IK, anchors to get on and off | 900 | — |
 | **B5. 38.2** Her climb: on with the action button (answer 18), off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes; the first ladder is the manor library's (answer 19) | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
-| **B6. 31.12** Hands on the rifle, as the handgun's (ADR-0178): the hold solved from its shape, the bolt worked by hand after each shot, the stripper-clip reload, the light clipped to her chest | 400, the Blender scripts | — |
+| **B6. 31.12** Hands on the rifle, as the handgun's (ADR-0178): the hold solved from its shape, the bolt worked by hand after each shot, the stripper-clip reload (answer 21), the light clipped to her chest (answer 20) | 400, the Blender scripts | — |
 
 ### C. The house's progression
 
@@ -98,7 +98,7 @@ D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Lat
 | **E3. Doors** that hold, give and break: banged on (32.3), broken through (35.6), and the mesh that follows (36.5). No barricades: a heavy thing is pushed once, for a hidden door or a puzzle (answer 10) | 400 | D6, D8, E2 |
 | **E4. 36.8** Sounds of things that slide, roll and creak on hinges | 600, recorded loops | B2 |
 | **E5. 32.7** Outside the windows | 300, far scenery | — |
-| **E6. 31.11** What the house does, more: blood that runs down a wall (a decal that flows), chandeliers hung from a joint that sway with their light, lights that flicker and buzz | 1,100, decals, sounds | A1 (the house's acts in `apps/game`) |
+| **E6. 31.11** What the house does, more: blood that runs down a wall (a decal that flows, its stain staying, answer 22), chandeliers hung from a joint that sway with their light, lights that flicker and buzz | 1,100, decals, sounds | A1 (the house's acts in `apps/game`) |
 
 ### F. Frame and loading
 
@@ -224,4 +224,12 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | 18 | Getting on a ladder? | The action button | Walking into one no longer starts a climb (B5) |
 | 19 | Where are the first ladders? | The manor's library | Its ladder prop becomes climbable, to a high shelf (B5) |
 
-Three questions are open, on 31.11 and 31.12 (`manor-feel.md`): the rifle's light (her chest or under the barrel), the rifle's reload (a stripper clip in 3 s, or rounds one by one), and blood on the walls (a stain that stays, or one gone when she comes back).
+## The owner's answers (2026-12-22)
+
+| | Question | Answer | What it changes |
+|---|---|---|---|
+| 20 | The rifle's light? | Clipped to her chest | Both hands stay on the rifle; its light moves with her body (B6) |
+| 21 | The rifle's reload? | A stripper clip | Five rounds in 3 s, as the game reloads now; no reload by single rounds (B6) |
+| 22 | Blood on the walls? | It stays | The stain is saved with the house's act, dry (E6) |
+
+No question is open.

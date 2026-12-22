@@ -228,7 +228,7 @@ A content pass, wing by wing.
   - **The act:** blood from a crack high on a wall, from behind a portrait's frame, or from a corner of the ceiling.
     - It starts out of her sight (`OutOfSight`, ADR-0195), and is still running when she turns: she sees it move, not appear.
     - Rarely, when the house is hostile, it begins while she looks.
-  - **It stays:** the stain is saved with the act, as 31.3's acts are, dry, unless the owner prefers it gone (question 3).
+  - **It stays** (answer 3): the stain is saved with the act, as 31.3's acts are, dry.
 - **Chandeliers that move.**
   - **In the engine:** a chandelier becomes a body hung from the ceiling by a point joint at its chain's top (ADR-0126). The joint has a cone limit, so it never meets the ceiling, and damping, so a sway settles over about twenty seconds. It is asleep until something moves it.
   - **Its lights hang from it** (ADR-0183 hangs lights from lanterns already), so its light and its shadows sweep across the room as it sways. The ray-traced shadows follow at no cost of their own.
@@ -275,11 +275,11 @@ A content pass, wing by wing.
   | `draw` | The rifle comes up from her side, the left hand finds the fore-end |
   | `fire` | A heavier kick than the pistol's, into the shoulder: the muzzle rises and settles |
   | `cycle` | The bolt worked, as above |
-  | `reload` | 3 s, as now: the bolt open, five rounds from a stripper clip pressed down with the thumb, the clip thrown away, the bolt closed (question 2) |
+  | `reload` | 3 s, as now: the bolt open, five rounds from a stripper clip pressed down with the thumb, the clip thrown away, the bolt closed (answer 2) |
   | `finger_trigger`, `finger_pull` | The first finger, as a layer, as the pistol's |
 
 - **The run's carry:** low across her body, both hands on it.
-- **The flashlight:** both hands are on the rifle, so its light is clipped to her chest while the rifle is held, as on a ladder (`ladders.md`, 38.2), unless the owner prefers a light fixed under the barrel (question 1).
+- **The flashlight:** both hands are on the rifle, so its light is clipped to her chest while the rifle is held, as on a ladder (`ladders.md`, 38.2) (answer 1).
 - **In the engine:** nothing new. `HoldWeaponAs` gives the rifle its hands' model in the manor's first person, and `HoldMotion::reloads` lets the clip carry the reload, as for the pistol. The factory and the view from behind keep the rifle alone.
 - **Made by script:** `make_hands_clips_in_blender.py` learns a long gun: two hands apart, a butt in the shoulder, a bolt.
 
@@ -290,6 +290,12 @@ A content pass, wing by wing.
 1. **The rifle's light:** clipped to her chest while she holds the rifle, or a light fixed under its barrel?
 2. **The rifle's reload:** always a stripper clip in 3 s, as the game reloads now, or rounds pushed one by one, the reload taking longer the more rounds are missing, stopped by a shot?
 3. **Blood on the walls:** a stain that stays, saved, or one that is gone when she comes back, as if she had imagined it?
+
+**The owner's answers (2026-12-22):**
+
+1. **The rifle's light:** clipped to her chest.
+2. **The rifle's reload:** a stripper clip, in 3 s, as the game reloads now.
+3. **Blood on the walls:** it stays, saved.
 
 ## Order and reviews
 
