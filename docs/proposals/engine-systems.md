@@ -50,6 +50,7 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 - **Detour's crowd** (`dtCrowd`, in the Detour the engine has) moves the dead: each a crowd agent with its speed and radius, local avoidance between them, paths corrected as they go.
 - The game sets targets; the crowd gives velocities; the character controllers (Jolt) still move the bodies, so the physics stays as it is.
 - Paths are asked through the crowd, spread over frames, which covers part of 33.5's queue.
+- How a body walks the crowd's paths (as curves, with feet that carry it, on stairs, round what is in the way) is `walking.md`'s (39.1 to 39.4, the roadmap's D9 to D12).
 
 **Size:** medium. About 800 lines.
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12) on 2026-12-22. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
+*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
 Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
@@ -17,6 +17,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md
 | `proposals/engine-systems.md` | 36 | Draft | Sound, interactions, AI, physics, records and loading |
 | `proposals/elevators.md` | 37 | Draft; answered | Floors that carry, movers, elevators; the factory's lift first |
 | `proposals/ladders.md` | 38 | Draft; answered | Ladders climbed as people climb them: placed, hand over hand, on and off |
+| `proposals/walking.md` | 39 | Draft; two questions open | The dead walk as people do: paths as curves, feet that carry the body, stairs, things in the way |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -84,6 +85,10 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **D6. 32.3 + 35.7** The dead as the genre has them, and bodies between animation and ragdoll: the lunge, crawling, the grab, defence items, hit reactions, getting up: the dead get up again unless their head is gone or they burn (answer 5); the grab escaped by alternating inputs (answer 6) | 3,200, clips | D3 |
 | **D7. 32.4** Things thrown | 900 | D1, B2 |
 | **D8. 36.5** A navigation mesh that changes, and links off it; the dead climb ladders with B4's solver | 1,300 | D3, B4 |
+| **D9. 39.1** Paths walked as curves: the crowd's corridor, steering ahead, slowing before turns and doorways | 600 | D3 |
+| **D10. 39.2** Feet that carry the body: root motion, stride warping, starts, stops and turns, leaning | 900, clips | A1, D9 |
+| **D11. 39.3** Stairs and slopes: her feet on steps moved into the engine for any body, stairs as an area, strides on the treads | 500 | A1 |
+| **D12. 39.4** Things in the way: light things pushed, heavy ones walked round, furniture cut by its footprint | 500 | D9, D8 |
 
 D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Later* below.
 
@@ -166,7 +171,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 
 1. **Foundations.** A1, A2, A3, then A4. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
 2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
-3. **The dead.** D1, D2, D3, D4, D6, then the owner's playthrough, then D7, D8. F2 once D3 is in. The fight, the senses and the ways to avoid them.
+3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, G1, G2, G3, H7.
 6. **ReSTIR PT.** G4, last, kept only if it beats High at the same time.
@@ -184,16 +189,16 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | A. Foundations | 4 | 2,900 new, 3,500 moved |
 | B. Her | 6 | 7,200 |
 | C. Progression | 2 | 1,800 |
-| D. The dead | 7 | 7,600 |
+| D. The dead | 11 | 10,100 |
 | E. A house that breaks | 6 | 4,800 |
 | F. Frame and loading | 6 | 6,800 |
 | G. Picture | 4 | 8,000 |
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **48** | **about 53,650 new, 3,500 moved** |
+| **All** | **52** | **about 56,150 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52.
 
 ## The owner's answers (2026-12-18)
 
@@ -232,4 +237,4 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | 21 | The rifle's reload? | A stripper clip | Five rounds in 3 s, as the game reloads now; no reload by single rounds (B6) |
 | 22 | Blood on the walls? | It stays | The stain is saved with the house's act, dry (E6) |
 
-No question is open.
+Two questions are open, on walking (`walking.md`): whether a chair knocked over by the dead makes a noise she hears, and which dead walk the new way first (the manor's people, the factory's hazmat zombie, or both).
