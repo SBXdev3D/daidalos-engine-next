@@ -215,6 +215,82 @@ A content pass, wing by wing.
 
 **Size:** large. About 1,500 lines. The cost of the ray-traced body is measured, and the legs can be dropped if it's too high.
 
+### 31.11 What the house does, more (added 2026-12-22)
+
+*Asked by the owner on 22 December 2026: blood running down the walls, chandeliers that move a little, lights that flicker. Three more of the house's acts, chosen by its mind (ADR-0194) and placed as `house` entities, as 31.3's are. Each needs something the engine lacks, built for any game; the acts themselves are the house's, in `apps/game` once A1 has moved the house events there.*
+
+- **Blood that runs down a wall.**
+  - **In the engine, a decal that flows:**
+    - Its image holds, for each texel, the moment the blood reaches it. `make_decals.py` writes it offline, as it writes the decals now (ADR-0060), by running thin streams down from a source. They wander a little and split, slow down, and leave a drop at each front.
+    - The shader shows each texel once the decal's time has reached it, so the streams grow down the wall at the speed they were made at, with no simulation in the game.
+    - The front is wet: dark, with a sheen (ADR-0061's wetness). Behind it the blood dries over a minute to the dull stain of ADR-0185.
+    - A stream that runs off the wall's foot drips onto the floor (`blood_drip`, ADR-0185), and its drops leave stains.
+  - **The act:** blood from a crack high on a wall, from behind a portrait's frame, or from a corner of the ceiling.
+    - It starts out of her sight (`OutOfSight`, ADR-0195), and is still running when she turns: she sees it move, not appear.
+    - Rarely, when the house is hostile, it begins while she looks.
+  - **It stays:** the stain is saved with the act, as 31.3's acts are, dry, unless the owner prefers it gone (question 3).
+- **Chandeliers that move.**
+  - **In the engine:** a chandelier becomes a body hung from the ceiling by a point joint at its chain's top (ADR-0126). The joint has a cone limit, so it never meets the ceiling, and damping, so a sway settles over about twenty seconds. It is asleep until something moves it.
+  - **Its lights hang from it** (ADR-0183 hangs lights from lanterns already), so its light and its shadows sweep across the room as it sways. The ray-traced shadows follow at no cost of their own.
+  - **What it sounds like:** the chain creaks and the crystals touch, by how fast it swings.
+  - **The act**, by the house's mood:
+    - **Watching:** a slight sway of a degree or two, in time with the house's breath (`BreathOf`, ADR-0195), as if a draught had passed.
+    - **Awake:** it starts to swing with no draught, five degrees, and settles.
+    - **Hostile:** it swings hard and its lights falter (below).
+  - **Shots** move it as they move any body: a miss can set the hall's chandelier swinging.
+  - **The manor's chandeliers** (the hall's, the dining room's, the drawing room's, the library's, the gallery's) are made bodies by the level's build.
+- **Lights that flicker.**
+  - **The engine has the patterns already:** `failing`, `buzz` and `strobe` (`LightAnimation`). The house's `circuit` act can only put a room's lights out (ADR-0195).
+  - **The act `flicker`:** a circuit's lights, or one lamp, falter for two to six seconds with the `failing` pattern, with a buzz and a click from the fitting, placed in 3D. Then they come back steady, or die as the `circuit` act does, until she finds the switch.
+    - **Seen:** a corridor ahead flickers as she comes to it, or the room she is in.
+    - **Flames:** a candle or an oil lamp gutters low and comes back, more than the breath's dip.
+    - **With 32.2's power** (the roadmap's D4), a wing's lights flicker before its fuse fails.
+- **Placed** by `place_house_events.py` (ADR-0195) in rooms chosen with the owner: two or three walls that bleed, the chandeliers, the wired rooms and the corridors for the flicker.
+- **Tests:**
+  - a flow decal shows nothing before its start, all of itself at its end, and only the reached texels between;
+  - a hung chandelier comes to rest within its limit after a push;
+  - a flicker ends steady or dark, as asked.
+
+**Size:** medium. About 1,100 lines (the flow decal 400, the hung chandelier 350, the acts and their placing 350), decal images, CC0 sounds (a buzz, a click, a chain, crystals).
+
+### 31.12 Hands on the rifle (added 2026-12-22)
+
+*Asked by the owner on 22 December 2026: the rifle is held with no hands (ADR-0178 left it out of the trial on purpose); it gets hands of the same quality as the handgun's, made the same way.*
+
+- **The same arms:** the MakeHuman arms and fingerless gloves of ADR-0178, unchanged.
+- **The hold is solved from the rifle's shape,** by the same search, and not posed by eye:
+  - **The right hand** is round the stock's wrist. Its first finger lies along the receiver, then goes into the guard onto the trigger, then pulls it. The rifle's own `trigger` part moves in step, as the pistol's does.
+  - **The left hand** is under the fore-end, its fingers round it.
+  - **The butt** is in her shoulder, which the view does not show (the arms are cut at the upper arm). At the aim, her cheek is on the stock and her eye at the scope's place, as now (ADR-0177).
+  - **Audited:** each pose is checked bone by bone for skin inside the rifle or the other hand, and rendered close from eight to twelve sides, as the handgun's was. A search's report of what it found is not proof of it.
+- **The bolt is worked by hand:**
+  - after each shot, inside the 1.3 s between shots, the right hand leaves the wrist, lifts the bolt's handle, draws it back, pushes it forward and turns it down, and comes back to the wrist;
+  - the rifle's `bolt_a` part moves with it;
+  - the spent case leaves the port when the bolt comes back, not at the shot, as the casings do now (`Combat`).
+  - If the bolt's part does not turn about the bore, the script moves its origin, as ADR-0178 moved the pistol's trigger.
+- **One model, played as the rifle is:** `bolt_action_rifle_7_62_hands.gltf` beside the rifle, the rifle's parts with the arms added, with clips of the rifle's moments:
+
+  | Clip | What the hands do |
+  |---|---|
+  | `draw` | The rifle comes up from her side, the left hand finds the fore-end |
+  | `fire` | A heavier kick than the pistol's, into the shoulder: the muzzle rises and settles |
+  | `cycle` | The bolt worked, as above |
+  | `reload` | 3 s, as now: the bolt open, five rounds from a stripper clip pressed down with the thumb, the clip thrown away, the bolt closed (question 2) |
+  | `finger_trigger`, `finger_pull` | The first finger, as a layer, as the pistol's |
+
+- **The run's carry:** low across her body, both hands on it.
+- **The flashlight:** both hands are on the rifle, so its light is clipped to her chest while the rifle is held, as on a ladder (`ladders.md`, 38.2), unless the owner prefers a light fixed under the barrel (question 1).
+- **In the engine:** nothing new. `HoldWeaponAs` gives the rifle its hands' model in the manor's first person, and `HoldMotion::reloads` lets the clip carry the reload, as for the pistol. The factory and the view from behind keep the rifle alone.
+- **Made by script:** `make_hands_clips_in_blender.py` learns a long gun: two hands apart, a butt in the shoulder, a bolt.
+
+**Size:** medium. About 400 lines in the game, and the Blender scripts extended. **Risk:** the bolt's cycle in 1.3 s with a hand that must leave and find the wrist again; the game's time between shots stays, as the handgun's reload did.
+
+### Questions for the owner on 31.11 and 31.12 (2026-12-22)
+
+1. **The rifle's light:** clipped to her chest while she holds the rifle, or a light fixed under its barrel?
+2. **The rifle's reload:** always a stripper clip in 3 s, as the game reloads now, or rounds pushed one by one, the reload taking longer the more rounds are missing, stopped by a shot?
+3. **Blood on the walls:** a stain that stays, saved, or one that is gone when she comes back, as if she had imagined it?
+
 ## Order and reviews
 
 *The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
@@ -226,7 +302,7 @@ A content pass, wing by wing.
 
 ## Sizes
 
-10 steps.
+12 steps, with 31.11 and 31.12 added on 22 December 2026 (about 1,500 lines more).
 
 - **Code:** about 10,000 lines of C++.
 - **Content:** sounds, staging in the level, the palette, the clips, the notes.
@@ -260,6 +336,9 @@ Each event lists the mood it needs (W = watching, A = awake, H = hostile).
 | A whisper behind her, in 3D, very rarely | H | heard |
 | A door slams somewhere out of sight | A | heard |
 | The house exhales: drafts, flames dip, curtains lift | W | seen and heard |
+| Blood runs down a wall, from a crack, a frame or the ceiling (31.11) | A | seen, starts unseen |
+| A chandelier sways, slightly with a draught, then with none, then hard (31.11) | W, A, H | seen and heard |
+| Lights flicker and buzz, then steady or die; a flame gutters (31.11) | W | seen and heard |
 
 ## Appendix B: her voice
 
