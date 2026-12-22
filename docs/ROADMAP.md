@@ -1,6 +1,6 @@
 # Roadmap
 
-*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
+*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12) on 2026-12-22. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
 Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
@@ -8,7 +8,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md
 
 | File | Phase | Status | What it is about |
 |---|---|---|---|
-| `proposals/manor-feel.md` | 31 | Accepted; 31.1 to 31.6 done | The manor's feel: the house as the villain, then her |
+| `proposals/manor-feel.md` | 31 | Accepted; 31.1 to 31.6 done; 31.11 and 31.12 added, three questions open | The manor's feel: the house as the villain, then her |
 | `proposals/manor-progression.md` | — | Draft | Every room before the master; step 0 moves the survival systems out of the factory's library |
 | `proposals/manor-depth.md` | 32 | Draft | Marks that stay, power and darkness, the dead, things thrown, puzzles, notes, windows |
 | `proposals/frame-performance.md` | 33 | Draft | A faster frame without a worse picture, and loading |
@@ -64,6 +64,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **B3. 31.10 + 35.1** Her body, in mirrors and shadows, then her legs | 1,500 | 33.2 (F1) |
 | **B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, clips fitted by IK, anchors to get on and off | 900 | — |
 | **B5. 38.2** Her climb: on with the action button (answer 18), off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes; the first ladder is the manor library's (answer 19) | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
+| **B6. 31.12** Hands on the rifle, as the handgun's (ADR-0178): the hold solved from its shape, the bolt worked by hand after each shot, the stripper-clip reload, the light clipped to her chest | 400, the Blender scripts | — |
 
 ### C. The house's progression
 
@@ -97,6 +98,7 @@ D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Lat
 | **E3. Doors** that hold, give and break: banged on (32.3), broken through (35.6), and the mesh that follows (36.5). No barricades: a heavy thing is pushed once, for a hidden door or a puzzle (answer 10) | 400 | D6, D8, E2 |
 | **E4. 36.8** Sounds of things that slide, roll and creak on hinges | 600, recorded loops | B2 |
 | **E5. 32.7** Outside the windows | 300, far scenery | — |
+| **E6. 31.11** What the house does, more: blood that runs down a wall (a decal that flows), chandeliers hung from a joint that sway with their light, lights that flicker and buzz | 1,100, decals, sounds | A1 (the house's acts in `apps/game`) |
 
 ### F. Frame and loading
 
@@ -163,7 +165,7 @@ Put aside by the owner's answers; kept in their proposals.
 Six waves. Within a wave, steps of different tracks can be stacked in any order their **Waits on** allows; the waves are the order between them. The reasons: what lowers the risk first, then what the player feels in every room, then the engine's depth.
 
 1. **Foundations.** A1, A2, A3, then A4. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
-2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
+2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D4, D6, then the owner's playthrough, then D7, D8. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, G1, G2, G3, H7.
@@ -180,18 +182,18 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | Track | Steps | Lines |
 |---|---|---|
 | A. Foundations | 4 | 2,900 new, 3,500 moved |
-| B. Her | 5 | 6,800 |
+| B. Her | 6 | 7,200 |
 | C. Progression | 2 | 1,800 |
 | D. The dead | 7 | 7,600 |
-| E. A house that breaks | 5 | 3,700 |
+| E. A house that breaks | 6 | 4,800 |
 | F. Frame and loading | 6 | 6,800 |
 | G. Picture | 4 | 8,000 |
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **46** | **about 52,150 new, 3,500 moved** |
+| **All** | **48** | **about 53,650 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48.
 
 ## The owner's answers (2026-12-18)
 
@@ -222,4 +224,4 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | 18 | Getting on a ladder? | The action button | Walking into one no longer starts a climb (B5) |
 | 19 | Where are the first ladders? | The manor's library | Its ladder prop becomes climbable, to a high shelf (B5) |
 
-No question is open.
+Three questions are open, on 31.11 and 31.12 (`manor-feel.md`): the rifle's light (her chest or under the barrel), the rifle's reload (a stripper clip in 3 s, or rounds one by one), and blood on the walls (a stain that stays, or one gone when she comes back).
