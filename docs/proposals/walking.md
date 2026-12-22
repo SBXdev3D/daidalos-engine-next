@@ -48,7 +48,7 @@ In `engine/scene` (animation), for any body:
 - **The stride follows the speed asked:** where the breed or the steering asks for another speed than the clip's, the stride is lengthened or shortened (stride warping: the feet placed farther or nearer, the pelvis following), rather than the clip played faster, which makes a fast shuffle.
 - **Starts, stops and turns:** clips for starting off, stopping, and turning 90° and 180° on the spot, chosen by the angle and the speed, and blended into the walk. Their root motion is warped to land where the way goes.
 - **The body leans into a curve,** a little, by its speed and its turning; the head turns toward what it heard or saw (the look-at, ADR-0142), before the body follows.
-- **Breeds set the numbers:** their speeds, turning circle, lean, and clips. The hazmat zombie's clips are made in place; its root motion is made from its speed until clips with root motion replace them.
+- **Breeds set the numbers:** their speeds, turning circle, lean, and clips. **The manor's dead come first** (answer 2): they are on her rig, with clips that carry root motion. The factory's hazmat zombie, whose clips are made in place, keeps today's walk until a later step gives it the same.
 - **Clips:** CC0, as the owner's rule for clips is (ADR-0143, and answer 17 of the roadmap). Quaternius' libraries come with root motion; which starts, stops and turns they hold is checked before the step starts. What is missing is made by blending the walk (a start is the walk faded in from a standing pose, its first steps shortened).
 - **Tests:** a body that walks a set way leaves footprints (each foot's place while it is down) that do not move while the foot is down, within 2 cm; a start and a stop land within 0.1 m of where they were asked.
 
@@ -70,7 +70,7 @@ In `engine/scene` (animation) and `engine/navigation`, for any body, hers includ
 
 In `engine/scene` (the AI) and `engine/physics`, beside D8:
 
-- **What is small is pushed:** a loose object lighter than the breed's strength (a chair, a bucket, a box) is pushed aside as the body walks through it, by the character's push on what it touches (Jolt's virtual character pushes dynamic bodies with a strength it is given), with a stumble clip on the body when it is heavy. A chair knocked over makes a noise (ADR-0070) that she, and other dead, hear, if the owner wants it (question 1).
+- **What is small is pushed:** a loose object lighter than the breed's strength (a chair, a bucket, a box) is pushed aside as the body walks through it, by the character's push on what it touches (Jolt's virtual character pushes dynamic bodies with a strength it is given), with a stumble clip on the body when it is heavy. It is silent (answer 1): a chair knocked over by the dead makes no noise for her or for the other dead, and is only seen.
 - **What is heavy is walked round:** loose objects heavier than the breed's strength become obstacles for the crowd's local avoidance (Detour's obstacle avoidance), each a circle round its footprint, while they stand still. What stays in one place a while is given to D8's tile cache instead, and cut out of the mesh.
 - **Furniture by what stands on the floor:** a static piece of furniture is cut out of the navigation mesh by its footprint at the height of the feet (a chair's or a table's legs, a cabinet's base) and not by its whole box, where the level marks it (`footprint` on the body, or the model's parts below 0.3 m found at import). A body then passes between two chairs where a person could, and under nothing.
 - **A body that is stuck** (pressed against something for more than a second) steps back and asks the crowd for another way, before the stuck timer's old answer.
@@ -104,6 +104,11 @@ If only two steps are done: 39.1 and 39.3.
 
 1. **A chair knocked over by the dead:** a noise she hears (it tells her where they are), or silent?
 2. **Which dead first:** the manor's people (on her rig, with root-motion clips), the factory's hazmat zombie (clips made in place), or both at once?
+
+## The owner's answers (2026-12-22)
+
+1. **A chair knocked over by the dead:** silent. It is seen, not heard.
+2. **Which dead first:** the manor's. The factory's hazmat zombie keeps today's walk for now.
 
 ## Sources
 

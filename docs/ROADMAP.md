@@ -17,7 +17,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199). `OVERVIEW.md
 | `proposals/engine-systems.md` | 36 | Draft | Sound, interactions, AI, physics, records and loading |
 | `proposals/elevators.md` | 37 | Draft; answered | Floors that carry, movers, elevators; the factory's lift first |
 | `proposals/ladders.md` | 38 | Draft; answered | Ladders climbed as people climb them: placed, hand over hand, on and off |
-| `proposals/walking.md` | 39 | Draft; two questions open | The dead walk as people do: paths as curves, feet that carry the body, stairs, things in the way |
+| `proposals/walking.md` | 39 | Draft; answered | The dead walk as people do: paths as curves, feet that carry the body, stairs, things in the way |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -86,9 +86,9 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **D7. 32.4** Things thrown | 900 | D1, B2 |
 | **D8. 36.5** A navigation mesh that changes, and links off it; the dead climb ladders with B4's solver | 1,300 | D3, B4 |
 | **D9. 39.1** Paths walked as curves: the crowd's corridor, steering ahead, slowing before turns and doorways | 600 | D3 |
-| **D10. 39.2** Feet that carry the body: root motion, stride warping, starts, stops and turns, leaning | 900, clips | A1, D9 |
+| **D10. 39.2** Feet that carry the body: root motion, stride warping, starts, stops and turns, leaning; the manor's dead first (answer 24) | 900, clips | A1, D9 |
 | **D11. 39.3** Stairs and slopes: her feet on steps moved into the engine for any body, stairs as an area, strides on the treads | 500 | A1 |
-| **D12. 39.4** Things in the way: light things pushed, heavy ones walked round, furniture cut by its footprint | 500 | D9, D8 |
+| **D12. 39.4** Things in the way: light things pushed, silently (answer 23), heavy ones walked round, furniture cut by its footprint | 500 | D9, D8 |
 
 D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Later* below.
 
@@ -236,5 +236,7 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | 20 | The rifle's light? | Clipped to her chest | Both hands stay on the rifle; its light moves with her body (B6) |
 | 21 | The rifle's reload? | A stripper clip | Five rounds in 3 s, as the game reloads now; no reload by single rounds (B6) |
 | 22 | Blood on the walls? | It stays | The stain is saved with the house's act, dry (E6) |
+| 23 | Walking: a chair knocked over by the dead? | Silent | Seen, not heard; no noise for her or the dead (D12) |
+| 24 | Which dead walk the new way first? | The manor's | On her rig, with root-motion clips; the factory's hazmat zombie keeps today's walk (D10) |
 
-Two questions are open, on walking (`walking.md`): whether a chair knocked over by the dead makes a noise she hears, and which dead walk the new way first (the manor's people, the factory's hazmat zombie, or both).
+No question is open.
