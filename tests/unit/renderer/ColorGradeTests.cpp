@@ -7,6 +7,8 @@
 #include <glm/geometric.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 using namespace daidalos;
 using renderer::ColorGrade;
 
