@@ -51,6 +51,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 
 | Step | Size | Waits on |
 |---|---|---|
+| **A0. 35.0** Linux CI that runs the GPU tests: a Vulkan 1.4 loader and validation layer, a skip that fails CI, the failures sorted out | 150, and fixes | — |
 | **A1. Step 0 + 36.7** The shared layer: interactables, inventory, map, puzzles and files to `apps/game`; the dead's states, senses and search to `scene` | about 3,500 moved, 800 new | — |
 | **A2. 33.1** Measure: per-pass tables of the manor, a CPU zone profiler, loading split into its parts | 400 | — |
 | **A3. 35.3** Other GPUs and Linux, on rented cloud machines (answer 4): an RDNA 2 card (Azure's NGads V620; its quarter partition, 8 GB, stands for the 8 GB tier; whether its cloud driver exposes Vulkan ray tracing is checked first), an NVIDIA card other than the RTX 3090, Intel Arc if a cloud offers one; `validate_linux.sh`, lavapipe in CI | 300, and the machines' hours | — |
@@ -169,7 +170,7 @@ Put aside by the owner's answers; kept in their proposals.
 
 Six waves. Within a wave, steps of different tracks can be stacked in any order their **Waits on** allows; the waves are the order between them. The reasons: what lowers the risk first, then what the player feels in every room, then the engine's depth.
 
-1. **Foundations.** A1, A2, A3, then A4. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
+1. **Foundations.** A0 first, then A1, A2, A3, then A4. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
 2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
@@ -186,7 +187,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 
 | Track | Steps | Lines |
 |---|---|---|
-| A. Foundations | 4 | 2,900 new, 3,500 moved |
+| A. Foundations | 5 | 3,050 new, 3,500 moved |
 | B. Her | 6 | 7,200 |
 | C. Progression | 2 | 1,800 |
 | D. The dead | 11 | 10,100 |
@@ -196,9 +197,9 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **52** | **about 56,150 new, 3,500 moved** |
+| **All** | **53** | **about 56,300 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53.
 
 ## The owner's answers (2026-12-18)
 

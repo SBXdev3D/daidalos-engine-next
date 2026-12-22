@@ -35,12 +35,28 @@ The loader reads transmission, volume, IOR, emissive strength, clear coat and sh
 
 **Size:** medium. About 1,500 lines, the golden images and the manor's lampshades, curtains and candles given the new values.
 
+### 35.0 Linux CI that runs the GPU tests
+
+*Added 2026-12-22, from CI's own logs.* CI's Linux job (`.github/workflows/ci.yml`, Clang with ASan on Ubuntu 24.04) has never run a GPU test:
+
+- **It skips them.** It installs a recent Mesa (the kisak PPA) for lavapipe, but the Vulkan loader stays Ubuntu's 1.3.275 (its log prints `Vulkan Instance Version: 1.3.275`). The engine asks for 1.4 (ADR-0028), `rhi::Device::Create` answers `NotSupported`, and the GPU fixture (`tests/gpu/GpuFixture.hpp`) skips. On the last green run, 247 of 1,375 tests were skipped, and CI said "100% tests passed".
+- **It was red for two weeks unseen.** From 9 to 22 December every Linux run failed to build (a missing `<algorithm>` in a test, fixed on 22 December).
+
+The step:
+
+- **A Vulkan 1.4 loader and a validation layer of the same version** in CI, built from Khronos' tagged sources (`Vulkan-Loader`, `Vulkan-ValidationLayers`) and cached between runs. The loader alone built in about two minutes on a cloud machine.
+- **A skip that fails CI:** CI sets a variable that makes the GPU fixture fail where it would skip, so a missing device can never again pass as green. A developer's machine without a device still skips.
+- **What then fails is sorted out.** A run on a cloud machine with a 1.4 loader and Ubuntu's older layer (22 December) gave, of 1,389 tests: 55 failing only on the count of validation messages (a write-after-write hazard between readback copies, likely the older layer's), 42 crashing inside lavapipe's compiled shaders, and 7 failing real checks. Each is fixed, or the test is marked as needing a real GPU, with the reason written in the ADR; none is skipped to get green.
+- **The scene smoke tests** stay out of the ASan job, as now (too slow on lavapipe), and run in a job without ASan where they fit its time.
+
+**Size:** small. About 150 lines of CI and fixture, and the fixes the failures need. **Before** everything else: until it is done, nothing guards the GPU code on Linux.
+
 ### 35.3 GPUs other than the RTX 3090, and Linux
 
 Before more GPU work, and before 33.3 adds a path that only NVIDIA runs:
 
 - The golden tests, the smoke tests and the presets' budget on an RDNA 2 or 3 card, an Arc A or B card and an 8 GB RTX 3060 or 4060.
-- The run on Linux (`scripts/validate_linux.sh`, ADR-0074), and lavapipe in CI for the GPU tests that it can run.
+- The run on Linux (`scripts/validate_linux.sh`, ADR-0074). Lavapipe in CI is 35.0's.
 - What fails is fixed or written in the ADR as a known limit; the first launch's preset (ADR-0052) is checked on each card.
 
 **Size:** small in code, but needs the hardware. About 300 lines of fixes expected.
