@@ -192,12 +192,11 @@ cmake --build --preset windows-msvc-shipping
 cpack --preset windows-msvc-shipping            # build/packages/daidalos-engine-next-<version>-windows-x64.zip
 ```
 
-To release:
+Each feature merged into `main` is released ([ADR-0200](docs/adr/0200-a-version-per-feature.md)):
 
-1. Set the new version in `project(VERSION)` in `CMakeLists.txt` and in `version-string` in `vcpkg.json`, and merge it into `main`.
-2. Tag the merge and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
-3. The Release workflow checks that the tag matches both files, builds the two archives, and creates a **draft** release with them, their checksums and notes generated from the merged pull requests.
-4. Review the draft on GitHub, then publish it.
+1. The feature's pull request sets the new version in `project(VERSION)` in `CMakeLists.txt` and in `version-string` in `vcpkg.json`: the second number up, the third back to 0.
+2. Once it is merged, the Release workflow builds the two archives, tags the commit `vX.Y.Z`, and creates a **draft** release with them, their checksums and notes generated from the merged pull requests.
+3. Review the draft on GitHub, then publish it.
 
 Starting the Release workflow by hand (Actions > Release > Run workflow) builds the archives as workflow artifacts without creating a release.
 

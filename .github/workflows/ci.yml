@@ -32,6 +32,9 @@ jobs:
       - name: Check that asset paths match their files' case
         run: python3 scripts/check_asset_case.py
 
+      - name: Check that the version is the same everywhere
+        run: python3 scripts/read_version.py
+
       - name: Install build dependencies
         # Ninja, the X11 and Wayland development packages that SDL3 is built against, lavapipe with the
         # validation layers for the GPU tests, and a virtual display for the tests that need a window.

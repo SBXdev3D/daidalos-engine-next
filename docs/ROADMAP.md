@@ -26,6 +26,7 @@ A step keeps its number from its proposal (31.8, 36.6), so each can be found the
 - **One step, one branch, one pull request, one ADR,** stacked, and the owner merges (as since Phase 20).
 - **The owner's rule of 4 December 2026 (ADR-0185):** a step lands in the engine or `apps/game`; the manor only places it.
 - **ADR numbers are given when the step is written,** not in a proposal: the next free number then.
+- **Each step raises the version** in its own pull request, and its merge makes a release (ADR-0200).
 - **Each step is measured** where it can cost frame time, with `frame-performance.md`'s tables once 33.1 has made them.
 - **This page changes with the work:** a step done is struck out here with its ADR; a step added goes into its track and its wave.
 
