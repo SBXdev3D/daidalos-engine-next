@@ -35,7 +35,7 @@ runs:
         SHA256: bb620dd5874ca198e07aebaff9a5824af6dc15074927dc93c43dc525bf42fdc4
       run: |
         archive="$RUNNER_TEMP/sdk.tar.xz"
-        curl -sSfL --retry 3 -o "$archive" \
+        curl --proto '=https' -sSfL --retry 3 -o "$archive" \
           "https://sdk.lunarg.com/sdk/download/$VULKAN_SDK_VERSION/linux/vulkansdk-linux-x86_64-$VULKAN_SDK_VERSION.tar.xz"
         echo "$SHA256  $archive" | sha256sum -c
         # The layer's manifest finds the layer by a relative path: the SDK's folders are kept.
