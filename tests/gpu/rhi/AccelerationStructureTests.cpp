@@ -181,7 +181,12 @@ TEST_F(AccelerationStructureTest, AStructureBuiltWithTheUploadsIsCompactedAndSti
         ASSERT_TRUE(Device().EndFrame().has_value());
         ASSERT_TRUE(Device().WaitIdle().has_value());
     }
-    EXPECT_LT(Device().AccelerationStructureSize(m_quad), built);
+    if (Device().Info().name.starts_with("llvmpipe")) {
+        // Mesa's software driver has nothing to compact, and the engine then keeps what it built (ADR-0201).
+        EXPECT_EQ(Device().AccelerationStructureSize(m_quad), built);
+    } else {
+        EXPECT_LT(Device().AccelerationStructureSize(m_quad), built);
+    }
     EXPECT_EQ(Device().Memory().accelerationStructureBytes,
               Device().AccelerationStructureSize(m_quad) + Device().AccelerationStructureSize(m_scene));
 

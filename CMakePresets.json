@@ -115,7 +115,10 @@
       "name": "linux-clang-asan",
       "inherits": "test-base",
       "configurePreset": "linux-clang-asan",
-      "environment": { "LSAN_OPTIONS": "suppressions=${sourceDir}/tests/lsan.supp:print_suppressions=0" }
+      "environment": {
+        "LSAN_OPTIONS": "suppressions=${sourceDir}/tests/lsan.supp:print_suppressions=0",
+        "VK_LOADER_DISABLE_DYNAMIC_LIBRARY_UNLOADING": "1"
+      }
     },
     { "name": "linux-clang-profile", "inherits": "test-base", "configurePreset": "linux-clang-profile" }
   ],

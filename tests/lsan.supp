@@ -3,3 +3,8 @@
 # libktx 4.4.2: ktxTexture2_CreateFromMemory does not destroy its memory stream when the data is
 # invalid, and the caller gets nothing to free. 40 bytes per failed load.
 leak:ktxMem_create_ro
+
+# Mesa's lavapipe, seen with 26.3.2: a global the driver makes once per process and never frees, 128 bytes, or 240
+# with what it holds. The test preset has the Vulkan loader keep drivers loaded, or the leak would have no module
+# to be matched by (ADR-0201).
+leak:libvulkan_lvp.so
