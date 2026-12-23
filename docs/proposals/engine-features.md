@@ -37,6 +37,8 @@ The loader reads transmission, volume, IOR, emissive strength, clear coat and sh
 
 ### 35.0 Linux CI that runs the GPU tests
 
+**Done** (ADR-0201), with the loader and the layer from LunarG's SDK rather than built from source.
+
 *Added 2026-12-22, from CI's own logs.* CI's Linux job (`.github/workflows/ci.yml`, Clang with ASan on Ubuntu 24.04) has never run a GPU test:
 
 - **It skips them.** It installs a recent Mesa (the kisak PPA) for lavapipe, but the Vulkan loader stays Ubuntu's 1.3.275 (its log prints `Vulkan Instance Version: 1.3.275`). The engine asks for 1.4 (ADR-0028), `rhi::Device::Create` answers `NotSupported`, and the GPU fixture (`tests/gpu/GpuFixture.hpp`) skips. On the last green run, 247 of 1,375 tests were skipped, and CI said "100% tests passed".
