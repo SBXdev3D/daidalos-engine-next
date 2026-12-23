@@ -374,7 +374,7 @@ TEST(DeviceLifetime, CanBeCreatedAndDestroyedRepeatedly) {
         config.validation = true;
         core::Result<rhi::Device> device = rhi::Device::Create(config);
         if (!device) {
-            GTEST_SKIP() << core::Format(device.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(device.error()));
         }
         const core::Result<rhi::BufferHandle> leaked =
             device->CreateBuffer({.size = 16, .usage = rhi::BufferUsage::Vertex, .name = "Leaked"});

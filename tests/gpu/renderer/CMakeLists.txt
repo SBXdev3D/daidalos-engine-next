@@ -1,6 +1,7 @@
 dai_add_test(NAME daidalos_renderer_gpu_tests
     SOURCES
         ../GpuFixture.hpp
+        ../GpuRequirement.hpp
         MeshPassTests.cpp
         PathTracerTests.cpp
         RendererTests.cpp

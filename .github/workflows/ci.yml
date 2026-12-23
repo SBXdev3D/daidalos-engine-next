@@ -36,19 +36,42 @@ jobs:
         run: python3 scripts/read_version.py
 
       - name: Install build dependencies
-        # Ninja, the X11 and Wayland development packages that SDL3 is built against, lavapipe with the
-        # validation layers for the GPU tests, and a virtual display for the tests that need a window.
-        # The engine needs Vulkan 1.4 with ray queries (ADR-0028), which lavapipe offers only in recent
-        # Mesa releases: Mesa comes from the kisak PPA rather than from Ubuntu 24.04.
+        # Ninja, the X11 and Wayland development packages that SDL3 is built against, lavapipe for the GPU
+        # tests, and a virtual display for the tests that need a window. The engine needs Vulkan 1.4 with ray
+        # queries (ADR-0028), which lavapipe offers only in recent Mesa releases: Mesa comes from the kisak PPA
+        # rather than from Ubuntu 24.04. The loader and the validation layer come from the step below.
         run: |
           sudo add-apt-repository -y ppa:kisak/kisak-mesa
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev             libxkbcommon-dev libwayland-dev libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev libdrm-dev libgbm-dev             mesa-vulkan-drivers vulkan-validationlayers vulkan-tools xvfb
+          sudo apt-get install -y ninja-build pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libwayland-dev libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev libdrm-dev libgbm-dev \
+            mesa-vulkan-drivers xvfb
+
+      # Ubuntu 24.04's loader is 1.3.275, with which every GPU test skipped (ADR-0201). LunarG's SDK has a 1.4
+      # loader and the validation layer of the same version, pinned here by checksum.
+      - name: Install the Vulkan loader and validation layer
+        env:
+          VERSION: 1.4.370.0
+          SHA256: bb620dd5874ca198e07aebaff9a5824af6dc15074927dc93c43dc525bf42fdc4
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/sdk.tar.xz" \
+            "https://sdk.lunarg.com/sdk/download/$VERSION/linux/vulkansdk-linux-x86_64-$VERSION.tar.xz"
+          echo "$SHA256  $RUNNER_TEMP/sdk.tar.xz" | sha256sum -c
+          tar -xJf "$RUNNER_TEMP/sdk.tar.xz" -C "$RUNNER_TEMP" --wildcards \
+            "$VERSION/x86_64/bin/vulkaninfo*" "$VERSION/x86_64/lib/libvulkan.so*" \
+            "$VERSION/x86_64/lib/libVkLayer_khronos_validation.so" \
+            "$VERSION/x86_64/share/vulkan/explicit_layer.d/VkLayer_khronos_validation.json"
+          rm "$RUNNER_TEMP/sdk.tar.xz"
+          sdk="$RUNNER_TEMP/$VERSION/x86_64"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$sdk/lib" >> "$GITHUB_ENV"
+          echo "VK_LAYER_PATH=$sdk/share/vulkan/explicit_layer.d" >> "$GITHUB_ENV"
 
       - name: Show what lavapipe supports
         run: |
           vulkaninfo --summary
-          vulkaninfo | grep -E "VK_KHR_(acceleration_structure|ray_query|deferred_host_operations)" || true
+          vulkaninfo | grep -E "VK_KHR_(acceleration_structure|ray_query|deferred_host_operations)"
 
       - name: Use the runner's vcpkg
         shell: bash
@@ -71,5 +94,8 @@ jobs:
 
       # Without -noreset, Xvfb resets when its last client leaves, and the next test finds no display.
       - name: Test on a virtual display
+        # A GPU test that finds no device or no validation layer fails rather than skips (ADR-0201).
+        env:
+          DAI_REQUIRE_GPU: 1
         # The scene smoke tests play each scene for 150 frames on lavapipe: too slow under ASan for CI.
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" ctest --preset linux-clang-asan -LE smoke

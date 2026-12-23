@@ -17,6 +17,8 @@
 #include <optional>
 #include <vector>
 
+#include "GpuRequirement.hpp"
+
 using namespace daidalos;
 using scene::Level;
 using scene::LevelEntity;
@@ -31,7 +33,7 @@ protected:
     void SetUp() override {
         core::Result<platform::Platform> created = platform::Platform::Create();
         if (!created) {
-            GTEST_SKIP() << core::Format(created.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(created.error()));
         }
         m_platform.emplace(std::move(*created));
         platform::WindowConfig config;
@@ -40,13 +42,13 @@ protected:
         config.vulkan = true;
         core::Result<platform::Window> window = platform::Window::Create(*m_platform, config);
         if (!window) {
-            GTEST_SKIP() << core::Format(window.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(window.error()));
         }
         m_window.emplace(std::move(*window));
         core::Result<renderer::Renderer> target = renderer::Renderer::Create(*m_window, {.validation = true});
         if (!target) {
             ASSERT_EQ(target.error().code, core::ErrorCode::NotSupported) << core::Format(target.error());
-            GTEST_SKIP() << core::Format(target.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(target.error()));
         }
         m_renderer.emplace(std::move(*target));
         m_scene = std::make_unique<scene::Scene>(*m_renderer, DAI_PROJECT_ASSET_DIR);
