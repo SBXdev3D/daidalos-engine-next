@@ -223,9 +223,10 @@ core::Result<void> Editor::OnStart(app::Application& app) {
     app.Renderer().SetDepthProbe(true);
     const std::string shown =
         app.CVars()
-            .Register<std::string>("editor.show", "",
-                                   "Overlays turned on at start, separated by commas: light_reach, collision, "
-                                   "navigation, portals, game_view; and no_grid, no_decals, no_particles, no_fog")
+            .Register<std::string>(
+                "editor.show", "",
+                "Overlays turned on at start, separated by commas: light_reach, collision, "
+                "navigation, portals, hunters, game_view; and no_grid, no_decals, no_particles, no_fog")
             .Get();
     ApplyShowFlags(m_show, shown);
     const std::string level =
@@ -4270,8 +4271,14 @@ bool Editor::UpdateGame(app::Application& app, const core::FrameTime& time) {
         StopPlaying(app);
         return false;
     }
+    if (input.WasPressed(platform::Key::F9)) {
+        m_show.hunters = !m_show.hunters;
+    }
+    if (m_show.hunters) {
+        DrawHunters(app);
+    }
     // A reminder in a corner: the game has the whole window.
-    const char* reminder = "Playing in the editor - Shift+Esc stops";
+    const char* reminder = "Playing in the editor - Shift+Esc stops, F9 shows what hunts you";
     const ImVec2 size = ImGui::CalcTextSize(reminder);
     ImDrawList* draw = ImGui::GetForegroundDrawList();
     const ImVec2 corner(ImGui::GetMainViewport()->Size.x - size.x - 16.0f, 10.0f);
@@ -4279,6 +4286,71 @@ bool Editor::UpdateGame(app::Application& app, const core::FrameTime& time) {
                         IM_COL32(0, 0, 0, 140), 3.0f);
     draw->AddText(corner, IM_COL32(255, 200, 60, 230), reminder);
     return true;
+}
+
+void Editor::DrawHunters(app::Application& app) {
+    scene::Scene* scene = app.CurrentScene();
+    if (scene == nullptr) {
+        return;
+    }
+    ecs::World& world = scene->World();
+    const scene::Camera* lens = world.TryGet<scene::Camera>(scene->ActiveCamera());
+    const ecs::WorldTransform* place = world.TryGet<ecs::WorldTransform>(scene->ActiveCamera());
+    if (lens == nullptr || place == nullptr) {
+        return;
+    }
+    const ImVec2 screen = ImGui::GetMainViewport()->Size;
+    const float aspect = screen.x / std::max(screen.y, 1.0f);
+    const float fov = renderer::VerticalFieldOfView({.verticalFov = lens->verticalFov, .zoom = lens->zoom},
+                                                    app.Renderer().FieldOfView(), aspect);
+    const glm::mat4 viewProjection =
+        glm::perspective(fov, aspect, lens->nearPlane, 200.0f) * glm::inverse(place->matrix);
+    const auto project = [&](const glm::vec3& point) -> std::optional<ImVec2> {
+        const glm::vec4 clip = viewProjection * glm::vec4(point, 1.0f);
+        if (clip.w <= lens->nearPlane) {
+            return std::nullopt;
+        }
+        return ImVec2((clip.x / clip.w * 0.5f + 0.5f) * screen.x, (0.5f - clip.y / clip.w * 0.5f) * screen.y);
+    };
+    ImDrawList* draw = ImGui::GetForegroundDrawList();
+    world.Each<scene::Hunter, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const scene::Hunter& hunter, const ecs::WorldTransform& transform) {
+            // One that waits unseen for its scene (ADR-0162) is not there yet.
+            const scene::RayVisibility* visibility = world.TryGet<scene::RayVisibility>(entity);
+            if (hunter.state == scene::HunterState::Dying || (visibility != nullptr && !visibility->camera)) {
+                return;
+            }
+            const ImU32 color = scene::Hunting(hunter.state) ? IM_COL32(255, 90, 70, 230)
+                                : scene::Idle(hunter.state)  ? IM_COL32(170, 200, 170, 230)
+                                                             : IM_COL32(255, 200, 60, 230);
+            const glm::vec3 feet(transform.matrix[3]);
+            // Its way, a little over the floor.
+            const glm::vec3 lift = math::kUp * 0.05f;
+            std::optional<ImVec2> previous = project(feet + lift);
+            for (const glm::vec3& corner : hunter.path) {
+                const std::optional<ImVec2> next = project(corner + lift);
+                if (previous && next) {
+                    draw->AddLine(*previous, *next, color, 2.0f);
+                }
+                if (next) {
+                    draw->AddCircleFilled(*next, 3.0f, color);
+                }
+                previous = next;
+            }
+            if (hunter.heard.has_value()) {
+                if (const std::optional<ImVec2> at = project(*hunter.heard)) {
+                    draw->AddCircle(*at, 9.0f, IM_COL32(110, 190, 255, 230), 0, 2.0f);
+                }
+            }
+            if (const std::optional<ImVec2> head = project(feet + math::kUp * 1.9f)) {
+                const std::string label = HunterLabel(hunter, feet);
+                const ImVec2 size = ImGui::CalcTextSize(label.c_str());
+                const ImVec2 corner(head->x - size.x * 0.5f, head->y - size.y);
+                draw->AddRectFilled({corner.x - 4.0f, corner.y - 2.0f},
+                                    {corner.x + size.x + 4.0f, corner.y + size.y + 2.0f}, IM_COL32(0, 0, 0, 140), 3.0f);
+                draw->AddText(corner, color, label.c_str());
+            }
+        });
 }
 
 void Editor::RunMapCheck() {
@@ -5763,6 +5835,10 @@ void Editor::DrawShowMenu() {
         ImGui::SetTooltip("Where zombies can walk, built from the level's models when turned on");
     }
     ImGui::MenuItem("Openings between rooms", nullptr, &m_show.portals);
+    ImGui::MenuItem("What hunts the player, while playing", "F9", &m_show.hunters);
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("In a game played in the editor: what each hunter does, what it heard, and its way there");
+    }
     ImGui::Separator();
     ImGui::TextDisabled("In the scene");
     ImGui::MenuItem("Decals", nullptr, &m_show.decals);

@@ -19,6 +19,10 @@
 #include <daidalos/scene/Level.hpp>
 
 #include <game/Shell.hpp>
+#include <game/world/FilesScreen.hpp>
+#include <game/world/InventoryScreen.hpp>
+#include <game/world/MapScreen.hpp>
+#include <game/world/TypewriterScreen.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
@@ -27,11 +31,7 @@
 #include "Combat.hpp"
 #include "Controls.hpp"
 #include "Factory.hpp"
-#include "FilesScreen.hpp"
 #include "Hud.hpp"
-#include "InventoryScreen.hpp"
-#include "MapScreen.hpp"
-#include "TypewriterScreen.hpp"
 
 #if DAI_DEV_TOOLS
 #include <imgui.h>
@@ -75,6 +75,28 @@ constexpr std::string_view kTourSequence = "Factory/Sequences/tour.sequence.json
     scene.World().Each<sandbox::Player>(
         [&found](ecs::Entity entity, const sandbox::Player& /*player*/) { found = entity; });
     return found;
+}
+
+/// What the inventory's screen (ADR-0150) asks of the factory: how the player is (ADR-0193), in a word and its color,
+/// green while it is safe, amber when a few blows are left, red at the last; and their weapons.
+[[nodiscard]] game::InventoryRules InventoryRulesOf(scene::Scene& scene, sandbox::Player& player) {
+    using sandbox::Condition;
+    const Condition condition = sandbox::ConditionOf(player.health);
+    return {.condition = condition == Condition::Fine      ? "inventory.fine"
+                         : condition == Condition::Caution ? "inventory.caution"
+                                                           : "inventory.danger",
+            .conditionColor = condition == Condition::Fine      ? glm::vec4(0.38f, 0.72f, 0.4f, 1.0f)
+                              : condition == Condition::Caution ? glm::vec4(0.88f, 0.66f, 0.2f, 1.0f)
+                                                                : glm::vec4(0.85f, 0.15f, 0.1f, 1.0f),
+            .inHand = sandbox::ItemOf(player.weapon),
+            .loaded = [&player](std::string_view id) -> std::optional<int> {
+                const std::optional<sandbox::WeaponKind> weapon = sandbox::WeaponOf(id);
+                return weapon ? std::optional(player.weapons[static_cast<std::size_t>(*weapon)].magazine)
+                              : std::nullopt;
+            },
+            .use = [&player](std::size_t slot) { static_cast<void>(sandbox::UseItem(player, slot)); },
+            .changed = [&player] { sandbox::ReadInventory(player); },
+            .hideHands = [&scene] { sandbox::HideWeapons(scene, FindPlayerEntity(scene)); }};
 }
 
 // The demo: a dark factory, on the level of the original Daidalos demo (docs/DEMO.md), as the rules of the shared
@@ -390,7 +412,7 @@ public:
         // The map (ADR-0151), asked for by its key or from the inventory.
         if (std::exchange(player->wantsMap, false)) {
             m_screen = Screen::Map;
-            m_map.Open(scene);
+            m_map.Open(*player);
             return true;
         }
         // The files (ADR-0166), asked for from the inventory, or one just read.
@@ -410,22 +432,30 @@ public:
     }
     void UpdateScreen(app::Application& app, scene::Scene& scene, float delta) override {
         if (m_screen == Screen::Inventory) {
-            m_inventory.Update(app, scene, delta);
+            if (sandbox::Player* player = FindPlayer(scene)) {
+                m_inventory.Update(app, scene, *player, InventoryRulesOf(scene, *player), delta);
+            }
         }
     }
     [[nodiscard]] bool DrawScreen(ui::Context& ui, ui::Canvas& canvas, app::Application& /*app*/,
                                   scene::Scene& scene) override {
+        sandbox::Player* player = FindPlayer(scene);
+        if (player == nullptr) {
+            return true;
+        }
         if (m_screen == Screen::Map) {
-            return m_map.Draw(ui, canvas, m_hud, scene);
+            return m_map.Draw(ui, canvas, m_hud, scene, *player);
         }
         if (m_screen == Screen::Typewriter) {
-            return m_typewriter.Draw(ui, canvas, m_hud, scene);
+            return m_typewriter.Draw(ui, canvas, m_hud, *player, [&scene](const std::filesystem::path& file) {
+                return sandbox::SaveGame(scene, file);
+            });
         }
         if (m_screen == Screen::Files) {
-            return m_files.Draw(ui, canvas, m_hud, scene);
+            return m_files.Draw(ui, canvas, m_hud, *player);
         }
         // The inventory's map button closes it for the map, which opens on the next frame of play.
-        return m_inventory.Draw(ui, canvas, m_hud, scene);
+        return m_inventory.Draw(ui, canvas, m_hud, scene, *player, InventoryRulesOf(scene, *player));
     }
     void CloseScreen(app::Application& /*app*/, scene::Scene& scene) override {
         if (m_screen == Screen::Inventory) {
@@ -672,10 +702,10 @@ private:
     /// The last save, as the death screen offers it, read when that screen comes up.
     std::optional<sandbox::SaveSummary> m_lastSave;
     bool m_endShown = false;
-    sandbox::InventoryScreen m_inventory;
-    sandbox::MapScreen m_map;
-    sandbox::TypewriterScreen m_typewriter;
-    sandbox::FilesScreen m_files;
+    game::InventoryScreen m_inventory;
+    game::MapScreen m_map;
+    game::TypewriterScreen m_typewriter;
+    game::FilesScreen m_files;
     /// The game's own screen showing (ADR-0150..0152).
     enum class Screen : std::uint8_t { Inventory, Map, Typewriter, Files };
     Screen m_screen = Screen::Inventory;

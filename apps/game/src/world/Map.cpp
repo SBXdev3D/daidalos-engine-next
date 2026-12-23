@@ -2,13 +2,13 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Map.hpp"
+#include <game/world/Map.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-namespace sandbox {
+namespace game {
 
 RoomShade ShadeOf(bool visited, bool mapped, bool itemsLeft) {
     if (visited) {
@@ -101,4 +101,4 @@ MapView FitMap(std::span<const MapRoom* const> rooms, glm::vec2 areaPosition, gl
     return view;
 }
 
-} // namespace sandbox
+} // namespace game

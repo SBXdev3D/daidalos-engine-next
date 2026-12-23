@@ -7,6 +7,7 @@
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/Text.hpp>
 
+#include <game/world/Map.hpp>
 #include <glm/vec3.hpp>
 #include <gtest/gtest.h>
 
@@ -27,7 +28,6 @@
 
 #include "Balance.hpp"
 #include "Breeds.hpp"
-#include "Map.hpp"
 
 using namespace daidalos;
 
@@ -110,7 +110,7 @@ struct Puzzle {
 
 // The house as its level has it.
 struct House {
-    std::vector<sandbox::MapRoom> rooms;
+    std::vector<game::MapRoom> rooms;
     std::vector<Door> doors;
     std::vector<Puzzle> puzzles;
     // The keys found in each room: lying there, or on who dies there.
@@ -123,11 +123,11 @@ struct House {
     // whose box holds it with its walls a little out.
     [[nodiscard]] std::string RoomOf(const glm::vec3& place) const {
         for (const float margin : {0.0f, 0.25f}) {
-            const sandbox::MapRoom* found = nullptr;
+            const game::MapRoom* found = nullptr;
             float smallest = std::numeric_limits<float>::max();
-            for (const sandbox::MapRoom& room : rooms) {
+            for (const game::MapRoom& room : rooms) {
                 const glm::vec3 size = room.high - room.low;
-                if (sandbox::Inside(room, place, margin) && size.x * size.z < smallest) {
+                if (game::Inside(room, place, margin) && size.x * size.z < smallest) {
                     smallest = size.x * size.z;
                     found = &room;
                 }

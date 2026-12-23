@@ -70,7 +70,7 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 ### 36.7 The AI in the engine
 
-*Done together with `manor-progression.md`'s step 0, as one move out of `sandbox_game` (the roadmap's A1, `docs/ROADMAP.md`).*
+*Done with `manor-progression.md`'s step 0, as the roadmap's A1: ADR-0202 says how. The hunters are functions called for one body after another, not systems. They search and wait for a noise to come forever once they have begun, for a tie between two scores that the move kept: the first of the steps that change the AI should break it.*
 
 - The zombies' states, senses and search move out of `apps/sandbox/src/Combat.cpp` into `scene` (or a new `ai` part of it): a component for what a body knows (seen, heard, last place, where it searched), one for its state, and the systems that update them on the fixed step.
 - What is the factory's (its breeds, its alarms) stays in the factory; what any game with the dead needs (perception, search, hiding places, crowds, links) is in the engine.

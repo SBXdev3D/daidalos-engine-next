@@ -4,10 +4,12 @@
 
 #include "Overlays.hpp"
 
+#include <glm/geometric.hpp>
 #include <glm/vec4.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 
 namespace editor {
 
@@ -69,6 +71,8 @@ std::vector<std::string> ApplyShowFlags(ShowFlags& show, std::string_view names)
             show.navigation = true;
         } else if (name == "portals") {
             show.portals = true;
+        } else if (name == "hunters") {
+            show.hunters = true;
         } else if (name == "game_view") {
             show.gameView = true;
         } else if (name == "no_grid") {
@@ -129,6 +133,19 @@ Bounds UnitBoxBounds(const glm::mat4& matrix) {
     unit.Add(glm::vec3(-0.5f));
     unit.Add(glm::vec3(0.5f));
     return unit.Transformed(matrix);
+}
+
+std::string HunterLabel(const daidalos::scene::Hunter& hunter, const glm::vec3& feet) {
+    std::string label(daidalos::scene::NameOf(hunter.state));
+    if (hunter.sees) {
+        label += ", sees";
+    } else if (hunter.memory > 0.0f) {
+        label += std::format(", remembers {:.0f} s", std::ceil(hunter.memory));
+    }
+    if (hunter.heard.has_value()) {
+        label += std::format(", heard {:.0f} m away", glm::distance(*hunter.heard, feet));
+    }
+    return label;
 }
 
 } // namespace editor

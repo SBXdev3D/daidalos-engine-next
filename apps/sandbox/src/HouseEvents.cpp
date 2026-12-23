@@ -23,7 +23,6 @@
 
 #include "Combat.hpp"
 #include "Factory.hpp"
-#include "Map.hpp"
 
 using namespace daidalos;
 
@@ -154,7 +153,7 @@ std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity
         return std::nullopt;
     }
     if (!event.rooms.empty()) {
-        const MapRoom* here = RoomAt(player.mapRooms, player.feet + (math::kUp * 0.5f));
+        const MapRoom* here = game::RoomOf(player);
         if (here == nullptr || std::ranges::find(event.rooms, here->id) == event.rooms.end()) {
             return std::nullopt;
         }
@@ -163,7 +162,7 @@ std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity
     switch (event.act) {
     case HouseAct::Door:
     case HouseAct::Slam: {
-        const std::optional<HandDoor> door = HandDoorOf(scene, target);
+        const std::optional<HandDoor> door = game::HandDoorOf(scene, target);
         if (!door.has_value() || door->shut || (event.act == HouseAct::Slam && !door->open)) {
             return std::nullopt;
         }
@@ -239,13 +238,13 @@ bool Do(scene::Scene& scene, ecs::Entity playerEntity, House& house, HouseEvent&
     };
     switch (event.act) {
     case HouseAct::Door:
-        if (const std::optional<HandDoor> door = HandDoorOf(scene, on.target)) {
-            MoveDoor(scene, on.target, !door->open, false);
+        if (const std::optional<HandDoor> door = game::HandDoorOf(scene, on.target)) {
+            game::MoveDoor(scene, on.target, !door->open, false);
         }
         break;
     case HouseAct::Slam:
         // The house exhales as it slams.
-        MoveDoor(scene, on.target, false, true);
+        game::MoveDoor(scene, on.target, false, true);
         house.exhaleLeft = kExhaleSeconds;
         break;
     case HouseAct::Candle:
@@ -253,7 +252,7 @@ bool Do(scene::Scene& scene, ecs::Entity playerEntity, House& house, HouseEvent&
         play(on.place);
         break;
     case HouseAct::Circuit:
-        SwitchCircuit(scene, event.circuit, false);
+        game::SwitchCircuit(scene, event.circuit, false);
         play(on.place);
         break;
     case HouseAct::Swap:

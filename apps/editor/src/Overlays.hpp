@@ -5,6 +5,7 @@
 #pragma once
 
 #include <daidalos/renderer/Renderer.hpp>
+#include <daidalos/scene/Hunters.hpp>
 #include <daidalos/scene/Level.hpp>
 
 #include <glm/mat4x4.hpp>
@@ -42,6 +43,8 @@ struct ShowFlags {
     bool navigation = false;
     /// The openings between rooms, where their boxes overlap.
     bool portals = false;
+    /// What hunts the player in a game played in the editor (ADR-0202): what each does, heard, and its way (F9).
+    bool hunters = false;
     /// The scene's own parts the editor can leave out of the view.
     bool decals = true;
     bool particles = true;
@@ -55,7 +58,7 @@ struct ShowFlags {
 };
 
 /// Turns on or off what a comma-separated list names (editor.show): light_reach, collision, navigation, portals,
-/// game_view, no_grid, no_decals, no_particles, no_fog. Returns the names it did not know.
+/// hunters, game_view, no_grid, no_decals, no_particles, no_fog. Returns the names it did not know.
 std::vector<std::string> ApplyShowFlags(ShowFlags& show, std::string_view names);
 
 /// Whether points of the world are hidden by the scene, from a depth picture the renderer read back: overlays
@@ -77,6 +80,10 @@ private:
 
 /// The openings between rooms (ADR-0089): where two room boxes overlap, as the renderer finds its portals.
 [[nodiscard]] std::vector<Bounds> Openings(std::span<const Bounds> rooms);
+
+/// What is written over a hunter (ADR-0202): what it does, whether it sees its prey or how long it still remembers
+/// them, and how far the noise it goes to is.
+[[nodiscard]] std::string HunterLabel(const daidalos::scene::Hunter& hunter, const glm::vec3& feet);
 
 /// The world box around a unit cube from -0.5 to 0.5 placed by a matrix.
 [[nodiscard]] Bounds UnitBoxBounds(const glm::mat4& matrix);

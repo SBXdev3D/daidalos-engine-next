@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace sandbox {
+namespace game {
 
 /// A room of the map (ADR-0151): a box of the level, from an entity tagged "map_room", with its name's id and the
 /// floors it is drawn on (a stairwell, or a hall with a landing, is on two).
@@ -60,4 +60,4 @@ struct MapView {
 /// Fits the rooms' ground plans (x across, z down) into the area, centred.
 [[nodiscard]] MapView FitMap(std::span<const MapRoom* const> rooms, glm::vec2 areaPosition, glm::vec2 areaSize);
 
-} // namespace sandbox
+} // namespace game

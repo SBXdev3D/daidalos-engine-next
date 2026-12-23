@@ -8,13 +8,15 @@
 #include <daidalos/ui/Canvas.hpp>
 #include <daidalos/ui/Context.hpp>
 
+#include <game/Interface.hpp>
+
 #include <cstddef>
 #include <string>
 #include <string_view>
 
-#include "Hud.hpp"
+#include "Carrier.hpp"
 
-namespace sandbox {
+namespace game {
 
 /// The files' screen (ADR-0166), drawn while the game stops: the notes and letters the player has read, by their
 /// titles in a column, and the one open on a sheet of paper beside it, its text broken to the sheet's width and
@@ -24,12 +26,12 @@ public:
     /// Opens on a file, or on the last one read.
     void Open(std::string_view file = {});
     /// True when the player closed it.
-    [[nodiscard]] bool Draw(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const HudAssets& hud,
-                            daidalos::scene::Scene& scene);
+    [[nodiscard]] bool Draw(daidalos::ui::Context& ui, daidalos::ui::Canvas& canvas, const InterfaceAssets& hud,
+                            const Carrier& carrier);
 
 private:
     std::string m_file;
     std::size_t m_page = 0;
 };
 
-} // namespace sandbox
+} // namespace game

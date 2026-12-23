@@ -1,0 +1,1428 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include <daidalos/ecs/Transform.hpp>
+#include <daidalos/logging/Log.hpp>
+#include <daidalos/math/Axes.hpp>
+#include <daidalos/math/Transform.hpp>
+#include <daidalos/scene/Bodies.hpp>
+#include <daidalos/scene/MeshPicker.hpp>
+
+#include <game/world/Files.hpp>
+#include <game/world/Interactables.hpp>
+#include <game/world/Puzzles.hpp>
+#include <game/world/TagValues.hpp>
+#include <glm/common.hpp>
+#include <glm/ext/quaternion_trigonometric.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/trigonometric.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <format>
+#include <limits>
+#include <sstream>
+
+namespace game {
+
+using namespace daidalos;
+
+namespace {
+
+constexpr float kLadderReach = 0.5f; // Meters around a ladder that the player can hold it from.
+constexpr float kPickupRadius = 1.75f;
+constexpr float kEyeHeight = 1.5f; // Above the floor.
+
+// Items rest where they are, as they would (daidalos-engine-next-scripts/place_items.py): what shows them in the dark
+// is a glint where the flashlight's beam catches them, now and then, the nearer the more often.
+constexpr float kGlintRate = 1.2f;     // Glints per second, close up.
+constexpr float kGlintRange = 18.0f;   // Meters: farther, none.
+constexpr float kGlintScatter = 0.06f; // Meters around the item's glint point.
+
+// Opens this close to a cinematic camera (ADR-0120), which moves faster than the player: up by the time it passes.
+constexpr float kCameraDoorRadius = 6.0f;
+// A leaf on hinges opens for the camera only if its way goes through the doorway within these seconds (ADR-0192),
+// looked at every step of them, and as much wider than the doorway on each side.
+constexpr float kCameraDoorAhead = 2.0f;
+constexpr float kCameraDoorStep = 0.05f;
+constexpr float kCameraDoorMargin = 0.4f;
+constexpr float kDoorOpenTime = 6.0f; // Seconds before it closes again.
+
+constexpr float kDoorSpeed = 2.3f; // Meters per second.
+
+/// A wooden door opening or closing (ADR-0189): its creak and its thud, spread over a second or two, as loud as the
+/// old motor's sounds were.
+constexpr float kHingedDoorVolume = 2.0f;
+/// Its handle tried while locked, and its key: short and sharp, they stand out at far less.
+constexpr float kDoorHandleVolume = 0.7f;
+
+/// A door's motor as a wooden door, and a switch's click as a step (ADR-0190), over the reference their sounds are made
+/// at: loudness.py's for a sound played once, -30 LUFS at its loudest, to which the mix adds 6 dB.
+constexpr float kMotorDoorVolume = 2.0f;
+constexpr float kClickVolume = 0.5f;
+/// Seconds a key takes to turn in a wooden door's lock before the door opens (ADR-0189): the recordings' length.
+constexpr float kKeyTurnSeconds = 1.0f;
+
+constexpr float kDialReach = 1.6f;
+// How near the eyes a thing must be for the action button (ADR-0180), and how big it counts as.
+constexpr float kTakeReach = 2.1f;
+constexpr float kTakeRadius = 0.2f;
+constexpr float kTableReach = 2.2f;
+constexpr float kTableRadius = 0.6f;
+constexpr float kHandDoorReach = 2.6f;
+constexpr float kHandDoorRadius = 0.6f;
+constexpr float kHandleHeight = 1.1f;
+/// How far along a leaf from its hinge its handle is.
+constexpr float kHandleAlong = 0.8f;
+/// Meters before a door's handle that something may stand and still not hide it: the leaf's own face.
+constexpr float kHandleInSight = 0.2f;
+// How wide someone standing in a leaf's way is.
+constexpr float kBodyRadius = 0.3f;
+
+// Things lie on what is drawn under them (ADR-0181), whatever height their level gave them: a ray down the middle
+// of each, from 15 cm over its lowest point, so that one a little sunk into a table comes back up, and for a meter
+// and a half. One with nothing under it stays where it is, and the log says so.
+constexpr float kRestFrom = 0.15f;
+constexpr float kRestWithin = 1.5f;
+
+/// What a door is heard doing (ADR-0189).
+enum class DoorSound { Open, Close, Locked, Unlock };
+
+/// Which way round a leaf swings to open away from a place: about its upright, a positive turn takes its free
+/// edge towards its own -Z.
+float SwingAwayFrom(const glm::vec3& from, const glm::vec3& hinge, const glm::quat& closedRotation) {
+    return glm::dot(from - hinge, closedRotation * glm::vec3(0.0f, 0.0f, 1.0f)) >= 0.0f ? 1.0f : -1.0f;
+}
+
+/// A leaf's turn at a fraction of its way open: it starts and stops gently.
+glm::quat SwungRotation(const glm::quat& closedRotation, float swing, float fraction) {
+    const float eased = fraction * fraction * (3.0f - 2.0f * fraction);
+    return closedRotation * glm::angleAxis(swing * eased, glm::vec3(0.0f, 1.0f, 0.0f));
+}
+
+/// A door's leaf on hinges as it stands now, seen from above.
+OpenLeaf LeafOf(const glm::vec3& hinge, const glm::vec3& middle, float length, float turned) {
+    glm::vec3 shut = middle - hinge;
+    shut.y = 0.0f;
+    const float width = glm::length(shut);
+    return {.hinge = hinge, .shut = width > 0.0f ? shut / width : math::kRight, .length = length, .turned = turned};
+}
+
+/// Radians a leaf is turned at a fraction of its way open.
+float TurnedBy(float swing, float fraction) {
+    return swing * fraction * fraction * (3.0f - 2.0f * fraction);
+}
+
+/// Where a door is used by hand, on the floor (ADR-0199): a leaf on hinges at its handle, near its free edge, as it
+/// stands now; a door that rises or slides at its doorway's middle.
+glm::vec3 HandleOf(const Door& door) {
+    if (door.swing <= 0.0f) {
+        return door.middle;
+    }
+    const OpenLeaf leaf = LeafOf(door.closedPosition, door.middle, door.leafLength,
+                                 door.swingSign * TurnedBy(door.swing, door.rise / kDoorRise));
+    return leaf.hinge + (glm::angleAxis(leaf.turned, math::kUp) * leaf.shut) * (leaf.length * kHandleAlong);
+}
+
+/// The text key of what a pickup is, for the prompt that offers it; empty for one that has none.
+std::string NameOf(const Pickup& pickup) {
+    if (const std::optional<ItemStack> item = ItemOf(pickup)) {
+        return "item." + item->id;
+    }
+    return {};
+}
+
+/// The leaf of a door as it stands now.
+OpenLeaf LeafNow(const Door& door) {
+    return LeafOf(door.closedPosition, door.middle, door.leafLength,
+                  door.swingSign * TurnedBy(door.swing, door.rise / kDoorRise));
+}
+
+// A power circuit is switched (ADR-0183), and every switch on it turned to say so. Seen, the lights stutter out
+// or blink on (scene::PowerCircuits); unseen, as a level starts or a game is loaded, they are as if long switched.
+void SetCircuit(scene::Scene& scene, std::string_view circuit, bool on, bool seen) {
+    constexpr double kLongAgo = 60.0;
+    if (seen || scene.Power().IsOn(circuit) != on) {
+        scene.Power().Set(circuit, on, seen ? scene.LightClock() : scene.LightClock() - kLongAgo);
+    }
+    scene.World().Each<LightSwitch, ecs::LocalTransform>([&](ecs::Entity, const LightSwitch& lightSwitch,
+                                                             ecs::LocalTransform& transform) {
+        if (lightSwitch.circuit == circuit) {
+            transform.rotation =
+                on ? lightSwitch.off * glm::angleAxis(glm::pi<float>(), glm::vec3(0.0f, 0.0f, 1.0f)) : lightSwitch.off;
+        }
+    });
+}
+
+/// Takes a pickup into the inventory (ADR-0150). False, and it stays where it is, when there is no room.
+bool Carry(Carrier& carrier, const Pickup& pickup, const InteractionRules& rules) {
+    Inventory& bag = *carrier.inventory;
+    if (pickup.kind == PickupKind::Pouch) {
+        if (bag.Capacity() >= kMostSlots) {
+            Say(carrier, "message.no_more_pouches");
+            return false;
+        }
+        bag.Grow(kPouchSlots);
+        Say(carrier, "message.pouch");
+        return true;
+    }
+    const std::optional<ItemStack> item = ItemOf(pickup);
+    if (!item.has_value()) {
+        return false;
+    }
+    if (bag.Room(item->id) < item->count) {
+        Say(carrier, "message.no_room");
+        return false;
+    }
+    static_cast<void>(bag.Add(item->id, item->count));
+    carrier.keys = bag.Keys();
+    // The rounds are the weapon's reserve as soon as they are carried.
+    if (rules.changed) {
+        rules.changed();
+    }
+    Say(carrier, pickup.kind == PickupKind::Key ? "message.key." + pickup.key : "message.took." + item->id);
+    return true;
+}
+
+/// Takes what a pickup gives; false when it is left where it is.
+bool Collect(Carrier& carrier, const Pickup& pickup, const InteractionRules& rules) {
+    switch (pickup.kind) {
+    case PickupKind::Map:
+        // A floor's map is known, not carried (ADR-0151).
+        if (std::ranges::find(carrier.maps, pickup.floor) == carrier.maps.end()) {
+            carrier.maps.push_back(pickup.floor);
+        }
+        Say(carrier, "message.took.map");
+        return true;
+    case PickupKind::RedCard:
+        carrier.hasRedCard = true;
+        Say(carrier, "message.red_card");
+        return true;
+    case PickupKind::Flashlight:
+    case PickupKind::Armor:
+        // Used as they are taken; the rest is carried, with an inventory.
+        break;
+    default:
+        if (carrier.inventory.has_value()) {
+            return Carry(carrier, pickup, rules);
+        }
+        break;
+    }
+    if (pickup.kind == PickupKind::Key) {
+        // Named in the level's text: message.key.<name> (ADR-0141).
+        if (!HasKey(carrier, pickup.key)) {
+            carrier.keys.push_back(pickup.key);
+        }
+        Say(carrier, "message.key." + pickup.key);
+        return true;
+    }
+    // A pouch and an item have nothing to be carried in.
+    if (pickup.kind != PickupKind::Pouch && pickup.kind != PickupKind::Item && rules.collect) {
+        rules.collect(pickup);
+    }
+    return true;
+}
+
+/// Takes a pickup, which leaves the level. False, and it stays where it is, when the player cannot take it.
+bool TakePickup(scene::Scene& scene, ecs::Entity carrierEntity, Carrier& carrier, ecs::Entity entity,
+                const InteractionRules& rules) {
+    ecs::World& world = scene.World();
+    const Pickup* pickup = world.TryGet<Pickup>(entity);
+    if (pickup == nullptr || !Collect(carrier, *pickup, rules)) {
+        return false;
+    }
+    ++carrier.items;
+    if (const InteractionSounds* sounds = world.TryGet<InteractionSounds>(carrierEntity)) {
+        scene.Sounds().Play(sounds->pickups[static_cast<std::size_t>(pickup->kind)]);
+    }
+    world.Destroy(entity);
+    return true;
+}
+
+/// The action button at a puzzle's dial or at something to examine (ADR-0153).
+void UsePuzzle(scene::Scene& scene, Carrier& carrier, ecs::Entity used, const InteractionSounds* sounds,
+               const InteractionRules& rules) {
+    ecs::World& world = scene.World();
+    if (const Examine* examine = world.TryGet<Examine>(used)) {
+        if (examine->file.empty()) {
+            Say(carrier, examine->text);
+            return;
+        }
+        // A note or a letter (ADR-0166): read on the files' screen, and kept.
+        if (AddFile(carrier.files, examine->file) && sounds != nullptr) {
+            scene.Sounds().Play(sounds->pickups[static_cast<std::size_t>(PickupKind::Key)], {.volume = 0.5f});
+        }
+        carrier.openFile = examine->file;
+        carrier.wantsFiles = true;
+        return;
+    }
+    if (!world.Has<PuzzleDial>(used)) {
+        return;
+    }
+    const DialTurn turn = TurnDial(world, carrier, used);
+    if (!turn.said.empty()) {
+        Say(carrier, turn.said);
+    }
+    if (turn.turned && sounds != nullptr) {
+        scene.Sounds().Play(sounds->doorStop, {.position = glm::vec3(world.Get<ecs::WorldTransform>(used).matrix[3]),
+                                               .volume = kMotorDoorVolume * 0.6f});
+    }
+    if (turn.solved && rules.changed) {
+        rules.changed();
+    }
+    // What a solved puzzle does in the level: the doors its key names open, and its sequence plays.
+    if (!turn.unlocks.empty()) {
+        world.Each<Door>([&turn](ecs::Entity /*entity*/, Door& door) {
+            if (door.key == turn.unlocks) {
+                door.locked = false;
+            }
+        });
+    }
+    if (!turn.sequence.empty()) {
+        if (const core::Result<void> played = scene.PlaySequenceFile(turn.sequence); !played) {
+            DAI_LOG_WARNING("game", "Puzzle sequence: {}", core::Format(played.error()));
+        }
+    }
+}
+
+/// What the action button would be used on (ADR-0180): of the things in reach, the one nearest the middle of the
+/// view that nothing stands before.
+Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carrier) {
+    ecs::World& world = scene.World();
+    physics::PhysicsWorld& physics = scene.Physics();
+    if (carrier.dead || scene.InCinematic()) {
+        return {};
+    }
+    if (carrier.held.IsValid()) {
+        return {.kind = UseKind::Drop, .entity = {}, .name = {}};
+    }
+    const ecs::LocalTransform& view = world.Get<ecs::LocalTransform>(carrierEntity);
+    const glm::vec3 eye = view.translation;
+    const glm::vec3 look = view.rotation * math::kForward;
+    const physics::BodyId self = physics.CharacterBody(carrier.character);
+    const auto placeOf = [](const ecs::WorldTransform& placed) { return glm::vec3(placed.matrix[3]); };
+
+    std::vector<Usable> things;
+    if (carrier.takesByHand) {
+        world.Each<Pickup, ecs::WorldTransform>(
+            [&](ecs::Entity entity, const Pickup& pickup, const ecs::WorldTransform& placed) {
+                if (world.Has<PutAway>(entity)) {
+                    return;
+                }
+                things.push_back({.kind = UseKind::Take,
+                                  .place = placeOf(placed) + math::kUp * pickup.glint,
+                                  .reach = kTakeReach,
+                                  .radius = kTakeRadius,
+                                  .entity = entity});
+            });
+    }
+    const auto table = [&](UseKind kind, ecs::Entity entity, const ecs::WorldTransform& placed) {
+        things.push_back({.kind = kind,
+                          .place = placeOf(placed) + math::kUp * 0.7f,
+                          .reach = kTableReach,
+                          .radius = kTableRadius,
+                          .entity = entity});
+    };
+    if (carrier.inventory.has_value()) {
+        world.Each<ItemBox, ecs::WorldTransform>(
+            [&](ecs::Entity entity, const ItemBox& /*box*/, const ecs::WorldTransform& placed) {
+                table(UseKind::ItemBox, entity, placed);
+            });
+    }
+    world.Each<Typewriter, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const Typewriter& /*typewriter*/, const ecs::WorldTransform& placed) {
+            table(UseKind::Typewriter, entity, placed);
+        });
+    world.Each<Searchable>([&](ecs::Entity entity, const Searchable& furniture) {
+        if (!furniture.searched) {
+            things.push_back({.kind = UseKind::Search,
+                              .place = furniture.place,
+                              .reach = kTableReach,
+                              .radius = furniture.radius,
+                              .entity = entity});
+        }
+    });
+    world.Each<LightSwitch, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const LightSwitch& lightSwitch, const ecs::WorldTransform& placed) {
+            things.push_back({.kind = scene.Power().IsOn(lightSwitch.circuit) ? UseKind::SwitchOff : UseKind::SwitchOn,
+                              .place = placeOf(placed),
+                              .reach = kTakeReach,
+                              .radius = kTakeRadius,
+                              .entity = entity});
+        });
+    const float dialReach = kDialReach + kEyeHeight * 0.5f;
+    world.Each<PuzzleDial, ecs::WorldTransform>([&](ecs::Entity entity, const PuzzleDial& /*dial*/,
+                                                    const ecs::WorldTransform& placed) {
+        things.push_back(
+            {.kind = UseKind::Turn, .place = placeOf(placed), .reach = dialReach, .radius = 0.25f, .entity = entity});
+    });
+    world.Each<Examine, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const Examine& examine, const ecs::WorldTransform& placed) {
+            things.push_back({.kind = examine.file.empty() ? UseKind::Examine : UseKind::Read,
+                              .place = placeOf(placed),
+                              .reach = dialReach,
+                              .radius = 0.25f,
+                              .entity = entity});
+        });
+    // The doors used by hand: on the leaf, at its handle, where it stands now (ADR-0199), never on the frame of a
+    // doorway it stands open from; each leaf of a pair on its own. One that rises or slides closes by itself.
+    world.Each<Door>([&](ecs::Entity entity, const Door& door) {
+        if (door.radius >= 0.0f || (door.open && door.swing <= 0.0f)) {
+            return;
+        }
+        things.push_back({.kind = door.open ? UseKind::Close : UseKind::Open,
+                          .place = HandleOf(door) + math::kUp * kHandleHeight,
+                          .reach = kHandDoorReach,
+                          .radius = door.paired ? kHandDoorRadius * 0.5f : kHandDoorRadius,
+                          .entity = entity});
+    });
+    // A loose object in front of the eyes, light enough to lift (ADR-0073).
+    if (const std::optional<physics::RayHit> hit = physics.CastRay(eye, look, kLiftReach, self);
+        hit.has_value() && physics.IsDynamic(hit->body) && physics.BodyMass(hit->body) <= kMostLifted) {
+        things.push_back(
+            {.kind = UseKind::Lift, .place = hit->position, .reach = kLiftReach, .radius = 0.1f, .entity = {}});
+    }
+
+    for (const std::size_t index : InReach(things, eye, look)) {
+        const Usable& thing = things[index];
+        // The loose object was found by a ray: the rest must be in sight. A door's handle is on its leaf, which the
+        // ray meets there (ADR-0199): only what stands before it hides it, a jamb as an open leaf lies behind it.
+        if (thing.kind != UseKind::Lift) {
+            const bool door = thing.kind == UseKind::Open || thing.kind == UseKind::Close;
+            const glm::vec3 to = thing.place - eye;
+            const float distance = glm::length(to);
+            if (const std::optional<physics::RayHit> hit =
+                    distance > 0.01f ? physics.CastRay(eye, to / distance, distance, self) : std::nullopt;
+                hit.has_value() && hit->distance < distance - (door ? kHandleInSight : thing.radius + 0.3f)) {
+                continue;
+            }
+        }
+        Use use{.kind = thing.kind, .entity = thing.entity, .name = {}, .place = thing.place};
+        if (const Pickup* pickup = thing.kind == UseKind::Take ? world.TryGet<Pickup>(thing.entity) : nullptr) {
+            use.name = NameOf(*pickup);
+        }
+        return use;
+    }
+    return {};
+}
+
+// A piece of furniture is searched (ADR-0182): what is in it is taken as a thing lying there is, and says so as it
+// does. What there is no room for stays in it, and it can be searched again.
+void Search(scene::Scene& scene, ecs::Entity carrierEntity, Carrier& carrier, ecs::Entity entity,
+            const InteractionRules& rules) {
+    ecs::World& world = scene.World();
+    const Searchable* furniture = world.TryGet<Searchable>(entity);
+    if (furniture == nullptr) {
+        return;
+    }
+    if (rules.knock) {
+        rules.knock("wood", furniture->place);
+    }
+    std::vector<ecs::Entity> holds = furniture->holds;
+    std::erase_if(holds, [&world](ecs::Entity held) { return !world.IsAlive(held); });
+    const bool empty = holds.empty();
+    bool all = true;
+    while (all && !holds.empty()) {
+        all = TakePickup(scene, carrierEntity, carrier, holds.back(), rules);
+        if (all) {
+            holds.pop_back();
+        }
+    }
+    Searchable& searched = world.Get<Searchable>(entity);
+    searched.holds = std::move(holds);
+    searched.searched = all;
+    if (empty) {
+        Say(carrier, "message.search.nothing");
+    }
+}
+
+// The furniture that is searched (ADR-0182): where the action button is used on each piece, the middle of its box;
+// and what is in it, the things whose origin is inside that box, which are no longer drawn.
+void FillFurniture(ecs::World& world, const scene::MeshPicker& picker) {
+    std::vector<std::pair<ecs::Entity, glm::vec3>> things;
+    world.Each<Pickup, ecs::WorldTransform>(
+        [&things](ecs::Entity entity, const Pickup& /*pickup*/, const ecs::WorldTransform& placed) {
+            things.emplace_back(entity, glm::vec3(placed.matrix[3]));
+        });
+    std::vector<ecs::Entity> pieces;
+    world.Each<Searchable>(
+        [&pieces](ecs::Entity entity, const Searchable& /*furniture*/) { pieces.push_back(entity); });
+    for (const ecs::Entity piece : pieces) {
+        const scene::Bounds box = picker.WorldBounds(world, piece);
+        Searchable furniture;
+        if (box.Empty()) {
+            furniture.place = glm::vec3(world.Get<ecs::WorldTransform>(piece).matrix[3]) + math::kUp * 0.7f;
+        } else {
+            furniture.place = (box.min + box.max) * 0.5f;
+            furniture.radius =
+                std::clamp(std::max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5f, kTakeRadius, kTableRadius);
+            for (const auto& [thing, at] : things) {
+                // What lies on its top is not in it.
+                if (world.Has<PutAway>(thing) || !InFurniture(at, box.min, box.max)) {
+                    continue;
+                }
+                furniture.holds.push_back(thing);
+                world.Add<PutAway>(thing);
+                for (const ecs::Entity drawn : scene::MeshPicker::Drawn(world, thing)) {
+                    world.Remove<scene::MeshRenderer>(drawn);
+                }
+                // A flashlight put away does not shine out of its drawer (ADR-0189).
+                if (Pickup* pickup = world.TryGet<Pickup>(thing); pickup != nullptr) {
+                    world.Destroy(std::exchange(pickup->beam, {}));
+                }
+            }
+        }
+        world.Get<Searchable>(piece) = std::move(furniture);
+    }
+}
+
+void RestPickups(ecs::World& world) {
+    const auto start = std::chrono::steady_clock::now();
+    scene::MeshPicker picker;
+    picker.Rebuild(world);
+    FillFurniture(world, picker);
+    std::vector<ecs::Entity> things;
+    world.Each<Pickup>([&](ecs::Entity entity, const Pickup& pickup) {
+        if (pickup.rests && !world.Has<PutAway>(entity)) {
+            things.push_back(entity);
+        }
+    });
+    if (things.empty()) {
+        return;
+    }
+    // A thing does not lie on another: which of two would be laid first is not the level's to say.
+    const auto ofAThing = [&world](ecs::Entity drawn) {
+        for (ecs::Entity at = drawn; !at.IsNull(); at = world.Parent(at)) {
+            if (world.Has<Pickup>(at)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    int moved = 0;
+    float furthest = 0.0f;
+    for (const ecs::Entity entity : things) {
+        const std::optional<float> drop = picker.DropOnto(world, entity, kRestFrom, kRestWithin, ofAThing);
+        if (!drop.has_value()) {
+            if (const scene::Bounds bounds = picker.WorldBounds(world, entity); !bounds.Empty()) {
+                const glm::vec3 at = (bounds.min + bounds.max) * 0.5f;
+                DAI_LOG_INFO("game", "Nothing under the thing at {:.2f} {:.2f} {:.2f}: it stays where it is", at.x,
+                             at.y, at.z);
+            }
+            continue;
+        }
+        if (std::abs(*drop) < 1e-4f) {
+            continue;
+        }
+        glm::vec3 down(0.0f, -*drop, 0.0f);
+        if (const ecs::Entity parent = world.Parent(entity); !parent.IsNull()) {
+            if (const ecs::WorldTransform* placed = world.TryGet<ecs::WorldTransform>(parent)) {
+                down = glm::vec3(glm::inverse(placed->matrix) * glm::vec4(down, 0.0f));
+            }
+        }
+        world.Get<ecs::LocalTransform>(entity).translation += down;
+        ++moved;
+        furthest = std::max(furthest, std::abs(*drop));
+    }
+    if (moved > 0) {
+        ecs::PropagateTransforms(world);
+    }
+    const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
+    DAI_LOG_INFO("game", "{} of {} things laid on what is under them in {:.0f} ms, the furthest by {:.3f} m", moved,
+                 things.size(), elapsed.count(), furthest);
+}
+
+} // namespace
+
+InteractionSounds LoadInteractionSounds(scene::Scene& scene, std::string_view directory) {
+    const auto load = [&](std::string_view name) {
+        core::Result<audio::ClipHandle> clip = scene.Sounds().Load(std::string(directory) + std::string(name));
+        if (!clip) {
+            DAI_LOG_WARNING("game", "{}", core::Format(clip.error()));
+            return audio::ClipHandle{};
+        }
+        return *clip;
+    };
+    const auto doorSounds = [&load](std::string_view kind, int count) {
+        std::vector<audio::ClipHandle> clips;
+        for (int n = 1; n <= count; ++n) {
+            clips.push_back(load(std::format("Doors/{}_{}.wav", kind, n)));
+        }
+        return clips;
+    };
+    static constexpr std::array<std::pair<PickupKind, std::string_view>, kPickupKinds> kPickups{
+        {{PickupKind::Health, "health_bonus.wav"},
+         {PickupKind::Armor, "armor_bonus.wav"},
+         {PickupKind::HandgunAmmo, "handgun_ammo.wav"},
+         {PickupKind::RifleAmmo, "shotgun_ammo.wav"},
+         {PickupKind::Flashlight, "flashlight_bonus.wav"},
+         {PickupKind::RedCard, "misc_bonus.wav"},
+         {PickupKind::Rifle, "weapon_bonus.wav"},
+         {PickupKind::Key, "misc_bonus.wav"},
+         {PickupKind::Pouch, "armor_bonus.wav"},
+         {PickupKind::Item, "misc_bonus.wav"},
+         {PickupKind::Map, "misc_bonus.wav"}}};
+    InteractionSounds sounds;
+    for (const auto& [kind, name] : kPickups) {
+        sounds.pickups[static_cast<std::size_t>(kind)] = load(name);
+    }
+    sounds.hingedOpen = doorSounds("open", 3);
+    sounds.hingedClose = doorSounds("close", 4);
+    sounds.hingedLocked = doorSounds("locked", 4);
+    sounds.hingedUnlock = doorSounds("unlock", 2);
+    sounds.slam = load("Doors/slam.wav");
+    sounds.doorStart = load("door_start.wav");
+    sounds.doorStop = load("door_stop.wav");
+    sounds.click = load("flashlight.wav");
+    return sounds;
+}
+
+std::optional<PickupKind> PickupOf(std::string_view kind) {
+    if (kind == "health") {
+        return PickupKind::Health;
+    }
+    if (kind == "armor") {
+        return PickupKind::Armor;
+    }
+    if (kind == "handgun_ammo") {
+        return PickupKind::HandgunAmmo;
+    }
+    if (kind == "rifle_ammo") {
+        return PickupKind::RifleAmmo;
+    }
+    if (kind == "flashlight") {
+        return PickupKind::Flashlight;
+    }
+    if (kind == "card") {
+        return PickupKind::RedCard;
+    }
+    if (kind == "rifle") {
+        return PickupKind::Rifle;
+    }
+    if (kind == "key") {
+        return PickupKind::Key;
+    }
+    if (kind == "pouch") {
+        return PickupKind::Pouch;
+    }
+    if (kind == "item") {
+        return PickupKind::Item;
+    }
+    if (kind == "map") {
+        return PickupKind::Map;
+    }
+    return std::nullopt;
+}
+
+/// The item a pickup is in an inventory, and how many (ADR-0150); none for what is used at once.
+std::optional<ItemStack> ItemOf(const Pickup& pickup) {
+    switch (pickup.kind) {
+    case PickupKind::Health:
+        return ItemStack{.id = "first_aid", .count = 1};
+    case PickupKind::HandgunAmmo:
+        return ItemStack{.id = "handgun_ammo", .count = pickup.count};
+    case PickupKind::RifleAmmo:
+        return ItemStack{.id = "rifle_ammo", .count = pickup.count};
+    case PickupKind::Rifle:
+        return ItemStack{.id = "rifle", .count = 1};
+    case PickupKind::Key:
+        return ItemStack{.id = "key." + pickup.key, .count = 1};
+    case PickupKind::Item:
+        return ItemStack{.id = pickup.item, .count = 1};
+    default:
+        return std::nullopt;
+    }
+}
+
+/// The action button (ADR-0180): finds what it would be used on, for the prompt, and on a press does it.
+void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const InteractionRules& rules) {
+    ecs::World& world = scene.World();
+    carrier.use = FindUse(scene, entity, carrier);
+    if (!std::exchange(carrier.interactPressed, false)) {
+        return;
+    }
+    const Use use = std::exchange(carrier.use, {});
+    switch (use.kind) {
+    case UseKind::Take:
+        static_cast<void>(TakePickup(scene, entity, carrier, use.entity, rules));
+        break;
+    case UseKind::Search:
+        Search(scene, entity, carrier, use.entity, rules);
+        break;
+    case UseKind::SwitchOn:
+    case UseKind::SwitchOff:
+        if (const LightSwitch* lightSwitch = world.TryGet<LightSwitch>(use.entity)) {
+            const std::string circuit = lightSwitch->circuit;
+            SetCircuit(scene, circuit, use.kind == UseKind::SwitchOn, true);
+            if (const InteractionSounds* sounds = world.TryGet<InteractionSounds>(entity)) {
+                scene.Sounds().Play(sounds->click, {.volume = kClickVolume});
+            }
+        }
+        break;
+    case UseKind::ItemBox:
+        carrier.atBox = true;
+        break;
+    case UseKind::Typewriter:
+        carrier.atTypewriter = true;
+        break;
+    case UseKind::Turn:
+    case UseKind::Examine:
+    case UseKind::Read:
+        UsePuzzle(scene, carrier, use.entity, world.TryGet<InteractionSounds>(entity), rules);
+        break;
+    case UseKind::Open:
+    case UseKind::Close:
+        // The doors' step opens it or closes it.
+        carrier.usedDoor = use.entity;
+        break;
+    case UseKind::Lift: {
+        const ecs::LocalTransform& view = world.Get<ecs::LocalTransform>(entity);
+        physics::PhysicsWorld& physics = scene.Physics();
+        if (const std::optional<physics::RayHit> hit = physics.CastRay(
+                view.translation, view.rotation * math::kForward, kLiftReach, physics.CharacterBody(carrier.character));
+            hit.has_value() && physics.IsDynamic(hit->body) && physics.BodyMass(hit->body) <= kMostLifted) {
+            carrier.held = hit->body;
+        }
+        break;
+    }
+    case UseKind::None:
+    case UseKind::Drop:
+        break;
+    }
+}
+
+void UpdatePickups(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const InteractionRules& rules,
+                   const GlintBeam& glints, float delta) {
+    ecs::World& world = scene.World();
+    const glm::vec3 eye = world.Get<ecs::LocalTransform>(entity).translation;
+
+    // The flashlight's beam, while it shines: where it starts and where it points.
+    const scene::Light* torch = world.TryGet<scene::Light>(glints.light);
+    const ecs::WorldTransform* torchTransform = world.TryGet<ecs::WorldTransform>(glints.light);
+    const bool beam = !glints.spark.IsNull() && torch != nullptr && torch->enabled && torch->intensity > 0.0f &&
+                      torchTransform != nullptr;
+    const glm::vec3 beamOrigin = beam ? glm::vec3(torchTransform->matrix[3]) : glm::vec3(0.0f);
+    const glm::vec3 beamAxis =
+        beam ? glm::normalize(glm::vec3(torchTransform->matrix * glm::vec4(math::kForward, 0.0f))) : math::kForward;
+    const physics::BodyId playerBody = scene.Physics().CharacterBody(carrier.character);
+    // Glints are flickers, not part of the game's state: their dice need not be saved or repeated.
+    static std::minstd_rand random{std::random_device{}()};
+    std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+
+    // What the beam finds glints, now and then: nothing but the thing itself between the flashlight and the point.
+    const auto glint = [&](const glm::vec3& point) {
+        if (!beam) {
+            return;
+        }
+        const glm::vec3 toPoint = point - beamOrigin;
+        const float distance = glm::length(toPoint);
+        const float chance = kGlintRate * delta * (1.0f - distance / kGlintRange);
+        if (distance > 0.01f && glm::dot(toPoint / distance, beamAxis) > std::cos(glints.outerAngle) &&
+            unit(random) < chance) {
+            const std::optional<physics::RayHit> hit =
+                scene.Physics().CastRay(beamOrigin, toPoint / distance, distance, playerBody);
+            if (!hit.has_value() || hit->distance > distance - 0.3f) {
+                const glm::vec3 scatter{unit(random) - 0.5f, unit(random) - 0.5f, unit(random) - 0.5f};
+                scene.SpawnParticles(glints.spark, point + scatter * (2.0f * kGlintScatter), -toPoint / distance, 1);
+            }
+        }
+    };
+    // A file not yet read (ADR-0166) glints as an item does: a sheet among a table's things is found by it.
+    world.Each<Examine, ecs::WorldTransform>(
+        [&](ecs::Entity /*entity*/, const Examine& examine, const ecs::WorldTransform& placed) {
+            if (!examine.file.empty() && std::ranges::find(carrier.files, examine.file) == carrier.files.end()) {
+                glint(glm::vec3(placed.matrix[3]) + math::kUp * 0.05f);
+            }
+        });
+
+    // Taken in passing, unless the hand takes them (ADR-0180).
+    std::vector<ecs::Entity> near;
+    world.Each<Pickup, ecs::LocalTransform>(
+        [&](ecs::Entity lying, const Pickup& pickup, const ecs::LocalTransform& transform) {
+            if (world.Has<PutAway>(lying)) {
+                return;
+            }
+            glint(transform.translation + math::kUp * pickup.glint);
+            if (!carrier.takesByHand && glm::distance(transform.translation, eye) < kPickupRadius + kEyeHeight * 0.5f) {
+                near.push_back(lying);
+            }
+        });
+    for (const ecs::Entity lying : near) {
+        static_cast<void>(TakePickup(scene, entity, carrier, lying, rules));
+    }
+}
+
+void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std::span<const glm::vec3> standing,
+                 float delta) {
+    ecs::World& world = scene.World();
+    InteractionSounds* sounds = world.TryGet<InteractionSounds>(entity);
+    // A wooden leaf on hinges is heard as one (ADR-0189), recorded: its latch and hinges as it opens, the frame it
+    // meets as it closes (the recording a second long to it, as the leaf), its handle tried while locked, its key.
+    // A door that rises or slides is heard by its motor as it starts and as it stops.
+    const auto play = [&](const Door& door, DoorSound sound, float delay = 0.0f) {
+        if (sounds == nullptr) {
+            return;
+        }
+        const auto any = [sounds](const std::vector<audio::ClipHandle>& clips) {
+            return clips.empty() ? audio::ClipHandle{} : clips[sounds->random() % clips.size()];
+        };
+        const bool wooden = door.swing > 0.0f;
+        audio::ClipHandle clip;
+        switch (sound) {
+        case DoorSound::Open:
+            clip = wooden ? any(sounds->hingedOpen) : sounds->doorStart;
+            break;
+        case DoorSound::Close:
+            clip = wooden ? any(sounds->hingedClose) : sounds->doorStart;
+            break;
+        case DoorSound::Locked:
+            clip = wooden ? any(sounds->hingedLocked) : audio::ClipHandle{};
+            break;
+        case DoorSound::Unlock:
+            clip = wooden ? any(sounds->hingedUnlock) : audio::ClipHandle{};
+            break;
+        }
+        if (clip) {
+            const bool handle = sound == DoorSound::Locked || sound == DoorSound::Unlock;
+            const float volume = !wooden ? kMotorDoorVolume : handle ? kDoorHandleVolume : kHingedDoorVolume;
+            scene.Sounds().Play(clip, {.position = door.middle, .volume = volume, .delay = delay});
+        }
+        // Each with its caption (ADR-0075).
+        static constexpr std::array<std::string_view, 4> kCaptions{"caption.door_open", "caption.door_close",
+                                                                   "caption.door_locked", "caption.door_unlock"};
+        if (clip || sound == DoorSound::Open || sound == DoorSound::Close) {
+            scene.ShowCaption({.text = std::string(kCaptions.at(static_cast<std::size_t>(sound))),
+                               .seconds = 2.0f,
+                               .position = door.middle,
+                               .reach = 15.0f});
+        }
+    };
+    const glm::vec3 eye = world.Get<ecs::LocalTransform>(entity).translation;
+    // The door the action button was used on (ADR-0180), if any.
+    const ecs::Entity usedDoor = std::exchange(carrier.usedDoor, {});
+    const std::optional<glm::vec3> camera = scene.CinematicPosition();
+    // Where the camera goes next: a door it only passes stays shut (ADR-0192).
+    std::vector<glm::vec3> cameraWay;
+    if (camera.has_value()) {
+        const auto steps = static_cast<int>(std::lround(kCameraDoorAhead / kCameraDoorStep));
+        for (int step = 0; step <= steps; ++step) {
+            cameraWay.push_back(scene.CinematicPosition(static_cast<float>(step) * kCameraDoorStep).value_or(*camera));
+        }
+    }
+    // Who stands in a leaf's way keeps it open: the carrier, and the others.
+    const auto inTheWay = [&](const Door& door) {
+        const OpenLeaf leaf = LeafNow(door);
+        const auto blocks = [&leaf](const glm::vec3& place) { return InLeafsWay(leaf, place, kBodyRadius); };
+        return blocks(carrier.feet) || std::ranges::any_of(standing, blocks);
+    };
+    // Keys the doors still locked name: a key none names is thrown away once it opened its last (ADR-0150). A pair
+    // is one door.
+    std::vector<std::string> stillLocked;
+    world.Each<Door>([&stillLocked](ecs::Entity /*entity*/, const Door& door) {
+        if (door.locked && !door.key.empty() && !door.second) {
+            stillLocked.push_back(door.key);
+        }
+    });
+
+    // A pair's key unlocks both its leaves.
+    std::vector<int> unlockedPairs;
+    world.Each<Door, ecs::LocalTransform>([&](ecs::Entity hung, Door& door, ecs::LocalTransform& transform) {
+        const float distance = glm::distance(door.middle, eye);
+        const bool byHand = door.radius < 0.0f;
+        const bool used = byHand && hung == usedDoor;
+        // A leaf on hinges that a hand opened stays open until a hand closes it (ADR-0180).
+        const bool hinged = byHand && door.swing > 0.0f;
+        // The house moves it (ADR-0195), as a hand would, but none: never onto someone, never a lock.
+        if (const std::optional<bool> wants = std::exchange(door.houseWants, std::nullopt); wants.has_value()) {
+            const bool slam = std::exchange(door.houseSlam, false);
+            if (!*wants && door.open && !inTheWay(door)) {
+                door.open = false;
+                door.openedForCamera = false;
+                if (slam && sounds != nullptr && sounds->slam) {
+                    // The recording's blow when the leaf meets the frame.
+                    scene.Sounds().Play(sounds->slam, {.position = door.middle,
+                                                       .volume = kHingedDoorVolume,
+                                                       .delay = std::max((door.rise / kDoorSpeed) - 0.1f, 0.0f)});
+                } else {
+                    play(door, DoorSound::Close);
+                }
+            } else if (*wants && !door.open && !door.locked && !door.sealed) {
+                door.open = true;
+                door.openedForCamera = false;
+                door.timeLeft = kDoorOpenTime;
+                door.openedFrom = eye;
+                play(door, DoorSound::Open);
+            }
+        }
+        if (door.open && used && hinged) {
+            if (inTheWay(door)) {
+                Say(carrier, "message.door_blocked");
+            } else {
+                door.open = false;
+                door.openedForCamera = false;
+                play(door, DoorSound::Close);
+            }
+        } else if (!door.open && (byHand ? used : distance < door.radius)) {
+            const bool shut =
+                door.sealed || (door.locked && !(door.key.empty() ? carrier.hasRedCard : HasKey(carrier, door.key)));
+            if (shut && used) {
+                // Its handle, tried (ADR-0189).
+                play(door, DoorSound::Locked);
+            }
+            if (door.sealed) {
+                Say(carrier, "message.sealed");
+            } else if (shut) {
+                // A door with a key says which: message.locked.<key> (ADR-0141).
+                Say(carrier, door.key.empty() ? std::string("message.locked") : "message.locked." + door.key);
+            } else {
+                if (door.locked && !door.key.empty() && carrier.inventory.has_value() &&
+                    std::ranges::count(stillLocked, door.key) <= 1) {
+                    static_cast<void>(carrier.inventory->Take("key." + door.key, 1));
+                    carrier.keys = carrier.inventory->Keys();
+                    Say(carrier, "message.key_discarded." + door.key);
+                }
+                // A wooden door's key turns before it opens (ADR-0189).
+                const bool keyTurns = door.locked && door.swing > 0.0f;
+                if (keyTurns) {
+                    play(door, DoorSound::Unlock);
+                    door.wait = kKeyTurnSeconds;
+                }
+                if (door.locked && door.paired) {
+                    unlockedPairs.push_back(door.id);
+                }
+                door.locked = false;
+                door.open = true;
+                door.openedForCamera = false;
+                door.timeLeft = kDoorOpenTime;
+                if (door.rise == 0.0f) {
+                    door.openedFrom = eye;
+                }
+                play(door, DoorSound::Open, keyTurns ? kKeyTurnSeconds : 0.0f);
+            }
+        }
+        // A cinematic camera flies through the doors a player walks through (ADR-0120): those that open by
+        // themselves, and the card reader's; the doors with a red lamp stay shut, and so do those held shut, even
+        // with the camera on them as they slam (ADR-0188). A leaf on hinges opens only if the camera's way goes
+        // through its doorway, not for a camera that passes it (ADR-0192).
+        const bool cameraComes =
+            camera.has_value() &&
+            (door.swing > 0.0f ? GoesThrough(cameraWay, door.closedPosition, door.middle, kCameraDoorMargin)
+                               : glm::distance(door.middle, *camera) < kCameraDoorRadius);
+        if (cameraComes && !door.sealed && (!byHand || door.cardReader || (door.swing > 0.0f && !door.locked))) {
+            if (!door.open) {
+                door.open = true;
+                door.openedForCamera = true;
+                if (door.rise == 0.0f) {
+                    door.openedFrom = *camera;
+                }
+                play(door, DoorSound::Open);
+            }
+            door.timeLeft = std::max(door.timeLeft, door.openedForCamera ? 1.0f : kDoorOpenTime);
+        }
+        if (door.open && ((door.closable && !hinged) || door.openedForCamera)) {
+            door.timeLeft -= delta;
+            // Never down on the carrier.
+            if (door.timeLeft <= 0.0f && distance >= kDoorRadius) {
+                door.open = false;
+                door.openedForCamera = false;
+                play(door, DoorSound::Close);
+            }
+        }
+        if (door.wait > 0.0f) {
+            door.wait = std::max(door.wait - delta, 0.0f);
+            return;
+        }
+        const float step = kDoorSpeed * delta;
+        const float rise = std::clamp(door.rise + (door.open ? step : -step), 0.0f, kDoorRise);
+        // A motor stops; a wooden leaf's recordings end where it does.
+        if (rise != door.rise && (rise == 0.0f || rise == kDoorRise) && door.swing <= 0.0f && sounds != nullptr) {
+            scene.Sounds().Play(sounds->doorStop, {.position = door.middle, .volume = kMotorDoorVolume});
+        }
+        if (door.swing > 0.0f) {
+            // A leaf on hinges (ADR-0170): it swings away from who opened it.
+            if (door.rise == 0.0f && rise > 0.0f) {
+                door.swingSign = SwingAwayFrom(door.openedFrom, door.closedPosition, door.closedRotation);
+            }
+            door.rise = rise;
+            transform.rotation = SwungRotation(door.closedRotation, door.swingSign * door.swing, door.rise / kDoorRise);
+            return;
+        }
+        door.rise = rise;
+        transform.translation = door.closedPosition + door.travel * (door.rise / kDoorRise);
+    });
+    if (!unlockedPairs.empty()) {
+        world.Each<Door>([&unlockedPairs](ecs::Entity /*entity*/, Door& door) {
+            if (door.paired && std::ranges::find(unlockedPairs, door.id) != unlockedPairs.end()) {
+                door.locked = false;
+            }
+        });
+    }
+}
+
+void UpdateDoorways(scene::Scene& scene) {
+    ecs::World& world = scene.World();
+    // An open door lets those who walk through (ADR-0069).
+    if (navigation::NavMesh* mesh = scene.Navigation()) {
+        world.Each<Door, ecs::LocalTransform>([mesh](ecs::Entity, Door& door, const ecs::LocalTransform& transform) {
+            const bool shut = door.swing > 0.0f ? door.rise < kDoorRise * 0.5f
+                                                : glm::distance(transform.translation, door.closedPosition) < 0.3f;
+            if (door.navBox.has_value() && shut != door.navShut) {
+                door.navShut = shut;
+                mesh->SetBlocked(door.navBox->low, door.navBox->high, shut);
+            }
+        });
+    }
+    // Doors that moved move in the acoustic scene too.
+    world.Each<DoorAcoustics, ecs::WorldTransform>(
+        [&scene](ecs::Entity /*door*/, DoorAcoustics& acoustics, const ecs::WorldTransform& transform) {
+            if (transform.matrix != acoustics.placed) {
+                acoustics.placed = transform.matrix;
+                scene.Sounds().MoveAcousticMesh(acoustics.mesh, transform.matrix);
+            }
+        });
+}
+
+void SealDoors(scene::Scene& scene, std::string_view key, bool seal) {
+    ecs::World& world = scene.World();
+    DAI_LOG_INFO("game", "The doors of '{}' are {}", key, seal ? "held shut" : "let go");
+    // A pair's two leaves together (ADR-0199), whichever one is named.
+    std::vector<int> pairs;
+    world.Each<Door>([&](ecs::Entity entity, const Door& door) {
+        const scene::NodeName* name = world.TryGet<scene::NodeName>(entity);
+        if (door.paired && name != nullptr && name->value == key) {
+            pairs.push_back(door.id);
+        }
+    });
+    world.Each<Door>([&](ecs::Entity entity, Door& door) {
+        const scene::NodeName* name = world.TryGet<scene::NodeName>(entity);
+        if (door.key == key || (name != nullptr && name->value == key) ||
+            (door.paired && std::ranges::find(pairs, door.id) != pairs.end())) {
+            door.sealed = seal;
+            if (seal) {
+                door.open = false;
+                door.openedForCamera = false;
+            }
+        }
+    });
+}
+
+void SwitchCircuit(scene::Scene& scene, std::string_view circuit, bool on) {
+    SetCircuit(scene, circuit, on, true);
+}
+
+std::optional<HandDoor> HandDoorOf(scene::Scene& scene, ecs::Entity entity) {
+    const Door* door = scene.World().IsAlive(entity) ? scene.World().TryGet<Door>(entity) : nullptr;
+    if (door == nullptr || door->radius >= 0.0f || door->swing <= 0.0f) {
+        return std::nullopt;
+    }
+    return HandDoor{.middle = door->middle, .open = door->open, .shut = door->locked || door->sealed};
+}
+
+void MoveDoor(scene::Scene& scene, ecs::Entity entity, bool open, bool slam) {
+    const Door* moved = scene.World().TryGet<Door>(entity);
+    if (moved == nullptr) {
+        return;
+    }
+    // The house moves a pair's two leaves together (ADR-0199).
+    const ecs::Entity only = entity;
+    const bool paired = moved->paired;
+    const int id = moved->id;
+    scene.World().Each<Door>([&](ecs::Entity other, Door& door) {
+        if (other == only || (paired && door.paired && door.id == id)) {
+            door.houseWants = open;
+            door.houseSlam = slam && !open;
+        }
+    });
+}
+
+/// The top of the ladder the feet are at, if any.
+std::optional<float> LadderTop(ecs::World& world, const glm::vec3& feet) {
+    std::optional<float> top;
+    world.Each<Ladder>([&](ecs::Entity /*entity*/, const Ladder& ladder) {
+        if (feet.x > ladder.min.x - kLadderReach && feet.x < ladder.max.x + kLadderReach &&
+            feet.z > ladder.min.z - kLadderReach && feet.z < ladder.max.z + kLadderReach &&
+            feet.y > ladder.min.y - 0.1f && feet.y < ladder.max.y + kLadderTopMargin + 0.1f) {
+            top = std::max(top.value_or(ladder.max.y), ladder.max.y);
+        }
+    });
+    return top;
+}
+
+std::vector<MapDoor> MapDoors(scene::Scene& scene) {
+    std::vector<MapDoor> doors;
+    scene.World().Each<Door>([&doors](ecs::Entity /*entity*/, const Door& door) {
+        if (door.second) {
+            return;
+        }
+        doors.push_back({.position = door.middle, .locked = door.locked, .key = door.key});
+    });
+    return doors;
+}
+
+std::vector<glm::vec3> PickupPlaces(scene::Scene& scene) {
+    std::vector<glm::vec3> places;
+    ecs::World& world = scene.World();
+    world.Each<Pickup, ecs::LocalTransform>(
+        [&places](ecs::Entity /*entity*/, const Pickup& /*pickup*/, const ecs::LocalTransform& transform) {
+            places.push_back(transform.translation);
+        });
+    // A puzzle not yet solved is something left in its room too (ADR-0153).
+    std::vector<std::string> unsolved;
+    world.Each<Puzzle>([&unsolved](ecs::Entity /*entity*/, const Puzzle& puzzle) {
+        if (!puzzle.solved) {
+            unsolved.push_back(puzzle.id);
+        }
+    });
+    world.Each<PuzzleDial, ecs::WorldTransform>(
+        [&](ecs::Entity /*entity*/, const PuzzleDial& dial, const ecs::WorldTransform& placed) {
+            if (std::ranges::find(unsolved, dial.puzzle) != unsolved.end()) {
+                places.emplace_back(placed.matrix[3]);
+            }
+        });
+    return places;
+}
+
+void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
+    ecs::World& world = scene.World();
+    // The pickups still there, and the doors as they are.
+    data.Put("pickups.saved", true);
+    world.Each<Pickup, scene::SaveKey>(
+        [&data](ecs::Entity, const Pickup&, const scene::SaveKey& key) { data.Put("pickup." + key.value, true); });
+    world.Each<Door, scene::SaveKey>([&data](ecs::Entity, const Door& door, const scene::SaveKey& key) {
+        const std::string prefix = "door." + key.value;
+        data.Put(prefix + ".locked", door.locked);
+        data.Put(prefix + ".sealed", door.sealed);
+        data.Put(prefix + ".open", door.open);
+        data.Put(prefix + ".rise", static_cast<double>(door.rise));
+    });
+    // The circuits someone switched (ADR-0183).
+    for (const auto& [circuit, on] : scene.Power().Switched()) {
+        data.Put("power." + circuit, on);
+    }
+    // The furniture already searched (ADR-0182).
+    world.Each<Searchable, scene::SaveKey>(
+        [&data](ecs::Entity, const Searchable& furniture, const scene::SaveKey& key) {
+            data.Put("search." + key.value, furniture.searched);
+        });
+    // The puzzles (ADR-0153): each dial's position, and which are solved.
+    world.Each<PuzzleDial, scene::SaveKey>([&data](ecs::Entity, const PuzzleDial& dial, const scene::SaveKey& key) {
+        data.Put("dial." + key.value, static_cast<double>(dial.position));
+    });
+    world.Each<Puzzle, scene::SaveKey>([&data](ecs::Entity, const Puzzle& puzzle, const scene::SaveKey& key) {
+        data.Put("puzzle." + key.value, puzzle.solved);
+    });
+}
+
+void LoadInteractables(scene::Scene& scene, const scene::SaveData& data) {
+    ecs::World& world = scene.World();
+    // The pickups taken are gone.
+    if (data.Flag("pickups.saved").value_or(false)) {
+        std::vector<ecs::Entity> taken;
+        world.Each<Pickup, scene::SaveKey>([&](ecs::Entity entity, const Pickup&, const scene::SaveKey& key) {
+            if (!data.Has("pickup." + key.value)) {
+                taken.push_back(entity);
+            }
+        });
+        for (const ecs::Entity entity : taken) {
+            world.Destroy(entity);
+        }
+    }
+    world.Each<Door, scene::SaveKey>([&data](ecs::Entity, Door& door, const scene::SaveKey& key) {
+        const std::string prefix = "door." + key.value;
+        door.locked = data.Flag(prefix + ".locked").value_or(door.locked);
+        door.sealed = data.Flag(prefix + ".sealed").value_or(false);
+        door.open = data.Flag(prefix + ".open").value_or(door.open);
+        door.rise = static_cast<float>(data.Number(prefix + ".rise").value_or(door.rise));
+    });
+    world.Each<PuzzleDial, scene::SaveKey>([&](ecs::Entity entity, PuzzleDial& dial, const scene::SaveKey& key) {
+        if (const std::optional<double> position = data.Number("dial." + key.value)) {
+            SetDial(world, entity, dial, static_cast<int>(*position));
+        }
+    });
+    world.Each<Puzzle, scene::SaveKey>([&data](ecs::Entity, Puzzle& puzzle, const scene::SaveKey& key) {
+        puzzle.solved = data.Flag("puzzle." + key.value).value_or(puzzle.solved);
+    });
+    world.Each<Searchable, scene::SaveKey>([&data](ecs::Entity, Searchable& furniture, const scene::SaveKey& key) {
+        furniture.searched = data.Flag("search." + key.value).value_or(furniture.searched);
+    });
+    std::vector<std::string> circuits;
+    world.Each<LightSwitch>(
+        [&circuits](ecs::Entity, const LightSwitch& lightSwitch) { circuits.push_back(lightSwitch.circuit); });
+    for (const std::string& circuit : circuits) {
+        if (const std::optional<bool> on = data.Flag("power." + circuit)) {
+            SetCircuit(scene, circuit, *on, false);
+        }
+    }
+}
+
+InteractableBuilder::InteractableBuilder(scene::Scene& scene, Carrier& carrier, SaveNames& names,
+                                         BodySurfaces& surfaces, const Tagged& tagged, Options options)
+    : m_scene(scene), m_carrier(carrier), m_names(names), m_surfaces(surfaces), m_options(std::move(options)) {
+    for (const auto& [entity, tags] : tagged) {
+        if (tags.kind == "card_reader") {
+            m_lockedDoors.push_back(Number(tags, "id", 0));
+        }
+    }
+}
+
+void InteractableBuilder::SetDoorShape(ecs::Entity door, const scene::Model& model, const scene::Model::Node& node) {
+    m_doorShapes[door.Index()] = {&model, &node};
+}
+
+core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tags& tags) {
+    ecs::World& world = m_scene.World();
+
+    if (tags.kind == "search") {
+        world.Add<Searchable>(entity);
+        world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+    } else if (tags.kind == "switch") {
+        world.Add<LightSwitch>(entity, LightSwitch{.circuit = std::string(tags.Value("circuit")),
+                                                   .off = world.Get<ecs::LocalTransform>(entity).rotation});
+        if (tags.Value("on") == "false") {
+            m_darkCircuits.emplace_back(tags.Value("circuit"));
+        }
+    } else if (tags.kind == "item_box") {
+        world.Add<ItemBox>(entity);
+    } else if (tags.kind == "typewriter") {
+        world.Add<Typewriter>(entity);
+    } else if (tags.kind == "puzzle") {
+        Puzzle puzzle{.id = std::string(tags.Value("id")),
+                      .gives = std::string(tags.Value("gives")),
+                      .unlocks = std::string(tags.Value("unlocks")),
+                      .sequence = std::string(tags.Value("sequence")),
+                      .message = std::string(tags.Value("message"))};
+        std::istringstream solution{std::string(tags.Value("solution"))};
+        for (int step = 0; solution >> step;) {
+            puzzle.solution.push_back(step);
+        }
+        world.Add<Puzzle>(entity, std::move(puzzle));
+        world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+    } else if (tags.kind == "puzzle_dial") {
+        const std::string_view axis = tags.Value("axis");
+        PuzzleDial dial{.puzzle = std::string(tags.Value("puzzle")),
+                        .index = static_cast<std::size_t>(std::max(Number(tags, "index", 0), 0)),
+                        .positions = std::max(Number(tags, "positions", 4), 1),
+                        .axis = axis == "x"   ? glm::vec3(1.0f, 0.0f, 0.0f)
+                                : axis == "z" ? glm::vec3(0.0f, 0.0f, 1.0f)
+                                              : glm::vec3(0.0f, 1.0f, 0.0f),
+                        .rest = world.Get<ecs::LocalTransform>(entity).rotation,
+                        .needs = std::string(tags.Value("needs"))};
+        std::istringstream names{std::string(tags.Value("names"))};
+        for (std::string name; names >> name;) {
+            dial.names.push_back(name);
+        }
+        SetDial(world, entity, dial, Number(tags, "position", 0));
+        world.Add<PuzzleDial>(entity, std::move(dial));
+        world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+    } else if (tags.kind == "examine") {
+        world.Add<Examine>(entity, Examine{std::string(tags.Value("text")), std::string(tags.Value("file"))});
+    } else if (tags.kind == "map_room") {
+        // A box of the level: its entity's place and size, as a unit cube scaled (ADR-0151).
+        const glm::mat4& matrix = world.Get<ecs::WorldTransform>(entity).matrix;
+        const glm::vec3 middle(matrix[3]);
+        const glm::vec3 half = glm::vec3(glm::length(glm::vec3(matrix[0])), glm::length(glm::vec3(matrix[1])),
+                                         glm::length(glm::vec3(matrix[2]))) *
+                               0.5f;
+        MapRoom room{.id = std::string(tags.Value("room")),
+                     .low = middle - half,
+                     .high = middle + half,
+                     .safe = tags.Value("safe") == "1",
+                     .music = std::string(tags.Value("music"))};
+        std::istringstream floors{std::string(tags.Value("floors"))};
+        for (int floor = 0; floors >> floor;) {
+            room.floors.push_back(floor);
+        }
+        if (room.floors.empty()) {
+            room.floors.push_back(0);
+        }
+        m_carrier.mapRooms.push_back(std::move(room));
+    } else if (tags.kind == "ladder") {
+        world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
+    } else if (tags.kind == "door" || tags.kind == "door_leaf") {
+        DAI_TRY(AddDoor(entity, tags));
+    } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind)) {
+        if (OnDifficulty(tags.Value("difficulty"), m_options.hard)) {
+            AddPickup(entity, tags, *pickup);
+        } else {
+            // Only on the other difficulty (ADR-0167): the ink ribbons on the hard one, more rounds and first aid
+            // on the normal one.
+            world.Destroy(entity);
+        }
+    } else {
+        return false;
+    }
+    return true;
+}
+
+void InteractableBuilder::AddPickup(ecs::Entity entity, const scene::Tags& tags, PickupKind kind) {
+    ecs::World& world = m_scene.World();
+    world.Add<Pickup>(entity, Pickup{.kind = kind,
+                                     .glint = Number(tags, "glint", 0.1f),
+                                     .key = std::string(tags.Value("key")),
+                                     .item = std::string(tags.Value("item")),
+                                     .floor = static_cast<int>(Number(tags, "floor", 0.0f)),
+                                     .rests = tags.Value("rests") != "false",
+                                     .count = kind == PickupKind::HandgunAmmo ? m_options.handgunRounds
+                                              : kind == PickupKind::RifleAmmo ? m_options.rifleRounds
+                                                                              : 1});
+    ++m_carrier.itemCount;
+    // A flashlight left anywhere is on (ADR-0189): it is found by its own beam, in the dark, until taken.
+    if (kind == PickupKind::Flashlight && m_options.lightFlashlight) {
+        const ecs::Entity beam = m_options.lightFlashlight(entity);
+        world.Get<Pickup>(entity).beam = beam;
+    }
+    world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+}
+
+core::Result<void> InteractableBuilder::AddDoor(ecs::Entity entity, const scene::Tags& tags) {
+    ecs::World& world = m_scene.World();
+    // A door, or the second leaf of a pair (ADR-0170), which swings with the door of its id.
+    const bool secondLeaf = tags.kind == "door_leaf";
+    const ecs::LocalTransform hung = world.Get<ecs::LocalTransform>(entity);
+    const float swing = glm::radians(Number(tags, "swing", 0.0f));
+    Door door;
+    door.id = Number(tags, "id", 0);
+    door.closedPosition = hung.translation;
+    door.middle = hung.translation;
+    door.closedRotation = hung.rotation;
+    door.swing = swing;
+    door.radius = Number(tags, "radius", 1.0f) < 0.0f ? -1.0f : kDoorRadius;
+    door.closable = tags.Value("closable") != "false";
+    door.locked = std::ranges::find(m_lockedDoors, door.id) != m_lockedDoors.end();
+    door.cardReader = door.locked;
+    // A door with a key is locked until the player has it, and one that slides goes into the wall on its
+    // left, along its own -X (ADR-0141).
+    door.key = std::string(tags.Value("key"));
+    door.locked = door.locked || !door.key.empty();
+    if (const float slide = Number(tags, "slide", 0.0f); slide > 0.0f) {
+        door.travel = hung.rotation * (-math::kRight * slide);
+    }
+    // The second leaf of a pair is a door of its own (ADR-0199), with its first's id: it takes the first's
+    // lock and key once both are made.
+    if (secondLeaf) {
+        door.id = Number(tags, "door", 0);
+        door.second = true;
+    }
+    world.Add<Door>(entity, door);
+    world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+
+    if (const auto found = m_doorShapes.find(entity.Index()); found != m_doorShapes.end()) {
+        const scene::Model& model = *found->second.model;
+        glm::vec3 low(std::numeric_limits<float>::max());
+        glm::vec3 high(std::numeric_limits<float>::lowest());
+        for (const std::uint32_t index : found->second.node->parts) {
+            for (const glm::vec3& vertex : model.parts[index].positions) {
+                low = glm::min(low, vertex);
+                high = glm::max(high, vertex);
+            }
+        }
+        if (low.x <= high.x) {
+            math::Transform transform;
+            transform.translation = door.closedPosition;
+            transform.rotation = world.Get<ecs::LocalTransform>(entity).rotation;
+            const glm::vec3 halfExtents = glm::max((high - low) * 0.5f, glm::vec3(0.05f));
+            // The door's box where it stands closed, grown across its thickness to cover the doorway.
+            const glm::mat4& doorWorld = world.Get<ecs::WorldTransform>(entity).matrix;
+            glm::vec3 boxLow(std::numeric_limits<float>::max());
+            glm::vec3 boxHigh(std::numeric_limits<float>::lowest());
+            for (int corner = 0; corner < 8; ++corner) {
+                const glm::vec3 local((corner & 1) != 0 ? high.x : low.x, (corner & 2) != 0 ? high.y : low.y,
+                                      (corner & 4) != 0 ? high.z : low.z);
+                const glm::vec3 at = math::TransformPoint(doorWorld, local);
+                boxLow = glm::min(boxLow, at);
+                boxHigh = glm::max(boxHigh, at);
+            }
+            m_doorBoxes.push_back({boxLow - glm::vec3(0.6f, 0.5f, 0.6f), boxHigh + glm::vec3(0.6f, 0.0f, 0.6f)});
+            Door& made = world.Get<Door>(entity);
+            made.navBox = m_doorBoxes.back();
+            if (swing > 0.0f) {
+                // A leaf's position is its hinge: its doorway's middle is its box's.
+                made.middle =
+                    glm::vec3((boxLow.x + boxHigh.x) * 0.5f, door.closedPosition.y, (boxLow.z + boxHigh.z) * 0.5f);
+            }
+            DAI_TRY_ASSIGN(physics::BodyId box,
+                           m_scene.Physics().AddKinematicBox(halfExtents, (low + high) * 0.5f, transform));
+            world.Add<scene::KinematicBody>(entity, box);
+            // A door is made of what its first part with a surface is made of.
+            std::string_view surface;
+            for (const std::uint32_t index : found->second.node->parts) {
+                if (!model.parts[index].surface.empty()) {
+                    m_surfaces.surfaces.emplace(box.value, model.parts[index].surface);
+                    surface = model.parts[index].surface;
+                    break;
+                }
+            }
+            // In the acoustic scene, the door moves with its entity: closed, it muffles what is behind.
+            std::vector<glm::vec3> positions;
+            std::vector<std::uint32_t> indices;
+            for (const std::uint32_t index : found->second.node->parts) {
+                const auto first = static_cast<std::uint32_t>(positions.size());
+                positions.insert(positions.end(), model.parts[index].positions.begin(),
+                                 model.parts[index].positions.end());
+                for (const std::uint32_t vertex : model.parts[index].indices) {
+                    indices.push_back(first + vertex);
+                }
+            }
+            const glm::mat4& doorPlacement = world.Get<ecs::WorldTransform>(entity).matrix;
+            world.Add<DoorAcoustics>(
+                entity,
+                DoorAcoustics{m_scene.Sounds().AddMovableAcousticMesh(
+                                  positions, indices, audio::AcousticMaterialOf(surface.empty() ? "metal" : surface),
+                                  doorPlacement),
+                              doorPlacement});
+        }
+    }
+    return {};
+}
+
+void InteractableBuilder::LayPickups() {
+    RestPickups(m_scene.World());
+}
+
+void InteractableBuilder::Finish() {
+    ecs::World& world = m_scene.World();
+    // The rooms whose light is off as the game starts (ADR-0183); the others' switches stand at on.
+    std::vector<std::string> allCircuits;
+    world.Each<LightSwitch>(
+        [&allCircuits](ecs::Entity, const LightSwitch& lightSwitch) { allCircuits.push_back(lightSwitch.circuit); });
+    for (const std::string& circuit : allCircuits) {
+        SetCircuit(m_scene, circuit, std::ranges::find(m_darkCircuits, circuit) == m_darkCircuits.end(), false);
+    }
+    // A pair's doorway is between its two hinges (ADR-0170); its second leaf is locked and keyed as its first.
+    struct Leaf {
+        int id = 0;
+        bool second = false;
+        glm::vec3 hinge{0.0f};
+        Door first;
+    };
+    std::vector<Leaf> hinged;
+    world.Each<Door>([&hinged](ecs::Entity /*entity*/, const Door& door) {
+        if (door.swing > 0.0f) {
+            hinged.push_back({.id = door.id, .second = door.second, .hinge = door.closedPosition, .first = door});
+        }
+    });
+    world.Each<Door>([&hinged](ecs::Entity /*entity*/, Door& door) {
+        for (const Leaf& other : hinged) {
+            if (door.swing <= 0.0f || other.id != door.id || other.second == door.second) {
+                continue;
+            }
+            door.middle = (door.closedPosition + other.hinge) * 0.5f;
+            door.paired = true;
+            if (door.second) {
+                door.radius = other.first.radius;
+                door.locked = other.first.locked;
+                door.key = other.first.key;
+                door.cardReader = other.first.cardReader;
+                door.closable = other.first.closable;
+            }
+        }
+        // A leaf alone spans its doorway, from its hinge through the middle; each leaf of a pair, half of it.
+        const glm::vec3 toMiddle = door.middle - door.closedPosition;
+        door.leafLength = glm::length(glm::vec2(toMiddle.x, toMiddle.z)) * (door.paired ? 1.0f : 2.0f);
+    });
+}
+
+} // namespace game

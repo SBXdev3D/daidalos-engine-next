@@ -13,9 +13,9 @@
 #include <string>
 #include <vector>
 
-#include "Factory.hpp"
+#include "Carrier.hpp"
 
-namespace sandbox {
+namespace game {
 
 /// A puzzle of the level (ADR-0153), from an entity tagged "puzzle": its dials' positions that solve it, and what
 /// solving it does: an item given (into the inventory, or the item box when it is full), the doors whose key it
@@ -67,6 +67,6 @@ struct DialTurn {
 /// The interact key at a dial: it turns to its next position, unless its puzzle is solved or it needs an item the
 /// player does not carry; if every dial of the puzzle then shows its solution, the puzzle is solved: what the dials
 /// needed is used up, and what it gives goes into the inventory, or the item box when there is no room.
-[[nodiscard]] DialTurn TurnDial(daidalos::ecs::World& world, Player& player, daidalos::ecs::Entity dial);
+[[nodiscard]] DialTurn TurnDial(daidalos::ecs::World& world, Carrier& carrier, daidalos::ecs::Entity dial);
 
-} // namespace sandbox
+} // namespace game

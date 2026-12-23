@@ -4,6 +4,8 @@
 
 #include "Balance.hpp"
 
+#include <game/world/Inventory.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -11,7 +13,6 @@
 #include "Breeds.hpp"
 #include "Combat.hpp"
 #include "Factory.hpp"
-#include "Inventory.hpp"
 #include "Wounds.hpp"
 
 namespace sandbox {
@@ -146,22 +147,12 @@ struct Walk {
 
 } // namespace
 
-bool OnDifficulty(std::string_view tagged, bool hard) {
-    if (tagged == kHard) {
-        return hard;
-    }
-    if (tagged == kNormal) {
-        return !hard;
-    }
-    return true;
-}
-
 int BlowTaken(int damage, bool hard) {
     return hard ? static_cast<int>(std::ceil(static_cast<float>(damage) * kHardBlows)) : damage;
 }
 
 Playthrough PlayThrough(std::span<const RoomStock> route, const PlayStyle& style, bool hard) {
-    const ItemDef* firstAid = FindItem("first_aid");
+    const game::ItemDef* firstAid = game::FindItem("first_aid");
     const Player start;
     Walk walk{.style = style, .hard = hard, .firstAidHeals = firstAid != nullptr ? firstAid->amount : 0, .result = {}};
     walk.result.health = start.health;

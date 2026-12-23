@@ -1,6 +1,6 @@
 # What every game shares (ADR-0140): the shell of menus, options, loading, saves' keys, photo mode and captions, the
-# controls that players rebind, the flashlight's beam, and the house's mind (ADR-0194). The factory (apps/sandbox) and the manor (apps/manor) are
-# its rules.
+# controls that players rebind, the flashlight's beam, the house's mind (ADR-0194), and what someone who explores a level
+# carries and uses (ADR-0202). The factory (apps/sandbox) and the manor (apps/manor) are its rules.
 add_library(game STATIC
     include/game/Controls.hpp
     include/game/Credits.hpp
@@ -10,6 +10,19 @@ add_library(game STATIC
     include/game/Menus.hpp
     include/game/PhotoMode.hpp
     include/game/Shell.hpp
+    include/game/world/Carrier.hpp
+    include/game/world/Files.hpp
+    include/game/world/FilesScreen.hpp
+    include/game/world/Interactables.hpp
+    include/game/world/Inventory.hpp
+    include/game/world/InventoryScreen.hpp
+    include/game/world/Map.hpp
+    include/game/world/MapScreen.hpp
+    include/game/world/Puzzles.hpp
+    include/game/world/Saves.hpp
+    include/game/world/TagValues.hpp
+    include/game/world/TypewriterScreen.hpp
+    include/game/world/Use.hpp
     src/Controls.cpp
     src/Credits.cpp
     src/Flashlight.cpp
@@ -17,7 +30,19 @@ add_library(game STATIC
     src/Interface.cpp
     src/Menus.cpp
     src/PhotoMode.cpp
-    src/Shell.cpp)
+    src/Shell.cpp
+    src/world/Carrier.cpp
+    src/world/Files.cpp
+    src/world/FilesScreen.cpp
+    src/world/Interactables.cpp
+    src/world/Inventory.cpp
+    src/world/InventoryScreen.cpp
+    src/world/Map.cpp
+    src/world/MapScreen.cpp
+    src/world/Puzzles.cpp
+    src/world/Saves.cpp
+    src/world/TypewriterScreen.cpp
+    src/world/Use.cpp)
 target_include_directories(game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(game PUBLIC daidalos::app daidalos::scene)
 target_compile_definitions(game PRIVATE DAI_VERSION="${PROJECT_VERSION}")

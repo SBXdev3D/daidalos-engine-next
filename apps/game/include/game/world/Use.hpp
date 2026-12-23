@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace sandbox {
+namespace game {
 
 /// What the action button does to the thing it is used on (ADR-0180), which the screen says beside the button's name.
 enum class UseKind : std::uint8_t {
@@ -96,4 +96,4 @@ struct Use {
     glm::vec3 place{0.0f};
 };
 
-} // namespace sandbox
+} // namespace game

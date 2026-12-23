@@ -2,15 +2,14 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <game/world/Map.hpp>
 #include <gtest/gtest.h>
 
 #include <array>
 #include <vector>
 
-#include "Map.hpp"
-
-using sandbox::MapRoom;
-using sandbox::RoomShade;
+using game::MapRoom;
+using game::RoomShade;
 
 namespace {
 
@@ -27,30 +26,30 @@ std::vector<MapRoom> House() {
 } // namespace
 
 TEST(MapTest, ARoomShowsByWhatThePlayerKnows) {
-    EXPECT_EQ(sandbox::ShadeOf(false, false, true), RoomShade::Hidden);
-    EXPECT_EQ(sandbox::ShadeOf(false, true, true), RoomShade::Unvisited);
-    EXPECT_EQ(sandbox::ShadeOf(true, false, true), RoomShade::ItemsLeft);
-    EXPECT_EQ(sandbox::ShadeOf(true, true, false), RoomShade::Cleared);
+    EXPECT_EQ(game::ShadeOf(false, false, true), RoomShade::Hidden);
+    EXPECT_EQ(game::ShadeOf(false, true, true), RoomShade::Unvisited);
+    EXPECT_EQ(game::ShadeOf(true, false, true), RoomShade::ItemsLeft);
+    EXPECT_EQ(game::ShadeOf(true, true, false), RoomShade::Cleared);
 }
 
 TEST(MapTest, ThePlayerIsInTheSmallestRoomAndOnItsFloor) {
     const std::vector<MapRoom> house = House();
-    ASSERT_NE(sandbox::RoomAt(house, {15.0f, 1.0f, 5.0f}), nullptr);
-    EXPECT_EQ(sandbox::RoomAt(house, {15.0f, 1.0f, 5.0f})->id, "kitchen");
-    EXPECT_EQ(sandbox::RoomAt(house, {15.0f, 5.0f, 5.0f})->id, "bedroom");
-    EXPECT_EQ(sandbox::RoomAt(house, {50.0f, 1.0f, 5.0f}), nullptr);
+    ASSERT_NE(game::RoomAt(house, {15.0f, 1.0f, 5.0f}), nullptr);
+    EXPECT_EQ(game::RoomAt(house, {15.0f, 1.0f, 5.0f})->id, "kitchen");
+    EXPECT_EQ(game::RoomAt(house, {15.0f, 5.0f, 5.0f})->id, "bedroom");
+    EXPECT_EQ(game::RoomAt(house, {50.0f, 1.0f, 5.0f}), nullptr);
     // In the hall: on the ground floor at its floor, on the upper floor on its landing.
-    EXPECT_EQ(sandbox::FloorAt(house, {5.0f, 0.1f, 5.0f}), 0);
-    EXPECT_EQ(sandbox::FloorAt(house, {5.0f, 4.1f, 5.0f}), 1);
-    EXPECT_EQ(sandbox::FloorAt(house, {5.0f, -4.0f, 5.0f}), -1);
-    EXPECT_EQ(sandbox::Floors(house), (std::vector<int>{-1, 0, 1}));
+    EXPECT_EQ(game::FloorAt(house, {5.0f, 0.1f, 5.0f}), 0);
+    EXPECT_EQ(game::FloorAt(house, {5.0f, 4.1f, 5.0f}), 1);
+    EXPECT_EQ(game::FloorAt(house, {5.0f, -4.0f, 5.0f}), -1);
+    EXPECT_EQ(game::Floors(house), (std::vector<int>{-1, 0, 1}));
 }
 
 TEST(MapTest, TheMapFitsItsAreaNorthUp) {
     const std::vector<MapRoom> house = House();
     const std::array<const MapRoom*, 2> ground{&house[0], &house[1]};
     // 20 m across and 10 m deep, into 400 by 400: 20 a metre, centred down.
-    const sandbox::MapView view = sandbox::FitMap(ground, {100.0f, 100.0f}, {400.0f, 400.0f});
+    const game::MapView view = game::FitMap(ground, {100.0f, 100.0f}, {400.0f, 400.0f});
     EXPECT_FLOAT_EQ(view.scale, 20.0f);
     EXPECT_EQ(view.ToScreen(0.0f, 0.0f), glm::vec2(100.0f, 200.0f));
     EXPECT_EQ(view.ToScreen(20.0f, 10.0f), glm::vec2(500.0f, 400.0f));

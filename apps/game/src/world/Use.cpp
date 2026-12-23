@@ -2,15 +2,14 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Use.hpp"
-
+#include <game/world/Use.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -105,4 +104,4 @@ bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& hig
            at.y <= high.y - kOnTop;
 }
 
-} // namespace sandbox
+} // namespace game

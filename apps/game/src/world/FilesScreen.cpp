@@ -2,18 +2,15 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "FilesScreen.hpp"
-
 #include <game/Menus.hpp>
+#include <game/world/Files.hpp>
+#include <game/world/FilesScreen.hpp>
 
 #include <algorithm>
 #include <format>
 #include <vector>
 
-#include "Factory.hpp"
-#include "Files.hpp"
-
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -38,12 +35,6 @@ constexpr glm::vec4 kPaper{0.63f, 0.56f, 0.42f, 0.96f};
 constexpr glm::vec4 kInk{0.07f, 0.05f, 0.04f, 1.0f};
 constexpr glm::vec4 kFaintInk{0.07f, 0.05f, 0.04f, 0.6f};
 
-Player* FindPlayer(scene::Scene& scene) {
-    Player* found = nullptr;
-    scene.World().Each<Player>([&found](ecs::Entity /*entity*/, Player& player) { found = &player; });
-    return found;
-}
-
 } // namespace
 
 void FilesScreen::Open(std::string_view file) {
@@ -51,20 +42,16 @@ void FilesScreen::Open(std::string_view file) {
     m_page = 0;
 }
 
-bool FilesScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, scene::Scene& scene) {
-    Player* player = FindPlayer(scene);
-    if (player == nullptr) {
-        return true;
-    }
+bool FilesScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, const Carrier& carrier) {
     const glm::vec2 size = canvas.Size();
-    game::DarkenScreen(canvas, 0.8f);
-    game::DrawTitle(canvas, hud, T(hud, "files.title"), 110.0f, 70.0f, glm::vec4(1.0f));
-    if (player->files.empty()) {
-        game::DrawLine(canvas, hud, T(hud, "files.none"), 400.0f);
+    DarkenScreen(canvas, 0.8f);
+    DrawTitle(canvas, hud, T(hud, "files.title"), 110.0f, 70.0f, glm::vec4(1.0f));
+    if (carrier.files.empty()) {
+        DrawLine(canvas, hud, T(hud, "files.none"), 400.0f);
         return ui.Button(T(hud, "inventory.close"), {{(size.x - kListWidth) * 0.5f, 520.0f}, {kListWidth, kRowHeight}});
     }
-    if (std::ranges::find(player->files, m_file) == player->files.end()) {
-        m_file = player->files.back();
+    if (std::ranges::find(carrier.files, m_file) == carrier.files.end()) {
+        m_file = carrier.files.back();
         m_page = 0;
     }
 
@@ -94,7 +81,7 @@ bool FilesScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud
 
     // The files read, the first found first.
     float row = kTop;
-    for (const std::string& id : player->files) {
+    for (const std::string& id : carrier.files) {
         std::string label(T(hud, FileTitleKey(id)));
         if (id == m_file) {
             label.insert(0, "> ");
@@ -120,4 +107,4 @@ bool FilesScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud
     return ui.Button(T(hud, "inventory.close"), {{kMargin, kButtonsTop}, {kListWidth, kRowHeight}});
 }
 
-} // namespace sandbox
+} // namespace game

@@ -14,10 +14,12 @@
 
 #include <game/Flashlight.hpp>
 #include <game/House.hpp>
+#include <game/world/Carrier.hpp>
+#include <game/world/Interactables.hpp>
+#include <game/world/Saves.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -25,13 +27,9 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "Controls.hpp"
-#include "Inventory.hpp"
-#include "Map.hpp"
-#include "Use.hpp"
 
 namespace sandbox {
 
@@ -42,6 +40,26 @@ using game::FlashlightBrightness;
 using game::FlashlightState;
 using game::kLowBattery;
 using game::SwayFlashlight;
+
+// What the player carries, and the things of a level they use, are too (ADR-0202).
+using game::BodySurfaces;
+using game::HandDoor;
+using game::HasKey;
+using game::InSafeRoom;
+using game::InteractionRules;
+using game::Inventory;
+using game::ItemStack;
+using game::kMostSlots;
+using game::kPouchSlots;
+using game::kStartSlots;
+using game::MapRoom;
+using game::Pickup;
+using game::PickupKind;
+using game::ReadSaveSummary;
+using game::SavedSlots;
+using game::SaveSummary;
+using game::Use;
+using game::UseKind;
 
 // The demo game, on the level of the original Daidalos demo (docs/DEMO.md). What is here belongs to
 // this game, not to the engine.
@@ -91,8 +109,6 @@ struct ParticleEffects {
     daidalos::rhi::TextureHandle bloodPool;
 };
 
-/// What the level's bodies are made of, by body, from their materials' surface (ADR-0053): "concrete",
-/// "metal", "wood", "glass". A body that is not here is of no known surface. A component of the camera entity.
 /// Saves the factory as it is: the engine's part, then the player, the pickups left, the doors and the zombies
 /// (ADR-0072).
 [[nodiscard]] daidalos::core::Result<void> SaveGame(daidalos::scene::Scene& scene, const std::filesystem::path& file);
@@ -102,18 +118,6 @@ struct ParticleEffects {
 /// The sound of a shot landing on a surface (ADR-0067), where it lands; the player holds the sounds.
 void PlayImpact(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, std::string_view surface,
                 const glm::vec3& position);
-
-struct BodySurfaces {
-    std::unordered_map<std::uint32_t, std::string> surfaces;
-
-    [[nodiscard]] std::string_view Of(daidalos::physics::BodyId body) const {
-        const auto found = surfaces.find(body.value);
-        return found == surfaces.end() ? std::string_view{} : std::string_view(found->second);
-    }
-};
-
-/// Slots of the item box (ADR-0150).
-inline constexpr std::size_t kBoxSlots = 48;
 
 /// Meters walked between two footsteps, unless a view sets its own stride: the original demo's.
 inline constexpr float kStepDistance = 2.45f;
@@ -162,25 +166,16 @@ struct Movement {
     bool runsForward = false;
 };
 
-/// The player's state, as a component of the camera entity.
-struct Player {
-    daidalos::physics::CharacterHandle character;
-    /// Where the feet were after the last two fixed steps: the camera draws in between.
+/// The player's state, as a component of the camera entity: who carries and explores (ADR-0202), and the factory's own
+/// player, who moves, sees and fights.
+struct Player : game::Carrier {
+    /// Where the feet were before the last fixed step: the camera draws in between.
     glm::vec3 previousFeet{0.0f};
-    glm::vec3 feet{0.0f};
     float verticalSpeed = 0.0f;
     float eyeHeight = 1.5f;
     bool crouching = false;
-    /// Presses last one frame, and fixed steps do not run on every frame: they wait here.
+    /// A press lasts one frame, and fixed steps do not run on every frame: it waits here.
     bool jumpPressed = false;
-    bool interactPressed = false;
-    /// What the action button would be used on now (ADR-0180), and the door it was just used on, which the doors'
-    /// step opens or closes.
-    Use use;
-    daidalos::ecs::Entity usedDoor;
-    /// What lies in the level is taken with the action button, not by walking up to it.
-    bool takesByHand = false;
-    float yaw = 0.0f;
     float pitch = 0.0f;
     int health = 80;
     int armor = 0;
@@ -203,7 +198,6 @@ struct Player {
     bool drawWanted = false;
     /// The trigger that drew it is still held: it fires once let go and pulled again.
     bool drawnByTrigger = false;
-    bool dead = false;
     /// Seconds left of the flash of a wound.
     float hurtTime = 0.0f;
     /// Where the last wound came from, in the world, while its side shows (ADR-0085, ADR-0187).
@@ -216,9 +210,6 @@ struct Player {
     float sinceShot = 10.0f;
     int kills = 0;
     int zombieCount = 0;
-    /// Pickups taken, out of those the level had (ADR-0084).
-    int items = 0;
-    int itemCount = 0;
     /// The player reached the way out: a sequence's "exit" event (ADR-0084).
     bool escaped = false;
     bool hasFlashlight = false;
@@ -227,8 +218,6 @@ struct Player {
     FlashlightState torch;
     /// Its beam's candela on a full battery: the game's (ADR-0187).
     float flashlightCandela = 0.0f;
-    /// The loose object in the player's hands (ADR-0073), carried in front of the eyes; firing throws it.
-    daidalos::physics::BodyId held;
     /// Fire was pressed while holding: the object is thrown, and the weapon waits for the next press.
     bool throwPressed = false;
     /// Where the camera looked last frame, from which the beam's lag follows a turn.
@@ -240,7 +229,6 @@ struct Player {
     float muzzleFlashTime = 0.0f;
     /// Seconds of smoke left in the barrel of the weapon in hand: each shot adds some, and it cools.
     float barrelHeat = 0.0f;
-    bool hasRedCard = false;
     /// What another game's view changes (ADR-0145): the manor's third person fires only while aiming, at the point its
     /// camera's centre sees, with a spread its reticle sets, and walks slower while it aims. The factory leaves them.
     bool mayFire = true;
@@ -282,35 +270,6 @@ struct Player {
     float stride = kStepDistance;
     /// How fast the body goes across the ground, which Movement::acceleration brings to the speed asked for.
     glm::vec3 walkVelocity{0.0f};
-    /// The keys the player carries, by name (ADR-0141), which open the doors that name them. With an inventory, they
-    /// are its keys.
-    std::vector<std::string> keys;
-    /// The manor's inventory (ADR-0150), or none in the factory, whose pickups are used as they are taken. The
-    /// weapons it holds are the ones owned, its rounds their reserves.
-    std::optional<Inventory> inventory;
-    /// What the item boxes hold: one store, whichever box of the house opens it.
-    Inventory box{kBoxSlots};
-    /// The player opened an item box on the last step, or asked for the inventory: the game's screen shows it.
-    bool atBox = false;
-    bool wantsInventory = false;
-    /// The slot to inspect as the inventory opens, for captures that send no input.
-    std::optional<std::size_t> inspectSlot;
-    /// The map (ADR-0151): the level's rooms, those the player has been in, and the floors whose map they found. The
-    /// player asked for it on the last step.
-    std::vector<MapRoom> mapRooms;
-    std::vector<std::string> visitedRooms;
-    std::vector<int> maps;
-    bool wantsMap = false;
-    /// The player sat down at a typewriter on the last step (ADR-0152).
-    bool atTypewriter = false;
-    /// The files read (ADR-0166): notes and letters, by their names, the first found first. The player asked for
-    /// them on the last step, or read one, which the files' screen opens on.
-    std::vector<std::string> files;
-    bool wantsFiles = false;
-    std::string openFile;
-    /// Last thing that happened, and how long it stays on screen, in seconds.
-    std::string message;
-    float messageTime = 0.0f;
     /// A shake of the gamepad asked for since the last frame (ADR-0076): a shot, a wound. The strongest wins.
     struct Kick {
         float low = 0.0f;
@@ -367,23 +326,9 @@ void SettleEyes(float& height, float& velocity, float target, float frequency, f
 /// running goes forward, all of it ahead and none sideways or back.
 [[nodiscard]] float RunShare(const glm::vec3& wish, const glm::vec3& facing, const Movement& movement);
 
-/// Whether the player carries a key.
-[[nodiscard]] inline bool HasKey(const Player& player, std::string_view key) {
-    return std::ranges::find(player.keys, key) != player.keys.end();
-}
-
-/// The inventory's sizes (ADR-0150, ADR-0184): its slots at first, three rows of three; those each hip pouch adds, a
-/// row; the most it grows to; and the item box's.
-inline constexpr std::size_t kStartSlots = 9;
-inline constexpr std::size_t kPouchSlots = 3;
-inline constexpr std::size_t kMostSlots = 15;
-
-/// The slots of an inventory read from a saved game: those a game starts with at least, and whole rows, for a game
-/// saved when there were six and a pouch gave two (before ADR-0184).
-[[nodiscard]] constexpr std::size_t SavedSlots(std::size_t saved) {
-    const std::size_t slots = saved > kStartSlots ? saved : kStartSlots;
-    return slots + ((kPouchSlots - (slots % kPouchSlots)) % kPouchSlots);
-}
+/// The inventory's item a weapon is, and the weapon an item is, if it is one.
+[[nodiscard]] std::string_view ItemOf(WeaponKind weapon);
+[[nodiscard]] std::optional<WeaponKind> WeaponOf(std::string_view item);
 
 /// Keeps the player's weapons and keys to what the inventory holds (ADR-0150): the rounds a reload took from a
 /// weapon's reserve leave the inventory, a weapon is owned while it is carried, and the keys are its keys. Nothing
@@ -397,16 +342,6 @@ bool UseItem(Player& player, std::size_t slot);
 /// does for tests; returns what did not fit. "map.<floor>" gives a floor's map, "room.<id>" a room been in
 /// (ADR-0151), and "pouch" a hip pouch's slots.
 std::string GiveItems(Player& player, std::string_view list);
-
-/// A door as the map shows it (ADR-0151): where it is, and the key that still locks it, if any.
-struct MapDoor {
-    glm::vec3 position{0.0f};
-    bool locked = false;
-    std::string key;
-};
-/// The level's doors, and where its pickups still are, for the map.
-[[nodiscard]] std::vector<MapDoor> MapDoors(daidalos::scene::Scene& scene);
-[[nodiscard]] std::vector<glm::vec3> PickupPlaces(daidalos::scene::Scene& scene);
 
 /// Asks for a shake of the gamepad, unless a stronger one is asked for already this frame.
 void Kick(Player& player, float low, float high, float seconds);
@@ -457,32 +392,8 @@ struct Settings {
     bool savesTakeRibbons = false;
 };
 
-/// Whether a point is in a save room (ADR-0152).
-[[nodiscard]] bool InSafeRoom(const Player& player, const glm::vec3& point);
-
-/// What a saved game says of itself, for a list of saves: the room it was made in, and when.
-struct SaveSummary {
-    std::string room;
-    std::string when;
-    /// The difficulty it was played on (ADR-0167): the level is built for it before the save is put back.
-    bool hard = false;
-};
-[[nodiscard]] std::optional<SaveSummary> ReadSaveSummary(const std::filesystem::path& file);
-
 /// Makes the flashlight fail for this long: it stutters and dies at random, as scripted scares want.
 void FailFlashlight(Player& player, float seconds);
-
-/// What the house's events (ADR-0195) do with the factory's rules: a circuit switched as if seen (ADR-0183); a door on
-/// hinges opened by hand, where it is, whether it is open and whether a lock or a scene holds it; and such a door
-/// moved by no one, on the doors' next step, as a hand would but onto no one: opened, closed, or slammed.
-void SwitchCircuit(daidalos::scene::Scene& scene, std::string_view circuit, bool on);
-struct HandDoor {
-    glm::vec3 middle{0.0f};
-    bool open = false;
-    bool shut = false;
-};
-[[nodiscard]] std::optional<HandDoor> HandDoorOf(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity);
-void MoveDoor(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, bool open, bool slam);
 
 /// A sound that does not stop the game when it is missing, because the game can be played without it.
 /// The name is a file of Factory/Sounds.

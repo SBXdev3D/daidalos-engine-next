@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <game/world/Use.hpp>
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
@@ -12,17 +13,15 @@
 #include <span>
 #include <vector>
 
-#include "Use.hpp"
-
 namespace {
 
-using sandbox::GoesThrough;
-using sandbox::InFurniture;
-using sandbox::InLeafsWay;
-using sandbox::InReach;
-using sandbox::OpenLeaf;
-using sandbox::Usable;
-using sandbox::UseKind;
+using game::GoesThrough;
+using game::InFurniture;
+using game::InLeafsWay;
+using game::InReach;
+using game::OpenLeaf;
+using game::Usable;
+using game::UseKind;
 
 constexpr glm::vec3 kEye{0.0f, 1.6f, 0.0f};
 constexpr glm::vec3 kAhead{0.0f, 0.0f, -1.0f};
