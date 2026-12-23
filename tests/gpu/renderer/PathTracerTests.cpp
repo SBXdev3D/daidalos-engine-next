@@ -2062,26 +2062,52 @@ TEST_F(DarkCorridorTest, DISABLED_TimeNewRaysWhileTurningAt1080p) {
 
 TEST_F(PathTracerTest, BouncesWeighSeveralLights) {
     // In the room of a thousand lights, each surface a ray bounces off picks one light among a few, weighed by
-    // what each would send it (ADR-0045): with one, the bounce is noisier, and the denoised image farther
-    // from the path tracer's.
+    // what each would send it (ADR-0045): with one, the bounce is noisier. The noise is each pixel's variance from
+    // frame to frame, before the denoiser and once the cache has filled, with the same random numbers either way.
+    // The denoised images do not tell them apart (ADR-0201).
     const SceneView room = RoomOfLights(m_cube, [this](const MaterialDesc& desc) { return Material(desc); });
     constexpr rhi::Extent kExtent{96, 96};
-    const Image traced = Trace(room, kExtent, {.maxBounces = 8, .seed = 31, .jitter = false}, 512);
-    std::map<std::uint32_t, float> flips;
-    for (const std::uint32_t candidates : {1U, 2U, 4U, 8U}) {
+    constexpr std::uint32_t kFrames = 32;
+    const auto noise = [&](std::uint32_t candidates) {
         core::Result<renderer::GlobalIllumination> created = renderer::GlobalIllumination::Create(Device());
-        ASSERT_TRUE(created.has_value());
-        const Image denoised = Rasterize(
-            room, kExtent,
-            {.frames = 32, .denoise = true, .indirect = &*created, .warmup = 4, .gi = {.lightCandidates = candidates}});
-        flips[candidates] = Flip(traced, denoised, kExtent);
-        RecordProperty("candidates" + std::to_string(candidates), std::to_string(flips[candidates]));
-    }
-    // Measured on an RTX 3090: 0.141 with one, 0.127 with two, 0.136 with four, 0.126 with eight. Since rays that
-    // travel farther than a cache cell read the cache (ADR-0137), fewer hits are lit, and the choice matters less
-    // than it did (0.173 to 0.131).
-    EXPECT_LT(flips[8], flips[1]);
-    EXPECT_LT(flips[4], 0.15f);
+        EXPECT_TRUE(created.has_value());
+        std::vector<double> sums(std::size_t{kExtent.width} * kExtent.height, 0.0);
+        std::vector<double> squares(sums.size(), 0.0);
+        m_frameIndex = 0;
+        (void)Rasterize(room, kExtent,
+                        {.frames = kFrames,
+                         .indirect = &*created,
+                         .warmup = 48,
+                         .gi = {.lightCandidates = candidates},
+                         .eachFrame = [&](const Image& image, std::uint32_t /*frame*/) {
+                             for (std::size_t pixel = 0; pixel < image.size(); ++pixel) {
+                                 const double light = Luminance(image[pixel]);
+                                 sums[pixel] += light;
+                                 squares[pixel] += light * light;
+                             }
+                         }});
+        double variance = 0.0;
+        for (std::size_t pixel = 0; pixel < sums.size(); ++pixel) {
+            const double mean = sums[pixel] / kFrames;
+            variance += squares[pixel] / kFrames - mean * mean;
+        }
+        variance /= static_cast<double>(sums.size());
+        RecordProperty("noise" + std::to_string(candidates), std::to_string(variance));
+        return variance;
+    };
+    // Measured on lavapipe: 0.1179 with one, 0.1165 with two, 0.1134 with four, 0.1104 with eight, the direct
+    // light's own noise included; in the same order from two other starts of the random numbers.
+    const double one = noise(1);
+    EXPECT_LT(noise(4), one);
+    EXPECT_LT(noise(8), one);
+
+    // With the default, the denoised image is near the path tracer's.
+    const Image traced = Trace(room, kExtent, {.maxBounces = 8, .seed = 31, .jitter = false}, 512);
+    core::Result<renderer::GlobalIllumination> created = renderer::GlobalIllumination::Create(Device());
+    ASSERT_TRUE(created.has_value());
+    const Image denoised =
+        Rasterize(room, kExtent, {.frames = 32, .denoise = true, .indirect = &*created, .warmup = 4, .gi = {}});
+    EXPECT_LT(Flip(traced, denoised, kExtent), 0.15f);
 }
 
 namespace {
