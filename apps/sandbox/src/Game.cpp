@@ -263,8 +263,7 @@ public:
             }
             m_settings.savesTakeRibbons = hard;
             core::Result<ecs::Entity> player = sandbox::BuildLevel(target, *level, levelPath,
-                                                                   {.content = m_options.content,
-                                                                    .cachePaths = m_options.cachePaths,
+                                                                   {.cachePaths = m_options.cachePaths,
                                                                     .inventory = m_options.inventory,
                                                                     .hard = hard,
                                                                     .takeByHand = m_options.takeByHand,
@@ -295,7 +294,7 @@ public:
                     start.emplace(transform.translation, player.yaw);
                 });
             if (start) {
-                sandbox::AddEffectShowcase(target, m_levelPath, start->first, start->second);
+                sandbox::AddEffectShowcase(target, start->first, start->second);
             }
         }
         return {};

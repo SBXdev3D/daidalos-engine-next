@@ -134,7 +134,7 @@
     },
     {
       "id": 17,
-      "model": "metal_toolbox/metal_toolbox.gltf",
+      "model": "../../Shared/Props/metal_toolbox/metal_toolbox.gltf",
       "name": "metal_toolbox",
       "transform": {
         "translation": [10.5, 0, -8]

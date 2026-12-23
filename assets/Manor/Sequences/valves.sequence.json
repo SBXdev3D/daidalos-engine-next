@@ -4,7 +4,7 @@
     {
       "at": 0.0,
       "sound": {
-        "clip": "Factory/Sounds/Physics/hit_metal_heavy_1.wav",
+        "clip": "Shared/Sounds/Physics/hit_metal_heavy_1.wav",
         "entity": "Valve steam",
         "volume": 2.0
       }
@@ -19,7 +19,7 @@
     {
       "at": 0.15,
       "particles": {
-        "effect": "Factory/Effects/steam_vent.effect.json",
+        "effect": "Shared/Effects/steam_vent.effect.json",
         "entity": "Valve steam",
         "count": 160
       }
@@ -27,7 +27,7 @@
     {
       "at": 0.3,
       "particles": {
-        "effect": "Factory/Effects/steam_vent.effect.json",
+        "effect": "Shared/Effects/steam_vent.effect.json",
         "entity": "Valve steam out",
         "count": 45
       }
@@ -35,7 +35,7 @@
     {
       "at": 0.15,
       "sound": {
-        "clip": "Factory/Sounds/Ambience/steam.wav",
+        "clip": "Shared/Sounds/Ambience/steam.wav",
         "entity": "Valve steam",
         "volume": 1.4
       }
@@ -43,7 +43,7 @@
     {
       "at": 0.5,
       "sound": {
-        "clip": "Factory/Sounds/Physics/hit_metal_heavy_3.wav",
+        "clip": "Shared/Sounds/Physics/hit_metal_heavy_3.wav",
         "entity": "Valve steam",
         "volume": 1.6
       }
@@ -51,7 +51,7 @@
     {
       "at": 0.9,
       "particles": {
-        "effect": "Factory/Effects/steam_vent.effect.json",
+        "effect": "Shared/Effects/steam_vent.effect.json",
         "entity": "Valve steam",
         "count": 160
       }
@@ -59,7 +59,7 @@
     {
       "at": 1.1,
       "particles": {
-        "effect": "Factory/Effects/steam_vent.effect.json",
+        "effect": "Shared/Effects/steam_vent.effect.json",
         "entity": "Valve steam out",
         "count": 30
       }
@@ -67,7 +67,7 @@
     {
       "at": 1.6,
       "sound": {
-        "clip": "Factory/Sounds/Doors/unlock_1.wav",
+        "clip": "Shared/Sounds/Doors/unlock_1.wav",
         "entity": "Chapel door lock",
         "volume": 2.4
       }

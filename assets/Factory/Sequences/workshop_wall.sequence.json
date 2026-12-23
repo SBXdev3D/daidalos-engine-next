@@ -4,7 +4,7 @@
     {
       "at": 0.0,
       "sound": {
-        "clip": "Factory/Sounds/zombie_groan1.wav",
+        "clip": "Shared/Sounds/zombie_groan1.wav",
         "volume": 1.0,
         "ducking": 0.3,
         "entity": "Drill press 01",

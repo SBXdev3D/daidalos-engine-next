@@ -122,12 +122,12 @@ TEST_F(AssetLibraryTest, EveryFactoryEffectFileLoads) {
     AssetLibrary library(*m_renderer, DAI_PROJECT_ASSET_DIR);
     std::size_t count = 0;
     for (const auto& entry :
-         std::filesystem::directory_iterator(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Factory" / "Effects")) {
+         std::filesystem::directory_iterator(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared" / "Effects")) {
         const std::string name = entry.path().filename().string();
         if (!name.ends_with(".effect.json")) {
             continue; // The effects' images.
         }
-        const core::Result<scene::ParticleEffectAsset> effect = library.LoadParticleEffect("Factory/Effects/" + name);
+        const core::Result<scene::ParticleEffectAsset> effect = library.LoadParticleEffect("Shared/Effects/" + name);
         EXPECT_TRUE(effect.has_value()) << name << ": " << core::Format(effect.error());
         ++count;
     }
@@ -138,13 +138,13 @@ TEST_F(AssetLibraryTest, EveryFactoryRibbonFileLoads) {
     AssetLibrary library(*m_renderer, DAI_PROJECT_ASSET_DIR);
     std::size_t count = 0;
     for (const auto& entry :
-         std::filesystem::directory_iterator(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Factory" / "Effects")) {
+         std::filesystem::directory_iterator(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared" / "Effects")) {
         const std::string name = entry.path().filename().string();
         if (!name.ends_with(".ribbon.json")) {
             continue;
         }
         const core::Result<std::shared_ptr<const scene::RibbonEffect>> ribbon =
-            library.LoadRibbonEffect("Factory/Effects/" + name);
+            library.LoadRibbonEffect("Shared/Effects/" + name);
         EXPECT_TRUE(ribbon.has_value()) << name << ": " << core::Format(ribbon.error());
         ++count;
     }
@@ -154,9 +154,9 @@ TEST_F(AssetLibraryTest, EveryFactoryRibbonFileLoads) {
 TEST_F(AssetLibraryTest, AMeshEffectDrawsItsModelsFirstPart) {
     AssetLibrary library(*m_renderer, DAI_PROJECT_ASSET_DIR);
     const core::Result<scene::ParticleEffectAsset> casings =
-        library.LoadParticleEffect("Factory/Effects/shell_casings.effect.json");
+        library.LoadParticleEffect("Shared/Effects/shell_casings.effect.json");
     ASSERT_TRUE(casings.has_value()) << core::Format(casings.error());
-    const core::Result<const scene::Model*> model = library.LoadModel("Factory/Effects/Meshes/casing.glb");
+    const core::Result<const scene::Model*> model = library.LoadModel("Shared/Effects/Meshes/casing.glb");
     ASSERT_TRUE(model.has_value());
     ASSERT_FALSE((*model)->parts.empty());
     EXPECT_EQ(library.ModelCount(), 1U) << "the effect loaded it once";

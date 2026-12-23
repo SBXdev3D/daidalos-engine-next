@@ -456,7 +456,7 @@ void PrepareHouseEvents(scene::Scene& scene) {
             std::vector<std::string> clips;
             if (event.act == HouseAct::Steps && event.clip.empty()) {
                 for (int step = 1; step <= kSteps; ++step) {
-                    clips.push_back(std::format("Factory/Sounds/Surfaces/step_wood_{}.wav", step));
+                    clips.push_back(std::format("Shared/Sounds/Surfaces/step_wood_{}.wav", step));
                 }
             } else if (!event.clip.empty()) {
                 clips.push_back(event.clip);

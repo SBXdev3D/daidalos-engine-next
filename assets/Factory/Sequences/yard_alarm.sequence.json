@@ -11,7 +11,7 @@
     {
       "at": 0.0,
       "sound": {
-        "clip": "Factory/Sounds/alarm.wav",
+        "clip": "Shared/Sounds/alarm.wav",
         "volume": 0.8,
         "ducking": 0.3,
         "caption": "caption.power_out"

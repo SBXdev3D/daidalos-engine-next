@@ -1,7 +1,8 @@
 # The level editor (ADR-0055): development builds only, since it draws its interface with the debug overlay.
 find_package(imguizmo CONFIG REQUIRED)
 
-dai_add_app(NAME editor
+# Its archive opens the starter level, not the factory (ADR-0203).
+dai_add_app(NAME editor PRODUCT engine PACKAGE_CONFIG package/editor.cfg
     SOURCES
         src/AssetBrowser.cpp
         src/AssetBrowser.hpp
@@ -60,7 +61,7 @@ endif()
 # The editor started on the factory, an effect open, for a few seconds with the validation layers on: a start
 # that crashes or logs an error fails (ADR-0114). It takes the GPU and a window.
 add_test(NAME editor.smoke
-         COMMAND editor ${DAI_SMOKE_ARGS} +renderer.validation true +editor.frames 200 +editor.effect Factory/Effects/candle.effect.json
+         COMMAND editor ${DAI_SMOKE_ARGS} +renderer.validation true +editor.frames 200 +editor.effect Shared/Effects/candle.effect.json
          WORKING_DIRECTORY $<TARGET_FILE_DIR:editor>)
 set_tests_properties(editor.smoke PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}

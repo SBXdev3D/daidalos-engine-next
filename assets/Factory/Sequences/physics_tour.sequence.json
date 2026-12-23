@@ -427,7 +427,7 @@
   {
    "at": 59.0,
    "particles": {
-    "effect": "Factory/Effects/explosion_flare.effect.json",
+    "effect": "Shared/Effects/explosion_flare.effect.json",
     "entity": "Explosions: blast A",
     "count": 1
    }
@@ -435,7 +435,7 @@
   {
    "at": 59.0,
    "particles": {
-    "effect": "Factory/Effects/explosion_fireball.effect.json",
+    "effect": "Shared/Effects/explosion_fireball.effect.json",
     "entity": "Explosions: blast A",
     "count": 9
    }
@@ -443,7 +443,7 @@
   {
    "at": 59.0,
    "sound": {
-    "clip": "Factory/Sounds/Ambience/explosion.wav",
+    "clip": "Shared/Sounds/Ambience/explosion.wav",
     "volume": 5.0,
     "entity": "Explosions: blast A"
    }
@@ -466,7 +466,7 @@
   {
    "at": 59.02,
    "particles": {
-    "effect": "Factory/Effects/explosion_sparks.effect.json",
+    "effect": "Shared/Effects/explosion_sparks.effect.json",
     "entity": "Explosions: blast A",
     "count": 160
    }
@@ -474,7 +474,7 @@
   {
    "at": 59.02,
    "particles": {
-    "effect": "Factory/Effects/explosion_debris.effect.json",
+    "effect": "Shared/Effects/explosion_debris.effect.json",
     "entity": "Explosions: blast A",
     "count": 24
    }
@@ -482,7 +482,7 @@
   {
    "at": 59.05,
    "particles": {
-    "effect": "Factory/Effects/explosion_shock.effect.json",
+    "effect": "Shared/Effects/explosion_shock.effect.json",
     "entity": "Explosions: blast A",
     "count": 70
    }
@@ -490,7 +490,7 @@
   {
    "at": 59.15,
    "particles": {
-    "effect": "Factory/Effects/explosion_smoke.effect.json",
+    "effect": "Shared/Effects/explosion_smoke.effect.json",
     "entity": "Explosions: blast A",
     "count": 14
    }
@@ -498,7 +498,7 @@
   {
    "at": 63.4,
    "particles": {
-    "effect": "Factory/Effects/explosion_flare.effect.json",
+    "effect": "Shared/Effects/explosion_flare.effect.json",
     "entity": "Explosions: blast B",
     "count": 1
    }
@@ -506,7 +506,7 @@
   {
    "at": 63.4,
    "particles": {
-    "effect": "Factory/Effects/explosion_fireball.effect.json",
+    "effect": "Shared/Effects/explosion_fireball.effect.json",
     "entity": "Explosions: blast B",
     "count": 9
    }
@@ -514,7 +514,7 @@
   {
    "at": 63.4,
    "sound": {
-    "clip": "Factory/Sounds/Ambience/explosion.wav",
+    "clip": "Shared/Sounds/Ambience/explosion.wav",
     "volume": 5.0,
     "entity": "Explosions: blast B"
    }
@@ -537,7 +537,7 @@
   {
    "at": 63.42,
    "particles": {
-    "effect": "Factory/Effects/explosion_sparks.effect.json",
+    "effect": "Shared/Effects/explosion_sparks.effect.json",
     "entity": "Explosions: blast B",
     "count": 160
    }
@@ -545,7 +545,7 @@
   {
    "at": 63.42,
    "particles": {
-    "effect": "Factory/Effects/explosion_debris.effect.json",
+    "effect": "Shared/Effects/explosion_debris.effect.json",
     "entity": "Explosions: blast B",
     "count": 24
    }
@@ -553,7 +553,7 @@
   {
    "at": 63.45,
    "particles": {
-    "effect": "Factory/Effects/explosion_shock.effect.json",
+    "effect": "Shared/Effects/explosion_shock.effect.json",
     "entity": "Explosions: blast B",
     "count": 70
    }
@@ -561,7 +561,7 @@
   {
    "at": 63.55,
    "particles": {
-    "effect": "Factory/Effects/explosion_smoke.effect.json",
+    "effect": "Shared/Effects/explosion_smoke.effect.json",
     "entity": "Explosions: blast B",
     "count": 14
    }
@@ -569,7 +569,7 @@
   {
    "at": 68.0,
    "particles": {
-    "effect": "Factory/Effects/explosion_flare.effect.json",
+    "effect": "Shared/Effects/explosion_flare.effect.json",
     "entity": "Explosions: blast C",
     "count": 1
    }
@@ -577,7 +577,7 @@
   {
    "at": 68.0,
    "particles": {
-    "effect": "Factory/Effects/explosion_fireball.effect.json",
+    "effect": "Shared/Effects/explosion_fireball.effect.json",
     "entity": "Explosions: blast C",
     "count": 9
    }
@@ -585,7 +585,7 @@
   {
    "at": 68.0,
    "sound": {
-    "clip": "Factory/Sounds/Ambience/explosion.wav",
+    "clip": "Shared/Sounds/Ambience/explosion.wav",
     "volume": 5.0,
     "entity": "Explosions: blast C"
    }
@@ -608,7 +608,7 @@
   {
    "at": 68.02,
    "particles": {
-    "effect": "Factory/Effects/explosion_sparks.effect.json",
+    "effect": "Shared/Effects/explosion_sparks.effect.json",
     "entity": "Explosions: blast C",
     "count": 160
    }
@@ -616,7 +616,7 @@
   {
    "at": 68.02,
    "particles": {
-    "effect": "Factory/Effects/explosion_debris.effect.json",
+    "effect": "Shared/Effects/explosion_debris.effect.json",
     "entity": "Explosions: blast C",
     "count": 24
    }
@@ -624,7 +624,7 @@
   {
    "at": 68.05,
    "particles": {
-    "effect": "Factory/Effects/explosion_shock.effect.json",
+    "effect": "Shared/Effects/explosion_shock.effect.json",
     "entity": "Explosions: blast C",
     "count": 70
    }
@@ -632,7 +632,7 @@
   {
    "at": 68.15,
    "particles": {
-    "effect": "Factory/Effects/explosion_smoke.effect.json",
+    "effect": "Shared/Effects/explosion_smoke.effect.json",
     "entity": "Explosions: blast C",
     "count": 14
    }
@@ -6969,7 +6969,7 @@
   {
    "at": 137.2,
    "particles": {
-    "effect": "Factory/Effects/explosion_flare.effect.json",
+    "effect": "Shared/Effects/explosion_flare.effect.json",
     "entity": "Joints: shelf blast",
     "count": 1
    }
@@ -6977,7 +6977,7 @@
   {
    "at": 137.2,
    "particles": {
-    "effect": "Factory/Effects/explosion_fireball.effect.json",
+    "effect": "Shared/Effects/explosion_fireball.effect.json",
     "entity": "Joints: shelf blast",
     "count": 4
    }
@@ -6985,7 +6985,7 @@
   {
    "at": 137.2,
    "sound": {
-    "clip": "Factory/Sounds/Ambience/explosion.wav",
+    "clip": "Shared/Sounds/Ambience/explosion.wav",
     "volume": 3.0,
     "entity": "Joints: shelf blast"
    }
@@ -7008,7 +7008,7 @@
   {
    "at": 137.22,
    "particles": {
-    "effect": "Factory/Effects/explosion_sparks.effect.json",
+    "effect": "Shared/Effects/explosion_sparks.effect.json",
     "entity": "Joints: shelf blast",
     "count": 80
    }
@@ -7016,7 +7016,7 @@
   {
    "at": 137.22,
    "particles": {
-    "effect": "Factory/Effects/explosion_debris.effect.json",
+    "effect": "Shared/Effects/explosion_debris.effect.json",
     "entity": "Joints: shelf blast",
     "count": 10
    }
@@ -7024,7 +7024,7 @@
   {
    "at": 137.25,
    "particles": {
-    "effect": "Factory/Effects/explosion_shock.effect.json",
+    "effect": "Shared/Effects/explosion_shock.effect.json",
     "entity": "Joints: shelf blast",
     "count": 30
    }
@@ -7032,7 +7032,7 @@
   {
    "at": 137.35,
    "particles": {
-    "effect": "Factory/Effects/explosion_smoke.effect.json",
+    "effect": "Shared/Effects/explosion_smoke.effect.json",
     "entity": "Joints: shelf blast",
     "count": 6
    }
@@ -7335,7 +7335,7 @@
   {
    "at": 168.2,
    "particles": {
-    "effect": "Factory/Effects/explosion_flare.effect.json",
+    "effect": "Shared/Effects/explosion_flare.effect.json",
     "entity": "Ragdolls: blast",
     "count": 1
    }
@@ -7343,7 +7343,7 @@
   {
    "at": 168.2,
    "particles": {
-    "effect": "Factory/Effects/explosion_fireball.effect.json",
+    "effect": "Shared/Effects/explosion_fireball.effect.json",
     "entity": "Ragdolls: blast",
     "count": 9
    }
@@ -7351,7 +7351,7 @@
   {
    "at": 168.2,
    "sound": {
-    "clip": "Factory/Sounds/Ambience/explosion.wav",
+    "clip": "Shared/Sounds/Ambience/explosion.wav",
     "volume": 5.0,
     "entity": "Ragdolls: blast"
    }
@@ -7374,7 +7374,7 @@
   {
    "at": 168.22,
    "particles": {
-    "effect": "Factory/Effects/explosion_sparks.effect.json",
+    "effect": "Shared/Effects/explosion_sparks.effect.json",
     "entity": "Ragdolls: blast",
     "count": 160
    }
@@ -7382,7 +7382,7 @@
   {
    "at": 168.22,
    "particles": {
-    "effect": "Factory/Effects/explosion_debris.effect.json",
+    "effect": "Shared/Effects/explosion_debris.effect.json",
     "entity": "Ragdolls: blast",
     "count": 24
    }
@@ -7390,7 +7390,7 @@
   {
    "at": 168.25,
    "particles": {
-    "effect": "Factory/Effects/explosion_shock.effect.json",
+    "effect": "Shared/Effects/explosion_shock.effect.json",
     "entity": "Ragdolls: blast",
     "count": 70
    }
@@ -7398,7 +7398,7 @@
   {
    "at": 168.35,
    "particles": {
-    "effect": "Factory/Effects/explosion_smoke.effect.json",
+    "effect": "Shared/Effects/explosion_smoke.effect.json",
     "entity": "Ragdolls: blast",
     "count": 14
    }
@@ -7520,7 +7520,7 @@
   {
    "at": 190.5,
    "particles": {
-    "effect": "Factory/Effects/explosion_flare.effect.json",
+    "effect": "Shared/Effects/explosion_flare.effect.json",
     "entity": "Finale: blast",
     "count": 1
    }
@@ -7528,7 +7528,7 @@
   {
    "at": 190.5,
    "particles": {
-    "effect": "Factory/Effects/explosion_fireball.effect.json",
+    "effect": "Shared/Effects/explosion_fireball.effect.json",
     "entity": "Finale: blast",
     "count": 9
    }
@@ -7536,7 +7536,7 @@
   {
    "at": 190.5,
    "sound": {
-    "clip": "Factory/Sounds/Ambience/explosion.wav",
+    "clip": "Shared/Sounds/Ambience/explosion.wav",
     "volume": 5.0,
     "entity": "Finale: blast"
    }
@@ -7559,7 +7559,7 @@
   {
    "at": 190.52,
    "particles": {
-    "effect": "Factory/Effects/explosion_sparks.effect.json",
+    "effect": "Shared/Effects/explosion_sparks.effect.json",
     "entity": "Finale: blast",
     "count": 160
    }
@@ -7567,7 +7567,7 @@
   {
    "at": 190.52,
    "particles": {
-    "effect": "Factory/Effects/explosion_debris.effect.json",
+    "effect": "Shared/Effects/explosion_debris.effect.json",
     "entity": "Finale: blast",
     "count": 24
    }
@@ -7575,7 +7575,7 @@
   {
    "at": 190.55,
    "particles": {
-    "effect": "Factory/Effects/explosion_shock.effect.json",
+    "effect": "Shared/Effects/explosion_shock.effect.json",
     "entity": "Finale: blast",
     "count": 70
    }
@@ -7583,7 +7583,7 @@
   {
    "at": 190.65,
    "particles": {
-    "effect": "Factory/Effects/explosion_smoke.effect.json",
+    "effect": "Shared/Effects/explosion_smoke.effect.json",
     "entity": "Finale: blast",
     "count": 14
    }

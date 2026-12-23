@@ -14,15 +14,13 @@ target_link_libraries(manor_game PUBLIC game sandbox_game)
 set_target_properties(manor_game PROPERTIES FOLDER "apps")
 dai_configure_target(manor_game)
 
-dai_add_app(NAME manor
+dai_add_app(NAME manor PRODUCT manor
     SOURCES
         src/Main.cpp
     DEPS
         manor_game
     CONFIG
         manor.cfg)
-
-install(DIRECTORY "${PROJECT_SOURCE_DIR}/assets/Manor" DESTINATION assets)
 
 # The grey-box house (ADR-0141) and the test room, each played for a few seconds with the validation layers on, as the
 # sandbox's scenes are (ADR-0074). A logged error or a crash fails the test.

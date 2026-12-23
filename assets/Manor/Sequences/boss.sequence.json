@@ -12,7 +12,7 @@
     {
       "at": 0.0,
       "sound": {
-        "clip": "Factory/Sounds/Doors/slam.wav",
+        "clip": "Shared/Sounds/Doors/slam.wav",
         "entity": "Chapel door inside",
         "volume": 1.6
       }
@@ -27,7 +27,7 @@
     {
       "at": 0.6,
       "sound": {
-        "clip": "Factory/Sounds/Doors/unlock_2.wav",
+        "clip": "Shared/Sounds/Doors/unlock_2.wav",
         "entity": "Chapel door inside",
         "volume": 1.2
       }
@@ -35,7 +35,7 @@
     {
       "at": 0.1,
       "particles": {
-        "effect": "Factory/Effects/ceiling_dust.effect.json",
+        "effect": "Shared/Effects/ceiling_dust.effect.json",
         "entity": "Boss wakes",
         "count": 60
       }
@@ -43,7 +43,7 @@
     {
       "at": 0.3,
       "sound": {
-        "clip": "Factory/Sounds/Physics/scrape_concrete.wav",
+        "clip": "Shared/Sounds/Physics/scrape_concrete.wav",
         "entity": "Boss wakes",
         "volume": 2.0
       }
@@ -51,7 +51,7 @@
     {
       "at": 1.4,
       "particles": {
-        "effect": "Factory/Effects/ceiling_dust.effect.json",
+        "effect": "Shared/Effects/ceiling_dust.effect.json",
         "entity": "Boss wakes",
         "count": 30
       }

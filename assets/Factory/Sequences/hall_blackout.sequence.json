@@ -15,7 +15,7 @@
     {
       "at": 0.3,
       "sound": {
-        "clip": "Factory/Sounds/zombie_groan2.wav",
+        "clip": "Shared/Sounds/zombie_groan2.wav",
         "volume": 1.0,
         "ducking": 0.3,
         "entity": "Fog 83",

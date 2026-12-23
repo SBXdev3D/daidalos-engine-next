@@ -43,7 +43,7 @@ struct GameIdentity {
     /// The sequence a new game opens with, under the asset root; empty for none.
     std::string opening;
     /// The loading screen's gear, and the brightness calibration's symbol.
-    std::string gear = "Factory/gear.png";
+    std::string gear = "Shared/gear.png";
     /// The directory under the asset root whose Text/ holds the game's own text over the engine's; empty for none.
     std::string textDirectory;
     /// Where the saves go, beside the executable: two games in one archive keep theirs apart.

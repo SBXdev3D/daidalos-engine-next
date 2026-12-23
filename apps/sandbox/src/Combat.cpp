@@ -94,7 +94,7 @@ struct WeaponSpec {
 // rounds, fires one at a time, slowly, and kills a zombie with one hit. The sounds are still the legacy handgun's and
 // shotgun's, but for the handgun's reloads, recorded on the times of its clips (ADR-0192).
 constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
-    {.model = "Weapons/pistol_9mm/pistol_9mm.gltf",
+    {.model = "Shared/Weapons/pistol_9mm/pistol_9mm.gltf",
      .fireSound = "handgun_fire.wav",
      .reloadSound = "handgun_reload.wav",
      .reloadEmptySound = "handgun_reload_empty.wav",
@@ -117,7 +117,7 @@ constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
      .eyeRelief = 0.44f,
      .port = glm::vec3(0.087f, 0.043f, 0.0135f),
      .puffs = 0},
-    {.model = "Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
+    {.model = "Shared/Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
      .fireSound = "shotgun_fire.wav",
      .reloadSound = "shotgun_reload.wav",
      .reloadEmptySound = nullptr,
@@ -1689,7 +1689,7 @@ ecs::Entity HoldWeaponAs(scene::Scene& scene, ecs::Entity playerEntity, WeaponKi
     return model;
 }
 
-void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, const std::string& directory, std::string_view voice) {
+void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, std::string_view voice) {
     ecs::World& world = scene.World();
     Arsenal arsenal;
     for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
@@ -1727,8 +1727,7 @@ void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, const std::strin
                       LoadSound(scene, "zombie_groan3.wav")};
 
     for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
-        const std::string file = kWeapons[kind].model;
-        arsenal.models[kind] = HeldModel(scene, playerEntity, directory.empty() ? file : directory + "/" + file);
+        arsenal.models[kind] = HeldModel(scene, playerEntity, kWeapons[kind].model);
     }
     if (const ParticleEffects* effects = world.TryGet<ParticleEffects>(playerEntity)) {
         arsenal.barrelSmoke = world.Create();

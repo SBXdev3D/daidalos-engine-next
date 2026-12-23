@@ -458,7 +458,7 @@ TEST(FirstPersonTest, HandsAreHeldWhereTheyAreSeenAndTheSightsStayOnTheEye) {
 // The handgun with hands is the handgun's own model with arms added (ADR-0178): the game holds it and plays it as it
 // does the handgun alone, by the same parts and the same clips.
 TEST(FirstPersonTest, TheHandsModelIsThePistolWithArms) {
-    const std::filesystem::path folder = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Factory/Weapons/pistol_9mm";
+    const std::filesystem::path folder = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared/Weapons/pistol_9mm";
     const daidalos::core::Result<daidalos::resources::ModelData> pistol =
         daidalos::resources::LoadModelFile(folder / "pistol_9mm.gltf");
     const daidalos::core::Result<daidalos::resources::ModelData> hands =

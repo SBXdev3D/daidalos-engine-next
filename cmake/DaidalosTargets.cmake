@@ -50,16 +50,20 @@ endfunction()
 #
 # The engine's settings file, config/daidalos.cfg, goes next to the executable, and so do the CONFIG
 # files of the game. Each is copied once and left alone after that: it is the player's.
-# The executable and the same files are installed at the root of the release archive (ADR-0038).
+# The executable and the same files are installed at the root of the release archive of PRODUCT (ADR-0203).
+# PACKAGE_CONFIG replaces, in the archive, the CONFIG file of the same name.
 function(dai_add_app)
-    cmake_parse_arguments(PARSE_ARGV 0 ARG "" "NAME" "SOURCES;DEPS;CONFIG")
+    cmake_parse_arguments(PARSE_ARGV 0 ARG "" "NAME;PRODUCT;PACKAGE_CONFIG" "SOURCES;DEPS;CONFIG")
+    if(NOT ARG_PRODUCT)
+        set(ARG_PRODUCT ${ARG_NAME}) # In no archive until DaidalosPackaging.cmake has a product of that name.
+    endif()
 
     add_executable(${ARG_NAME} ${ARG_SOURCES})
     target_link_libraries(${ARG_NAME} PRIVATE ${ARG_DEPS})
     target_compile_definitions(${ARG_NAME} PRIVATE DAI_VERSION="${PROJECT_VERSION}")
     set_target_properties(${ARG_NAME} PROPERTIES FOLDER "apps")
     dai_configure_target(${ARG_NAME})
-    install(TARGETS ${ARG_NAME} RUNTIME DESTINATION .)
+    install(TARGETS ${ARG_NAME} RUNTIME DESTINATION . COMPONENT ${ARG_PRODUCT})
     foreach(config IN ITEMS "${PROJECT_SOURCE_DIR}/config/daidalos.cfg" ${ARG_CONFIG})
         cmake_path(ABSOLUTE_PATH config BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
         cmake_path(GET config FILENAME config_name)
@@ -67,7 +71,15 @@ function(dai_add_app)
             COMMAND "${CMAKE_COMMAND}" -DSOURCE=${config} -DDESTINATION=$<TARGET_FILE_DIR:${ARG_NAME}>/${config_name}
                 -P "${PROJECT_SOURCE_DIR}/cmake/CopyIfMissing.cmake"
             VERBATIM)
-        install(FILES "${config}" DESTINATION .)
+        if(ARG_PACKAGE_CONFIG)
+            cmake_path(ABSOLUTE_PATH ARG_PACKAGE_CONFIG BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                OUTPUT_VARIABLE package_config)
+            cmake_path(GET package_config FILENAME package_config_name)
+            if(package_config_name STREQUAL config_name)
+                set(config "${package_config}")
+            endif()
+        endif()
+        install(FILES "${config}" DESTINATION . COMPONENT ${ARG_PRODUCT})
     endforeach()
 endfunction()
 

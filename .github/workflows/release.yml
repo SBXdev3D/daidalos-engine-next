@@ -1,9 +1,11 @@
 name: Release
 
-# Builds the release archives for Windows and Linux with the shipping presets (ADR-0038). A merge into main
-# that raises the version tags it vX.Y.Z and publishes a GitHub release with them (ADR-0200). Started by
-# hand, the workflow only builds the archives and keeps them as workflow artifacts: a dry run.
-# Tests are not run here: pull request CI ran them on the change being released.
+# Builds the release archives for Windows and Linux, three for each: the manor, the factory, and the engine, which is
+# its editor and tools (ADR-0203). A merge into main that raises the version tags it vX.Y.Z and publishes a GitHub
+# release with them (ADR-0200). Started by hand, the workflow only builds the archives and keeps them as workflow
+# artifacts: a dry run.
+# Tests are not run here: pull request CI ran them on the change being released. Each archive is checked, unpacked
+# alone, and on Linux its program is started: one that lacks a file stops the release.
 on:
   push:
     branches:
@@ -57,12 +59,22 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: Windows x64
+          - name: Windows x64, the games
             os: windows-2022
             preset: windows-msvc-shipping
-          - name: Linux x64
+            packages: windows-msvc-manor windows-msvc-factory
+          - name: Windows x64, the engine
+            os: windows-2022
+            preset: windows-msvc-engine
+            packages: windows-msvc-engine
+          - name: Linux x64, the games
             os: ubuntu-24.04
             preset: linux-clang-shipping
+            packages: linux-clang-manor linux-clang-factory
+          - name: Linux x64, the engine
+            os: ubuntu-24.04
+            preset: linux-clang-engine
+            packages: linux-clang-engine
     env:
       # vcpkg binary cache, persisted between runs with actions/cache.
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
@@ -89,7 +101,10 @@ jobs:
         with:
           path: ${{ github.workspace }}/.vcpkg-cache
           key: vcpkg-${{ matrix.preset }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
-          restore-keys: vcpkg-${{ matrix.preset }}-
+          # The games and the engine use the same libraries, built the same way.
+          restore-keys: |
+            vcpkg-${{ matrix.preset }}-
+            vcpkg-${{ runner.os == 'Windows' && 'windows-msvc' || 'linux-clang' }}-shipping-
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
@@ -98,7 +113,32 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Package
-        run: cpack --preset ${{ matrix.preset }}
+        shell: bash
+        run: |
+          for package in ${{ matrix.packages }}; do
+            cpack --preset "$package"
+          done
+
+      # The runners have no GPU: on Linux the programs start on lavapipe, on Windows only the contents are checked.
+      - name: Check the archives' contents
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          for archive in build/packages/*.zip; do
+            python scripts/check_package.py "$archive" --contents
+          done
+
+      - uses: ./.github/actions/lavapipe
+        if: runner.os == 'Linux'
+
+      - name: Check the archives, and start their programs
+        if: runner.os == 'Linux'
+        run: |
+          for archive in build/packages/*.tar.gz; do
+            xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" \
+              python3 scripts/check_package.py "$archive" --frames 40 --seconds 900 --setting renderer.quality low \
+              --setting window.width 320 --setting window.height 180
+          done
 
       - name: Keep the archive
         uses: actions/upload-artifact@v4
@@ -154,6 +194,7 @@ jobs:
           TAG: v${{ needs.version.outputs.version }}
         run: |
           gh release create "$TAG" packages/* \
+            --notes "**daidalos-manor** and **daidalos-factory** are the two games. **daidalos-engine-next** is the level editor and its tools. Each is complete by itself." \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --generate-notes \

@@ -53,7 +53,7 @@
       "id": 6,
       "name": "Particles smoke leak 13",
       "particles": {
-        "effect": "Effects/smoke_leak.effect.json"
+        "effect": "../Shared/Effects/smoke_leak.effect.json"
       },
       "transform": {
         "translation": [38.5, 4.2, -26.25]
@@ -108,7 +108,7 @@
         "kind": "flashlight"
       },
       "id": 14,
-      "model": "Showcase/vintage_flashlight/vintage_flashlight.gltf",
+      "model": "../Shared/Props/vintage_flashlight/vintage_flashlight.gltf",
       "name": "Flashlight 16",
       "transform": {
         "rotation": [0, 0.0410037, 0, 0.999159],
@@ -469,7 +469,7 @@
         "kind": "rifle"
       },
       "id": 45,
-      "model": "Showcase/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
+      "model": "../Shared/Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
       "name": "Rifle 49",
       "transform": {
         "rotation": [0.08617461, -0.08617461, 0.70183617, 0.70183617],
@@ -786,7 +786,7 @@
       "id": 72,
       "name": "Particles fire 85",
       "particles": {
-        "effect": "Effects/fire.effect.json"
+        "effect": "../Shared/Effects/fire.effect.json"
       },
       "transform": {
         "translation": [-0.8, -2.75, -87]
@@ -796,7 +796,7 @@
       "id": 73,
       "name": "Particles fire 86",
       "particles": {
-        "effect": "Effects/fire.effect.json"
+        "effect": "../Shared/Effects/fire.effect.json"
       },
       "transform": {
         "translation": [1, -2.75, -88.2]
@@ -806,7 +806,7 @@
       "id": 74,
       "name": "Particles fire 87",
       "particles": {
-        "effect": "Effects/fire.effect.json"
+        "effect": "../Shared/Effects/fire.effect.json"
       },
       "transform": {
         "translation": [0.2, -2.75, -86]
@@ -816,7 +816,7 @@
       "id": 75,
       "name": "Particles fire 88",
       "particles": {
-        "effect": "Effects/fire.effect.json"
+        "effect": "../Shared/Effects/fire.effect.json"
       },
       "transform": {
         "translation": [-1.6, -2.75, -88.6]
@@ -826,7 +826,7 @@
       "id": 76,
       "name": "Particles heat haze 89",
       "particles": {
-        "effect": "Effects/heat_haze.effect.json"
+        "effect": "../Shared/Effects/heat_haze.effect.json"
       },
       "transform": {
         "translation": [0, -1.9, -87.5]
@@ -836,7 +836,7 @@
       "id": 77,
       "name": "Particles embers 90",
       "particles": {
-        "effect": "Effects/embers.effect.json"
+        "effect": "../Shared/Effects/embers.effect.json"
       },
       "transform": {
         "translation": [0, -2.7, -87.5]
@@ -846,7 +846,7 @@
       "id": 78,
       "name": "Particles smoke column 91",
       "particles": {
-        "effect": "Effects/smoke_column.effect.json"
+        "effect": "../Shared/Effects/smoke_column.effect.json"
       },
       "transform": {
         "translation": [0, -2.2, -87.8]
@@ -856,7 +856,7 @@
       "id": 79,
       "name": "Particles drip 92",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [0.35, 2.75, -66.4]
@@ -866,7 +866,7 @@
       "id": 80,
       "name": "Particles drip 93",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [-0.7, 2.75, -73]
@@ -876,7 +876,7 @@
       "id": 81,
       "name": "Particles drip 94",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [-0.4, 2.75, -73.6]
@@ -886,7 +886,7 @@
       "id": 82,
       "name": "Particles cable sparks 95",
       "particles": {
-        "effect": "Effects/cable_sparks.effect.json"
+        "effect": "../Shared/Effects/cable_sparks.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.7071068, 0.7071068],
@@ -897,7 +897,7 @@
       "id": 83,
       "name": "Ribbon arc 96",
       "ribbon": {
-        "effect": "Effects/arc.ribbon.json",
+        "effect": "../Shared/Effects/arc.ribbon.json",
         "target": 84
       },
       "transform": {
@@ -918,7 +918,7 @@
       "id": 85,
       "name": "Particles dust motes 98",
       "particles": {
-        "effect": "Effects/dust_motes.effect.json"
+        "effect": "../Shared/Effects/dust_motes.effect.json"
       },
       "transform": {
         "translation": [0, 1.6, -5]
@@ -928,7 +928,7 @@
       "id": 86,
       "name": "Particles dust motes 99",
       "particles": {
-        "effect": "Effects/dust_motes.effect.json"
+        "effect": "../Shared/Effects/dust_motes.effect.json"
       },
       "transform": {
         "translation": [0, 2.5, -18]
@@ -938,7 +938,7 @@
       "id": 87,
       "name": "Particles moths 100",
       "particles": {
-        "effect": "Effects/moths.effect.json"
+        "effect": "../Shared/Effects/moths.effect.json"
       },
       "transform": {
         "translation": [0, 5, -17]
@@ -946,7 +946,7 @@
     },
     {
       "attractor": {
-        "effect": "Effects/moths.effect.json",
+        "effect": "../Shared/Effects/moths.effect.json",
         "radius": 1.5,
         "strength": 2,
         "vortex": 4
@@ -961,7 +961,7 @@
       "id": 89,
       "name": "Particles flies 102",
       "particles": {
-        "effect": "Effects/flies.effect.json"
+        "effect": "../Shared/Effects/flies.effect.json"
       },
       "transform": {
         "translation": [-36.75, -7.6, -55]
@@ -969,7 +969,7 @@
     },
     {
       "attractor": {
-        "effect": "Effects/flies.effect.json",
+        "effect": "../Shared/Effects/flies.effect.json",
         "radius": 2,
         "strength": 3,
         "vortex": 2
@@ -984,7 +984,7 @@
       "id": 91,
       "name": "Particles flies 104",
       "particles": {
-        "effect": "Effects/flies.effect.json"
+        "effect": "../Shared/Effects/flies.effect.json"
       },
       "transform": {
         "translation": [45.5, 3.6, -82]
@@ -992,7 +992,7 @@
     },
     {
       "attractor": {
-        "effect": "Effects/flies.effect.json",
+        "effect": "../Shared/Effects/flies.effect.json",
         "radius": 2,
         "strength": 3,
         "vortex": 2
@@ -1011,7 +1011,7 @@
         "translation": [0, 4.2, -39.25]
       },
       "weather": {
-        "effect": "Effects/rain.effect.json",
+        "effect": "../Shared/Effects/rain.effect.json",
         "rate": 30,
         "reach": 18
       }
@@ -1092,7 +1092,7 @@
       "id": 98,
       "name": "Particles drip 111",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [-9.2, 8.35, -33]
@@ -1102,7 +1102,7 @@
       "id": 99,
       "name": "Particles drip 112",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [9.2, 8.35, -36.5]
@@ -1112,7 +1112,7 @@
       "id": 100,
       "name": "Particles drip 113",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [-9.2, 8.35, -44]
@@ -1122,7 +1122,7 @@
       "id": 101,
       "name": "Particles drip 114",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [9.2, 8.35, -46]
@@ -1132,7 +1132,7 @@
       "id": 102,
       "name": "Particles drip 115",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [-3, 8.35, -29.8]
@@ -1142,7 +1142,7 @@
       "id": 103,
       "name": "Particles drip 116",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [4.5, 8.35, -48.7]
@@ -1361,7 +1361,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 121,
       "name": "Grime",
@@ -1375,7 +1375,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 122,
       "name": "Grime",
@@ -1389,7 +1389,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 123,
       "name": "Grime",
@@ -1403,7 +1403,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 124,
       "name": "Grime",
@@ -2286,7 +2286,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 188,
       "name": "Grime",
@@ -2300,7 +2300,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 189,
       "name": "Grime",
@@ -2314,7 +2314,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 190,
       "name": "Grime",
@@ -2328,7 +2328,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 191,
       "name": "Grime",
@@ -2342,7 +2342,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 192,
       "name": "Grime",
@@ -2356,7 +2356,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 193,
       "name": "Grime",
@@ -2370,7 +2370,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 194,
       "name": "Grime",
@@ -2384,7 +2384,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 195,
       "name": "Grime",
@@ -2398,7 +2398,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 196,
       "name": "Mold",
@@ -2412,7 +2412,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 197,
       "name": "Mold",
@@ -2426,7 +2426,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 198,
       "name": "Mold",
@@ -2607,7 +2607,7 @@
         "size": [0.4, 0.347, 0.292]
       },
       "id": 211,
-      "model": "Showcase/metal_toolbox/metal_toolbox.gltf",
+      "model": "../Shared/Props/metal_toolbox/metal_toolbox.gltf",
       "name": "Metal toolbox",
       "parent": 202,
       "transform": {
@@ -2622,7 +2622,7 @@
         "size": [0.4, 0.347, 0.292]
       },
       "id": 212,
-      "model": "Showcase/metal_toolbox/metal_toolbox.gltf",
+      "model": "../Shared/Props/metal_toolbox/metal_toolbox.gltf",
       "name": "Metal toolbox",
       "parent": 202,
       "transform": {
@@ -2828,7 +2828,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 226,
       "name": "Grime",
@@ -2842,7 +2842,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 227,
       "name": "Grime",
@@ -2856,7 +2856,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 228,
       "name": "Grime",
@@ -2870,7 +2870,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 229,
       "name": "Grime",
@@ -2884,7 +2884,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 230,
       "name": "Grime",
@@ -2898,7 +2898,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/scorch.png"
+        "texture": "../Shared/Decals/scorch.png"
       },
       "id": 231,
       "name": "Scorch",
@@ -2997,7 +2997,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 239,
       "name": "Grime",
@@ -3011,7 +3011,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 240,
       "name": "Grime",
@@ -3025,7 +3025,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 241,
       "name": "Grime",
@@ -3458,7 +3458,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/blood_splatter.png"
+        "texture": "../Shared/Decals/blood_splatter.png"
       },
       "id": 274,
       "name": "Blood splatter",
@@ -3472,7 +3472,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/blood_splatter.png"
+        "texture": "../Shared/Decals/blood_splatter.png"
       },
       "id": 275,
       "name": "Blood splatter",
@@ -3606,7 +3606,7 @@
         "size": [0.4, 0.347, 0.292]
       },
       "id": 285,
-      "model": "Showcase/metal_toolbox/metal_toolbox.gltf",
+      "model": "../Shared/Props/metal_toolbox/metal_toolbox.gltf",
       "name": "Metal toolbox",
       "parent": 280,
       "transform": {
@@ -3706,7 +3706,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 293,
       "name": "Grime",
@@ -3720,7 +3720,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 294,
       "name": "Grime",
@@ -3734,7 +3734,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 295,
       "name": "Grime",
@@ -3953,7 +3953,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/blood_drips.png"
+        "texture": "../Shared/Decals/blood_drips.png"
       },
       "id": 312,
       "name": "Blood drips",
@@ -3967,7 +3967,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/blood_drips.png"
+        "texture": "../Shared/Decals/blood_drips.png"
       },
       "id": 313,
       "name": "Blood drips",
@@ -4210,7 +4210,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 332,
       "name": "Mold",
@@ -4224,7 +4224,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 333,
       "name": "Mold",
@@ -4238,7 +4238,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 334,
       "name": "Mold",
@@ -4376,7 +4376,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 350,
       "name": "Mold",
@@ -4390,7 +4390,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 351,
       "name": "Mold",
@@ -4404,7 +4404,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 352,
       "name": "Mold",
@@ -4418,7 +4418,7 @@
     {
       "decal": {
         "roughness": 0.85,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 353,
       "name": "Mold",

@@ -396,7 +396,7 @@ struct Settings {
 void FailFlashlight(Player& player, float seconds);
 
 /// A sound that does not stop the game when it is missing, because the game can be played without it.
-/// The name is a file of Factory/Sounds.
+/// The name is a file of Shared/Sounds.
 [[nodiscard]] daidalos::audio::ClipHandle LoadSound(daidalos::scene::Scene& scene, std::string_view name,
                                                     const daidalos::audio::ClipOptions& options = {});
 
@@ -405,12 +405,9 @@ void Teleport(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, const
 
 /// Creates the entities of a level file (ADR-0054), then the game's on its tagged entities: the player's
 /// start, the doors, the ladders, the pickups, the alarms, the zombies and the fans. The model nodes tagged
-/// "level" are what the player walks on. levelPath is the level file's path under the asset root, whose
-/// directory holds the weapons and the effects the game spawns, unless the options name another directory for them,
-/// as the manor's grey rooms do (ADR-0140). Returns the player's entity.
+/// "level" are what the player walks on. levelPath is the level file's path under the asset root. The weapons and the
+/// effects the game spawns come from Shared/ (ADR-0203). Returns the player's entity.
 struct BuildOptions {
-    /// Where the weapons and effects are, when not beside the level.
-    std::string_view content;
     /// Keep the sound paths' bake beside the level, <name>.paths, and read it back while the level does not change
     /// (ADR-0141).
     bool cachePaths = false;
@@ -444,7 +441,7 @@ struct BuildOptions {
 /// Puts the effects of mesh particles and ribbons in front of a place (ADR-0053), for sandbox.showcase: an
 /// electric arc, a laser, lightning, breaking glass, papers in the air and a wisp that circles. Their files
 /// are in the level's directory. yaw is the way the place looks, as sandbox.start gives it, in radians.
-void AddEffectShowcase(daidalos::scene::Scene& scene, std::string_view levelPath, const glm::vec3& eye, float yaw);
+void AddEffectShowcase(daidalos::scene::Scene& scene, const glm::vec3& eye, float yaw);
 
 /// What the input does to the world. The input and the actions must outlive the scene.
 void AddSystems(daidalos::scene::Scene& scene, const daidalos::input::InputState& input,

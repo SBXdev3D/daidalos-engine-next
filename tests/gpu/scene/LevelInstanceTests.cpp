@@ -144,7 +144,7 @@ TEST_F(LevelInstanceTest, SurfaceEmittersFollowTheirModelAndGoWithTheirEntity) {
     Level from;
     LevelEntity room{.id = 1, .name = "Room", .model = "EffectsRoom.gltf"};
     LevelEntity embers{.id = 2, .name = "Embers"};
-    embers.particles = scene::LevelParticles{.effect = "Effects/embers.effect.json",
+    embers.particles = scene::LevelParticles{.effect = "../Shared/Effects/embers.effect.json",
                                              .surface = scene::LevelNodeRef{.entity = 1, .node = "burning_crate"}};
     // The emitter comes first in the file; the model it sits on is still made before it.
     from.entities = {embers, room};
@@ -183,7 +183,7 @@ TEST_F(LevelInstanceTest, SyncAppliesTheEnvironment) {
 } // namespace
 
 TEST_F(LevelInstanceTest, SpawnedDecalsFadeAndKeepToTheirNumber) {
-    const core::Result<rhi::TextureHandle> image = m_scene->Assets().LoadTexture("Factory/Decals/bullet_hole.png");
+    const core::Result<rhi::TextureHandle> image = m_scene->Assets().LoadTexture("Shared/Decals/bullet_hole.png");
     ASSERT_TRUE(image.has_value()) << core::Format(image.error());
     for (std::size_t index = 0; index < scene::Scene::kMaxTransientDecals + 10; ++index) {
         m_scene->SpawnDecal({.position = glm::vec3(static_cast<float>(index), 0.0f, 0.0f),
@@ -452,7 +452,7 @@ TEST_F(LevelInstanceTest, LooseObjectsUnderAnEntityGoWithIt) {
 TEST_F(LevelInstanceTest, TheSceneFindsSoundsUnderItsAssetRoot) {
     // The scene once gave its sounds an empty root (its members were initialized in another order than written),
     // and the game played none.
-    const core::Result<audio::ClipHandle> clip = m_scene->Sounds().Load("Factory/Sounds/alarm.wav");
+    const core::Result<audio::ClipHandle> clip = m_scene->Sounds().Load("Shared/Sounds/alarm.wav");
     if (!clip) {
         EXPECT_NE(clip.error().code, core::ErrorCode::NotFound) << core::Format(clip.error());
     }

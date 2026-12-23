@@ -743,7 +743,7 @@
    }
   },
   {
-   "name": "armor_bonus_d.png",
+   "name": "../Shared/armor_bonus_d.png",
    "pbrMetallicRoughness": {
     "baseColorTexture": {
      "index": 10
@@ -4274,10 +4274,10 @@
    "uri": "handgun_ammo_n.png"
   },
   {
-   "uri": "armor_bonus_d.png"
+   "uri": "../Shared/armor_bonus_d.png"
   },
   {
-   "uri": "armor_bonus_n.png"
+   "uri": "../Shared/armor_bonus_n.png"
   },
   {
    "uri": "shotgun_ammo_d.png"

@@ -658,7 +658,7 @@ bool InspectCloth(scene::LevelCloth& cloth) {
     return changed;
 }
 
-bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
+bool InspectComponents(scene::LevelEntity& entity, const std::string& shared, const scene::Model* model) {
     bool changed = false;
     changed |= Section("Block", entity.block, InspectBlock);
     changed |= Section("Cloth", entity.cloth, InspectCloth);
@@ -729,7 +729,7 @@ bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
             changed = true;
         }
         if (!entity.decal && ImGui::MenuItem("Decal")) {
-            entity.decal = scene::Decal{.texture = "Decals/grime.png"};
+            entity.decal = scene::Decal{.texture = shared + "/Decals/grime.png"};
             changed = true;
         }
         if (!entity.visibility && ImGui::MenuItem("Ray visibility")) {
@@ -753,7 +753,7 @@ bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
             changed = true;
         }
         if (!entity.particles && ImGui::MenuItem("Particles")) {
-            entity.particles = scene::LevelParticles{.effect = "Effects/dust_motes.effect.json"};
+            entity.particles = scene::LevelParticles{.effect = shared + "/Effects/dust_motes.effect.json"};
             changed = true;
         }
         if (!entity.attractor && ImGui::MenuItem("Attractor")) {
@@ -761,15 +761,15 @@ bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
             changed = true;
         }
         if (!entity.weather && ImGui::MenuItem("Weather")) {
-            entity.weather = scene::LevelWeather{.effect = "Effects/rain.effect.json"};
+            entity.weather = scene::LevelWeather{.effect = shared + "/Effects/rain.effect.json"};
             changed = true;
         }
         if (!entity.ribbon && ImGui::MenuItem("Ribbon")) {
-            entity.ribbon = scene::LevelRibbon{.effect = "Effects/arc.ribbon.json"};
+            entity.ribbon = scene::LevelRibbon{.effect = shared + "/Effects/arc.ribbon.json"};
             changed = true;
         }
         if (!entity.lightning && ImGui::MenuItem("Lightning")) {
-            entity.lightning = scene::LevelLightning{.bolt = "Effects/lightning.ribbon.json"};
+            entity.lightning = scene::LevelLightning{.bolt = shared + "/Effects/lightning.ribbon.json"};
             changed = true;
         }
         if (!entity.game && ImGui::MenuItem("Game tags")) {
@@ -777,7 +777,7 @@ bool InspectComponents(scene::LevelEntity& entity, const scene::Model* model) {
             changed = true;
         }
         if (entity.model.empty() && ImGui::MenuItem("Model")) {
-            entity.model = "Props/lamp.gltf";
+            entity.model = shared + "/Props/metal_toolbox/metal_toolbox.gltf";
             changed = true;
         }
         ImGui::EndPopup();

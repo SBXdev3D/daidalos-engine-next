@@ -2,6 +2,8 @@
 
 *2026-12-23. Asked for by the owner, who found a release too large (765 MB) and wants the three published apart. The owner chose what the engine's archive is: the editor and its tools, not a kit of libraries.*
 
+**Done:** ADR-0203, which says what differs from this page.
+
 ## What a release holds now
 
 One archive per system, with both games and no editor (ADR-0038, ADR-0168). Measured on 0.1.0:

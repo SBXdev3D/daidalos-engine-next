@@ -182,6 +182,9 @@ std::filesystem::path GameExecutable(const LevelGame& game) {
     return beside;
 }
 
+/// The image the paint tool starts with, under the asset root.
+constexpr const char* kFirstDecal = "Shared/Decals/grime.png";
+
 std::string Lower(std::string text) {
     std::ranges::transform(text, text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return text;
@@ -241,6 +244,11 @@ core::Result<void> Editor::OnStart(app::Application& app) {
                        .Register<std::int64_t>("editor.frames", 0,
                                                "Quit after this many frames, for the smoke test; 0 runs until closed")
                        .Get();
+    m_playAtStart = app.CVars()
+                        .Register<bool>("editor.play", false,
+                                        "Play the level in the editor as soon as it is open, for the check of the "
+                                        "release archive")
+                        .Get();
     const std::string effect =
         app.CVars()
             .Register<std::string>("editor.effect", "",
@@ -1221,7 +1229,7 @@ bool Editor::InspectPrefabParts(scene::LevelEntity& edited) {
             // Only the light shows: the rest of the part stays the prefab's.
             scene::LevelEntity lit;
             lit.light = effective.light;
-            if (InspectComponents(lit)) {
+            if (InspectComponents(lit, RelativeToLevel("Shared"))) {
                 effective.light = lit.light;
                 partChanged = true;
             }
@@ -1307,10 +1315,12 @@ void Editor::ReloadPrefabs() {
 
 void Editor::FindDecalImages() {
     m_decalImages.clear();
-    const std::filesystem::path directory = std::filesystem::path(m_levelPath).parent_path() / "Decals";
-    for (const AssetEntry& entry : ListFolder(m_assetRoot, directory.generic_string())) {
-        if (entry.kind == AssetKind::Decal) {
-            m_decalImages.push_back(RelativeToLevel(entry.path));
+    const std::filesystem::path own = std::filesystem::path(m_levelPath).parent_path() / "Decals";
+    for (const std::string& directory : {own.generic_string(), std::string("Shared/Decals")}) {
+        for (const AssetEntry& entry : ListFolder(m_assetRoot, directory)) {
+            if (entry.kind == AssetKind::Decal) {
+                m_decalImages.push_back(RelativeToLevel(entry.path));
+            }
         }
     }
 }
@@ -1333,6 +1343,9 @@ void Editor::PlaceStamp(const glm::vec3& position, const glm::vec3& normal) {
     if (m_brush.kind == PaintBrush::Kind::Props && m_brush.models.empty()) {
         m_status = "No props to scatter: select some, then Take the selection's models";
         return;
+    }
+    if (m_brush.texture.empty()) {
+        m_brush.texture = RelativeToLevel(kFirstDecal);
     }
     const float spin = m_brush.randomSpin ? unit(m_random) * glm::two_pi<float>() : 0.0f;
     const float scale = 1.0f + (unit(m_random) * 2.0f - 1.0f) * std::clamp(m_brush.sizeJitter, 0.0f, 0.9f);
@@ -1473,6 +1486,9 @@ void Editor::DrawPaint() {
         if (m_decalImages.empty()) {
             FindDecalImages();
         }
+        if (m_brush.texture.empty()) {
+            m_brush.texture = RelativeToLevel(kFirstDecal);
+        }
         if (ImGui::BeginCombo("Image", m_brush.texture.c_str())) {
             for (const std::string& image : m_decalImages) {
                 if (ImGui::Selectable(image.c_str(), image == m_brush.texture)) {
@@ -1488,7 +1504,8 @@ void Editor::DrawPaint() {
         }
         ImGui::SliderFloat("Opacity", &m_brush.opacity, 0.0f, 1.0f);
         ImGui::SliderFloat("Roughness", &m_brush.roughness, 0.045f, 1.0f);
-        ImGui::TextDisabled("Images come from the level's Decals folder, or a double-click in the browser.");
+        ImGui::TextDisabled(
+            "Images come from the level's Decals folder and Shared/Decals, or a double-click in the browser.");
     } else if (m_brush.kind == PaintBrush::Kind::Wet) {
         ImGui::SliderFloat("Wetness", &m_brush.wetness, 0.0f, 1.0f);
         ImGui::SliderFloat("Puddles", &m_brush.puddles, 0.0f, 1.0f);
@@ -1862,6 +1879,12 @@ void Editor::CheckAutosave() {
 }
 
 void Editor::Play(bool fromCamera) {
+    // The engine's own archive has no game beside the editor (ADR-0203): the level still plays in its window.
+    if (std::error_code error; !std::filesystem::exists(GameExecutable(GameOf(m_levelPath)), error)) {
+        m_status = std::format("{} is not beside the editor: Alt+P plays the level in the editor",
+                               GameExecutable(GameOf(m_levelPath)).filename().generic_string());
+        return;
+    }
     m_history.Commit(Snapshot());
     if (m_play.Running()) {
         m_play.Kill();
@@ -1912,6 +1935,10 @@ void Editor::OnUpdate(app::Application& app, const core::FrameTime& time) {
         if (m_loading->ready) {
             FinishOpen(app);
         }
+    }
+    if (m_playAtStart && m_scene != nullptr) {
+        m_playAtStart = false;
+        StartPlaying(app, false);
     }
     ImGuizmo::BeginFrame();
     m_createAt.reset();
@@ -3144,7 +3171,7 @@ void Editor::DrawInspector() {
             }
         }
     }
-    changed |= InspectComponents(edited, placedModel);
+    changed |= InspectComponents(edited, RelativeToLevel("Shared"), placedModel);
     if ((edited.particles || edited.ribbon) && m_instance != nullptr) {
         if (ImGui::Button("Edit its effect")) {
             m_pendingEffect = m_instance->Resolve(edited.particles ? edited.particles->effect : edited.ribbon->effect);
@@ -4611,25 +4638,25 @@ void Editor::DrawCreateItems() {
     if (ImGui::BeginMenu("Decals")) {
         const auto decal = [this](const char* name, const char* texture, glm::vec3 size, float roughness) {
             scene::LevelEntity entity;
-            entity.decal = scene::Decal{.texture = texture, .roughness = roughness};
+            entity.decal = scene::Decal{.texture = RelativeToLevel(texture), .roughness = roughness};
             entity.transform.scale = size;
             entity.transform.rotation = math::FromYawPitchRoll(m_camera.yaw, 0.0f, 0.0f);
             Create(name, std::move(entity));
         };
         if (ImGui::MenuItem("Blood splatter")) {
-            decal("Blood splatter", "Decals/blood_splatter.png", {1.2f, 1.2f, 0.6f}, 0.25f);
+            decal("Blood splatter", "Shared/Decals/blood_splatter.png", {1.2f, 1.2f, 0.6f}, 0.25f);
         }
         if (ImGui::MenuItem("Blood drips")) {
-            decal("Blood drips", "Decals/blood_drips.png", {0.9f, 1.6f, 0.6f}, 0.3f);
+            decal("Blood drips", "Shared/Decals/blood_drips.png", {0.9f, 1.6f, 0.6f}, 0.3f);
         }
         if (ImGui::MenuItem("Grime")) {
-            decal("Grime", "Decals/grime.png", {2.0f, 2.0f, 1.0f}, 0.9f);
+            decal("Grime", "Shared/Decals/grime.png", {2.0f, 2.0f, 1.0f}, 0.9f);
         }
         if (ImGui::MenuItem("Mold")) {
-            decal("Mold", "Decals/mold.png", {1.5f, 1.5f, 0.8f}, 0.85f);
+            decal("Mold", "Shared/Decals/mold.png", {1.5f, 1.5f, 0.8f}, 0.85f);
         }
         if (ImGui::MenuItem("Scorch mark")) {
-            decal("Scorch mark", "Decals/scorch.png", {1.4f, 1.4f, 0.8f}, 0.95f);
+            decal("Scorch mark", "Shared/Decals/scorch.png", {1.4f, 1.4f, 0.8f}, 0.95f);
         }
         ImGui::EndMenu();
     }
@@ -4659,14 +4686,14 @@ void Editor::DrawCreateItems() {
                                     .temperature = 5200.0f,
                                     .range = 9.0f,
                                     .radius = 0.3f,
-                                    .profile = "Lights/downlight.ies",
+                                    .profile = RelativeToLevel("Shared/Lights/downlight.ies"),
                                     .animation = {.pattern = scene::LightPattern::Buzz}});
         }
         if (ImGui::MenuItem("Failing lamp")) {
             preset("Failing lamp", {.intensity = 80.0f,
                                     .temperature = 2900.0f,
                                     .range = 8.0f,
-                                    .profile = "Lights/bare_bulb.ies",
+                                    .profile = RelativeToLevel("Shared/Lights/bare_bulb.ies"),
                                     .animation = {.pattern = scene::LightPattern::Failing}});
         }
         if (ImGui::MenuItem("Emergency light")) {
@@ -4692,7 +4719,7 @@ void Editor::DrawCreateItems() {
                                          .range = 16.0f,
                                          .innerAngle = glm::radians(30.0f),
                                          .outerAngle = glm::radians(40.0f),
-                                         .cookie = "Lights/fan_cookie.png"});
+                                         .cookie = RelativeToLevel("Shared/Lights/fan_cookie.png")});
         }
         ImGui::EndMenu();
     }

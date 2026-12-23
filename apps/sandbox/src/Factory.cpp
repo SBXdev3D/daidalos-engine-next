@@ -130,7 +130,7 @@ struct LoopedSound {
 };
 
 /// Where the sounds are, under the assets.
-constexpr std::string_view kSounds = "Factory/Sounds/";
+constexpr std::string_view kSounds = "Shared/Sounds/";
 /// The surfaces steps were recorded on (ADR-0189), and how many steps of each.
 constexpr std::array<std::pair<std::string_view, int>, 7> kStepSounds{
     {{"wood", 6}, {"stone", 6}, {"concrete", 6}, {"gravel", 4}, {"cloth", 6}, {"metal", 6}, {"water", 6}}};
@@ -205,19 +205,18 @@ ecs::Entity AddLight(ecs::World& world, ecs::Entity parent, const glm::vec3& off
 
 /// Where the level's effect files are: the effects of the legacy game's particle templates, in meters and
 /// seconds, in files since ADR-0053.
-std::string EffectPath(const std::string& directory, std::string_view name) {
-    return std::format("{}Effects/{}.effect.json", directory.empty() ? "" : directory + "/", name);
+std::string EffectPath(std::string_view name) {
+    return std::format("Shared/Effects/{}.effect.json", name);
 }
 
 /// Where the level's ribbon files are (ADR-0053).
-std::string RibbonPath(const std::string& directory, std::string_view name) {
-    return std::format("{}Effects/{}.ribbon.json", directory.empty() ? "" : directory + "/", name);
+std::string RibbonPath(std::string_view name) {
+    return std::format("Shared/Effects/{}.ribbon.json", name);
 }
 
 /// A decal's image of the level's Decals folder (ADR-0060), or none when it is missing.
-rhi::TextureHandle Decal(scene::Scene& scene, const std::string& directory, std::string_view name,
-                         resources::TextureUse use) {
-    const std::string path = std::format("{}Decals/{}", directory.empty() ? "" : directory + "/", name);
+rhi::TextureHandle Decal(scene::Scene& scene, std::string_view name, resources::TextureUse use) {
+    const std::string path = std::format("Shared/Decals/{}", name);
     core::Result<rhi::TextureHandle> texture = scene.Assets().LoadTexture(path, use);
     if (!texture) {
         DAI_LOG_WARNING("sandbox", "A decal is missing: {}", core::Format(texture.error()));
@@ -226,10 +225,9 @@ rhi::TextureHandle Decal(scene::Scene& scene, const std::string& directory, std:
     return *texture;
 }
 
-ParticleEffects LoadParticleEffects(scene::Scene& scene, const std::string& directory) {
+ParticleEffects LoadParticleEffects(scene::Scene& scene) {
     const auto load = [&](std::string_view name) {
-        core::Result<scene::ParticleEffectAsset> effect =
-            scene.Assets().LoadParticleEffect(EffectPath(directory, name));
+        core::Result<scene::ParticleEffectAsset> effect = scene.Assets().LoadParticleEffect(EffectPath(name));
         if (!effect) {
             DAI_LOG_WARNING("sandbox", "A particle effect is missing: {}", core::Format(effect.error()));
             return renderer::ParticleEffectHandle{};
@@ -249,12 +247,12 @@ ParticleEffects LoadParticleEffects(scene::Scene& scene, const std::string& dire
             .impactGlass = load("impact_glass"),
             .barrelSmoke = load("barrel_smoke"),
             .glint = load("glint"),
-            .hole = Decal(scene, directory, "bullet_hole.png", resources::TextureUse::Color),
-            .holeNormal = Decal(scene, directory, "bullet_hole_normal.png", resources::TextureUse::Normal),
-            .holeMetal = Decal(scene, directory, "bullet_hole_metal.png", resources::TextureUse::Color),
-            .bloodSplatter = Decal(scene, directory, "blood_splatter.png", resources::TextureUse::Color),
-            .bloodSpray = Decal(scene, directory, "blood_spray.png", resources::TextureUse::Color),
-            .bloodPool = Decal(scene, directory, "blood_pool.png", resources::TextureUse::Color)};
+            .hole = Decal(scene, "bullet_hole.png", resources::TextureUse::Color),
+            .holeNormal = Decal(scene, "bullet_hole_normal.png", resources::TextureUse::Normal),
+            .holeMetal = Decal(scene, "bullet_hole_metal.png", resources::TextureUse::Color),
+            .bloodSplatter = Decal(scene, "blood_splatter.png", resources::TextureUse::Color),
+            .bloodSpray = Decal(scene, "blood_spray.png", resources::TextureUse::Color),
+            .bloodPool = Decal(scene, "blood_pool.png", resources::TextureUse::Color)};
 }
 
 SoundBank LoadSounds(scene::Scene& scene) {
@@ -1088,12 +1086,6 @@ void Teleport(scene::Scene& scene, ecs::Entity entity, const glm::vec3& eye) {
 
 namespace {
 
-/// Where the game's things are: the weapons, the effects it spawns and the flashlight's beam. Beside the level, unless
-/// a game gives its own directory (ADR-0140).
-std::string ContentDirectory(std::string_view levelPath, std::string_view content) {
-    return content.empty() ? std::filesystem::path(levelPath).parent_path().generic_string() : std::string(content);
-}
-
 /// Where a level's sound paths are kept (ADR-0141): <name>.paths beside it, the same file for the copy the editor
 /// plays (<name>.play.level.json).
 std::filesystem::path PathsCache(const scene::Scene& scene, std::string_view levelPath) {
@@ -1289,14 +1281,13 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                      .moves = true});
     // The beam of a real torch: a hot spot, its ring and spill, through a lens (ADR-0058).
     {
-        const std::string levelDirectory = ContentDirectory(levelPath, options.content);
-        const std::string lights = levelDirectory.empty() ? "Lights/" : levelDirectory + "/Lights/";
         scene::LightTextures textures;
-        if (core::Result<rhi::TextureHandle> profile = scene.Assets().LoadLightProfile(lights + "flashlight.ies")) {
+        if (core::Result<rhi::TextureHandle> profile =
+                scene.Assets().LoadLightProfile("Shared/Lights/flashlight.ies")) {
             textures.profile = *profile;
         }
         if (core::Result<rhi::TextureHandle> lens =
-                scene.Assets().LoadTexture(lights + "flashlight_cookie.png", resources::TextureUse::Data)) {
+                scene.Assets().LoadTexture("Shared/Lights/flashlight_cookie.png", resources::TextureUse::Data)) {
             textures.cookie = *lens;
         }
         world.Add<scene::LightTextures>(newPlayer.flashlight, textures);
@@ -1313,8 +1304,6 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     world.Get<Player>(playerEntity).character = physics.AddCharacter(body, eye - math::kUp * kEyeHeight);
     world.Add<game::InteractionSounds>(playerEntity, game::LoadInteractionSounds(scene, kSounds));
     const SoundBank& bank = world.Add<SoundBank>(playerEntity, LoadSounds(scene));
-    // The weapons and the effects the game spawns are found next to the level.
-    const std::string directory = ContentDirectory(levelPath, options.content);
     const physics::BodyId playerBody = physics.CharacterBody(world.Get<Player>(playerEntity).character);
 
     std::vector<std::pair<ecs::Entity, scene::Tags>> tagged;
@@ -1332,11 +1321,11 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             tagged.emplace_back(entity, tags);
         }
     });
-    world.Add<ParticleEffects>(playerEntity, LoadParticleEffects(scene, directory));
+    world.Add<ParticleEffects>(playerEntity, LoadParticleEffects(scene));
     // Loose objects are heard when they hit, roll and scrape, and heavy ones raise dust (ADR-0125).
-    scene.LoadPhysicsSounds("Factory/Sounds/Physics", EffectPath(directory, "dust_puff"));
+    scene.LoadPhysicsSounds("Shared/Sounds/Physics", EffectPath("dust_puff"));
     // After the level's tags are listed: the weapons have tagged nodes too, which are not the level's.
-    SetUpCombat(scene, playerEntity, directory, options.voice);
+    SetUpCombat(scene, playerEntity, options.voice);
     std::minstd_rand random{std::random_device{}()};
     // What a saved game knows them by (ADR-0072), named in the order of the level's things.
     game::SaveNames names;
@@ -1480,9 +1469,8 @@ struct Circling {
     float angle = 0.0f;
 };
 
-void AddEffectShowcase(scene::Scene& scene, std::string_view levelPath, const glm::vec3& eye, float yaw) {
+void AddEffectShowcase(scene::Scene& scene, const glm::vec3& eye, float yaw) {
     ecs::World& world = scene.World();
-    const std::string directory = std::filesystem::path(levelPath).parent_path().generic_string();
     // Yaw 0 looks along -Z, and turns left as it grows.
     const glm::vec3 forward(-std::sin(yaw), 0.0f, -std::cos(yaw));
     const glm::vec3 right(std::cos(yaw), 0.0f, -std::sin(yaw));
@@ -1497,7 +1485,7 @@ void AddEffectShowcase(scene::Scene& scene, std::string_view levelPath, const gl
     };
     const auto ribbon = [&](std::string_view name, ecs::Entity entity, ecs::Entity target = {}) {
         core::Result<std::shared_ptr<const scene::RibbonEffect>> effect =
-            scene.Assets().LoadRibbonEffect(RibbonPath(directory, name));
+            scene.Assets().LoadRibbonEffect(RibbonPath(name));
         if (!effect) {
             DAI_LOG_WARNING("sandbox", "Showcase: {}", core::Format(effect.error()));
             return;
@@ -1505,8 +1493,7 @@ void AddEffectShowcase(scene::Scene& scene, std::string_view levelPath, const gl
         world.Add<scene::RibbonEmitter>(entity, scene::RibbonEmitter{.effect = *effect, .target = target});
     };
     const auto particles = [&](std::string_view name, ecs::Entity entity) {
-        core::Result<scene::ParticleEffectAsset> effect =
-            scene.Assets().LoadParticleEffect(EffectPath(directory, name));
+        core::Result<scene::ParticleEffectAsset> effect = scene.Assets().LoadParticleEffect(EffectPath(name));
         if (!effect) {
             DAI_LOG_WARNING("sandbox", "Showcase: {}", core::Format(effect.error()));
             return;
