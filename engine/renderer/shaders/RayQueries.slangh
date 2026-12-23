@@ -281,10 +281,20 @@ Hit TraceClosest(RayDesc ray, FrameData frame, uint instanceBuffer, uint materia
     Hit hit;
     hit.found = query.CommittedStatus() != COMMITTED_NOTHING;
     hit.particle = query.CommittedStatus() == COMMITTED_PROCEDURAL_PRIMITIVE_HIT;
-    hit.instance = query.CommittedInstanceID();
-    hit.primitive = query.CommittedPrimitiveIndex();
-    hit.barycentrics = hit.particle ? float2(0.0, 0.0) : query.CommittedTriangleBarycentrics();
-    hit.distance = query.CommittedRayT();
+    hit.instance = 0;
+    hit.primitive = 0;
+    hit.barycentrics = float2(0.0, 0.0);
+    hit.distance = ray.TMax;
+    // What a query says of its hit is undefined without one: Mesa's lavapipe reads the instance through a null
+    // pointer (ADR-0201). The barycentrics are a triangle's only.
+    if (hit.found) {
+        hit.instance = query.CommittedInstanceID();
+        hit.primitive = query.CommittedPrimitiveIndex();
+        hit.distance = query.CommittedRayT();
+        if (!hit.particle) {
+            hit.barycentrics = query.CommittedTriangleBarycentrics();
+        }
+    }
     hit.particleLight = particleLight;
     return hit;
 }
