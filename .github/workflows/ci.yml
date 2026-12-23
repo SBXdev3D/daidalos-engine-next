@@ -12,6 +12,10 @@ on:
       tests:
         description: "Only the tests this regular expression matches, with their output; all of them if empty"
         default: ""
+      preset:
+        description: "The build of the chosen tests: Release for the scenes (smoke)"
+        type: choice
+        options: [linux-clang-asan, linux-clang-release]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         run: >-
-          ${{ fromJSON(inputs.tests && '[{"name": "chosen tests", "preset": "linux-clang-asan"}]' || '[
+          ${{ fromJSON(inputs.tests && format('[{{"name": "chosen tests", "preset": "{0}"}}]', inputs.preset) || '[
           {"name": "ASan (1 of 4)", "preset": "linux-clang-asan", "part": 1},
           {"name": "ASan (2 of 4)", "preset": "linux-clang-asan", "part": 2},
           {"name": "ASan (3 of 4)", "preset": "linux-clang-asan", "part": 3},
@@ -119,7 +123,8 @@ jobs:
           restore-keys: vcpkg-linux-clang-asan-
 
       - name: Configure
-        run: cmake --preset ${{ matrix.run.preset }}
+        # The scenes in a small window: at 1280x720, lavapipe takes over two seconds a frame.
+        run: cmake --preset ${{ matrix.run.preset }} "-DDAI_SMOKE_ARGS=+window.width;320;+window.height;180"
 
       - name: Build
         run: cmake --build --preset ${{ matrix.run.preset }}

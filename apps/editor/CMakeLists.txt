@@ -60,7 +60,7 @@ endif()
 # The editor started on the factory, an effect open, for a few seconds with the validation layers on: a start
 # that crashes or logs an error fails (ADR-0114). It takes the GPU and a window.
 add_test(NAME editor.smoke
-         COMMAND editor +renderer.validation true +editor.frames 200 +editor.effect Factory/Effects/candle.effect.json
+         COMMAND editor ${DAI_SMOKE_ARGS} +renderer.validation true +editor.frames 200 +editor.effect Factory/Effects/candle.effect.json
          WORKING_DIRECTORY $<TARGET_FILE_DIR:editor>)
 set_tests_properties(editor.smoke PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
