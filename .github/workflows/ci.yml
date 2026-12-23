@@ -1,6 +1,6 @@
 name: CI
 
-# One Linux job, on pull requests only: Windows is built and tested locally, and GitHub minutes are limited.
+# Linux only, on pull requests only: Windows is built and tested locally.
 # Pull requests that only touch documentation or Patreon posts do not run it. It can also be started by hand.
 on:
   pull_request:
@@ -16,8 +16,14 @@ concurrency:
 jobs:
   linux:
     # Debug with AddressSanitizer and UBSan: asserts on, plus memory and undefined-behaviour checks.
-    name: Linux Clang ASan
+    name: Linux Clang ASan (${{ matrix.part }} of 4)
     runs-on: ubuntu-24.04
+    # Each job builds everything, which takes 10 minutes, and runs one test in four: on lavapipe, the GPU tests
+    # take an hour one after another (ADR-0201). A part that fails does not stop the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     env:
       # vcpkg binary cache, persisted between runs with actions/cache.
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
@@ -113,4 +119,4 @@ jobs:
         env:
           DAI_REQUIRE_GPU: 1
         # The scene smoke tests play each scene for 150 frames on lavapipe: too slow under ASan for CI.
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" ctest --preset linux-clang-asan -LE smoke
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" ctest --preset linux-clang-asan -LE smoke -I ${{ matrix.part }},,4
