@@ -63,5 +63,5 @@ add_test(NAME editor.smoke
          COMMAND editor ${DAI_SMOKE_ARGS} +renderer.validation true +editor.frames 200 +editor.effect Factory/Effects/candle.effect.json
          WORKING_DIRECTORY $<TARGET_FILE_DIR:editor>)
 set_tests_properties(editor.smoke PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")

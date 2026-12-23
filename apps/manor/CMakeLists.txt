@@ -34,7 +34,7 @@ foreach(entry IN ITEMS "house=Manor/Manor.level.json" "test-room=Manor/TestRoom.
              COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 150 +manor.scene "${scene}"
              WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
     set_tests_properties(manor.smoke.${name} PROPERTIES
-        LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+        LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
         FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 endforeach()
 # The boss (ADR-0165): started inside the chapel's trigger, its sequence must hold the door and wake him, and he must
@@ -43,7 +43,7 @@ add_test(NAME manor.smoke.boss
          COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 300 +sandbox.start "0 -2.9 -37.6 0 0"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.boss PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "'wake boss' wakes 1 creature"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The first of the dead (ADR-0166): started inside the hall's trigger, its scene must shut the front door behind
@@ -53,7 +53,7 @@ add_test(NAME manor.smoke.first
          COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 900 +sandbox.start "0 1.6 -2.2 0 0"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.first PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION
         "'Door Front court - Entrance hall' are held shut[^`]*One that lay at [^`]* gets up[^`]*weapon put away is drawn"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
@@ -64,7 +64,7 @@ add_test(NAME manor.smoke.save
                  +sandbox.checkpoint_after 1 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.save PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300 FIXTURES_SETUP manor_save
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT} FIXTURES_SETUP manor_save
     PASS_REGULAR_EXPRESSION "Saved the checkpoint, on the hard difficulty"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # A new game on the hard difficulty, as the menu starts one: the level, first built for the normal one, is built
@@ -75,7 +75,7 @@ add_test(NAME manor.smoke.new-game
                  +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/wait.input" +input.script_quit true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.new-game PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "A new game on the 'hard' difficulty: its level was built again[^`]*input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The game as it starts (ADR-0191): the main menu over its picture, with no level, and a new game begun from it,
@@ -85,7 +85,7 @@ add_test(NAME manor.smoke.menu
                  +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/wait.input" +input.script_quit true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.menu PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "The main menu over its picture[^`]*A new game on the 'hard' difficulty: its level was built[^`]*input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 add_test(NAME manor.smoke.continue
@@ -93,7 +93,7 @@ add_test(NAME manor.smoke.continue
                  +manor.continue true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.continue PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300 FIXTURES_REQUIRED manor_save
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT} FIXTURES_REQUIRED manor_save
     PASS_REGULAR_EXPRESSION "Going on from a save made on the hard difficulty"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # Aiming with the aim held by a setting (ADR-0145), in the house: through her eyes, and from behind her as
@@ -106,7 +106,7 @@ add_test(NAME manor.smoke.third-person
                  +manor.third_person true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.aiming manor.smoke.third-person PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The first person's moves (ADR-0177), played by an input script in the test room: a walk, a run, a jump, a crouch,
 # the sights, shots, a reload and the quick turn. The run ends with the script.
@@ -116,7 +116,7 @@ add_test(NAME manor.smoke.moves
                  +input.script_quit true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.moves PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The inventory (ADR-0184), played by an input script that goes on while the screen holds the game: a row more by a
@@ -128,6 +128,6 @@ add_test(NAME manor.smoke.inventory
                  +input.script_quit true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.inventory PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
