@@ -31,7 +31,7 @@ foreach(entry IN ITEMS "house=Manor/Manor.level.json" "test-room=Manor/TestRoom.
     list(GET pair 0 name)
     list(GET pair 1 scene)
     add_test(NAME manor.smoke.${name}
-             COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.scene "${scene}"
+             COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 150 +manor.scene "${scene}"
              WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
     set_tests_properties(manor.smoke.${name} PROPERTIES
         LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
@@ -40,7 +40,7 @@ endforeach()
 # The boss (ADR-0165): started inside the chapel's trigger, its sequence must hold the door and wake him, and he must
 # be drawn, with his sacs, without an error.
 add_test(NAME manor.smoke.boss
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 300 +sandbox.start "0 -2.9 -37.6 0 0"
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 300 +sandbox.start "0 -2.9 -37.6 0 0"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.boss PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
@@ -50,7 +50,7 @@ set_tests_properties(manor.smoke.boss PROPERTIES
 # her for good, get up who lies there, and have her draw the weapon she came in with put away (ADR-0188), in that
 # order.
 add_test(NAME manor.smoke.first
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 900 +sandbox.start "0 1.6 -2.2 0 0"
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 900 +sandbox.start "0 1.6 -2.2 0 0"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.first PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
@@ -60,7 +60,7 @@ set_tests_properties(manor.smoke.first PROPERTIES
 # A game saved on the hard difficulty, then gone on with (ADR-0167): the level is built again for the save's
 # difficulty, whatever is asked for. The saves go under the build, away from a player's own.
 add_test(NAME manor.smoke.save
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 200 +manor.difficulty hard
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 200 +manor.difficulty hard
                  +sandbox.checkpoint_after 1 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.save PROPERTIES
@@ -71,7 +71,7 @@ set_tests_properties(manor.smoke.save PROPERTIES
 # again, and the opening plays in it. The game must go on there (ADR-0189: it is built paused): a short input script,
 # whose clock runs only while the game does, must play to its end.
 add_test(NAME manor.smoke.new-game
-         COMMAND manor +renderer.validation true +manor.menu false +manor.new_game hard
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.new_game hard
                  +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/wait.input" +input.script_quit true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.new-game PROPERTIES
@@ -81,7 +81,7 @@ set_tests_properties(manor.smoke.new-game PROPERTIES
 # The game as it starts (ADR-0191): the main menu over its picture, with no level, and a new game begun from it,
 # whose level is built then, opens and goes on.
 add_test(NAME manor.smoke.menu
-         COMMAND manor +renderer.validation true +manor.calibrated true +manor.new_game hard
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.calibrated true +manor.new_game hard
                  +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/wait.input" +input.script_quit true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.menu PROPERTIES
@@ -89,7 +89,7 @@ set_tests_properties(manor.smoke.menu PROPERTIES
     PASS_REGULAR_EXPRESSION "The main menu over its picture[^`]*A new game on the 'hard' difficulty: its level was built[^`]*input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 add_test(NAME manor.smoke.continue
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.difficulty normal
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 150 +manor.difficulty normal
                  +manor.continue true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.continue PROPERTIES
@@ -99,10 +99,10 @@ set_tests_properties(manor.smoke.continue PROPERTIES
 # Aiming with the aim held by a setting (ADR-0145), in the house: through her eyes, and from behind her as
 # manor.third_person still plays it (ADR-0177).
 add_test(NAME manor.smoke.aiming
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 add_test(NAME manor.smoke.third-person
-         COMMAND manor +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 150 +manor.hold_aim true
                  +manor.third_person true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.aiming manor.smoke.third-person PROPERTIES
@@ -111,7 +111,7 @@ set_tests_properties(manor.smoke.aiming manor.smoke.third-person PROPERTIES
 # The first person's moves (ADR-0177), played by an input script in the test room: a walk, a run, a jump, a crouch,
 # the sights, shots, a reload and the quick turn. The run ends with the script.
 add_test(NAME manor.smoke.moves
-         COMMAND manor +renderer.validation true +manor.menu false +manor.scene "Manor/TestRoom.level.json"
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.scene "Manor/TestRoom.level.json"
                  +manor.give "handgun_ammo:15" +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/moves.input"
                  +input.script_quit true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
@@ -122,7 +122,7 @@ set_tests_properties(manor.smoke.moves PROPERTIES
 # The inventory (ADR-0184), played by an input script that goes on while the screen holds the game: a row more by a
 # pouch, the items' models in their slots, an item's actions, its inspection, and the game again.
 add_test(NAME manor.smoke.inventory
-         COMMAND manor +renderer.validation true +manor.menu false +manor.scene "Manor/TestRoom.level.json"
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.scene "Manor/TestRoom.level.json"
                  +manor.give "first_aid,key.raven,ink_ribbon:2,rifle,pouch"
                  +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/inventory.input" +input.script_in_pauses true
                  +input.script_quit true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
