@@ -195,8 +195,7 @@ cpack --preset windows-msvc-shipping            # build/packages/daidalos-engine
 Each feature merged into `main` is released ([ADR-0200](docs/adr/0200-a-version-per-feature.md)):
 
 1. The feature's pull request sets the new version in `project(VERSION)` in `CMakeLists.txt` and in `version-string` in `vcpkg.json`: the second number up, the third back to 0.
-2. Once it is merged, the Release workflow builds the two archives, tags the commit `vX.Y.Z`, and creates a **draft** release with them, their checksums and notes generated from the merged pull requests.
-3. Review the draft on GitHub, then publish it.
+2. Once it is merged, the Release workflow builds the two archives, tags the commit `vX.Y.Z`, and publishes a release with them, their checksums and notes generated from the merged pull requests.
 
 Starting the Release workflow by hand (Actions > Release > Run workflow) builds the archives as workflow artifacts without creating a release.
 
@@ -233,6 +232,6 @@ Licensed under either of
 
 at your option. See [ADR-0047](docs/adr/0047-dual-mit-apache-licence.md).
 
-The demo's free textures, sounds and fonts keep their own licences: see [assets/README.md](assets/README.md) and [assets/Factory/LICENSE.md](assets/Factory/LICENSE.md). The zombie is a CC-BY 4.0 model, credited in [assets/Factory/Monsters/LICENSE.md](assets/Factory/Monsters/LICENSE.md).
+The demo's free sounds and fonts keep their own licences: see [assets/README.md](assets/README.md) and [assets/Factory/LICENSE.md](assets/Factory/LICENSE.md). The zombie is a CC-BY 4.0 model, credited in [assets/Factory/Monsters/LICENSE.md](assets/Factory/Monsters/LICENSE.md).
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
