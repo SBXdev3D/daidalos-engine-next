@@ -81,12 +81,12 @@ foreach(entry IN LISTS dai_smoke_scenes)
                      +sandbox.scene "${scene}"
              WORKING_DIRECTORY $<TARGET_FILE_DIR:sandbox>)
     set_tests_properties(sandbox.smoke.${name} PROPERTIES
-        LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+        LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
         FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 endforeach()
 add_test(NAME sandbox.smoke.showcase
          COMMAND sandbox ${DAI_SMOKE_ARGS} +renderer.validation true +sandbox.menu false +sandbox.frames 150 +sandbox.showcase true
          WORKING_DIRECTORY $<TARGET_FILE_DIR:sandbox>)
 set_tests_properties(sandbox.smoke.showcase PROPERTIES
-    LABELS smoke RUN_SERIAL TRUE TIMEOUT 300
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
