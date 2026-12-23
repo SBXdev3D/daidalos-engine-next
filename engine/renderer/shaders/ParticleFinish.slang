@@ -12,6 +12,8 @@
 
 [numthreads(64, 1, 1)]
 void CSMain(uint3 id : SV_DispatchThreadID) {
+    // Every thread reads this count, and nothing orders the groups: the next frame's sub-emission empties it, not
+    // this pass, whose later groups would read 0 and wipe the keys of particles alive (ADR-0201).
     const uint alive = g_particleLists[g_particles.counters][kNextAliveCounter];
     const ParticleFrame frame = g_particleFrames[g_particles.parameters][0];
     // Ribbons take the slots the pool leaves free.
@@ -48,7 +50,6 @@ void CSMain(uint3 id : SV_DispatchThreadID) {
         g_particleLists[g_particles.arguments][2] = 0;
         g_particleLists[g_particles.arguments][3] = 0;
         g_particleLists[g_particles.counters][kAliveCounter] = alive;
-        g_particleLists[g_particles.counters][kNextAliveCounter] = 0;
         g_particleLists[g_particles.counters][kMeshAliveCounter] = 0;
         // This frame spawned the last frame's sub-spawns: their list is free for the next frame's simulation.
         g_particleLists[g_particles.counters][frame.subCounterIn] = 0;

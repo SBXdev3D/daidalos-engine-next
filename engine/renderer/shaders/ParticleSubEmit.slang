@@ -5,7 +5,7 @@
 // Spawns the particles that the last frame's simulation asked for, where particles died or hit a surface
 // (ADR-0053): one thread per request, which spawns its count. The CPU never learns how many there are: the
 // dispatch covers every request a frame can make, and threads past the count do nothing. Its first thread
-// also empties the frame's list of hits.
+// also empties the frame's list of hits and the count of particles alive after the simulation.
 
 #include "ParticleSpawning.slangh"
 
@@ -16,6 +16,7 @@ void CSMain(uint3 id : SV_DispatchThreadID) {
         g_particleLists[frame.hits][0] = 0; // The simulation reports this frame's hits next.
         g_particleLists[frame.smoke][0] = 0; // And lists its smoke,
         g_particleLists[frame.hits][2] = 0;  // and the highest slot of a particle rays meet.
+        g_particleLists[g_particles.counters][kNextAliveCounter] = 0; // And counts who is alive after it.
     }
     const uint requests = min(g_particleLists[g_particles.counters][frame.subCounterIn], kMaxSubSpawns);
     if (id.x >= requests) {
