@@ -1,6 +1,6 @@
 # Roadmap
 
-*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
+*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
 Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201) and A1 (ADR-0202). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
@@ -18,6 +18,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201
 | `proposals/elevators.md` | 37 | Draft; answered | Floors that carry, movers, elevators; the factory's lift first |
 | `proposals/ladders.md` | 38 | Draft; answered | Ladders climbed as people climb them: placed, hand over hand, on and off |
 | `proposals/walking.md` | 39 | Draft; answered | The dead walk as people do: paths as curves, feet that carry the body, stairs, things in the way |
+| `proposals/separate-archives.md` | 40 | Draft; answered | The engine, the manor and the factory, each its own archive in a release |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -58,6 +59,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **A3. 35.3** Other GPUs and Linux, on rented cloud machines (answer 4): an RDNA 2 card (Azure's NGads V620; its quarter partition, 8 GB, stands for the 8 GB tier; whether its cloud driver exposes Vulkan ray tracing is checked first), an NVIDIA card other than the RTX 3090, Intel Arc if a cloud offers one; `validate_linux.sh` | 300, and the machines' hours | — |
 | **A4. 36.9, first half** Runs recorded and played again, checked twice in CI; parsers fuzzed | 1,400 | A1 |
 | **A5. 36.11** Saves that outlive a level's changes: a format version and a level revision in every save (first, a few lines), migrations, a clear refusal, old saves loaded by the tests | 400 | A1 |
+| **A6. 40.1** Three archives in each release: the manor, the factory, and the engine as its editor and tools (answer 25); what both games use moved to `assets/Shared`; each archive started alone in CI | 500, a starter level | A1 |
 
 ### B. Her
 
@@ -173,7 +175,7 @@ Put aside by the owner's answers; kept in their proposals.
 
 Six waves. Within a wave, steps of different tracks can be stacked in any order their **Waits on** allows; the waves are the order between them. The reasons: what lowers the risk first, then what the player feels in every room, then the engine's depth.
 
-1. **Foundations.** A0 first, then A1, A2, A3, then A4 and A5. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
+1. **Foundations.** A0 first, then A1, A2, A3, then A4 and A5. A6 at any time after A1, and before F3, which packs the assets by level. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
 2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
@@ -190,7 +192,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 
 | Track | Steps | Lines |
 |---|---|---|
-| A. Foundations | 6 | 3,450 new, 3,500 moved |
+| A. Foundations | 7 | 3,950 new, 3,500 moved |
 | B. Her | 6 | 7,200 |
 | C. Progression | 2 | 1,800 |
 | D. The dead | 11 | 10,100 |
@@ -200,9 +202,9 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **55** | **about 58,200 new, 3,500 moved** |
+| **All** | **56** | **about 58,700 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55; A6 (40.1), added the same day, makes 56.
 
 ## The owner's answers (2026-12-18)
 
@@ -242,5 +244,11 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | 22 | Blood on the walls? | It stays | The stain is saved with the house's act, dry (E6) |
 | 23 | Walking: a chair knocked over by the dead? | Silent | Seen, not heard; no noise for her or the dead (D12) |
 | 24 | Which dead walk the new way first? | The manor's | On her rig, with root-motion clips; the factory's hazmat zombie keeps today's walk (D10) |
+
+## The owner's answers (2026-12-23)
+
+| | Question | Answer | What it changes |
+|---|---|---|---|
+| 25 | The engine published apart: the editor, or a kit for programmers? | The editor and its tools | The engine's archive opens and makes levels; no compiled libraries (A6) |
 
 No question is open.
