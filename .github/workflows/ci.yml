@@ -21,6 +21,7 @@ jobs:
     env:
       # vcpkg binary cache, persisted between runs with actions/cache.
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
+      VULKAN_SDK_VERSION: 1.4.370.0
     steps:
       - uses: actions/checkout@v4
 
@@ -49,24 +50,38 @@ jobs:
             mesa-vulkan-drivers xvfb
 
       # Ubuntu 24.04's loader is 1.3.275, with which every GPU test skipped (ADR-0201). LunarG's SDK has a 1.4
-      # loader and the validation layer of the same version, pinned here by checksum.
-      - name: Install the Vulkan loader and validation layer
+      # loader and the validation layer of the same version, pinned here by checksum. What is kept of its
+      # 400 MB is cached between the runs of a pull request.
+      - name: Restore the Vulkan loader and validation layer
+        id: vulkan
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.vulkan
+          key: vulkan-${{ env.VULKAN_SDK_VERSION }}
+
+      - name: Download the Vulkan loader and validation layer
+        if: steps.vulkan.outputs.cache-hit != 'true'
         env:
-          VERSION: 1.4.370.0
           SHA256: bb620dd5874ca198e07aebaff9a5824af6dc15074927dc93c43dc525bf42fdc4
         run: |
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/sdk.tar.xz" \
-            "https://sdk.lunarg.com/sdk/download/$VERSION/linux/vulkansdk-linux-x86_64-$VERSION.tar.xz"
-          echo "$SHA256  $RUNNER_TEMP/sdk.tar.xz" | sha256sum -c
-          tar -xJf "$RUNNER_TEMP/sdk.tar.xz" -C "$RUNNER_TEMP" --wildcards \
-            "$VERSION/x86_64/bin/vulkaninfo*" "$VERSION/x86_64/lib/libvulkan.so*" \
-            "$VERSION/x86_64/lib/libVkLayer_khronos_validation.so" \
-            "$VERSION/x86_64/share/vulkan/explicit_layer.d/VkLayer_khronos_validation.json"
-          rm "$RUNNER_TEMP/sdk.tar.xz"
-          sdk="$RUNNER_TEMP/$VERSION/x86_64"
-          echo "$sdk/bin" >> "$GITHUB_PATH"
-          echo "LD_LIBRARY_PATH=$sdk/lib" >> "$GITHUB_ENV"
-          echo "VK_LAYER_PATH=$sdk/share/vulkan/explicit_layer.d" >> "$GITHUB_ENV"
+          archive="$RUNNER_TEMP/sdk.tar.xz"
+          curl -sSfL --retry 3 -o "$archive" \
+            "https://sdk.lunarg.com/sdk/download/$VULKAN_SDK_VERSION/linux/vulkansdk-linux-x86_64-$VULKAN_SDK_VERSION.tar.xz"
+          echo "$SHA256  $archive" | sha256sum -c
+          # The layer's manifest finds the layer by a relative path: the SDK's folders are kept.
+          mkdir -p .vulkan
+          tar -xJf "$archive" -C .vulkan --strip-components=2 --wildcards \
+            "*/x86_64/bin/vulkaninfo" "*/x86_64/lib/VulkanLoader/lib/libvulkan.so*" \
+            "*/x86_64/lib/libVkLayer_khronos_validation.so" \
+            "*/x86_64/share/vulkan/explicit_layer.d/VkLayer_khronos_validation.json"
+          strip --strip-debug .vulkan/lib/libVkLayer_khronos_validation.so
+          rm "$archive"
+
+      - name: Use them
+        run: |
+          echo "$GITHUB_WORKSPACE/.vulkan/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/.vulkan/lib/VulkanLoader/lib" >> "$GITHUB_ENV"
+          echo "VK_LAYER_PATH=$GITHUB_WORKSPACE/.vulkan/share/vulkan/explicit_layer.d" >> "$GITHUB_ENV"
 
       - name: Show what lavapipe supports
         run: |
