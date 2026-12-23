@@ -13,7 +13,7 @@ CI's Linux job had never run a GPU test. It installed a recent Mesa for lavapipe
 - **The loader and the validation layer come from LunarG's SDK,** the same version of both (1.4.370.0), pinned by checksum; the few files kept of its 400 MB are cached. The proposal planned to build them from Khronos' sources: the SDK has the same binaries, without a build to maintain. Mesa still comes from the kisak PPA.
 - **`DAI_REQUIRE_GPU=1` makes a missing device fail** where it would skip (`tests/gpu/GpuRequirement.hpp`), and the absence of validation too. CI sets it; a developer's machine without a device still skips. A test that needs what a device may lack (an async compute queue) still skips, in CI as well.
 - **Four jobs share the tests,** one in four each, in Debug with AddressSanitizer: one after another they take most of an hour. Each builds everything, 10 minutes.
-- **A fifth job plays the 19 scene smoke tests,** in Release: the sandbox's scenes, the manor and the editor, which CI had never run. They take a window of 320x180, the Low preset and up to 20 minutes each (`DAI_SMOKE_ARGS` and `DAI_SMOKE_TIMEOUT`, which CMake reads); elsewhere they keep the window, the preset and the 5 minutes they had.
+- **Two more jobs play the 19 scene smoke tests,** in Release: the sandbox's scenes, the manor and the editor, which CI had never run. They take a window of 320x180, the Low preset and up to 20 minutes each (`DAI_SMOKE_ARGS` and `DAI_SMOKE_TIMEOUT`, which CMake reads); elsewhere they keep the window, the preset and the 5 minutes they had.
 - **CI can be started by hand on chosen tests** (`tests`, a regular expression, and `preset`, the build), to look into one without the others.
 
 ## What failed, and why
