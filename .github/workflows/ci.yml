@@ -8,6 +8,10 @@ on:
       - "**.md"
       - "docs/**"
   workflow_dispatch:
+    inputs:
+      tests:
+        description: "Only the tests this regular expression matches, with their output; all of them if empty"
+        default: ""
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: ${{ fromJSON(inputs.tests && '[1]' || '[1, 2, 3, 4]') }}
     env:
       # vcpkg binary cache, persisted between runs with actions/cache.
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
@@ -118,5 +122,9 @@ jobs:
         # A GPU test that finds no device or no validation layer fails rather than skips (ADR-0201).
         env:
           DAI_REQUIRE_GPU: 1
+          TESTS: ${{ inputs.tests }}
         # The scene smoke tests play each scene for 150 frames on lavapipe: too slow under ASan for CI.
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" ctest --preset linux-clang-asan -LE smoke -I ${{ matrix.part }},,4
+        run: |
+          if [ -n "$TESTS" ]; then chosen=(-V -R "$TESTS"); else chosen=(-I "${{ matrix.part }},,4"); fi
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" \
+            ctest --preset linux-clang-asan -LE smoke "${chosen[@]}"
