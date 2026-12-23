@@ -106,6 +106,22 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 **Size:** medium to large. About 1,800 lines. **Risk:** two paths for assets; the cooked one is tested in CI against the source.
 
+### 36.11 Saves that outlive a level's changes
+
+*Added 2026-12-23 at the owner's request.*
+
+**Where things are:** a save is `key = value` text; the level is made anew and what was kept is put back on it (ADR-0072). The save carries no version. Loaded into a changed level, it "puts back what it can find by its keys and ignores the rest", by choice. That is enough when a chair comes or goes; it is not when what the story needs is renamed or moved: a key already taken could lie there again, a door opened could be locked, and nothing says so.
+
+- **Versions in every save, first:** the save format's version, and the level's name and revision. The revision is a number in the level file, raised by whoever changes something a save knows; it is not the level file's own `version`, which is the format's. A few lines, worth having before the rest: without them a later build cannot tell what an old save was made with.
+- **Migrations, in the engine** (`scene::SaveData`): each takes a save from one version to the next by renaming, moving or dropping keys, and they run in order on the text before anything is put back. The format's are the engine's, in code.
+- **The level's are data:** a short list per revision beside the level ("entity 42 is now 57", "this item is now in the library"). The manor supplies only this list.
+- **The game's keys** (health, inventory, difficulty, the dead) are migrated by the game, in `apps/game` once A1 has moved them.
+- **What could not be put back is reported:** `LoadScene` returns the keys it found no place for, and logs them. A save from a newer build, or one with no way to this one, is refused with a clear message in the load menu, not half restored. The file is never changed by loading it.
+- **Saves made before this step** have no version, and are read as version 0.
+- **Tests:** a few saves made by earlier builds are kept in the repository and loaded by every later one; a renamed entity keeps its state; a save from a newer version is refused.
+
+**Size:** small. About 400 lines. **Risk:** a level changed and its revision not raised; a test compares the level's saved entities with the list recorded at its last revision, and fails when one is gone with no migration.
+
 ## Not now
 
 - **Controller features through SDL3:** the DualSense's triggers and haptics, gyro aiming. Rumble exists (ADR-0076). Worth a small step when the game is played with a pad.
@@ -118,13 +134,13 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 *The order across all proposals is now in `docs/ROADMAP.md`; what follows is this proposal's own reasoning, kept for reference.*
 
-36.2 and 36.3 first: small, and they change every encounter. Then 36.7 (the AI moved, no change), 36.1 and 36.4 on it. Then 36.9's recording and bot, which make each later playtest worth more. Then 36.5 with 36.6, 36.8, and 36.10 with 33.6.
+36.2 and 36.3 first: small, and they change every encounter. Then 36.7 (the AI moved, no change), 36.1 and 36.4 on it. Then 36.9's recording and bot, which make each later playtest worth more. Then 36.5 with 36.6, 36.8, and 36.10 with 33.6. 36.11 any time after 36.7, and before anyone keeps a save from one build to the next.
 
 If only two steps are done: 36.1 and 36.3.
 
 ## Sizes
 
-10 steps. About 13,000 lines of C++, of which 2,000 moved; five clips, recorded creaks and loops.
+11 steps. About 13,400 lines of C++, of which 2,000 moved; five clips, recorded creaks and loops.
 
 ## Risks
 
