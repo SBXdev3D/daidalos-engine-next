@@ -19,15 +19,22 @@ concurrency:
 
 jobs:
   linux:
-    # Debug with AddressSanitizer and UBSan: asserts on, plus memory and undefined-behaviour checks.
-    name: Linux Clang ASan (${{ matrix.part }} of 4)
+    # Every test but the scenes' runs in Debug with AddressSanitizer and UBSan: asserts on, plus memory and
+    # undefined-behaviour checks. On lavapipe they take over an hour one after another, so four jobs build
+    # everything, 10 minutes, and run one test in four each (ADR-0201). The scene smoke tests, too slow under ASan,
+    # run in Release. A job that fails does not stop the others.
+    name: Linux Clang ${{ matrix.run.name }}
     runs-on: ubuntu-24.04
-    # Each job builds everything, which takes 10 minutes, and runs one test in four: on lavapipe, the GPU tests
-    # take an hour one after another (ADR-0201). A part that fails does not stop the others.
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.tests && '[1]' || '[1, 2, 3, 4]') }}
+        run: >-
+          ${{ fromJSON(inputs.tests && '[{"name": "chosen tests", "preset": "linux-clang-asan"}]' || '[
+          {"name": "ASan (1 of 4)", "preset": "linux-clang-asan", "part": 1},
+          {"name": "ASan (2 of 4)", "preset": "linux-clang-asan", "part": 2},
+          {"name": "ASan (3 of 4)", "preset": "linux-clang-asan", "part": 3},
+          {"name": "ASan (4 of 4)", "preset": "linux-clang-asan", "part": 4},
+          {"name": "Release, scenes", "preset": "linux-clang-release"}]') }}
     env:
       # vcpkg binary cache, persisted between runs with actions/cache.
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
@@ -112,10 +119,10 @@ jobs:
           restore-keys: vcpkg-linux-clang-asan-
 
       - name: Configure
-        run: cmake --preset linux-clang-asan
+        run: cmake --preset ${{ matrix.run.preset }}
 
       - name: Build
-        run: cmake --build --preset linux-clang-asan
+        run: cmake --build --preset ${{ matrix.run.preset }}
 
       # Without -noreset, Xvfb resets when its last client leaves, and the next test finds no display.
       - name: Test on a virtual display
@@ -123,8 +130,10 @@ jobs:
         env:
           DAI_REQUIRE_GPU: 1
           TESTS: ${{ inputs.tests }}
-        # The scene smoke tests play each scene for 150 frames on lavapipe: too slow under ASan for CI.
         run: |
-          if [ -n "$TESTS" ]; then chosen=(-V -R "$TESTS"); else chosen=(-I "${{ matrix.part }},,4"); fi
+          if [ -n "$TESTS" ]; then chosen=(-V -R "$TESTS")
+          elif [ -n "${{ matrix.run.part }}" ]; then chosen=(-LE smoke -I "${{ matrix.run.part }},,4")
+          else chosen=(-L smoke)
+          fi
           xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" \
-            ctest --preset linux-clang-asan -LE smoke "${chosen[@]}"
+            ctest --preset ${{ matrix.run.preset }} "${chosen[@]}"
