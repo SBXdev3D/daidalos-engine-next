@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace sandbox {
+namespace game {
 
 /// Breaks a text into lines no wider than a width (ADR-0166): at its spaces, and at each line feed, which ends a
 /// paragraph: two in a row leave an empty line between two. A word wider than the width stays whole, on a line of
@@ -28,4 +28,4 @@ bool AddFile(std::vector<std::string>& files, std::string_view id);
 [[nodiscard]] std::string FileTitleKey(std::string_view id);
 [[nodiscard]] std::string FileBodyKey(std::string_view id);
 
-} // namespace sandbox
+} // namespace game

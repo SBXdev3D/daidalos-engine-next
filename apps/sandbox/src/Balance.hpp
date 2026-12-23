@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <game/world/Saves.hpp>
+
 #include <cstdint>
 #include <span>
 #include <string>
@@ -30,16 +32,11 @@ inline constexpr int kDangerHealth = 35;
                                       : Condition::Fine;
 }
 
-/// The difficulties a game with an inventory is played on (ADR-0167), as its settings, its saves and its text keys
-/// (difficulty.<name>) name them. On the hard one a blow takes half as much again, a level holds less (what it
-/// tags "difficulty": "normal" is not there), and a save takes an ink ribbon (ADR-0152).
-inline constexpr std::string_view kNormal = "normal";
-inline constexpr std::string_view kHard = "hard";
+/// The difficulties are the shared game library's (ADR-0167, ADR-0202). On the hard one a blow takes this much more.
+using game::kHard;
+using game::kNormal;
+using game::OnDifficulty;
 inline constexpr float kHardBlows = 1.5f;
-
-/// Whether what a level tags with a difficulty is there on this one: without a tag, always; "normal" and "hard",
-/// each on its own.
-[[nodiscard]] bool OnDifficulty(std::string_view tagged, bool hard);
 
 /// What a blow of some damage takes from the player on a difficulty, before armour.
 [[nodiscard]] int BlowTaken(int damage, bool hard);

@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-namespace sandbox {
+namespace game {
 
 /// What an item does when used (ADR-0150).
 enum class ItemUse {
@@ -135,4 +135,4 @@ struct SlotGrid {
 /// on a turntable for the seconds it has been looked at.
 [[nodiscard]] glm::quat SlotTurn(const ItemDef& item, float seconds);
 
-} // namespace sandbox
+} // namespace game

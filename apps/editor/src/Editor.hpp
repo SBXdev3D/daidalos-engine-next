@@ -306,6 +306,8 @@ private:
     /// A light's reach: three circles for a point light, a cone for a spot light.
     void DrawReach(ImDrawList* draw, const daidalos::scene::LevelEntity& entity, const glm::mat4& matrix,
                    unsigned color) const;
+    /// Over a game played in the editor (F9): what hunts the player, what it does and where it goes (ADR-0202).
+    void DrawHunters(daidalos::app::Application& app);
     /// Collision boxes, the navigation mesh and the openings between rooms, as the Show menu asks.
     void DrawShownExtras();
     /// Builds the navigation mesh from the triangles of the level's models, as the game does from its own.

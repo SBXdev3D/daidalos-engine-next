@@ -19,6 +19,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/Level.hpp
         include/daidalos/scene/MeshPicker.hpp
         include/daidalos/scene/ModelBatch.hpp
+        include/daidalos/scene/Hunters.hpp
         include/daidalos/scene/Perception.hpp
         include/daidalos/scene/Ragdolls.hpp
         include/daidalos/scene/SaveGame.hpp
@@ -37,6 +38,7 @@ dai_add_module(NAME scene
         src/Decals.cpp
         src/EffectDocument.cpp
         src/Level.cpp
+        src/Hunters.cpp
         src/Perception.cpp
         src/Ragdolls.cpp
         src/SaveGame.cpp

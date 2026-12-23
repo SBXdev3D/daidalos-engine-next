@@ -2,10 +2,11 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "MapScreen.hpp"
-
 #include <daidalos/ecs/World.hpp>
 
+#include <game/Menus.hpp>
+#include <game/world/Interactables.hpp>
+#include <game/world/MapScreen.hpp>
 #include <glm/common.hpp>
 
 #include <algorithm>
@@ -15,9 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "Map.hpp"
-
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -35,13 +34,7 @@ constexpr float kDoorMark = 12.0f;
 // Metres beyond a room's box where its doors still are: the walls between the boxes.
 constexpr float kDoorReach = 0.7f;
 
-Player* FindPlayer(scene::Scene& scene) {
-    Player* found = nullptr;
-    scene.World().Each<Player>([&found](ecs::Entity /*entity*/, Player& player) { found = &player; });
-    return found;
-}
-
-std::string Text(const HudAssets& hud, const std::string& key) {
+std::string Text(const InterfaceAssets& hud, const std::string& key) {
     return std::string(T(hud, key));
 }
 
@@ -58,26 +51,23 @@ bool OnFloor(const MapRoom& room, int floor) {
 
 } // namespace
 
-void MapScreen::Open(scene::Scene& scene) {
-    m_floor.reset();
-    if (const Player* player = FindPlayer(scene)) {
-        m_floor = FloorAt(player->mapRooms, player->feet + glm::vec3(0.0f, 0.5f, 0.0f));
-    }
+void MapScreen::Open(const Carrier& carrier) {
+    m_floor = FloorAt(carrier.mapRooms, carrier.feet + glm::vec3(0.0f, 0.5f, 0.0f));
 }
 
-bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, scene::Scene& scene) {
-    Player* player = FindPlayer(scene);
-    if (player == nullptr || player->mapRooms.empty()) {
+bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, scene::Scene& scene,
+                     const Carrier& carrier) {
+    if (carrier.mapRooms.empty()) {
         return true;
     }
-    const std::vector<MapRoom>& rooms = player->mapRooms;
+    const std::vector<MapRoom>& rooms = carrier.mapRooms;
     const auto visited = [&](const MapRoom& room) {
-        return std::ranges::find(player->visitedRooms, room.id) != player->visitedRooms.end();
+        return std::ranges::find(carrier.visitedRooms, room.id) != carrier.visitedRooms.end();
     };
     // The floors with something to show: a room been in, or a map found.
     std::vector<int> floors;
     for (const int floor : Floors(rooms)) {
-        const bool mapped = std::ranges::find(player->maps, floor) != player->maps.end();
+        const bool mapped = std::ranges::find(carrier.maps, floor) != carrier.maps.end();
         if (mapped ||
             std::ranges::any_of(rooms, [&](const MapRoom& room) { return OnFloor(room, floor) && visited(room); })) {
             floors.push_back(floor);
@@ -90,10 +80,10 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, 
         m_floor = floors.front();
     }
     const int floor = *m_floor;
-    const bool mapped = std::ranges::find(player->maps, floor) != player->maps.end();
+    const bool mapped = std::ranges::find(carrier.maps, floor) != carrier.maps.end();
 
-    game::DarkenScreen(canvas, 0.88f);
-    game::DrawTitle(canvas, hud, Text(hud, std::format("map.floor.{}", floor)), 90.0f, 64.0f, glm::vec4(1.0f));
+    DarkenScreen(canvas, 0.88f);
+    DrawTitle(canvas, hud, Text(hud, std::format("map.floor.{}", floor)), 90.0f, 64.0f, glm::vec4(1.0f));
 
     // The floor's whole plan fits the area, whatever shows of it, so that it stays put as it fills in.
     std::vector<const MapRoom*> onFloor;
@@ -149,9 +139,9 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, 
         }
     }
     // The player, on their floor: a mark, and a smaller one the way they face.
-    if (FloorAt(rooms, player->feet + glm::vec3(0.0f, 0.5f, 0.0f)) == floor) {
-        const glm::vec2 at = view.ToScreen(player->feet.x, player->feet.z);
-        const glm::vec2 facing(-std::sin(player->yaw), -std::cos(player->yaw));
+    if (FloorAt(rooms, carrier.feet + glm::vec3(0.0f, 0.5f, 0.0f)) == floor) {
+        const glm::vec2 at = view.ToScreen(carrier.feet.x, carrier.feet.z);
+        const glm::vec2 facing(-std::sin(carrier.yaw), -std::cos(carrier.yaw));
         canvas.FillRect({at - glm::vec2(8.0f), glm::vec2(16.0f)}, kPlayerMark);
         canvas.FillRect({at + (facing * 16.0f) - glm::vec2(4.0f), glm::vec2(8.0f)}, kPlayerMark);
     }
@@ -201,4 +191,4 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, 
     return false;
 }
 
-} // namespace sandbox
+} // namespace game

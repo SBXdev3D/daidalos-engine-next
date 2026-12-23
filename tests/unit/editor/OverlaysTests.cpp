@@ -90,11 +90,25 @@ TEST(OverlaysTest, GameViewHidesEveryCategory) {
 
 TEST(OverlaysTest, ShowFlagsComeFromAList) {
     ShowFlags show;
-    const std::vector<std::string> unknown = ApplyShowFlags(show, "collision, no_grid,portals,,sparkles");
+    const std::vector<std::string> unknown = ApplyShowFlags(show, "collision, no_grid,portals,hunters,,sparkles");
     EXPECT_TRUE(show.collision);
+    EXPECT_TRUE(show.hunters);
     EXPECT_TRUE(show.portals);
     EXPECT_FALSE(show.grid);
     EXPECT_FALSE(show.navigation);
     ASSERT_EQ(unknown.size(), 1U);
     EXPECT_EQ(unknown[0], "sparkles");
+}
+
+TEST(OverlaysTest, AHunterSaysWhatItDoesAndKnows) {
+    daidalos::scene::Hunter hunter;
+    EXPECT_EQ(HunterLabel(hunter, glm::vec3(0.0f)), "waiting");
+    hunter.state = daidalos::scene::HunterState::Investigating;
+    hunter.memory = 3.2f;
+    hunter.heard = glm::vec3(3.0f, 0.0f, 4.0f);
+    EXPECT_EQ(HunterLabel(hunter, glm::vec3(0.0f)), "investigating, remembers 4 s, heard 5 m away");
+    hunter.state = daidalos::scene::HunterState::Chasing;
+    hunter.sees = true;
+    hunter.heard.reset();
+    EXPECT_EQ(HunterLabel(hunter, glm::vec3(0.0f)), "chasing, sees");
 }

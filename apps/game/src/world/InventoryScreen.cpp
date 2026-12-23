@@ -2,9 +2,8 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "InventoryScreen.hpp"
-
 #include <daidalos/ecs/Transform.hpp>
+#include <daidalos/input/ActionMap.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/math/Projection.hpp>
@@ -14,6 +13,9 @@
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Components.hpp>
 
+#include <game/Menus.hpp>
+#include <game/world/Files.hpp>
+#include <game/world/InventoryScreen.hpp>
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -29,11 +31,7 @@
 #include <utility>
 #include <vector>
 
-#include "Balance.hpp"
-#include "Combat.hpp"
-#include "Files.hpp"
-
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -76,39 +74,10 @@ constexpr float kShelfLampUp = 0.45f * kNear;
 constexpr float kShelfLampBack = 0.3f * kNear;
 constexpr float kShelfCandela = 10.0f * kNear * kNear;
 
-Player* FindPlayer(scene::Scene& scene) {
-    Player* found = nullptr;
-    scene.World().Each<Player>([&found](ecs::Entity /*entity*/, Player& player) { found = &player; });
-    return found;
-}
-
-ecs::Entity FindPlayerEntity(scene::Scene& scene) {
-    ecs::Entity found;
-    scene.World().Each<Player>([&found](ecs::Entity entity, const Player& /*player*/) { found = entity; });
-    return found;
-}
-
 /// An item's name in the player's language. The key is kept while the text is looked up: a missing text is its key.
-std::string Name(const HudAssets& hud, std::string_view id) {
+std::string Name(const InterfaceAssets& hud, std::string_view id) {
     const std::string key = ItemName(id);
     return std::string(T(hud, key));
-}
-
-/// Whether an item is the weapon in the player's hands.
-constexpr std::array<std::string_view, kWeaponKinds> kWeaponIds{"handgun", "rifle"};
-
-bool InHand(const Player& player, std::string_view id) {
-    return id == kWeaponIds[static_cast<std::size_t>(player.weapon)];
-}
-
-/// The weapon an item is, by its place in the player's weapons; none for what is not one.
-std::optional<std::size_t> WeaponIndexOf(std::string_view id) {
-    for (std::size_t index = 0; index < kWeaponIds.size(); ++index) {
-        if (id == kWeaponIds[index]) {
-            return index;
-        }
-    }
-    return std::nullopt;
 }
 
 /// Whether a slot's count is worth writing: more than one, or rounds, of which one is still a count.
@@ -118,7 +87,7 @@ bool Counted(const ItemStack& stack) {
 }
 
 /// What a row of the item box says: the item's name and how many.
-std::string BoxLabel(const HudAssets& hud, const ItemStack& stack) {
+std::string BoxLabel(const InterfaceAssets& hud, const ItemStack& stack) {
     std::string label = Name(hud, stack.id);
     if (Counted(stack)) {
         label += std::format("  x{}", stack.count);
@@ -142,7 +111,7 @@ void DrawEdge(ui::Canvas& canvas, const ui::Rect& rect, float width, const glm::
 
 /// A slot's cell over its model: an edge, how many it holds, and a mark on the weapon in hand. The model is in the
 /// scene, so nothing is filled over it but a breath of red on the one looked at.
-void DrawCell(ui::Canvas& canvas, const HudAssets& hud, const Player& player, const ItemStack& stack,
+void DrawCell(ui::Canvas& canvas, const InterfaceAssets& hud, const InventoryRules& rules, const ItemStack& stack,
               const ui::Rect& cell, bool lookedAt) {
     if (lookedAt) {
         // The picture is blended as light: a fiftieth of red is already a red seen over the dark.
@@ -161,17 +130,15 @@ void DrawCell(ui::Canvas& canvas, const HudAssets& hud, const Player& player, co
             {.size = 30.0f, .horizontal = ui::Align::End, .vertical = ui::Align::End, .shadowColor = shadow});
     }
     // A weapon's rounds in it (ADR-0193): the HUD no longer says them.
-    if (const std::optional<std::size_t> weapon = WeaponIndexOf(stack.id); weapon.has_value()) {
-        const WeaponState& state = player.weapons[*weapon];
-        canvas.DrawText(*hud.boldFont, std::format("{}", state.magazine),
-                        cell.position + cell.size - glm::vec2(12.0f, 8.0f),
+    if (const std::optional<int> loaded = rules.loaded(stack.id)) {
+        canvas.DrawText(*hud.boldFont, std::format("{}", *loaded), cell.position + cell.size - glm::vec2(12.0f, 8.0f),
                         {.size = 30.0f,
-                         .color = state.magazine > 0 ? glm::vec4(0.55f, 0.85f, 0.5f, 1.0f) : kAccent,
+                         .color = *loaded > 0 ? glm::vec4(0.55f, 0.85f, 0.5f, 1.0f) : kAccent,
                          .horizontal = ui::Align::End,
                          .vertical = ui::Align::End,
                          .shadowColor = shadow});
     }
-    if (InHand(player, stack.id)) {
+    if (stack.id == rules.inHand) {
         canvas.FillRect({cell.position + glm::vec2(10.0f, 12.0f), {4.0f, 20.0f}}, kAccent);
         canvas.DrawText(*hud.font, T(hud, "inventory.in_hand"), cell.position + glm::vec2(22.0f, 10.0f),
                         {.size = 22.0f, .shadowColor = shadow});
@@ -179,18 +146,11 @@ void DrawCell(ui::Canvas& canvas, const HudAssets& hud, const Player& player, co
 }
 
 /// How the player is (ADR-0193), in a word and its color, under its name: no number, no bar.
-void DrawHealth(ui::Canvas& canvas, const HudAssets& hud, const Player& player, glm::vec2 corner, float width) {
-    // Green while it is safe, amber when a few blows are left, red at the last.
-    const Condition condition = ConditionOf(player.health);
-    const glm::vec4 color = condition == Condition::Fine      ? glm::vec4(0.38f, 0.72f, 0.4f, 1.0f)
-                            : condition == Condition::Caution ? glm::vec4(0.88f, 0.66f, 0.2f, 1.0f)
-                                                              : kAccent;
-    const std::string_view word = condition == Condition::Fine      ? "inventory.fine"
-                                  : condition == Condition::Caution ? "inventory.caution"
-                                                                    : "inventory.danger";
+void DrawHealth(ui::Canvas& canvas, const InterfaceAssets& hud, const InventoryRules& rules, glm::vec2 corner,
+                float width) {
     canvas.DrawText(*hud.font, T(hud, "inventory.health"), corner, {.size = 28.0f, .color = kFaint});
-    canvas.DrawText(*hud.boldFont, T(hud, word), {corner.x + width, corner.y},
-                    {.size = 28.0f, .color = color, .horizontal = ui::Align::End});
+    canvas.DrawText(*hud.boldFont, T(hud, rules.condition), {corner.x + width, corner.y},
+                    {.size = 28.0f, .color = rules.conditionColor, .horizontal = ui::Align::End});
 }
 
 /// A model's bounds in its own space, from its nodes' parts.
@@ -225,7 +185,7 @@ ecs::Entity ShowModel(scene::Scene& scene, const ItemDef& item, float across, bo
     const ecs::Entity camera = scene.ActiveCamera();
     core::Result<const scene::Model*> model = scene.Assets().LoadModel(item.model);
     if (!model || !world.IsAlive(camera)) {
-        DAI_LOG_WARNING("sandbox", "Cannot show the item '{}'", item.id);
+        DAI_LOG_WARNING("game", "Cannot show the item '{}'", item.id);
         return {};
     }
     const auto [low, high] = ModelBounds(**model);
@@ -286,19 +246,19 @@ void InventoryScreen::Switch(ui::Context& ui, Mode mode) {
     ui.ResetFocus();
 }
 
-void InventoryScreen::Inspect(scene::Scene& scene, Player& player) {
+void InventoryScreen::Inspect(scene::Scene& scene, const Carrier& carrier, const InventoryRules& rules) {
     StopInspecting(scene);
     ClearShelf(scene);
-    if (!player.inventory.has_value() || m_slot >= player.inventory->Capacity()) {
+    if (!carrier.inventory.has_value() || m_slot >= carrier.inventory->Capacity()) {
         return;
     }
-    const ItemStack& stack = player.inventory->Slots()[m_slot];
+    const ItemStack& stack = carrier.inventory->Slots()[m_slot];
     const ItemDef* item = stack.Empty() ? nullptr : FindItem(stack.id);
     if (item == nullptr) {
         return;
     }
     // A pivot in front of the camera, which turns; the model in it, centred and as large as the item held would look.
-    SetStage(scene);
+    SetStage(scene, rules);
     m_shown = ShowModel(scene, *item, item->size * kNear / kLens, false);
     if (!scene.World().IsAlive(m_shown)) {
         return;
@@ -318,7 +278,7 @@ void InventoryScreen::LightStage(scene::Scene& scene, const glm::vec3& lamp, flo
     }
 }
 
-void InventoryScreen::SetStage(scene::Scene& scene) {
+void InventoryScreen::SetStage(scene::Scene& scene, const InventoryRules& rules) {
     ecs::World& world = scene.World();
     const ecs::Entity camera = scene.ActiveCamera();
     if (!world.IsAlive(camera)) {
@@ -332,7 +292,7 @@ void InventoryScreen::SetStage(scene::Scene& scene) {
         world.Add<ecs::LocalTransform>(m_light, ecs::LocalTransform{});
         world.Add<scene::Light>(m_light, scene::Light{.color = {1.0f, 0.93f, 0.85f}, .intensity = 0.0f, .range = 1.5f});
         static_cast<void>(world.SetParent(m_light, camera));
-        HideWeapons(scene, FindPlayerEntity(scene));
+        rules.hideHands();
         if (scene::Camera* lens = world.TryGet<scene::Camera>(camera)) {
             m_zoomBefore = std::exchange(lens->zoom, kLens);
         }
@@ -375,13 +335,14 @@ void InventoryScreen::StopInspecting(scene::Scene& scene) {
     m_shownId.clear();
 }
 
-void InventoryScreen::LayShelf(scene::Scene& scene, const Inventory& bag, const SlotGrid& grid, glm::vec2 canvas) {
+void InventoryScreen::LayShelf(scene::Scene& scene, const Inventory& bag, const SlotGrid& grid, glm::vec2 canvas,
+                               const InventoryRules& rules) {
     ecs::World& world = scene.World();
     const ecs::Entity camera = scene.ActiveCamera();
     if (!world.IsAlive(camera) || canvas.x <= 0.0f || canvas.y <= 0.0f) {
         return;
     }
-    SetStage(scene);
+    SetStage(scene, rules);
     // Where a place of the canvas is in the camera's space: by the field of view the renderer draws it with.
     const scene::Camera* lens = world.TryGet<scene::Camera>(camera);
     const float aspect = canvas.x / canvas.y;
@@ -438,7 +399,8 @@ void InventoryScreen::ClearShelf(scene::Scene& scene) {
     m_shelf.clear();
 }
 
-void InventoryScreen::Update(app::Application& app, scene::Scene& scene, float delta) {
+void InventoryScreen::Update(app::Application& app, scene::Scene& scene, Carrier& carrier, const InventoryRules& rules,
+                             float delta) {
     m_fieldOfView = app.Renderer().FieldOfView();
     m_lookedAt += delta;
     if (m_mode != Mode::Inspect || !scene.World().IsAlive(m_shown)) {
@@ -468,36 +430,35 @@ void InventoryScreen::Update(app::Application& app, scene::Scene& scene, float d
     scene.World().Get<ecs::LocalTransform>(m_shown).rotation = m_turn;
 
     // Turned to its hidden side, it shows what it hid (ADR-0150).
-    Player* player = FindPlayer(scene);
     const ItemDef* item = FindItem(m_shownId);
-    if (player != nullptr && player->inventory.has_value() && item != nullptr && Revealed(*item, m_turn)) {
-        player->inventory->Set(m_slot, {.id = std::string(item->reveal->becomes), .count = 1});
+    if (carrier.inventory.has_value() && item != nullptr && Revealed(*item, m_turn)) {
+        carrier.inventory->Set(m_slot, {.id = std::string(item->reveal->becomes), .count = 1});
         m_note = std::string(item->reveal->message);
-        Inspect(scene, *player);
+        Inspect(scene, carrier, rules);
     }
 }
 
-bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets& hud, scene::Scene& scene) {
-    Player* player = FindPlayer(scene);
-    if (player == nullptr || !player->inventory.has_value()) {
+bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets& hud, scene::Scene& scene,
+                           Carrier& carrier, const InventoryRules& rules) {
+    if (!carrier.inventory.has_value()) {
         return true;
     }
     if (const std::optional<std::size_t> slot = std::exchange(m_pendingInspect, std::nullopt)) {
         m_slot = *slot;
         m_turn = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
-        Inspect(scene, *player);
+        Inspect(scene, carrier, rules);
         Switch(ui, Mode::Inspect);
     }
-    Inventory& bag = *player->inventory;
+    Inventory& bag = *carrier.inventory;
     const glm::vec2 size = canvas.Size();
 
     if (m_mode == Mode::Inspect) {
         // The scene shows the item: only words over it.
-        game::DrawTitle(canvas, hud, Name(hud, m_shownId), 110.0f, 70.0f, glm::vec4(1.0f));
+        DrawTitle(canvas, hud, Name(hud, m_shownId), 110.0f, 70.0f, glm::vec4(1.0f));
         if (!m_note.empty()) {
-            game::DrawLine(canvas, hud, T(hud, m_note), size.y - 250.0f);
+            DrawLine(canvas, hud, T(hud, m_note), size.y - 250.0f);
         }
-        game::DrawLine(canvas, hud, T(hud, "inventory.turn"), size.y - 190.0f);
+        DrawLine(canvas, hud, T(hud, "inventory.turn"), size.y - 190.0f);
         if (ui.Button(T(hud, "inventory.back"),
                       {{(size.x - kPanelWidth) * 0.5f, size.y - 140.0f}, {kPanelWidth, kRowHeight}})) {
             // The item stays for this frame, whose words are its own; the slots take its place on the next.
@@ -513,7 +474,7 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
     const SlotGrid grid = LayOutSlots(bag.Capacity(), {left, kTop}, kGridHeight, kMostCell, kCellGap);
     canvas.DrawText(*hud.boldFont, T(hud, m_box ? "inventory.box" : "inventory.title"), {left, 92.0f}, {.size = 64.0f});
     canvas.FillRect({{left, 172.0f}, {kGridWidth + kBetween + kPanelWidth, 2.0f}}, {1.0f, 1.0f, 1.0f, 0.18f});
-    DrawHealth(canvas, hud, *player, {panel, 104.0f}, kPanelWidth);
+    DrawHealth(canvas, hud, rules, {panel, 104.0f}, kPanelWidth);
 
     // The slots. While one's actions are chosen, they are only drawn.
     const bool choosing = m_mode == Mode::Slots;
@@ -537,7 +498,7 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
     }
     m_slot = std::min(m_slot, bag.Capacity() > 0 ? bag.Capacity() - 1 : 0);
     for (std::size_t slot = 0; slot < bag.Capacity(); ++slot) {
-        DrawCell(canvas, hud, *player, bag.Slots()[slot], {grid.Corner(slot), {grid.cell, grid.cell}},
+        DrawCell(canvas, hud, rules, bag.Slots()[slot], {grid.Corner(slot), {grid.cell, grid.cell}},
                  onASlot && slot == m_slot);
     }
     const ItemStack looked = m_slot < bag.Capacity() ? bag.Slots()[m_slot] : ItemStack{};
@@ -558,7 +519,7 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
         if (Counted(looked)) {
             line = std::format("x{}", looked.count);
         }
-        if (InHand(*player, looked.id)) {
+        if (looked.id == rules.inHand) {
             line += (line.empty() ? "" : "   ") + std::string(T(hud, "inventory.in_hand"));
         }
         if (!line.empty()) {
@@ -587,7 +548,7 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
     };
 
     if (m_mode == Mode::Actions) {
-        LayShelf(scene, bag, grid, size);
+        LayShelf(scene, bag, grid, size, rules);
         if (item == nullptr) {
             Switch(ui, Mode::Slots);
             return false;
@@ -619,8 +580,8 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
         }
         switch (actions[*chosen]) {
         case 0:
-            UseItem(*player, m_slot);
-            m_note = player->message;
+            rules.use(m_slot);
+            m_note = carrier.message;
             Switch(ui, Mode::Slots);
             break;
         case 1:
@@ -629,7 +590,7 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
             break;
         case 2:
             static_cast<void>(bag.TakeSlot(m_slot));
-            ReadInventory(*player);
+            rules.changed();
             m_note = "inventory.discarded";
             Switch(ui, Mode::Slots);
             break;
@@ -645,19 +606,19 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
         const ItemStack& stack = bag.Slots()[*used];
         if (!m_box) {
             m_slot = *used;
-            LayShelf(scene, bag, grid, size);
+            LayShelf(scene, bag, grid, size, rules);
             Switch(ui, Mode::Actions);
             return false;
         }
-        if (InHand(*player, stack.id)) {
+        if (stack.id == rules.inHand) {
             m_note = "inventory.in_hand_kept";
         } else {
             ItemStack moved = bag.TakeSlot(*used);
-            if (const int kept = player->box.Add(moved.id, moved.count); kept > 0) {
+            if (const int kept = carrier.box.Add(moved.id, moved.count); kept > 0) {
                 bag.Set(*used, {.id = moved.id, .count = kept});
                 m_note = "inventory.box_full";
             }
-            ReadInventory(*player);
+            rules.changed();
         }
     }
 
@@ -665,8 +626,8 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
     if (m_box) {
         // The box's items, in the panel: using one moves as much of it as fits into the slots.
         std::size_t shown = 0;
-        for (std::size_t slot = 0; slot < player->box.Capacity(); ++slot) {
-            const ItemStack& stack = player->box.Slots()[slot];
+        for (std::size_t slot = 0; slot < carrier.box.Capacity(); ++slot) {
+            const ItemStack& stack = carrier.box.Slots()[slot];
             if (stack.Empty()) {
                 continue;
             }
@@ -675,12 +636,12 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
                 if (fits <= 0) {
                     m_note = "message.no_room";
                 } else {
-                    ItemStack moved = player->box.TakeSlot(slot);
+                    ItemStack moved = carrier.box.TakeSlot(slot);
                     static_cast<void>(bag.Add(moved.id, fits));
                     if (moved.count > fits) {
-                        player->box.Set(slot, {.id = moved.id, .count = moved.count - fits});
+                        carrier.box.Set(slot, {.id = moved.id, .count = moved.count - fits});
                     }
-                    ReadInventory(*player);
+                    rules.changed();
                 }
             }
         }
@@ -694,16 +655,16 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const HudAssets&
     } else {
         note(buttons - 50.0f);
     }
-    LayShelf(scene, bag, grid, size);
+    LayShelf(scene, bag, grid, size, rules);
 
     // The map, from here too (ADR-0151), and the files read (ADR-0166).
     std::size_t row = 0;
-    if (!m_box && !player->mapRooms.empty() && ui.Button(T(hud, "inventory.map"), Row(panel, bottom, row++))) {
-        player->wantsMap = true;
+    if (!m_box && !carrier.mapRooms.empty() && ui.Button(T(hud, "inventory.map"), Row(panel, bottom, row++))) {
+        carrier.wantsMap = true;
         return true;
     }
-    if (!m_box && !player->files.empty() && ui.Button(T(hud, "inventory.files"), Row(panel, bottom, row++))) {
-        player->wantsFiles = true;
+    if (!m_box && !carrier.files.empty() && ui.Button(T(hud, "inventory.files"), Row(panel, bottom, row++))) {
+        carrier.wantsFiles = true;
         return true;
     }
     return ui.Button(T(hud, "inventory.close"), Row(panel, bottom, row));
@@ -716,4 +677,4 @@ void InventoryScreen::Close(scene::Scene& scene) {
     m_mode = Mode::Slots;
 }
 
-} // namespace sandbox
+} // namespace game

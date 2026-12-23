@@ -11,6 +11,7 @@
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Hunters.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
 
 #include <glm/common.hpp>
@@ -175,20 +176,12 @@ constexpr float kBarrelSmokeRate = 30.0f;
 constexpr float kBarrelSmokeFull = 1.0f;
 constexpr float kBarrelSmokeMost = 4.0f;
 
-constexpr float kZombieSight = 35.0f * kLegacyUnit;
-constexpr float kZombieViewAngle = glm::radians(60.0f); // From the direction it faces.
 // Faster than the original's 0.7 m/s, for a faster game (docs/DEMO.md). The walk clip speeds up with it.
 // How fast the zombie's walk clip walks: Quaternius' zombie walk, 1.4 m in 1.33 s, on legs 1.1 times longer
 // (daidalos-engine-next-scripts/make_hazmat_zombie.py).
 constexpr float kZombieReachMargin = 0.4f; // A strike still lands on a player stepping back this far.
 // Seconds per strike: the length of its clip, as the original waited for the clip to end.
-constexpr float kZombieSearch = 9.0f; // Seconds it looks for a player it lost.
-constexpr float kZombieWait = 6.0f;   // Seconds at each patrol point.
 constexpr float kZombieFade = 0.25f;
-// A zombie that walks at less than this share of its speed for that long is against a wall: with no
-// path finding, it gives up on where it was going.
-constexpr float kStuckSpeed = 0.3f;
-constexpr float kStuckTime = 1.5f;
 constexpr float kGravity = 7.0f;
 constexpr float kFloorSearch = 0.5f; // Meters above a zombie where its floor is looked for.
 constexpr float kFloorDrop = 20.0f;  // Meters below it.
@@ -198,21 +191,8 @@ constexpr float kDeadMessageTime = 3600.0f;
 // Seconds the player says why the weapon stays put away (ADR-0191).
 constexpr float kHeldMessageTime = 2.5f;
 
-// What a zombie is doing (ADR-0070). Waiting and patrolling, it knows nothing; the others, it hunts.
-enum class ZombieState : std::uint8_t {
-    Waiting,
-    Patrolling,
-    Investigating, // Going to a noise it heard.
-    Searching,     // Looking around where it lost the player.
-    Stalking,      // Watched from afar: it stands still, and creeps closer when the player looks away.
-    Chasing,
-    Attacking,
-    Ambushing, // Waiting at the last corner before a noise, for the player to come through.
-    Hiding,    // Badly hurt: it backs away into the dark.
-    Dying,
-};
-
-/// ECS component on a zombie's level node, whose child is the model.
+/// ECS component on a zombie's level node, whose child is the model: its body. Its mind is the engine's scene::Hunter
+/// (ADR-0202), on the same node.
 struct Zombie {
     ecs::Entity model;
     /// What it is (ADR-0149): one of the dead, or a dog.
@@ -237,22 +217,14 @@ struct Zombie {
     std::string ragdoll;
     physics::CharacterHandle character;
     physics::BodyId body;
-    ZombieState state = ZombieState::Waiting;
     int health = 50;
-    std::vector<glm::vec3> patrol;
-    std::size_t nextPoint = 0;
-    /// Seconds left of a wait, or of a search.
-    float timer = 0.0f;
     float swing = 0.0f;
     bool struck = false;
-    glm::vec3 lastSeen{0.0f};
     float yaw = 0.0f;
     glm::vec3 previousFeet{0.0f};
     glm::vec3 feet{0.0f};
     float verticalSpeed = 0.0f;
     float groanTime = 0.0f;
-    /// Seconds spent walking without getting anywhere.
-    float stuck = 0.0f;
     /// Seconds left of the stagger of a wound, when it does not walk (ADR-0085).
     float flinch = 0.0f;
     /// From 0 to 1: how much wounds in its legs slow it (ADR-0146).
@@ -269,20 +241,6 @@ struct Zombie {
     /// Damage each part has taken, and the parts it has lost (ADR-0147).
     std::array<float, kBodyParts> partDamage{};
     std::array<bool, kBodyParts> severed{};
-    /// The way to where it goes (ADR-0069): the corners left, where it leads, and when to look again.
-    std::vector<glm::vec3> path;
-    glm::vec3 pathGoal{0.0f};
-    float repath = 0.0f;
-    /// Its choice among behaviours (ADR-0070), where it goes for the one it does, and how long it has
-    /// remembered the player.
-    scene::UtilityChooser chooser;
-    glm::vec3 goal{0.0f};
-    float memory = 0.0f;
-    std::optional<glm::vec3> heard;
-    float goalTime = 0.0f;
-    std::uint32_t seed = 0;
-    /// The middle of where a leashed breed stays (ADR-0165).
-    glm::vec3 home{0.0f};
     /// Seconds left of a stagger, or of the breath it takes after a charge: it neither thinks, turns nor walks.
     float stagger = 0.0f;
     /// A weak point (ADR-0165): the node its bone carries, the meshes that show it, whether it faces one way (on the
@@ -301,18 +259,6 @@ struct Zombie {
     std::string dies;
 };
 
-// The utility AI's behaviours, in the order of their scores.
-enum Behaviour : std::size_t { kIdle, kInvestigate, kSearch, kStalk, kChase, kAmbush, kHide, kBehaviours };
-constexpr std::array<ZombieState, kBehaviours> kBehaviourStates{
-    ZombieState::Waiting, ZombieState::Investigating, ZombieState::Searching, ZombieState::Stalking,
-    ZombieState::Chasing, ZombieState::Ambushing,     ZombieState::Hiding};
-// Speeds of each behaviour, over a zombie's walk.
-constexpr std::array<float, kBehaviours> kBehaviourSpeeds{1.0f, 0.9f, 0.7f, 0.6f, 1.0f, 1.0f, 1.1f};
-// Seconds a zombie remembers a player it lost, and stays at an ambush.
-constexpr float kZombieMemory = 12.0f;
-constexpr float kAmbushTime = 10.0f;
-// Below this health it hides.
-constexpr int kHideHealth = 15;
 // Metres a dog's call carries to its pack.
 constexpr float kPackCall = 30.0f;
 
@@ -325,8 +271,9 @@ constexpr float kSlowestLimp = 0.45f;
     return 1.0f - ((1.0f - kSlowestLimp) * zombie.limp);
 }
 
-[[nodiscard]] bool Hunting(ZombieState state) {
-    return state == ZombieState::Chasing || state == ZombieState::Attacking || state == ZombieState::Stalking;
+/// How its breed senses and hunts (ADR-0202).
+[[nodiscard]] scene::HunterTraits TraitsOf(const Breed& breed) {
+    return {.eye = breed.eye, .nightSight = breed.nightSight, .cunning = breed.cunning, .leash = breed.leash};
 }
 
 /// ECS component on the player: the sounds of the fight, and the weapons held in view.
@@ -449,17 +396,6 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     }
 }
 
-/// Wakes a zombie up and sends it to where the player is.
-void Alert(Zombie& zombie, const glm::vec3& playerFeet) {
-    if (zombie.state == ZombieState::Dying || zombie.state == ZombieState::Attacking) {
-        return;
-    }
-    zombie.state = ZombieState::Chasing;
-    zombie.lastSeen = playerFeet;
-    zombie.memory = kZombieMemory;
-    zombie.timer = kZombieSearch;
-}
-
 // Out of its sleep (ADR-0162): seen, and standing where it was told to wake.
 void Rouse(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
     ecs::World& world = scene.World();
@@ -476,7 +412,7 @@ void Rouse(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
 
 // One that lay as dead gets up (ADR-0166): it does nothing else for as long as its clip takes, then comes for the
 // player.
-void Rise(scene::Scene& scene, Zombie& zombie, const glm::vec3& playerFeet) {
+void Rise(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, const glm::vec3& playerFeet) {
     ecs::World& world = scene.World();
     if (!zombie.lying) {
         return;
@@ -490,14 +426,14 @@ void Rise(scene::Scene& scene, Zombie& zombie, const glm::vec3& playerFeet) {
     }
     zombie.stagger = std::max(zombie.stagger, seconds);
     Play(world, zombie.model, "get_up", {.loop = false, .fade = 0.0f, .restart = true});
-    Alert(zombie, playerFeet);
+    scene::Alert(hunter, playerFeet);
     DAI_LOG_INFO("sandbox", "One that lay at {:.1f} {:.1f} {:.1f} gets up", zombie.feet.x, zombie.feet.y,
                  zombie.feet.z);
 }
 
 // No longer a walker: it does not block the way or the shots, and it thinks no more.
-void StopZombie(scene::Scene& scene, Zombie& zombie) {
-    zombie.state = ZombieState::Dying;
+void StopZombie(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter) {
+    hunter.state = scene::HunterState::Dying;
     zombie.health = 0;
     if (!zombie.character.IsNull()) {
         scene.Physics().RemoveCharacter(zombie.character);
@@ -587,10 +523,10 @@ constexpr float kPoolSpreads = 12.0f;
 // The body falls as a ragdoll, going on as it went (ADR-0131), heard as it hits what it falls on; or, for a model
 // without one, plays its die clip where it stands. Its weak points burst, what it carried lies where it fell, and
 // its death's sequence plays (ADR-0165).
-void Kill(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal) {
+void Kill(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* arsenal) {
     const glm::vec3 velocity =
         zombie.character.IsNull() ? glm::vec3(0.0f) : scene.Physics().CharacterVelocity(zombie.character);
-    StopZombie(scene, zombie);
+    StopZombie(scene, zombie, hunter);
     const ParticleEffects* effects = nullptr;
     scene.World().Each<ParticleEffects>([&effects](ecs::Entity, const ParticleEffects& found) { effects = &found; });
     for (std::size_t index = 0; index < zombie.weak.size(); ++index) {
@@ -1151,7 +1087,8 @@ void Bleed(scene::Scene& scene, Zombie& zombie, const ParticleEffects& effects, 
 
 // It becomes what its health makes it (ADR-0165): for each change the weak point hurt most bursts, and it staggers,
 // roaring, out of whatever it was doing.
-void Turn(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal, const ParticleEffects* effects) {
+void Turn(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* arsenal,
+          const ParticleEffects* effects) {
     const Breed& now = BreedAt(*zombie.breed, zombie.health);
     for (const Breed* breed = zombie.breed; breed != nullptr && breed != &now; breed = breed->turnsInto) {
         std::optional<std::size_t> worst;
@@ -1167,8 +1104,8 @@ void Turn(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal, const ParticleE
         zombie.stagger = std::max(zombie.stagger, breed->turning);
     }
     zombie.breed = &now;
-    if (zombie.state == ZombieState::Attacking) {
-        zombie.state = ZombieState::Chasing;
+    if (hunter.state == scene::HunterState::Attacking) {
+        hunter.state = scene::HunterState::Chasing;
         zombie.leaping = false;
     }
     Play(scene.World(), zombie.model, "hit_head", {.loop = false, .speed = 0.45f, .fade = 0.1f, .restart = true});
@@ -1192,9 +1129,9 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
     // The blood of wounds is the effects' (ADR-0146), which the player holds.
     const ParticleEffects* effects = nullptr;
     world.Each<ParticleEffects>([&effects](ecs::Entity, const ParticleEffects& found) { effects = &found; });
-    world.Each<Zombie>([&](ecs::Entity /*entity*/, Zombie& zombie) {
+    world.Each<Zombie, scene::Hunter>([&](ecs::Entity /*entity*/, Zombie& zombie, scene::Hunter& hunter) {
         // What still sleeps (ADR-0162) is nowhere: no shot finds it where it waits.
-        if (zombie.state == ZombieState::Dying || zombie.asleep) {
+        if (hunter.state == scene::HunterState::Dying || zombie.asleep) {
             return;
         }
         // Each hit by where it landed (ADR-0146): the head takes three times, the limbs less, and the legs limp.
@@ -1274,7 +1211,7 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
         zombie.health -= static_cast<int>(std::lround(damage));
         if (zombie.health <= 0) {
             const physics::BodyId body = zombie.body;
-            Kill(scene, zombie, arsenal);
+            Kill(scene, zombie, hunter, arsenal);
             for (const physics::RayHit& hit : hits) {
                 if (hit.body == body) {
                     ThrowCorpse(scene, zombie, hit,
@@ -1287,18 +1224,18 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
         }
         // Hurt enough, it becomes another breed (ADR-0165).
         if (&BreedAt(*zombie.breed, zombie.health) != zombie.breed) {
-            Turn(scene, zombie, arsenal, effects);
+            Turn(scene, zombie, hunter, arsenal, effects);
         }
         // One that lay as dead gets up (ADR-0166).
         if (zombie.lying) {
-            Rise(scene, zombie, shooter);
+            Rise(scene, zombie, hunter, shooter);
             return;
         }
         // A wound staggers it, a head shot longest: it stops for a moment, and comes for whoever shot it (ADR-0070).
         if (zombie.breed->flinches) {
             zombie.flinch = std::max(kZombieFlinch, flinch);
         }
-        Alert(zombie, shooter);
+        scene::Alert(hunter, shooter);
     });
     return wounds;
 }
@@ -1380,8 +1317,8 @@ std::optional<glm::vec3> WeakPointSeen(scene::Scene& scene, const glm::vec3& fro
     ecs::World& world = scene.World();
     std::optional<glm::vec3> seen;
     float nearest = reach;
-    world.Each<Zombie>([&](ecs::Entity, const Zombie& zombie) {
-        if (zombie.weak.empty() || zombie.asleep || zombie.state == ZombieState::Dying) {
+    world.Each<Zombie, scene::Hunter>([&](ecs::Entity, const Zombie& zombie, const scene::Hunter& hunter) {
+        if (zombie.weak.empty() || zombie.asleep || hunter.state == scene::HunterState::Dying) {
             return;
         }
         const std::vector<WeakPoint> points = WeakPointsOf(world, zombie);
@@ -1508,30 +1445,6 @@ void PlaceWeapons(ecs::World& world, const Player& player, const Arsenal& arsena
     }
 }
 
-/// Whether the zombie sees the player's eyes: close enough, in front of it unless it already hunts,
-/// and with nothing in between.
-bool Sees(const physics::PhysicsWorld& physics, const Zombie& zombie, const glm::vec3& playerEye,
-          physics::BodyId playerBody, float exposure) {
-    const glm::vec3 eye = zombie.feet + math::kUp * zombie.breed->eye;
-    const glm::vec3 toPlayer = playerEye - eye;
-    const float distance = glm::length(toPlayer);
-    // In the dark, a player is seen only up close (ADR-0070), but by what sees in the dark (ADR-0165).
-    if (distance > kZombieSight * (zombie.breed->nightSight ? 1.0f : std::lerp(0.3f, 1.0f, exposure)) ||
-        distance < 0.01f) {
-        return false;
-    }
-    const bool hunting = Hunting(zombie.state);
-    if (!hunting) {
-        const glm::vec3 facing(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw));
-        const glm::vec3 flat = Flat(toPlayer);
-        if (glm::length(flat) > 0.01f && glm::dot(facing, glm::normalize(flat)) < std::cos(kZombieViewAngle)) {
-            return false;
-        }
-    }
-    const std::optional<physics::RayHit> hit = physics.CastRay(eye, toPlayer / distance, distance + 0.5f, zombie.body);
-    return hit.has_value() && hit->body == playerBody;
-}
-
 void Groan(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal, float step) {
     zombie.groanTime -= step;
     if (zombie.groanTime > 0.0f || arsenal == nullptr) {
@@ -1546,19 +1459,6 @@ void Groan(scene::Scene& scene, Zombie& zombie, Arsenal* arsenal, float step) {
                                                  .pitch = zombie.breed->voicePitch});
     scene.ShowCaption(
         {.text = std::string(zombie.breed->groan), .seconds = 2.5f, .position = zombie.feet, .reach = 15.0f});
-}
-
-// A point of the navigation mesh within a radius of a center, or the center.
-glm::vec3 PointNear(const scene::Scene& scene, const glm::vec3& center, float radius, std::uint32_t& seed) {
-    seed = seed * 1664525u + 1013904223u;
-    const float angle = static_cast<float>(seed % 6283u) / 1000.0f;
-    seed = seed * 1664525u + 1013904223u;
-    const float distance = radius * static_cast<float>(seed % 1000u) / 1000.0f;
-    const glm::vec3 point = center + glm::vec3(std::cos(angle), 0.0f, std::sin(angle)) * distance;
-    if (const navigation::NavMesh* mesh = const_cast<scene::Scene&>(scene).Navigation()) {
-        return mesh->NearestPoint(point).value_or(center);
-    }
-    return center;
 }
 
 // The share of its reach at which a charge strikes whoever it runs into.
@@ -1578,46 +1478,42 @@ void MoveZombie(physics::PhysicsWorld& physics, Zombie& zombie, glm::vec3 veloci
     zombie.feet = physics.CharacterPosition(zombie.character);
 }
 
-void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float step, float exposure) {
+void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene::Hunter& hunter, float step,
+           float exposure) {
     ecs::World& world = scene.World();
     physics::PhysicsWorld& physics = scene.Physics();
     Player& player = world.Get<Player>(playerEntity);
     Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity);
 
-    const glm::vec3 playerEye = player.feet + math::kUp * player.eyeHeight;
+    const scene::Prey prey{.feet = player.feet,
+                           .eyes = player.feet + (math::kUp * player.eyeHeight),
+                           .yaw = player.yaw,
+                           .body = physics.CharacterBody(player.character),
+                           .entity = playerEntity,
+                           .exposure = exposure,
+                           .dead = player.dead};
     // Nothing hunts in a save room (ADR-0152): a player in one is neither seen nor heard.
-    const bool sheltered = InSafeRoom(player, player.feet + (math::kUp * 0.5f));
-    const bool sees = !player.dead && !sheltered &&
-                      Sees(physics, zombie, playerEye, physics.CharacterBody(player.character), exposure);
+    const scene::Refuge refuge = [&player](const glm::vec3& point) { return InSafeRoom(player, point); };
+    const auto body = [&zombie] {
+        return scene::HunterBody{.feet = zombie.feet, .yaw = zombie.yaw, .health = zombie.health, .body = zombie.body};
+    };
     const float distance = glm::length(Flat(player.feet - zombie.feet));
     const Breed& breed = *zombie.breed;
-    std::optional<glm::vec3> target;
-    bool facePlayer = false;
+    const scene::HunterTraits traits = TraitsOf(breed);
+    scene::HunterMove move;
     float speed = 1.0f;
     zombie.leapRest = std::max(zombie.leapRest - step, 0.0f);
 
-    if (zombie.state == ZombieState::Dying) {
+    if (hunter.state == scene::HunterState::Dying) {
         return;
     }
     // Turned into a ragdoll by a sequence (ADR-0132): dead.
     if (world.Has<scene::Ragdoll>(zombie.model)) {
-        StopZombie(scene, zombie);
+        StopZombie(scene, zombie, hunter);
         return;
     }
     // What it senses (ADR-0070): the player in sight, and the player's noises it hears along the way.
-    if (sees) {
-        zombie.lastSeen = player.feet;
-        zombie.memory = kZombieMemory;
-    } else {
-        zombie.memory = std::max(zombie.memory - step, 0.0f);
-    }
-    for (const scene::Noise& noise : scene.Noises()) {
-        if (noise.maker == playerEntity && !InSafeRoom(player, noise.position) &&
-            scene::Hears(scene.Navigation(), zombie.feet, noise)) {
-            zombie.heard = noise.position;
-        }
-    }
-    const bool wasIdle = zombie.state == ZombieState::Waiting || zombie.state == ZombieState::Patrolling;
+    scene::Sense(hunter, traits, body(), prey, physics, scene.Navigation(), scene.Noises(), refuge, step);
 
     // Staggered, or winded after a charge (ADR-0165): it stands where it is and does not turn.
     if (zombie.stagger > 0.0f) {
@@ -1627,12 +1523,12 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
         return;
     }
 
-    if (zombie.state == ZombieState::Attacking) {
+    if (hunter.state == scene::HunterState::Attacking) {
         // A strike, or a leap that bites where it lands (ADR-0149). A charge (ADR-0165) does not turn once it has
         // sprung, and strikes whoever it runs into.
         const bool charging = zombie.leaping && breed.charges;
         const float length = zombie.leaping ? breed.leapTime : breed.swing;
-        facePlayer = !charging || zombie.swing < length * breed.leapSprings;
+        move.facePrey = !charging || zombie.swing < length * breed.leapSprings;
         zombie.swing += step;
         const float landsAt = zombie.leaping ? breed.leapBiteAt : breed.strikeAt;
         if (charging) {
@@ -1648,8 +1544,8 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
             }
         }
         if (zombie.swing >= length) {
-            zombie.state = ZombieState::Chasing;
-            zombie.lastSeen = player.feet;
+            hunter.state = scene::HunterState::Chasing;
+            hunter.lastSeen = player.feet;
             if (zombie.leaping) {
                 zombie.leaping = false;
                 zombie.leapRest = breed.leapRest;
@@ -1661,190 +1557,56 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
             }
         }
     } else {
-        // Is the player looking at it? Then, from afar, it holds still.
-        const glm::vec3 forward = glm::vec3(-std::sin(player.yaw), 0.0f, -std::cos(player.yaw));
-        const glm::vec3 toZombie = Flat(zombie.feet - player.feet);
-        const bool watched = sees && glm::length(toZombie) > 0.01f &&
-                             glm::dot(forward, glm::normalize(toZombie)) > std::cos(glm::radians(35.0f));
-        const bool remembers = zombie.memory > 0.0f && !player.dead;
-        std::array<float, kBehaviours> scores{};
-        scores[kIdle] = 0.1f;
-        scores[kInvestigate] = zombie.heard.has_value() && !sees ? 0.6f : 0.0f;
-        scores[kSearch] = remembers && !sees ? 0.4f * zombie.memory / kZombieMemory + 0.2f : 0.0f;
-        scores[kStalk] = breed.cunning && sees && watched && distance > 6.0f ? 0.85f : 0.0f;
-        scores[kChase] = sees ? 0.8f : 0.0f;
-        // One zombie in three would rather wait for a noise to come to it.
-        scores[kAmbush] = breed.cunning && zombie.heard.has_value() && !sees && zombie.seed % 3 == 0 &&
-                                  glm::distance(*zombie.heard, zombie.feet) > 10.0f
-                              ? 0.65f
-                              : (zombie.state == ZombieState::Ambushing && zombie.goalTime > 0.0f ? 0.62f : 0.0f);
-        scores[kHide] = breed.cunning && zombie.health <= kHideHealth && (sees || remembers) ? 0.9f : 0.0f;
-        if (player.dead) {
-            scores.fill(0.0f);
-            scores[kIdle] = 1.0f;
-        }
-        const std::size_t chosen = zombie.chooser.Choose(scores);
-        const ZombieState next = kBehaviourStates[chosen];
-        const bool changed = next != zombie.state && !(chosen == kIdle && wasIdle);
-        if (changed) {
-            zombie.state = next;
-            zombie.goalTime = 0.0f;
-            if (next == ZombieState::Chasing && wasIdle) {
-                // A dog that sees the player calls its pack (ADR-0149).
-                zombie.calling = !zombie.pack.empty();
-                if (arsenal != nullptr) {
-                    scene.Sounds().Play(arsenal->moan, {.position = zombie.feet,
-                                                        .volume = kZombieVoiceVolume,
-                                                        .minDistance = 2.0f,
-                                                        .maxDistance = 25.0f,
-                                                        .pitch = breed.voicePitch});
-                    scene.ShowCaption(
-                        {.text = std::string(breed.cry), .seconds = 2.5f, .position = zombie.feet, .reach = 25.0f});
-                }
+        const scene::HunterChoice choice = scene::ChooseWhatToDo(hunter, traits, body(), prey, step);
+        speed = choice.speed;
+        if (choice.changed && choice.wasIdle && hunter.state == scene::HunterState::Chasing) {
+            // A dog that sees the player calls its pack (ADR-0149).
+            zombie.calling = !zombie.pack.empty();
+            if (arsenal != nullptr) {
+                scene.Sounds().Play(arsenal->moan, {.position = zombie.feet,
+                                                    .volume = kZombieVoiceVolume,
+                                                    .minDistance = 2.0f,
+                                                    .maxDistance = 25.0f,
+                                                    .pitch = breed.voicePitch});
+                scene.ShowCaption(
+                    {.text = std::string(breed.cry), .seconds = 2.5f, .position = zombie.feet, .reach = 25.0f});
             }
         }
-        speed = kBehaviourSpeeds[chosen];
-        zombie.goalTime -= step;
-        switch (zombie.state) {
-        case ZombieState::Waiting:
-        case ZombieState::Patrolling:
-            if (zombie.state == ZombieState::Waiting) {
-                zombie.timer -= step;
-                if (zombie.timer <= 0.0f && !zombie.patrol.empty()) {
-                    zombie.state = ZombieState::Patrolling;
-                }
-            } else if (glm::length(Flat(zombie.patrol[zombie.nextPoint] - zombie.feet)) < 0.4f) {
-                zombie.nextPoint = (zombie.nextPoint + 1) % zombie.patrol.size();
-                zombie.state = ZombieState::Waiting;
-                zombie.timer = kZombieWait;
-            } else {
-                target = zombie.patrol[zombie.nextPoint];
-            }
-            break;
-        case ZombieState::Investigating:
-            if (zombie.heard.has_value() && glm::length(Flat(*zombie.heard - zombie.feet)) > 0.8f) {
-                target = zombie.heard;
-            } else {
-                // Nothing there: it looks around.
-                zombie.heard.reset();
-                zombie.lastSeen = zombie.feet;
-                zombie.memory = std::max(zombie.memory, kZombieMemory * 0.5f);
-            }
-            break;
-        case ZombieState::Searching:
-            if (zombie.goalTime <= 0.0f || glm::length(Flat(zombie.goal - zombie.feet)) < 0.6f) {
-                zombie.goal = PointNear(scene, zombie.lastSeen, 6.0f, zombie.seed);
-                zombie.goalTime = 4.0f;
-            }
-            target = zombie.goal;
-            break;
-        case ZombieState::Stalking:
-            // Still while watched, closer while not.
-            facePlayer = true;
-            if (!watched) {
-                target = player.feet;
-            }
-            break;
-        case ZombieState::Chasing:
-            if (sees && distance < breed.reach) {
-                zombie.state = ZombieState::Attacking;
-                zombie.swing = 0.0f;
-                zombie.struck = false;
-                zombie.leaping = false;
-                const float rate = std::max(ClipLength(world, zombie.model, "attack") / breed.swing, 0.01f);
-                Play(world, zombie.model, "attack", {.loop = false, .speed = rate, .fade = 0.1f, .restart = true});
-            } else if (sees && distance < breed.leapRange && distance >= breed.chargeFrom && zombie.leapRest <= 0.0f &&
-                       zombie.flinch <= 0.0f &&
-                       std::abs(std::remainder(YawOf(Flat(player.feet - zombie.feet)) - zombie.yaw,
-                                               glm::two_pi<float>())) < glm::radians(20.0f)) {
-                // A dog in reach of a leap, facing the player, leaps (ADR-0149); the boss charges (ADR-0165).
-                zombie.state = ZombieState::Attacking;
-                zombie.swing = 0.0f;
-                zombie.struck = false;
-                zombie.leaping = true;
-                const float rate = std::max(ClipLength(world, zombie.model, "leap") / breed.leapTime, 0.01f);
-                Play(world, zombie.model, "leap", {.loop = false, .speed = rate, .fade = 0.08f, .restart = true});
-            } else if (glm::length(Flat(zombie.lastSeen - zombie.feet)) > 0.5f) {
-                target = zombie.lastSeen;
-            } else {
-                facePlayer = sees;
-            }
-            break;
-        case ZombieState::Ambushing:
-            if (changed && zombie.heard.has_value()) {
-                // The last corner on the way to the noise: a doorway, a turn, where the player comes from.
-                std::vector<glm::vec3> way;
-                if (const navigation::NavMesh* mesh = scene.Navigation()) {
-                    way = mesh->FindPath(zombie.feet, *zombie.heard);
-                }
-                zombie.goal = way.size() >= 3 ? way[way.size() - 2] : *zombie.heard;
-                zombie.goalTime = kAmbushTime;
-                zombie.heard.reset();
-            }
-            if (glm::length(Flat(zombie.goal - zombie.feet)) > 0.6f) {
-                target = zombie.goal;
-            }
-            break;
-        case ZombieState::Hiding:
-            if (changed || zombie.goalTime <= 0.0f) {
-                // Away from the player, as far as the mesh goes.
-                const glm::vec3 away = Flat(zombie.feet - player.feet);
-                const glm::vec3 direction =
-                    glm::length(away) > 0.01f ? glm::normalize(away) : glm::vec3(1.0f, 0.0f, 0.0f);
-                zombie.goal = PointNear(scene, zombie.feet + direction * 10.0f, 3.0f, zombie.seed);
-                zombie.goalTime = 6.0f;
-            }
-            if (glm::length(Flat(zombie.goal - zombie.feet)) > 0.6f) {
-                target = zombie.goal;
-            }
-            break;
-        default:
-            break;
+        const bool chasing = hunter.state == scene::HunterState::Chasing && hunter.sees;
+        if (chasing && distance < breed.reach) {
+            hunter.state = scene::HunterState::Attacking;
+            zombie.swing = 0.0f;
+            zombie.struck = false;
+            zombie.leaping = false;
+            const float rate = std::max(ClipLength(world, zombie.model, "attack") / breed.swing, 0.01f);
+            Play(world, zombie.model, "attack", {.loop = false, .speed = rate, .fade = 0.1f, .restart = true});
+        } else if (chasing && distance < breed.leapRange && distance >= breed.chargeFrom && zombie.leapRest <= 0.0f &&
+                   zombie.flinch <= 0.0f &&
+                   std::abs(std::remainder(YawOf(Flat(player.feet - zombie.feet)) - zombie.yaw, glm::two_pi<float>())) <
+                       glm::radians(20.0f)) {
+            // A dog in reach of a leap, facing the player, leaps (ADR-0149); the boss charges (ADR-0165).
+            hunter.state = scene::HunterState::Attacking;
+            zombie.swing = 0.0f;
+            zombie.struck = false;
+            zombie.leaping = true;
+            const float rate = std::max(ClipLength(world, zombie.model, "leap") / breed.leapTime, 0.01f);
+            Play(world, zombie.model, "leap", {.loop = false, .speed = rate, .fade = 0.08f, .restart = true});
+        } else {
+            move = scene::WhereToGo(hunter, choice, body(), prey, scene.Navigation(), step);
         }
-        if (Hunting(zombie.state) || zombie.state == ZombieState::Searching) {
+        if (scene::Hunting(hunter.state) || hunter.state == scene::HunterState::Searching) {
             Groan(scene, zombie, arsenal, step);
         }
     }
 
-    // It does not go into a save room (ADR-0152): it stops at the door.
-    if (target.has_value() && InSafeRoom(player, *target + (math::kUp * 0.5f))) {
-        target.reset();
-    }
-    // A leashed one goes no further from its home than its leash (ADR-0165): it stops there, facing who it hunts.
-    if (target.has_value() && breed.leash > 0.0f) {
-        const glm::vec3 out = Flat(*target - zombie.home);
-        if (glm::length(out) > breed.leash) {
-            const glm::vec3 edge = zombie.home + (glm::normalize(out) * breed.leash);
-            target = glm::vec3(edge.x, target->y, edge.z);
-            if (glm::length(Flat(*target - zombie.feet)) < 0.5f) {
-                target.reset();
-                facePlayer = sees;
-            }
-        }
-    }
-    // It goes the way the navigation mesh finds (ADR-0069), corner by corner; straight without one.
-    if (target.has_value()) {
-        if (const navigation::NavMesh* mesh = scene.Navigation()) {
-            zombie.repath -= step;
-            if (zombie.path.empty() || zombie.repath <= 0.0f || glm::distance(zombie.pathGoal, *target) > 1.0f) {
-                zombie.path = mesh->FindPath(zombie.feet, *target);
-                zombie.pathGoal = *target;
-                zombie.repath = 0.5f;
-            }
-            while (!zombie.path.empty() && glm::length(Flat(zombie.path.front() - zombie.feet)) < 0.4f) {
-                zombie.path.erase(zombie.path.begin());
-            }
-            if (!zombie.path.empty()) {
-                target = zombie.path.front();
-            }
-        }
-    } else {
-        zombie.path.clear();
-    }
+    // It does not go into a save room (ADR-0152), nor further from its home than its leash (ADR-0165); it goes the way
+    // the navigation mesh finds (ADR-0069).
+    scene::KeepWithin(move, hunter, traits, body(), refuge);
+    const std::optional<glm::vec3> target = scene::FollowPath(hunter, body(), move.target, scene.Navigation(), step);
 
     // It turns first, and walks once it roughly faces where it goes.
     float turn = 0.0f;
-    if (target.has_value() || facePlayer) {
+    if (target.has_value() || move.facePrey) {
         const glm::vec3 toward = Flat((target.has_value() ? *target : player.feet) - zombie.feet);
         if (glm::length(toward) > 0.01f) {
             turn = std::remainder(YawOf(toward) - zombie.yaw, glm::two_pi<float>());
@@ -1854,36 +1616,21 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, float 
     zombie.flinch = std::max(zombie.flinch - step, 0.0f);
     const bool walking = target.has_value() && std::abs(turn) < glm::radians(45.0f) && zombie.flinch <= 0.0f;
     // Its pace: a dog gallops after the player; the dead walk at their behaviour's pace.
-    const bool running = breed.runSpeed > 0.0f && zombie.state == ZombieState::Chasing;
+    const bool running = breed.runSpeed > 0.0f && hunter.state == scene::HunterState::Chasing;
     const float pace = (running ? breed.runSpeed : breed.walkSpeed * speed) * Limping(zombie);
     const glm::vec3 facing(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw));
     glm::vec3 velocity{0.0f};
     if (walking) {
         velocity = facing * pace;
-    } else if (zombie.state == ZombieState::Attacking && zombie.leaping) {
+    } else if (hunter.state == scene::HunterState::Attacking && zombie.leaping) {
         velocity = facing * breed.leapSpeed * LeapPush(breed, zombie.swing / breed.leapTime);
     }
     MoveZombie(physics, zombie, velocity, step);
 
     const float moved = glm::length(Flat(zombie.feet - zombie.previousFeet)) / step;
-    zombie.stuck = (walking && moved < kStuckSpeed * pace) ? zombie.stuck + step : 0.0f;
-    if (zombie.stuck >= kStuckTime) {
-        zombie.stuck = 0.0f;
-        if (zombie.state == ZombieState::Patrolling) {
-            zombie.nextPoint = (zombie.nextPoint + 1) % zombie.patrol.size();
-            zombie.state = ZombieState::Waiting;
-            zombie.timer = kZombieWait;
-        } else if (zombie.state == ZombieState::Chasing) {
-            // Where it saw the player last is out of reach: it waits there for the player to show.
-            zombie.lastSeen = zombie.feet;
-        } else {
-            // A goal out of reach: another one.
-            zombie.goalTime = 0.0f;
-            zombie.heard.reset();
-        }
-    }
+    scene::GiveUpWhenStuck(hunter, body(), walking, moved, pace, step);
 
-    if (zombie.state != ZombieState::Attacking) {
+    if (hunter.state != scene::HunterState::Attacking) {
         if (walking && running) {
             Play(world, zombie.model, "run", {.speed = pace / breed.runClipSpeed, .fade = kZombieFade});
         } else if (walking) {
@@ -2074,7 +1821,8 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
         world.Add<scene::RayVisibility>(node, scene::RayVisibility{false, false, false, false});
     }
     zombie.health = zombie.breed->health;
-    zombie.home = setup.home.value_or(transform.translation);
+    scene::Hunter hunter;
+    hunter.home = setup.home.value_or(transform.translation);
     zombie.drops = std::move(setup.drops);
     zombie.dropsLift = setup.dropsLift;
     zombie.dies = std::move(setup.dies);
@@ -2082,7 +1830,7 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
         FindWeakPoints(world, zombie);
     }
     // Each zombie its own: its choices, where it searches.
-    zombie.seed = static_cast<std::uint32_t>(node.Index()) * 2654435761u + 7u;
+    hunter.seed = static_cast<std::uint32_t>(node.Index()) * 2654435761u + 7u;
     physics::CharacterConfig config;
     config.radius = zombie.breed->radius;
     config.height = zombie.breed->height;
@@ -2091,12 +1839,13 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.feet = transform.translation;
     zombie.previousFeet = zombie.feet;
     zombie.yaw = YawOf(transform.rotation * math::kForward);
-    zombie.patrol = ParsePatrol(patrol, zombie.feet);
+    hunter.patrol = ParsePatrol(patrol, zombie.feet);
     // Each one starts its patrol at its own time.
     std::minstd_rand random{static_cast<std::uint32_t>(node.Index()) + 1U};
-    zombie.timer = Random(random, 0.0f, kZombieWait);
+    hunter.timer = Random(random, 0.0f, scene::kPatrolWait);
     zombie.groanTime = Random(random, 1.0f, 6.0f);
     world.Add<Zombie>(node, std::move(zombie));
+    world.Add<scene::Hunter>(node, std::move(hunter));
 }
 
 WeaponNumbers NumbersOf(WeaponKind weapon) {
@@ -2283,16 +2032,15 @@ bool SendZombie(scene::Scene& scene, ecs::Entity playerEntity, float within,
     constexpr float kSentFrom = 8.0f;
     ecs::World& world = scene.World();
     const glm::vec3 feet = world.Get<Player>(playerEntity).feet;
-    Zombie* sent = nullptr;
+    scene::Hunter* sent = nullptr;
     float nearest = within;
-    world.Each<Zombie>([&](ecs::Entity /*entity*/, Zombie& zombie) {
-        const bool idle = zombie.state == ZombieState::Waiting || zombie.state == ZombieState::Patrolling;
+    world.Each<Zombie, scene::Hunter>([&](ecs::Entity /*entity*/, const Zombie& zombie, scene::Hunter& hunter) {
         const float distance = glm::distance(zombie.feet, feet);
-        if (!idle || zombie.asleep || zombie.lying || zombie.heard.has_value() || distance < kSentFrom ||
-            distance >= nearest || !unseen(zombie.feet + (math::kUp * 1.2f))) {
+        if (!scene::Idle(hunter.state) || zombie.asleep || zombie.lying || hunter.heard.has_value() ||
+            distance < kSentFrom || distance >= nearest || !unseen(zombie.feet + (math::kUp * 1.2f))) {
             return;
         }
-        sent = &zombie;
+        sent = &hunter;
         nearest = distance;
     });
     if (sent == nullptr) {
@@ -2315,14 +2063,15 @@ void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
     // Not inside Each: waking one touches other components.
     for (const ecs::Entity entity : waiting) {
         Zombie& zombie = world.Get<Zombie>(entity);
+        scene::Hunter& hunter = world.Get<scene::Hunter>(entity);
         // One that lay as dead gets up (ADR-0166).
         if (zombie.lying) {
-            Rise(scene, zombie, playerFeet);
+            Rise(scene, zombie, hunter, playerFeet);
             continue;
         }
         Rouse(scene, entity, zombie);
         zombie.yaw = YawOf(playerFeet - zombie.feet);
-        Alert(zombie, playerFeet);
+        scene::Alert(hunter, playerFeet);
         // The boss stands where he woke and roars, before he comes (ADR-0165).
         if (zombie.breed->rouses > 0.0f) {
             zombie.stagger = zombie.breed->rouses;
@@ -2354,21 +2103,22 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     std::vector<ecs::Entity> rising;
     // Those still asleep (ADR-0162) are not there yet. Those that lie as dead (ADR-0166) do nothing until the
     // player comes near enough, on their floor.
-    scene.World().Each<Zombie>([&](ecs::Entity entity, const Zombie& zombie) {
-        if (zombie.lying) {
-            if (zombie.state != ZombieState::Dying && !player.dead && zombie.risesWithin > 0.0f &&
-                std::abs(player.feet.y - zombie.feet.y) < 1.5f &&
-                glm::distance(player.feet, zombie.feet) < zombie.risesWithin) {
-                rising.push_back(entity);
+    scene.World().Each<Zombie, scene::Hunter>(
+        [&](ecs::Entity entity, const Zombie& zombie, const scene::Hunter& hunter) {
+            if (zombie.lying) {
+                if (hunter.state != scene::HunterState::Dying && !player.dead && zombie.risesWithin > 0.0f &&
+                    std::abs(player.feet.y - zombie.feet.y) < 1.5f &&
+                    glm::distance(player.feet, zombie.feet) < zombie.risesWithin) {
+                    rising.push_back(entity);
+                }
+                return;
             }
-            return;
-        }
-        if (!zombie.asleep) {
-            zombies.push_back(entity);
-        }
-    });
+            if (!zombie.asleep) {
+                zombies.push_back(entity);
+            }
+        });
     for (const ecs::Entity entity : rising) {
-        Rise(scene, scene.World().Get<Zombie>(entity), player.feet);
+        Rise(scene, scene.World().Get<Zombie>(entity), scene.World().Get<scene::Hunter>(entity), player.feet);
     }
     // Wounds bleed (ADR-0185), the dead's too, until they lie in their pool.
     const ParticleEffects* effects = nullptr;
@@ -2379,7 +2129,8 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     }
     // Not inside Each: a zombie that hurts the player touches other components.
     for (const ecs::Entity entity : zombies) {
-        Think(scene, playerEntity, scene.World().Get<Zombie>(entity), step, exposure);
+        Think(scene, playerEntity, scene.World().Get<Zombie>(entity), scene.World().Get<scene::Hunter>(entity), step,
+              exposure);
     }
     // A dog that saw the player brings its pack (ADR-0149): those in earshot come to where it saw them.
     for (const ecs::Entity entity : zombies) {
@@ -2388,38 +2139,41 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
             continue;
         }
         caller.calling = false;
+        const glm::vec3 seen = scene.World().Get<scene::Hunter>(entity).lastSeen;
         for (const ecs::Entity other : zombies) {
-            Zombie& member = scene.World().Get<Zombie>(other);
-            if (other != entity && member.pack == caller.pack && member.state != ZombieState::Dying &&
+            const Zombie& member = scene.World().Get<Zombie>(other);
+            scene::Hunter& mind = scene.World().Get<scene::Hunter>(other);
+            if (other != entity && member.pack == caller.pack && mind.state != scene::HunterState::Dying &&
                 glm::distance(member.feet, caller.feet) < kPackCall) {
-                member.lastSeen = caller.lastSeen;
-                member.heard = caller.lastSeen;
-                member.memory = kZombieMemory;
+                mind.lastSeen = seen;
+                mind.heard = seen;
+                mind.memory = scene::kHunterMemory;
             }
         }
     }
 }
 
 void SaveZombies(scene::Scene& scene, scene::SaveData& data) {
-    scene.World().Each<Zombie, scene::SaveKey>([&](ecs::Entity, const Zombie& zombie, const scene::SaveKey& key) {
-        const std::string prefix = "zombie." + key.value;
-        data.Put(prefix + ".feet", zombie.feet);
-        data.Put(prefix + ".yaw", static_cast<double>(zombie.yaw));
-        data.Put(prefix + ".health", static_cast<double>(zombie.health));
-        data.Put(prefix + ".dead", zombie.state == ZombieState::Dying);
-        if (!zombie.wakes.empty()) {
-            data.Put(prefix + ".asleep", zombie.asleep);
-        }
-        if (zombie.lies) {
-            data.Put(prefix + ".lying", zombie.lying);
-        }
-        // A corpse lies as it fell, or as it was falling (ADR-0131).
-        const std::vector<math::Transform> bones = scene::RagdollBones(scene.World(), zombie.model);
-        for (std::size_t bone = 0; bone < bones.size(); ++bone) {
-            data.Put(std::format("{}.bone.{}.at", prefix, bone), bones[bone].translation);
-            data.Put(std::format("{}.bone.{}.turn", prefix, bone), bones[bone].rotation);
-        }
-    });
+    scene.World().Each<Zombie, scene::Hunter, scene::SaveKey>(
+        [&](ecs::Entity, const Zombie& zombie, const scene::Hunter& hunter, const scene::SaveKey& key) {
+            const std::string prefix = "zombie." + key.value;
+            data.Put(prefix + ".feet", zombie.feet);
+            data.Put(prefix + ".yaw", static_cast<double>(zombie.yaw));
+            data.Put(prefix + ".health", static_cast<double>(zombie.health));
+            data.Put(prefix + ".dead", hunter.state == scene::HunterState::Dying);
+            if (!zombie.wakes.empty()) {
+                data.Put(prefix + ".asleep", zombie.asleep);
+            }
+            if (zombie.lies) {
+                data.Put(prefix + ".lying", zombie.lying);
+            }
+            // A corpse lies as it fell, or as it was falling (ADR-0131).
+            const std::vector<math::Transform> bones = scene::RagdollBones(scene.World(), zombie.model);
+            for (std::size_t bone = 0; bone < bones.size(); ++bone) {
+                data.Put(std::format("{}.bone.{}.at", prefix, bone), bones[bone].translation);
+                data.Put(std::format("{}.bone.{}.turn", prefix, bone), bones[bone].rotation);
+            }
+        });
 }
 
 namespace {
@@ -2459,6 +2213,7 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
             continue;
         }
         Zombie& zombie = world.Get<Zombie>(entity);
+        scene::Hunter& hunter = world.Get<scene::Hunter>(entity);
         const std::string prefix = "zombie." + key->value;
         // One that had woken when the game was saved is awake (ADR-0162): where the save has it, below.
         if (zombie.asleep && !data.Flag(prefix + ".asleep").value_or(true)) {
@@ -2472,7 +2227,7 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
         const bool dead = data.Flag(prefix + ".dead").value_or(false);
         if (dead) {
             // Dead where it fell, lying as it lay (ADR-0131); a save from before ragdolls plays the die clip.
-            StopZombie(scene, zombie);
+            StopZombie(scene, zombie, hunter);
             if (!LayCorpse(scene, zombie, data, prefix)) {
                 Play(world, zombie.model, "die", {.loop = false, .fade = 0.0f, .restart = true});
             }
@@ -2499,47 +2254,51 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
             // What it dropped lies where it died, if nobody took it.
             PlaceDrop(scene, zombie);
         }
-        zombie.state = zombie.state == ZombieState::Dying ? ZombieState::Dying : ZombieState::Waiting;
-        zombie.timer = kZombieWait;
-        zombie.memory = 0.0f;
-        zombie.path.clear();
+        if (!dead) {
+            hunter.state = scene::HunterState::Waiting;
+        }
+        hunter.timer = scene::kPatrolWait;
+        hunter.memory = 0.0f;
+        hunter.path.clear();
     }
 }
 
 Threat ZombieThreat(scene::Scene& scene, const glm::vec3& feet) {
     Threat threat;
-    scene.World().Each<Zombie>([&](ecs::Entity /*entity*/, const Zombie& zombie) {
-        if (zombie.asleep || zombie.lying) {
-            return;
-        }
-        const float distance = glm::distance(zombie.feet, feet);
-        float tension = 0.0f;
-        if (Hunting(zombie.state)) {
-            ++threat.hunting;
-            tension = 0.55f + 0.45f * (1.0f - std::clamp(distance / 20.0f, 0.0f, 1.0f));
-        } else if (zombie.state != ZombieState::Dying) {
-            tension = 0.3f * (1.0f - std::clamp(distance / 15.0f, 0.0f, 1.0f));
-        }
-        threat.tension = std::max(threat.tension, tension);
-    });
+    scene.World().Each<Zombie, scene::Hunter>(
+        [&](ecs::Entity /*entity*/, const Zombie& zombie, const scene::Hunter& hunter) {
+            if (zombie.asleep || zombie.lying) {
+                return;
+            }
+            const float distance = glm::distance(zombie.feet, feet);
+            float tension = 0.0f;
+            if (scene::Hunting(hunter.state)) {
+                ++threat.hunting;
+                tension = 0.55f + 0.45f * (1.0f - std::clamp(distance / 20.0f, 0.0f, 1.0f));
+            } else if (hunter.state != scene::HunterState::Dying) {
+                tension = 0.3f * (1.0f - std::clamp(distance / 15.0f, 0.0f, 1.0f));
+            }
+            threat.tension = std::max(threat.tension, tension);
+        });
     return threat;
 }
 
 std::vector<glm::vec3> ZombiePlaces(scene::Scene& scene) {
     std::vector<glm::vec3> places;
-    scene.World().Each<Zombie>([&places](ecs::Entity /*entity*/, const Zombie& zombie) {
-        if (zombie.state != ZombieState::Dying) {
-            places.push_back(zombie.feet);
-        }
-    });
+    scene.World().Each<Zombie, scene::Hunter>(
+        [&places](ecs::Entity /*entity*/, const Zombie& zombie, const scene::Hunter& hunter) {
+            if (hunter.state != scene::HunterState::Dying) {
+                places.push_back(zombie.feet);
+            }
+        });
     return places;
 }
 
 std::vector<AimTarget> AimTargets(scene::Scene& scene, const glm::vec3& eye, physics::BodyId ignore) {
     std::vector<AimTarget> targets;
     const physics::PhysicsWorld& physics = scene.Physics();
-    scene.World().Each<Zombie>([&](ecs::Entity, const Zombie& zombie) {
-        if (zombie.asleep || zombie.state == ZombieState::Dying) {
+    scene.World().Each<Zombie, scene::Hunter>([&](ecs::Entity, const Zombie& zombie, const scene::Hunter& hunter) {
+        if (zombie.asleep || hunter.state == scene::HunterState::Dying) {
             return;
         }
         const glm::vec3 point = zombie.feet + (math::kUp * (zombie.breed->height * kAimHeight));

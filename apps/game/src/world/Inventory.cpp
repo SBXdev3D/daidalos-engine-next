@@ -2,8 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Inventory.hpp"
-
+#include <game/world/Inventory.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
@@ -13,7 +12,7 @@
 #include <cmath>
 #include <utility>
 
-namespace sandbox {
+namespace game {
 
 namespace {
 
@@ -246,4 +245,4 @@ glm::quat SlotTurn(const ItemDef& item, float seconds) {
     return glm::angleAxis(glm::radians(item.tilt), glm::vec3(1.0f, 0.0f, 0.0f)) * upright;
 }
 
-} // namespace sandbox
+} // namespace game

@@ -2,16 +2,15 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Puzzles.hpp"
-
 #include <daidalos/ecs/Transform.hpp>
 
+#include <game/world/Puzzles.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 
-namespace sandbox {
+namespace game {
 
 using namespace daidalos;
 
@@ -27,13 +26,13 @@ void SetDial(ecs::World& world, ecs::Entity entity, PuzzleDial& dial, int positi
 
 namespace {
 
-bool Carries(const Player& player, const std::string& item) {
-    return player.inventory.has_value() ? player.inventory->Has(item) : HasKey(player, KeyName(item));
+bool Carries(const Carrier& carrier, const std::string& item) {
+    return carrier.inventory.has_value() ? carrier.inventory->Has(item) : HasKey(carrier, KeyName(item));
 }
 
 } // namespace
 
-DialTurn TurnDial(ecs::World& world, Player& player, ecs::Entity entity) {
+DialTurn TurnDial(ecs::World& world, Carrier& carrier, ecs::Entity entity) {
     DialTurn turn;
     PuzzleDial* dial = world.TryGet<PuzzleDial>(entity);
     if (dial == nullptr) {
@@ -49,7 +48,7 @@ DialTurn TurnDial(ecs::World& world, Player& player, ecs::Entity entity) {
         turn.said = "message.puzzle_done";
         return turn;
     }
-    if (!dial->needs.empty() && !Carries(player, dial->needs)) {
+    if (!dial->needs.empty() && !Carries(carrier, dial->needs)) {
         turn.said = "message.needs." + dial->needs;
         return turn;
     }
@@ -85,23 +84,25 @@ DialTurn TurnDial(ecs::World& world, Player& player, ecs::Entity entity) {
     turn.sequence = puzzle->sequence;
     turn.said = puzzle->message;
     // What the dials needed has served: a valve's handle stays on its valve.
-    if (player.inventory.has_value()) {
+    if (carrier.inventory.has_value()) {
         for (const std::string& item : needed) {
-            static_cast<void>(player.inventory->Take(item, 1));
+            static_cast<void>(carrier.inventory->Take(item, 1));
         }
     }
     if (!puzzle->gives.empty()) {
-        if (player.inventory.has_value()) {
-            if (player.inventory->Add(puzzle->gives, 1) > 0) {
-                static_cast<void>(player.box.Add(puzzle->gives, 1));
+        if (carrier.inventory.has_value()) {
+            if (carrier.inventory->Add(puzzle->gives, 1) > 0) {
+                static_cast<void>(carrier.box.Add(puzzle->gives, 1));
                 turn.said = "message.puzzle_to_box";
             }
         } else if (const std::string_view key = KeyName(puzzle->gives); !key.empty()) {
-            player.keys.emplace_back(key);
+            carrier.keys.emplace_back(key);
         }
     }
-    ReadInventory(player);
+    if (carrier.inventory.has_value()) {
+        carrier.keys = carrier.inventory->Keys();
+    }
     return turn;
 }
 
-} // namespace sandbox
+} // namespace game

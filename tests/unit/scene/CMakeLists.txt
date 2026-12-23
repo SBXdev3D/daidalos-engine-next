@@ -10,6 +10,7 @@ dai_add_test(NAME daidalos_scene_tests
         AssertCapture.hpp
         EntityTests.cpp
         GltfMaterialsTests.cpp
+        HuntersTests.cpp
         PerceptionTests.cpp
         RagdollsTests.cpp
         SaveGameTests.cpp

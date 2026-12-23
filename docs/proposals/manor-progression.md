@@ -13,7 +13,7 @@
 
 ## Step 0: the survival systems out of the factory's library
 
-*Done together with 36.7 (`engine-systems.md`), which moves the dead's states, senses and search out of `sandbox_game` the same way: one move, the roadmap's A1 (`docs/ROADMAP.md`).*
+*Done with 36.7 (`engine-systems.md`), as the roadmap's A1: ADR-0202 says how, and where it differs from what is planned here (`Carrier` is a base of `Player`, not a component; a builder reads the tags within the game's own loop).*
 
 *Added at the owner's request: the next demos should find the doors, keys, pickups and puzzles in a shared layer, not in the factory.*
 

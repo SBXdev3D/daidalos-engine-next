@@ -2,12 +2,12 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#include "Files.hpp"
+#include <game/world/Files.hpp>
 
 #include <algorithm>
 #include <utility>
 
-namespace sandbox {
+namespace game {
 
 std::vector<std::string> WrapText(std::string_view text, float width,
                                   const std::function<float(std::string_view)>& measure) {
@@ -73,4 +73,4 @@ std::string FileBodyKey(std::string_view id) {
     return key;
 }
 
-} // namespace sandbox
+} // namespace game
