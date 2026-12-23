@@ -360,7 +360,7 @@ Emitters that no one may see emit nothing: beyond their effect's `distance` from
 | `tests/unit/<module>/` | Logic of one module, one executable per module | No |
 | `tests/gpu/<module>/` | `rhi`, `renderer` (with the debug overlay) and `scene` on a real driver, with no mock device, under validation and synchronization validation | Yes, or lavapipe on Linux |
 
-CI runs on pull requests (ADR-0014, ADR-0201): four jobs share the tests in Linux Clang Debug with AddressSanitizer and UBSan, with all GPU tests on lavapipe under a virtual display, where a missing device fails (`DAI_REQUIRE_GPU=1`); a fifth plays the scene smoke tests in Release. Pull requests that only change documentation skip it. Windows MSVC (Debug, Release, ASan, Profile) is built and tested locally.
+CI runs on pull requests (ADR-0014, ADR-0201): four jobs share the tests in Linux Clang Debug with AddressSanitizer and UBSan, with all GPU tests on lavapipe under a virtual display, where a missing device fails (`DAI_REQUIRE_GPU=1`); a fifth plays the scene smoke tests in Release, in a small window at the Low preset. Pull requests that only change documentation skip it. Windows MSVC (Debug, Release, ASan, Profile) is built and tested locally.
 
 A tag `vX.Y.Z` runs the Release workflow (ADR-0038): it builds the `*-shipping` presets on Windows and Linux, packages each with CPack, and creates a draft GitHub release that is published by hand.
 
