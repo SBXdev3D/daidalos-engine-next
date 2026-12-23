@@ -999,7 +999,7 @@
     {
       "id": 44,
       "name": "Pouch",
-      "model": "../Factory/Props/armor.gltf",
+      "model": "../Shared/Props/armor.gltf",
       "transform": {
         "translation": [
           3.0,
@@ -1015,7 +1015,7 @@
     {
       "id": 45,
       "name": "Old tin box",
-      "model": "../Factory/Showcase/metal_toolbox/metal_toolbox.gltf",
+      "model": "../Shared/Props/metal_toolbox/metal_toolbox.gltf",
       "transform": {
         "translation": [
           3.45,

@@ -31820,7 +31820,7 @@
       "id": 1294,
       "name": "Machines: sound",
       "sound": {
-        "clip": "Sounds/Ambience/hum.wav",
+        "clip": "../Shared/Sounds/Ambience/hum.wav",
         "max_distance": 14.0,
         "min_distance": 2.0,
         "volume": 0.4

@@ -11,7 +11,7 @@
     {
       "at": 0.7,
       "particles": {
-        "effect": "Factory/Effects/ceiling_dust.effect.json",
+        "effect": "Shared/Effects/ceiling_dust.effect.json",
         "entity": "Boss wakes",
         "count": 40
       }
@@ -23,7 +23,7 @@
     {
       "at": 3.0,
       "sound": {
-        "clip": "Factory/Sounds/Doors/unlock_1.wav",
+        "clip": "Shared/Sounds/Doors/unlock_1.wav",
         "entity": "Chapel door inside",
         "volume": 2.4
       }

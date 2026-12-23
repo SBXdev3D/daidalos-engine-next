@@ -81,7 +81,7 @@ cmake --build --preset linux-clang-debug
 ctest --preset linux-clang-debug
 ```
 
-`scripts/validate_linux.sh` does all of it on Ubuntu 24.04 or under WSL2, with the scene smoke tests and the release archive, and writes a report to `build/linux-validation.txt` ([ADR-0074](docs/adr/0074-linux-validation.md)). From Windows, `scripts/check_linux_compile.py` parses every source as Clang does on Linux, against Ubuntu's headers.
+`scripts/validate_linux.sh` does all of it on Ubuntu 24.04 or under WSL2, with the scene smoke tests and the release archives, and writes a report to `build/linux-validation.txt` ([ADR-0074](docs/adr/0074-linux-validation.md)). From Windows, `scripts/check_linux_compile.py` parses every source as Clang does on Linux, against Ubuntu's headers.
 
 The scene smoke tests (`ctest -L smoke`) play each scene of the sandbox for 150 frames with the validation layers on; `ctest -LE smoke` leaves them out.
 
@@ -184,18 +184,31 @@ The sandbox adds its own:
 
 ## Releasing
 
-A release is a pair of archives, Windows and Linux, built with the `*-shipping` presets: Release, without the developer tools or the tests ([ADR-0038](docs/adr/0038-releases.md)). To build one locally:
+A release has three archives for Windows and three for Linux, each complete by itself ([ADR-0203](docs/adr/0203-three-archives.md)):
+
+| Archive | Holds | Presets |
+|---|---|---|
+| `daidalos-manor` | The manor, its assets and the shared ones | built with `*-shipping`: no developer tools, no tests |
+| `daidalos-factory` | The factory (`sandbox`), its assets and the shared ones | built with `*-shipping` |
+| `daidalos-engine-next` | The editor, `texture-tool`, `crash-report`, a starter level and the shared assets | built with `*-engine` |
+
+To build them locally:
 
 ```bash
 cmake --preset windows-msvc-shipping            # or linux-clang-shipping
 cmake --build --preset windows-msvc-shipping
-cpack --preset windows-msvc-shipping            # build/packages/daidalos-engine-next-<version>-windows-x64.zip
+cpack --preset windows-msvc-manor               # build/packages/daidalos-manor-<version>-windows-x64.zip
+cpack --preset windows-msvc-factory
+cmake --preset windows-msvc-engine              # or linux-clang-engine
+cmake --build --preset windows-msvc-engine
+cpack --preset windows-msvc-engine
+python scripts/check_package.py build/packages/daidalos-manor-<version>-windows-x64.zip   # as a player gets it
 ```
 
 Each feature merged into `main` is released ([ADR-0200](docs/adr/0200-a-version-per-feature.md)):
 
 1. The feature's pull request sets the new version in `project(VERSION)` in `CMakeLists.txt` and in `version-string` in `vcpkg.json`: the second number up, the third back to 0.
-2. Once it is merged, the Release workflow builds the two archives, tags the commit `vX.Y.Z`, and publishes a release with them, their checksums and notes generated from the merged pull requests.
+2. Once it is merged, the Release workflow builds and checks the archives, tags the commit `vX.Y.Z`, and publishes a release with them, their checksums and notes generated from the merged pull requests.
 
 Starting the Release workflow by hand (Actions > Release > Run workflow) builds the archives as workflow artifacts without creating a release.
 

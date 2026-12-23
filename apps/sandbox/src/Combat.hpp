@@ -25,10 +25,9 @@ namespace sandbox {
 // player they see, with no path finding.
 
 /// Loads the sounds of the fight, and puts the weapons in the player's hands. Their models are found
-/// in the level's directory. Missing models leave the weapons invisible, with a warning. The player's voice is the
+/// under Shared/. Missing models leave the weapons invisible, with a warning. The player's voice is the
 /// directory's under the assets (ADR-0192, FactoryOptions::voice), or the factory's.
-void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, const std::string& directory,
-                 std::string_view voice = {});
+void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, std::string_view voice = {});
 
 /// Holds a weapon as another model (ADR-0178): the weapon with the hands that hold it, for a first person. The model
 /// stands where the weapon's own did, in the weapon's space, and plays the clips of the same names. path is under the

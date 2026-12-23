@@ -16,6 +16,8 @@ sandbox.log
 # Assets downloaded by scripts/fetch_sample_assets.py
 /assets/*/
 !/assets/Factory/
+!/assets/Shared/
+!/assets/Starter/
 !/assets/Fonts/
 !/assets/Items/
 !/assets/Text/
@@ -39,6 +41,7 @@ assets/Factory/*.cavity
 
 # The showcase kit's downloaded sources (scripts/fetch_showcase_props.py): only converted files are committed.
 assets/Factory/Showcase/*/Source/
+assets/Shared/Props/*/Source/
 # The physics props' texture sources (scripts/make_physics_props.py), converted to KTX2 beside.
 assets/Factory/Props/Source/
 

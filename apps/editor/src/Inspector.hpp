@@ -18,7 +18,9 @@ bool InputString(const char* label, std::string& value);
 
 /// The fields of each component the entity has, a button to remove each, and a menu to add one. Returns true
 /// when anything changed. Angles show in degrees. The model the entity places, if any, sizes its body.
-bool InspectComponents(daidalos::scene::LevelEntity& entity, const daidalos::scene::Model* model = nullptr);
+/// shared is the path from the level to Shared/, where what a new component starts with is (ADR-0203).
+bool InspectComponents(daidalos::scene::LevelEntity& entity, const std::string& shared,
+                       const daidalos::scene::Model* model = nullptr);
 
 /// The sky, fog, exposure and wind of the level. Returns true when anything changed.
 bool InspectEnvironment(daidalos::scene::LevelEnvironment& environment);

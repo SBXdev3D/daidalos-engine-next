@@ -127,7 +127,7 @@
       "id": 11,
       "name": "Particles candle 12",
       "particles": {
-        "effect": "Effects/candle.effect.json"
+        "effect": "../Shared/Effects/candle.effect.json"
       },
       "transform": {
         "translation": [-6, 0.8, -3]
@@ -137,7 +137,7 @@
       "id": 12,
       "name": "Particles fire 13",
       "particles": {
-        "effect": "Effects/fire.effect.json"
+        "effect": "../Shared/Effects/fire.effect.json"
       },
       "transform": {
         "translation": [-6, 0.8, -6.5]
@@ -147,7 +147,7 @@
       "id": 13,
       "name": "Particles heat haze 14",
       "particles": {
-        "effect": "Effects/heat_haze.effect.json"
+        "effect": "../Shared/Effects/heat_haze.effect.json"
       },
       "transform": {
         "translation": [-6, 1.4, -6.5]
@@ -157,7 +157,7 @@
       "id": 14,
       "name": "Particles embers 15",
       "particles": {
-        "effect": "Effects/embers.effect.json",
+        "effect": "../Shared/Effects/embers.effect.json",
         "surface": {
           "entity": 1,
           "node": "burning_crate"
@@ -171,7 +171,7 @@
       "id": 15,
       "name": "Particles smoke column 16",
       "particles": {
-        "effect": "Effects/smoke_column.effect.json"
+        "effect": "../Shared/Effects/smoke_column.effect.json"
       },
       "transform": {
         "translation": [-6, 0.2, -10]
@@ -181,7 +181,7 @@
       "id": 16,
       "name": "Particles cigarette smoke 17",
       "particles": {
-        "effect": "Effects/cigarette_smoke.effect.json"
+        "effect": "../Shared/Effects/cigarette_smoke.effect.json"
       },
       "transform": {
         "translation": [-4.5, 1.2, -10]
@@ -195,7 +195,7 @@
           "count": 1,
           "interval": 8
         },
-        "effect": "Effects/explosion.effect.json"
+        "effect": "../Shared/Effects/explosion.effect.json"
       },
       "transform": {
         "translation": [-5, 1.5, -13]
@@ -205,7 +205,7 @@
       "id": 18,
       "name": "Particles pipe spray 19",
       "particles": {
-        "effect": "Effects/pipe_spray.effect.json"
+        "effect": "../Shared/Effects/pipe_spray.effect.json"
       },
       "transform": {
         "rotation": [0, 0, -0.70710677, 0.70710677],
@@ -216,7 +216,7 @@
       "id": 19,
       "name": "Particles drip 20",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [-5, 4.95, -22.5]
@@ -226,7 +226,7 @@
       "id": 20,
       "name": "Particles drip 21",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [-5.6, 4.95, -23]
@@ -236,7 +236,7 @@
       "id": 21,
       "name": "Particles bubbles 22",
       "particles": {
-        "effect": "Effects/bubbles.effect.json"
+        "effect": "../Shared/Effects/bubbles.effect.json"
       },
       "transform": {
         "translation": [-3, 0.05, -23]
@@ -246,7 +246,7 @@
       "id": 22,
       "name": "Particles spores 23",
       "particles": {
-        "effect": "Effects/spores.effect.json"
+        "effect": "../Shared/Effects/spores.effect.json"
       },
       "transform": {
         "translation": [-3, 0.6, -23]
@@ -256,7 +256,7 @@
       "id": 23,
       "name": "Particles cable sparks 24",
       "particles": {
-        "effect": "Effects/cable_sparks.effect.json"
+        "effect": "../Shared/Effects/cable_sparks.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.70710677, 0.70710677],
@@ -267,7 +267,7 @@
       "id": 24,
       "name": "Ribbon arc 25",
       "ribbon": {
-        "effect": "Effects/arc.ribbon.json",
+        "effect": "../Shared/Effects/arc.ribbon.json",
         "target": 25
       },
       "transform": {
@@ -285,7 +285,7 @@
       "id": 26,
       "name": "Ribbon laser 27",
       "ribbon": {
-        "effect": "Effects/laser.ribbon.json"
+        "effect": "../Shared/Effects/laser.ribbon.json"
       },
       "transform": {
         "rotation": [0, 0, -0.70710677, 0.70710677],
@@ -296,7 +296,7 @@
       "id": 27,
       "name": "Particles dust motes 28",
       "particles": {
-        "effect": "Effects/dust_motes.effect.json"
+        "effect": "../Shared/Effects/dust_motes.effect.json"
       },
       "transform": {
         "translation": [6, 1.5, -9]
@@ -306,7 +306,7 @@
       "id": 28,
       "name": "Particles ceiling dust 29",
       "particles": {
-        "effect": "Effects/ceiling_dust.effect.json"
+        "effect": "../Shared/Effects/ceiling_dust.effect.json"
       },
       "transform": {
         "translation": [4.5, 4.95, -12]
@@ -316,7 +316,7 @@
       "id": 29,
       "name": "Particles ceiling debris 30",
       "particles": {
-        "effect": "Effects/ceiling_debris.effect.json"
+        "effect": "../Shared/Effects/ceiling_debris.effect.json"
       },
       "transform": {
         "translation": [4.5, 4.95, -12]
@@ -326,7 +326,7 @@
       "id": 30,
       "name": "Particles papers 31",
       "particles": {
-        "effect": "Effects/papers.effect.json"
+        "effect": "../Shared/Effects/papers.effect.json"
       },
       "transform": {
         "translation": [0, 3, -8]
@@ -349,7 +349,7 @@
       "id": 32,
       "name": "Particles breath 33",
       "particles": {
-        "effect": "Effects/breath.effect.json"
+        "effect": "../Shared/Effects/breath.effect.json"
       },
       "transform": {
         "translation": [0, 1.6, -1]
@@ -359,7 +359,7 @@
       "id": 33,
       "name": "Particles flies 34",
       "particles": {
-        "effect": "Effects/flies.effect.json"
+        "effect": "../Shared/Effects/flies.effect.json"
       },
       "transform": {
         "translation": [6, 0.8, -15.3]
@@ -367,7 +367,7 @@
     },
     {
       "attractor": {
-        "effect": "Effects/flies.effect.json",
+        "effect": "../Shared/Effects/flies.effect.json",
         "radius": 2,
         "strength": 3,
         "vortex": 2
@@ -382,7 +382,7 @@
       "id": 35,
       "name": "Particles moths 36",
       "particles": {
-        "effect": "Effects/moths.effect.json"
+        "effect": "../Shared/Effects/moths.effect.json"
       },
       "transform": {
         "translation": [6, 3.6, -19]
@@ -390,7 +390,7 @@
     },
     {
       "attractor": {
-        "effect": "Effects/moths.effect.json",
+        "effect": "../Shared/Effects/moths.effect.json",
         "radius": 1.5,
         "strength": 2,
         "vortex": 4
@@ -409,7 +409,7 @@
           "count": 1,
           "interval": 2
         },
-        "effect": "Effects/impact_dust.effect.json"
+        "effect": "../Shared/Effects/impact_dust.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.70710677, 0.70710677],
@@ -424,7 +424,7 @@
           "count": 6,
           "interval": 2
         },
-        "effect": "Effects/impact_chips.effect.json"
+        "effect": "../Shared/Effects/impact_chips.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.70710677, 0.70710677],
@@ -439,7 +439,7 @@
           "count": 6,
           "interval": 2
         },
-        "effect": "Effects/impact_splinters.effect.json"
+        "effect": "../Shared/Effects/impact_splinters.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.70710677, 0.70710677],
@@ -454,7 +454,7 @@
           "count": 8,
           "interval": 2
         },
-        "effect": "Effects/impact_glass.effect.json"
+        "effect": "../Shared/Effects/impact_glass.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.70710677, 0.70710677],
@@ -469,7 +469,7 @@
           "count": 12,
           "interval": 2
         },
-        "effect": "Effects/sparks.effect.json"
+        "effect": "../Shared/Effects/sparks.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.70710677, 0.70710677],
@@ -484,7 +484,7 @@
           "count": 20,
           "interval": 2
         },
-        "effect": "Effects/blood.effect.json"
+        "effect": "../Shared/Effects/blood.effect.json"
       },
       "transform": {
         "rotation": [0, 0, 0.70710677, 0.70710677],
@@ -499,7 +499,7 @@
           "count": 1,
           "interval": 0.5
         },
-        "effect": "Effects/shell_casings.effect.json"
+        "effect": "../Shared/Effects/shell_casings.effect.json"
       },
       "transform": {
         "rotation": [0.09136993, 0, -0.4568296, 0.8848493],
@@ -510,7 +510,7 @@
       "id": 44,
       "name": "Particles tracer 45",
       "particles": {
-        "effect": "Effects/tracer.effect.json"
+        "effect": "../Shared/Effects/tracer.effect.json"
       },
       "transform": {
         "rotation": [0, 0, -0.70710677, 0.70710677],
@@ -525,7 +525,7 @@
         "translation": [0, 9, -28]
       },
       "weather": {
-        "effect": "Effects/rain.effect.json",
+        "effect": "../Shared/Effects/rain.effect.json",
         "rate": 30,
         "reach": 18
       }
@@ -538,7 +538,7 @@
         "translation": [4.5, 6, -6.5]
       },
       "weather": {
-        "effect": "Effects/snow.effect.json",
+        "effect": "../Shared/Effects/snow.effect.json",
         "rate": 40
       }
     },
@@ -550,14 +550,14 @@
         "translation": [4.5, 6, -12.5]
       },
       "weather": {
-        "effect": "Effects/ash.effect.json",
+        "effect": "../Shared/Effects/ash.effect.json",
         "rate": 40
       }
     },
     {
       "id": 48,
       "lightning": {
-        "bolt": "Effects/lightning.ribbon.json",
+        "bolt": "../Shared/Effects/lightning.ribbon.json",
         "flash": 400,
         "interval": [5, 12],
         "light": 2

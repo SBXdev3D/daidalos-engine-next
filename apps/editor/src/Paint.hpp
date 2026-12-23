@@ -19,8 +19,9 @@ namespace editor {
 struct PaintBrush {
     enum class Kind { Decal, Wet, Props };
     Kind kind = Kind::Decal;
-    /// The decal's image, relative to the level's directory, and its normal map or empty.
-    std::string texture = "Decals/grime.png";
+    /// The decal's image, relative to the level's directory (empty until the editor names one), and its normal map or
+    /// empty.
+    std::string texture;
     std::string normal;
     /// Meters across a stamp.
     float size = 1.0f;

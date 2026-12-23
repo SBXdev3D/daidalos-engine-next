@@ -31,7 +31,7 @@
       "id": 3,
       "name": "Fire: hearth fire -0.6",
       "particles": {
-        "effect": "Effects/bonfire.effect.json"
+        "effect": "../Shared/Effects/bonfire.effect.json"
       },
       "transform": {
         "translation": [
@@ -45,7 +45,7 @@
       "id": 4,
       "name": "Fire: hearth fire 0.6",
       "particles": {
-        "effect": "Effects/bonfire.effect.json"
+        "effect": "../Shared/Effects/bonfire.effect.json"
       },
       "transform": {
         "translation": [
@@ -59,7 +59,7 @@
       "id": 5,
       "name": "Fire: hearth fire front",
       "particles": {
-        "effect": "Effects/fire.effect.json"
+        "effect": "../Shared/Effects/fire.effect.json"
       },
       "transform": {
         "translation": [
@@ -73,7 +73,7 @@
       "id": 6,
       "name": "Fire: embers on the logs",
       "particles": {
-        "effect": "Effects/embers.effect.json",
+        "effect": "../Shared/Effects/embers.effect.json",
         "surface": {
           "entity": 1,
           "node": "fire_logs"
@@ -91,7 +91,7 @@
       "id": 7,
       "name": "Fire: embers rising",
       "particles": {
-        "effect": "Effects/embers.effect.json"
+        "effect": "../Shared/Effects/embers.effect.json"
       },
       "transform": {
         "translation": [
@@ -105,7 +105,7 @@
       "id": 8,
       "name": "Fire: heat haze",
       "particles": {
-        "effect": "Effects/heat_haze.effect.json"
+        "effect": "../Shared/Effects/heat_haze.effect.json"
       },
       "transform": {
         "translation": [
@@ -119,7 +119,7 @@
       "id": 9,
       "name": "Fire: hearth smoke",
       "particles": {
-        "effect": "Effects/hearth_smoke.effect.json"
+        "effect": "../Shared/Effects/hearth_smoke.effect.json"
       },
       "transform": {
         "translation": [
@@ -151,7 +151,7 @@
       "id": 11,
       "name": "Fire: barrel fire -4.0",
       "particles": {
-        "effect": "Effects/barrel_fire.effect.json"
+        "effect": "../Shared/Effects/barrel_fire.effect.json"
       },
       "transform": {
         "translation": [
@@ -165,7 +165,7 @@
       "id": 12,
       "name": "Fire: barrel embers -4.0",
       "particles": {
-        "effect": "Effects/embers.effect.json"
+        "effect": "../Shared/Effects/embers.effect.json"
       },
       "transform": {
         "translation": [
@@ -197,7 +197,7 @@
       "id": 14,
       "name": "Fire: barrel fire -3.3",
       "particles": {
-        "effect": "Effects/barrel_fire.effect.json"
+        "effect": "../Shared/Effects/barrel_fire.effect.json"
       },
       "transform": {
         "translation": [
@@ -211,7 +211,7 @@
       "id": 15,
       "name": "Fire: barrel embers -3.3",
       "particles": {
-        "effect": "Effects/embers.effect.json"
+        "effect": "../Shared/Effects/embers.effect.json"
       },
       "transform": {
         "translation": [
@@ -315,7 +315,7 @@
       "id": 21,
       "name": "Fire: candle 2.2",
       "particles": {
-        "effect": "Effects/candle.effect.json"
+        "effect": "../Shared/Effects/candle.effect.json"
       },
       "transform": {
         "translation": [
@@ -329,7 +329,7 @@
       "id": 22,
       "name": "Fire: candle 2.75",
       "particles": {
-        "effect": "Effects/candle.effect.json"
+        "effect": "../Shared/Effects/candle.effect.json"
       },
       "transform": {
         "translation": [
@@ -343,7 +343,7 @@
       "id": 23,
       "name": "Fire: candle 3.35",
       "particles": {
-        "effect": "Effects/candle.effect.json"
+        "effect": "../Shared/Effects/candle.effect.json"
       },
       "transform": {
         "translation": [
@@ -356,7 +356,7 @@
     {
       "decal": {
         "roughness": 0.8,
-        "texture": "Decals/scorch.png"
+        "texture": "../Shared/Decals/scorch.png"
       },
       "id": 24,
       "name": "Fire: decal",
@@ -382,7 +382,7 @@
     {
       "decal": {
         "roughness": 0.8,
-        "texture": "Decals/grime.png"
+        "texture": "../Shared/Decals/grime.png"
       },
       "id": 25,
       "name": "Fire: decal",
@@ -475,7 +475,7 @@
       "id": 29,
       "name": "Fire: sound",
       "sound": {
-        "clip": "Sounds/Ambience/fire.wav",
+        "clip": "../Shared/Sounds/Ambience/fire.wav",
         "max_distance": 18.0,
         "min_distance": 2.0,
         "volume": 1.0
@@ -1146,7 +1146,7 @@
       "id": 57,
       "name": "Electricity: tower arc",
       "ribbon": {
-        "effect": "Effects/arc.ribbon.json",
+        "effect": "../Shared/Effects/arc.ribbon.json",
         "target": 56
       },
       "transform": {
@@ -1172,7 +1172,7 @@
       "id": 59,
       "name": "Electricity: arc to the ceiling",
       "ribbon": {
-        "effect": "Effects/arc.ribbon.json",
+        "effect": "../Shared/Effects/arc.ribbon.json",
         "target": 58
       },
       "transform": {
@@ -1198,7 +1198,7 @@
       "id": 61,
       "name": "Electricity: arc to the floor",
       "ribbon": {
-        "effect": "Effects/arc.ribbon.json",
+        "effect": "../Shared/Effects/arc.ribbon.json",
         "target": 60
       },
       "transform": {
@@ -1261,7 +1261,7 @@
     {
       "id": 64,
       "lightning": {
-        "bolt": "Effects/lightning_indoor.ribbon.json",
+        "bolt": "../Shared/Effects/lightning_indoor.ribbon.json",
         "duration": 0.35,
         "flash": 900,
         "interval": [
@@ -1396,7 +1396,7 @@
       "id": 72,
       "name": "Electricity: sparking box",
       "particles": {
-        "effect": "Effects/cable_sparks.effect.json"
+        "effect": "../Shared/Effects/cable_sparks.effect.json"
       },
       "transform": {
         "rotation": [
@@ -1570,7 +1570,7 @@
     {
       "decal": {
         "roughness": 0.8,
-        "texture": "Decals/scorch.png"
+        "texture": "../Shared/Decals/scorch.png"
       },
       "id": 80,
       "name": "Electricity: decal",
@@ -1597,7 +1597,7 @@
       "id": 81,
       "name": "Electricity: sound",
       "sound": {
-        "clip": "Sounds/Ambience/hum.wav",
+        "clip": "../Shared/Sounds/Ambience/hum.wav",
         "max_distance": 16.0,
         "min_distance": 2.0,
         "volume": 1.0
@@ -1830,7 +1830,7 @@
         ]
       },
       "weather": {
-        "effect": "Effects/rain.effect.json",
+        "effect": "../Shared/Effects/rain.effect.json",
         "rate": 45,
         "reach": 20
       }
@@ -1862,7 +1862,7 @@
       "id": 95,
       "name": "Rain: drips off the porch",
       "particles": {
-        "effect": "Effects/drip_edge.effect.json"
+        "effect": "../Shared/Effects/drip_edge.effect.json"
       },
       "transform": {
         "translation": [
@@ -1876,7 +1876,7 @@
       "id": 96,
       "name": "Rain: drip under the porch",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [
@@ -1919,7 +1919,7 @@
     {
       "id": 98,
       "lightning": {
-        "bolt": "Effects/lightning.ribbon.json",
+        "bolt": "../Shared/Effects/lightning.ribbon.json",
         "duration": 0.5,
         "flash": 3000,
         "interval": [
@@ -1978,7 +1978,7 @@
       "id": 100,
       "name": "Rain: sound",
       "sound": {
-        "clip": "Sounds/Ambience/rain.wav",
+        "clip": "../Shared/Sounds/Ambience/rain.wav",
         "max_distance": 22.0,
         "min_distance": 4.0,
         "volume": 1.0
@@ -2121,7 +2121,7 @@
         ]
       },
       "weather": {
-        "effect": "Effects/snow.effect.json",
+        "effect": "../Shared/Effects/snow.effect.json",
         "rate": 90,
         "reach": 20
       }
@@ -2142,7 +2142,7 @@
         ]
       },
       "weather": {
-        "effect": "Effects/snow.effect.json",
+        "effect": "../Shared/Effects/snow.effect.json",
         "rate": 60,
         "reach": 20
       }
@@ -2177,7 +2177,7 @@
       "id": 111,
       "name": "Snow: cold breath",
       "particles": {
-        "effect": "Effects/breath.effect.json"
+        "effect": "../Shared/Effects/breath.effect.json"
       },
       "transform": {
         "translation": [
@@ -2287,7 +2287,7 @@
       "id": 116,
       "name": "Snow: sound",
       "sound": {
-        "clip": "Sounds/Ambience/wind.wav",
+        "clip": "../Shared/Sounds/Ambience/wind.wav",
         "max_distance": 16.0,
         "min_distance": 3.0,
         "volume": 0.6
@@ -2449,7 +2449,7 @@
       "id": 124,
       "name": "Wind: wind dust",
       "particles": {
-        "effect": "Effects/wind_dust.effect.json"
+        "effect": "../Shared/Effects/wind_dust.effect.json"
       },
       "transform": {
         "translation": [
@@ -2463,7 +2463,7 @@
       "id": 125,
       "name": "Wind: wind ash",
       "particles": {
-        "effect": "Effects/wind_ash.effect.json"
+        "effect": "../Shared/Effects/wind_ash.effect.json"
       },
       "transform": {
         "translation": [
@@ -2477,7 +2477,7 @@
       "id": 126,
       "name": "Wind: papers blown",
       "particles": {
-        "effect": "Effects/papers.effect.json"
+        "effect": "../Shared/Effects/papers.effect.json"
       },
       "transform": {
         "translation": [
@@ -2491,7 +2491,7 @@
       "id": 127,
       "name": "Wind: papers on the floor",
       "particles": {
-        "effect": "Effects/papers.effect.json"
+        "effect": "../Shared/Effects/papers.effect.json"
       },
       "transform": {
         "translation": [
@@ -2505,7 +2505,7 @@
       "id": 128,
       "name": "Wind: papers in the air",
       "particles": {
-        "effect": "Effects/papers.effect.json"
+        "effect": "../Shared/Effects/papers.effect.json"
       },
       "transform": {
         "translation": [
@@ -2519,7 +2519,7 @@
       "id": 129,
       "name": "Wind: wind wisps",
       "particles": {
-        "effect": "Effects/wind_wisps.effect.json"
+        "effect": "../Shared/Effects/wind_wisps.effect.json"
       },
       "transform": {
         "translation": [
@@ -2533,7 +2533,7 @@
       "id": 130,
       "name": "Wind: dust motes",
       "particles": {
-        "effect": "Effects/dust_motes.effect.json"
+        "effect": "../Shared/Effects/dust_motes.effect.json"
       },
       "transform": {
         "translation": [
@@ -2743,7 +2743,7 @@
       "id": 143,
       "name": "Wind: sound",
       "sound": {
-        "clip": "Sounds/Ambience/wind.wav",
+        "clip": "../Shared/Sounds/Ambience/wind.wav",
         "max_distance": 20.0,
         "min_distance": 3.0,
         "volume": 1.0
@@ -2929,7 +2929,7 @@
       "id": 150,
       "name": "Fog: spores",
       "particles": {
-        "effect": "Effects/spores.effect.json"
+        "effect": "../Shared/Effects/spores.effect.json"
       },
       "transform": {
         "translation": [
@@ -3049,7 +3049,7 @@
       "id": 157,
       "name": "Fog: wisp",
       "ribbon": {
-        "effect": "Effects/wisp.ribbon.json"
+        "effect": "../Shared/Effects/wisp.ribbon.json"
       },
       "transform": {
         "translation": [
@@ -3063,7 +3063,7 @@
       "id": 158,
       "name": "Fog: sound",
       "sound": {
-        "clip": "Sounds/Ambience/wind.wav",
+        "clip": "../Shared/Sounds/Ambience/wind.wav",
         "max_distance": 16.0,
         "min_distance": 3.0,
         "volume": 0.35
@@ -3080,7 +3080,7 @@
       "id": 159,
       "name": "Cryo: leaking valve",
       "particles": {
-        "effect": "Effects/cryo_jet.effect.json"
+        "effect": "../Shared/Effects/cryo_jet.effect.json"
       },
       "transform": {
         "rotation": [
@@ -3100,7 +3100,7 @@
       "id": 160,
       "name": "Cryo: frost by the valve",
       "particles": {
-        "effect": "Effects/frost_glitter.effect.json"
+        "effect": "../Shared/Effects/frost_glitter.effect.json"
       },
       "transform": {
         "translation": [
@@ -3114,7 +3114,7 @@
       "id": 161,
       "name": "Cryo: vapour under the jet",
       "particles": {
-        "effect": "Effects/cryo_vapour.effect.json"
+        "effect": "../Shared/Effects/cryo_vapour.effect.json"
       },
       "transform": {
         "translation": [
@@ -3169,7 +3169,7 @@
       "id": 165,
       "name": "Cryo: vapour from the dewar",
       "particles": {
-        "effect": "Effects/cryo_vapour.effect.json"
+        "effect": "../Shared/Effects/cryo_vapour.effect.json"
       },
       "transform": {
         "translation": [
@@ -3183,7 +3183,7 @@
       "id": 166,
       "name": "Cryo: vapour over the edge",
       "particles": {
-        "effect": "Effects/cryo_vapour.effect.json"
+        "effect": "../Shared/Effects/cryo_vapour.effect.json"
       },
       "transform": {
         "translation": [
@@ -3197,7 +3197,7 @@
       "id": 167,
       "name": "Cryo: frost over the bench",
       "particles": {
-        "effect": "Effects/frost_glitter.effect.json"
+        "effect": "../Shared/Effects/frost_glitter.effect.json"
       },
       "transform": {
         "translation": [
@@ -3456,7 +3456,7 @@
       "id": 178,
       "name": "Cryo: sound",
       "sound": {
-        "clip": "Sounds/Ambience/cryo.wav",
+        "clip": "../Shared/Sounds/Ambience/cryo.wav",
         "max_distance": 15.0,
         "min_distance": 2.0,
         "volume": 1.0
@@ -3473,7 +3473,7 @@
       "id": 179,
       "name": "Water: burst pipe",
       "particles": {
-        "effect": "Effects/pipe_spray.effect.json"
+        "effect": "../Shared/Effects/pipe_spray.effect.json"
       },
       "transform": {
         "rotation": [
@@ -3493,7 +3493,7 @@
       "id": 180,
       "name": "Water: drip -3.0",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [
@@ -3507,7 +3507,7 @@
       "id": 181,
       "name": "Water: drip -1.0",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [
@@ -3521,7 +3521,7 @@
       "id": 182,
       "name": "Water: drip 3.5",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [
@@ -3535,7 +3535,7 @@
       "id": 183,
       "name": "Water: drip 5.0",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [
@@ -3549,7 +3549,7 @@
       "id": 184,
       "name": "Water: drip -4.5",
       "particles": {
-        "effect": "Effects/drip.effect.json"
+        "effect": "../Shared/Effects/drip.effect.json"
       },
       "transform": {
         "translation": [
@@ -3563,7 +3563,7 @@
       "id": 185,
       "name": "Water: bubbles",
       "particles": {
-        "effect": "Effects/bubbles.effect.json"
+        "effect": "../Shared/Effects/bubbles.effect.json"
       },
       "transform": {
         "translation": [
@@ -3816,7 +3816,7 @@
       "id": 198,
       "name": "Water: sound",
       "sound": {
-        "clip": "Sounds/Ambience/water.wav",
+        "clip": "../Shared/Sounds/Ambience/water.wav",
         "max_distance": 16.0,
         "min_distance": 2.0,
         "volume": 1.0
@@ -3860,7 +3860,7 @@
       "id": 200,
       "name": "Steam: furnace smoke",
       "particles": {
-        "effect": "Effects/smoke_column.effect.json"
+        "effect": "../Shared/Effects/smoke_column.effect.json"
       },
       "transform": {
         "translation": [
@@ -3874,7 +3874,7 @@
       "id": 201,
       "name": "Steam: heat haze",
       "particles": {
-        "effect": "Effects/heat_haze.effect.json"
+        "effect": "../Shared/Effects/heat_haze.effect.json"
       },
       "transform": {
         "translation": [
@@ -3888,7 +3888,7 @@
       "id": 202,
       "name": "Steam: vent 0",
       "particles": {
-        "effect": "Effects/steam_vent.effect.json"
+        "effect": "../Shared/Effects/steam_vent.effect.json"
       },
       "transform": {
         "translation": [
@@ -3906,7 +3906,7 @@
           "count": 50,
           "interval": 2.4
         },
-        "effect": "Effects/steam_vent.effect.json"
+        "effect": "../Shared/Effects/steam_vent.effect.json"
       },
       "transform": {
         "translation": [
@@ -3920,7 +3920,7 @@
       "id": 204,
       "name": "Steam: vent mist 0",
       "particles": {
-        "effect": "Effects/pipe_mist.effect.json"
+        "effect": "../Shared/Effects/pipe_mist.effect.json"
       },
       "transform": {
         "translation": [
@@ -3934,7 +3934,7 @@
       "id": 205,
       "name": "Steam: vent 1",
       "particles": {
-        "effect": "Effects/steam_vent.effect.json"
+        "effect": "../Shared/Effects/steam_vent.effect.json"
       },
       "transform": {
         "translation": [
@@ -3952,7 +3952,7 @@
           "count": 50,
           "interval": 3.0999999999999996
         },
-        "effect": "Effects/steam_vent.effect.json"
+        "effect": "../Shared/Effects/steam_vent.effect.json"
       },
       "transform": {
         "translation": [
@@ -3966,7 +3966,7 @@
       "id": 207,
       "name": "Steam: vent mist 1",
       "particles": {
-        "effect": "Effects/pipe_mist.effect.json"
+        "effect": "../Shared/Effects/pipe_mist.effect.json"
       },
       "transform": {
         "translation": [
@@ -3980,7 +3980,7 @@
       "id": 208,
       "name": "Steam: vent 2",
       "particles": {
-        "effect": "Effects/steam_vent.effect.json"
+        "effect": "../Shared/Effects/steam_vent.effect.json"
       },
       "transform": {
         "translation": [
@@ -3998,7 +3998,7 @@
           "count": 50,
           "interval": 3.8
         },
-        "effect": "Effects/steam_vent.effect.json"
+        "effect": "../Shared/Effects/steam_vent.effect.json"
       },
       "transform": {
         "translation": [
@@ -4012,7 +4012,7 @@
       "id": 210,
       "name": "Steam: vent mist 2",
       "particles": {
-        "effect": "Effects/pipe_mist.effect.json"
+        "effect": "../Shared/Effects/pipe_mist.effect.json"
       },
       "transform": {
         "translation": [
@@ -4026,7 +4026,7 @@
       "id": 211,
       "name": "Steam: leak left",
       "particles": {
-        "effect": "Effects/smoke_leak.effect.json"
+        "effect": "../Shared/Effects/smoke_leak.effect.json"
       },
       "transform": {
         "rotation": [
@@ -4046,7 +4046,7 @@
       "id": 212,
       "name": "Steam: leak on the flue",
       "particles": {
-        "effect": "Effects/smoke_leak.effect.json"
+        "effect": "../Shared/Effects/smoke_leak.effect.json"
       },
       "transform": {
         "translation": [
@@ -4060,7 +4060,7 @@
       "id": 213,
       "name": "Steam: leak above",
       "particles": {
-        "effect": "Effects/smoke_leak.effect.json"
+        "effect": "../Shared/Effects/smoke_leak.effect.json"
       },
       "transform": {
         "rotation": [
@@ -4110,7 +4110,7 @@
       "id": 216,
       "name": "Steam: cigarette smoke",
       "particles": {
-        "effect": "Effects/cigarette_smoke.effect.json"
+        "effect": "../Shared/Effects/cigarette_smoke.effect.json"
       },
       "transform": {
         "translation": [
@@ -4234,7 +4234,7 @@
       "id": 222,
       "name": "Steam: sound",
       "sound": {
-        "clip": "Sounds/Ambience/steam.wav",
+        "clip": "../Shared/Sounds/Ambience/steam.wav",
         "max_distance": 16.0,
         "min_distance": 2.0,
         "volume": 1.0
@@ -4274,7 +4274,7 @@
       "id": 224,
       "name": "Creatures: flies swarm",
       "particles": {
-        "effect": "Effects/flies_swarm.effect.json"
+        "effect": "../Shared/Effects/flies_swarm.effect.json"
       },
       "transform": {
         "translation": [
@@ -4286,7 +4286,7 @@
     },
     {
       "attractor": {
-        "effect": "Effects/flies_swarm.effect.json",
+        "effect": "../Shared/Effects/flies_swarm.effect.json",
         "radius": 1.2,
         "strength": 3,
         "vortex": 2
@@ -4304,7 +4304,7 @@
     {
       "decal": {
         "roughness": 0.3,
-        "texture": "Decals/blood_splatter.png"
+        "texture": "../Shared/Decals/blood_splatter.png"
       },
       "id": 226,
       "name": "Creatures: decal",
@@ -4330,7 +4330,7 @@
     {
       "decal": {
         "roughness": 0.8,
-        "texture": "Decals/blood_drips.png"
+        "texture": "../Shared/Decals/blood_drips.png"
       },
       "id": 227,
       "name": "Creatures: decal",
@@ -4380,7 +4380,7 @@
       "id": 230,
       "name": "Creatures: moths swarm",
       "particles": {
-        "effect": "Effects/moths_swarm.effect.json"
+        "effect": "../Shared/Effects/moths_swarm.effect.json"
       },
       "transform": {
         "translation": [
@@ -4392,7 +4392,7 @@
     },
     {
       "attractor": {
-        "effect": "Effects/moths_swarm.effect.json",
+        "effect": "../Shared/Effects/moths_swarm.effect.json",
         "radius": 1.0,
         "strength": 2,
         "vortex": 4
@@ -4487,7 +4487,7 @@
     {
       "decal": {
         "roughness": 0.8,
-        "texture": "Decals/mold.png"
+        "texture": "../Shared/Decals/mold.png"
       },
       "id": 236,
       "name": "Creatures: decal",
@@ -4514,7 +4514,7 @@
       "id": 237,
       "name": "Creatures: spores",
       "particles": {
-        "effect": "Effects/spores.effect.json"
+        "effect": "../Shared/Effects/spores.effect.json"
       },
       "transform": {
         "translation": [
@@ -4588,7 +4588,7 @@
       "id": 240,
       "name": "Creatures: wisp",
       "ribbon": {
-        "effect": "Effects/wisp.ribbon.json"
+        "effect": "../Shared/Effects/wisp.ribbon.json"
       },
       "transform": {
         "translation": [
@@ -4670,7 +4670,7 @@
       "id": 244,
       "name": "Creatures: sound",
       "sound": {
-        "clip": "Sounds/Ambience/flies.wav",
+        "clip": "../Shared/Sounds/Ambience/flies.wav",
         "max_distance": 10.0,
         "min_distance": 1.0,
         "volume": 1.0
@@ -4893,7 +4893,7 @@
     },
     {
       "id": 254,
-      "model": "Showcase/metal_toolbox/metal_toolbox.gltf",
+      "model": "../Shared/Props/metal_toolbox/metal_toolbox.gltf",
       "name": "Impacts: metal toolbox",
       "transform": {
         "rotation": [

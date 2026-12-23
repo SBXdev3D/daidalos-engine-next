@@ -546,6 +546,8 @@ private:
 
     /// editor.frames: the smoke test's run, in frames, and those drawn.
     std::int64_t m_frameLimit = 0;
+    /// editor.play: the level is to be played in the editor once it is in.
+    bool m_playAtStart = false;
     std::int64_t m_frames = 0;
 
     /// The level's sounds are heard (ADR-0116).

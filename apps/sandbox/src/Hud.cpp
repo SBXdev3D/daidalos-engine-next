@@ -146,11 +146,11 @@ void DrawMessage(ui::Canvas& canvas, const HudAssets& hud, const Player& player)
 
 core::Result<HudAssets> LoadHud(scene::AssetLibrary& assets) {
     HudAssets hud;
-    DAI_TRY(game::LoadInterface(assets, "Factory/gear.png", hud));
-    DAI_TRY_ASSIGN(hud.icons, assets.LoadTexture("Factory/hud.png"));
-    DAI_TRY_ASSIGN(hud.crosshair, assets.LoadTexture("Factory/crosshair.png"));
-    DAI_TRY_ASSIGN(hud.hurtEdges, assets.LoadTexture("Factory/hurt_edges.png"));
-    DAI_TRY_ASSIGN(hud.hurtBlot, assets.LoadTexture("Factory/hurt_blot.png"));
+    DAI_TRY(game::LoadInterface(assets, "Shared/gear.png", hud));
+    DAI_TRY_ASSIGN(hud.icons, assets.LoadTexture("Shared/hud.png"));
+    DAI_TRY_ASSIGN(hud.crosshair, assets.LoadTexture("Shared/crosshair.png"));
+    DAI_TRY_ASSIGN(hud.hurtEdges, assets.LoadTexture("Shared/hurt_edges.png"));
+    DAI_TRY_ASSIGN(hud.hurtBlot, assets.LoadTexture("Shared/hurt_blot.png"));
     return hud;
 }
 

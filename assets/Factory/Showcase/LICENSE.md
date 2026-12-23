@@ -20,7 +20,6 @@ without attribution. Their authors are credited here all the same. Fetched and c
 | Steel Frame Shelves 01 (`steel_frame_shelves_01`) | James Ray Cock | https://polyhaven.com/a/steel_frame_shelves_01 |
 | Steel Frame Shelves 02 (`steel_frame_shelves_02`) | James Ray Cock | https://polyhaven.com/a/steel_frame_shelves_02 |
 | Metal Tool Chest (`metal_tool_chest`) | Yann Kervran, John Hutcheson | https://polyhaven.com/a/metal_tool_chest |
-| Metal Toolbox (`metal_toolbox`) | Mateusz Sadek | https://polyhaven.com/a/metal_toolbox |
 | Tool Cart (`tool_cart`) | Savva Zakharov | https://polyhaven.com/a/tool_cart |
 | Industrial Storage Cart (`industrial_storage_cart`) | Jule Bielitz | https://polyhaven.com/a/industrial_storage_cart |
 | Hand Truck (`hand_truck`) | Mutanzom3D | https://polyhaven.com/a/hand_truck |
@@ -45,7 +44,5 @@ without attribution. Their authors are credited here all the same. Fetched and c
 | Korean Fire Extinguisher 01 (`korean_fire_extinguisher_01`) | UM JOORIN | https://polyhaven.com/a/korean_fire_extinguisher_01 |
 | Old Gas Mask (`old_gas_mask`) | Michał Wiśniewski | https://polyhaven.com/a/old_gas_mask |
 | Service Pistol (`service_pistol`) | Mateusz Sadek | https://polyhaven.com/a/service_pistol |
-| Bolt Action Rifle 7.62 (`bolt_action_rifle_7_62`) | Mateusz Sadek | https://polyhaven.com/a/bolt_action_rifle_7_62 |
 | Ammo Box (`ammo_box`) | DanKit | https://polyhaven.com/a/ammo_box |
 | Medical Box (`medical_box`) | Ulan Cabanilla | https://polyhaven.com/a/medical_box |
-| Vintage Flashlight (`vintage_flashlight`) | Omar M. El-Safy | https://polyhaven.com/a/vintage_flashlight |

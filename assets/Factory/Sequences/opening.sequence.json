@@ -10,7 +10,7 @@
       {"at": 16.5, "position": [0.5, 1.8, -2], "target": [2.5, 1.7, 1], "focus": 3},
       {"at": 19.0, "position": [0, 1.9, 0.3], "target": [0, 1.8, -5], "focus": 3}
     ]}},
-    {"at": 8.0, "sound": {"clip": "Factory/Sounds/zombie_moan.wav", "volume": 0.5, "caption": "caption.zombie_groan"}},
+    {"at": 8.0, "sound": {"clip": "Shared/Sounds/zombie_moan.wav", "volume": 0.5, "caption": "caption.zombie_groan"}},
     {"at": 17.0, "mix": {"lowpass": 20000, "music": 1.0, "seconds": 2.0}}
   ]
 }

@@ -36,9 +36,15 @@
     },
     {
       "name": "windows-msvc-shipping",
-      "displayName": "Windows MSVC Release for the release archive, without developer tools or tests",
+      "displayName": "Windows MSVC Release for the games' archives, without developer tools or tests",
       "inherits": "windows-base",
       "cacheVariables": { "DAI_ENABLE_DEV_TOOLS": "OFF", "DAI_BUILD_TESTS": "OFF" }
+    },
+    {
+      "name": "windows-msvc-engine",
+      "displayName": "Windows MSVC Release for the engine's archive: the editor and the tools, without tests",
+      "inherits": "windows-base",
+      "cacheVariables": { "DAI_BUILD_TESTS": "OFF" }
     },
     {
       "name": "linux-base",
@@ -81,9 +87,15 @@
     },
     {
       "name": "linux-clang-shipping",
-      "displayName": "Linux Clang Release for the release archive, without developer tools or tests",
+      "displayName": "Linux Clang Release for the games' archives, without developer tools or tests",
       "inherits": "linux-base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "DAI_ENABLE_DEV_TOOLS": "OFF", "DAI_BUILD_TESTS": "OFF" }
+    },
+    {
+      "name": "linux-clang-engine",
+      "displayName": "Linux Clang Release for the engine's archive: the editor and the tools, without tests",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "DAI_BUILD_TESTS": "OFF" }
     }
   ],
   "buildPresets": [
@@ -92,11 +104,13 @@
     { "name": "windows-msvc-asan", "configurePreset": "windows-msvc-asan", "configuration": "Debug" },
     { "name": "windows-msvc-profile", "configurePreset": "windows-msvc-profile", "configuration": "RelWithDebInfo" },
     { "name": "windows-msvc-shipping", "configurePreset": "windows-msvc-shipping", "configuration": "Release" },
+    { "name": "windows-msvc-engine", "configurePreset": "windows-msvc-engine", "configuration": "Release" },
     { "name": "linux-clang-debug", "configurePreset": "linux-clang-debug" },
     { "name": "linux-clang-release", "configurePreset": "linux-clang-release" },
     { "name": "linux-clang-asan", "configurePreset": "linux-clang-asan" },
     { "name": "linux-clang-profile", "configurePreset": "linux-clang-profile" },
-    { "name": "linux-clang-shipping", "configurePreset": "linux-clang-shipping" }
+    { "name": "linux-clang-shipping", "configurePreset": "linux-clang-shipping" },
+    { "name": "linux-clang-engine", "configurePreset": "linux-clang-engine" }
   ],
   "testPresets": [
     {
@@ -124,14 +138,42 @@
   ],
   "packagePresets": [
     {
-      "name": "windows-msvc-shipping",
+      "name": "windows-msvc-manor",
       "configurePreset": "windows-msvc-shipping",
       "configurations": ["Release"],
+      "variables": { "DAI_PRODUCT": "manor" },
       "packageDirectory": "${sourceDir}/build/packages"
     },
     {
-      "name": "linux-clang-shipping",
+      "name": "windows-msvc-factory",
+      "configurePreset": "windows-msvc-shipping",
+      "configurations": ["Release"],
+      "variables": { "DAI_PRODUCT": "factory" },
+      "packageDirectory": "${sourceDir}/build/packages"
+    },
+    {
+      "name": "windows-msvc-engine",
+      "configurePreset": "windows-msvc-engine",
+      "configurations": ["Release"],
+      "variables": { "DAI_PRODUCT": "engine" },
+      "packageDirectory": "${sourceDir}/build/packages"
+    },
+    {
+      "name": "linux-clang-manor",
       "configurePreset": "linux-clang-shipping",
+      "variables": { "DAI_PRODUCT": "manor" },
+      "packageDirectory": "${sourceDir}/build/packages"
+    },
+    {
+      "name": "linux-clang-factory",
+      "configurePreset": "linux-clang-shipping",
+      "variables": { "DAI_PRODUCT": "factory" },
+      "packageDirectory": "${sourceDir}/build/packages"
+    },
+    {
+      "name": "linux-clang-engine",
+      "configurePreset": "linux-clang-engine",
+      "variables": { "DAI_PRODUCT": "engine" },
       "packageDirectory": "${sourceDir}/build/packages"
     }
   ]

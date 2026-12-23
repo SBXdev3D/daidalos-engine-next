@@ -26,7 +26,7 @@ target_compile_definitions(sandbox_game PRIVATE DAI_VERSION="${PROJECT_VERSION}"
 set_target_properties(sandbox_game PROPERTIES FOLDER "apps")
 dai_configure_target(sandbox_game)
 
-dai_add_app(NAME sandbox
+dai_add_app(NAME sandbox PRODUCT factory
     SOURCES
         src/Main.cpp
     DEPS
@@ -34,23 +34,13 @@ dai_add_app(NAME sandbox
     CONFIG
         sandbox.cfg)
 
-# The release archive carries the committed level and fonts, with their licences, but not the sample
-# assets that scripts/fetch_sample_assets.py downloads (ADR-0038).
-# The factory's texture sources stay out: the level loads their KTX2 files (ADR-0046).
-# Items are the things both games take and carry (ADR-0181).
-install(DIRECTORY "${PROJECT_SOURCE_DIR}/assets/Factory" "${PROJECT_SOURCE_DIR}/assets/Fonts" "${PROJECT_SOURCE_DIR}/assets/Items"
-                  "${PROJECT_SOURCE_DIR}/assets/Text" DESTINATION assets
-    PATTERN "Source" EXCLUDE)
-install(FILES package/README.txt DESTINATION .)
-# The credits every game shows (ADR-0166).
-install(FILES "${PROJECT_SOURCE_DIR}/assets/credits.txt" DESTINATION assets)
-
 # Every scene the sandbox supports, played for a few seconds with the validation layers on (ADR-0074): the
 # same scenes run on Windows and Linux. A logged error or a crash fails the test. They take the GPU and a
 # window, so they run one at a time; `ctest -LE smoke` leaves them out.
 set(dai_smoke_scenes
     "factory=Factory/Factory.level.json"
     "effects-room=Factory/EffectsRoom.level.json"
+    "starter=Starter/Starter.level.json"
     "cornell=cornell"
     "mirrors=mirrors"
     "corridor=corridor")

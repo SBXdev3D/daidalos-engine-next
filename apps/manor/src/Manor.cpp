@@ -27,9 +27,9 @@ using namespace daidalos;
 
 /// The player's model (ADR-0143), and her pistol (ADR-0177), for the view from behind.
 constexpr std::string_view kInvestigator = "Manor/Characters/investigator/investigator.gltf";
-constexpr std::string_view kPistol = "Factory/Weapons/pistol_9mm/pistol_9mm.gltf";
+constexpr std::string_view kPistol = "Shared/Weapons/pistol_9mm/pistol_9mm.gltf";
 /// The same pistol with the hands that hold it (ADR-0178), for the first person.
-constexpr std::string_view kHands = "Factory/Weapons/pistol_9mm/pistol_9mm_hands.gltf";
+constexpr std::string_view kHands = "Shared/Weapons/pistol_9mm/pistol_9mm_hands.gltf";
 /// What the action button would be used on is marked with these, a hand and an eye (ADR-0193).
 constexpr std::string_view kMarks = "Manor/UI/marks.png";
 /// The flashlight's candela (ADR-0187). The house is exposed at EV 0 for its candles, three stops over the factory's
@@ -55,8 +55,7 @@ constexpr std::array kManorControls{
 class ManorRules final : public game::Rules {
 public:
     ManorRules()
-        : m_factory(sandbox::MakeFactoryRules(Identity(), {.content = "Factory",
-                                                           .cachePaths = true,
+        : m_factory(sandbox::MakeFactoryRules(Identity(), {.cachePaths = true,
                                                            // Seen from behind, a walk, not the factory's Doom
                                                            // pace: 1.2 m/s, and 4.3 running, mostly the jog's clip
                                                            // (5.4 m/s). The first person moves its own way.
@@ -267,7 +266,7 @@ game::GameIdentity Identity() {
             .level = "Manor/Manor.level.json",
             // The arrival (ADR-0166): the court in the rain, down to her at the gate.
             .opening = "Manor/Sequences/arrival.sequence.json",
-            .gear = "Factory/gear.png",
+            .gear = "Shared/gear.png",
             .textDirectory = "Manor",
             .saves = "saves/manor",
             // The house from its court, at night in the rain (ADR-0191).

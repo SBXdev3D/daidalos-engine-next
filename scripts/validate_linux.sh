@@ -6,7 +6,7 @@
 # Run it on Ubuntu 24.04 or later, natively or under WSL2, from the repository root, with VCPKG_ROOT set.
 # It installs the packages CI installs, configures and builds the preset, runs every test (the GPU tests
 # and the scene smoke tests need a Vulkan 1.4 driver with ray queries: the GPU's own, or lavapipe on a
-# virtual display), checks the asset paths' case, and builds the release archive. Its report goes to
+# virtual display), checks the asset paths' case, and builds the release archives. Its report goes to
 # build/linux-validation.txt.
 set -euo pipefail
 
@@ -63,7 +63,11 @@ set -e
 if [ "$preset" = "linux-clang-release" ]; then
     cmake --preset linux-clang-shipping
     cmake --build --preset linux-clang-shipping
-    cpack --preset linux-clang-shipping | tee -a "$report"
+    cpack --preset linux-clang-manor | tee -a "$report"
+    cpack --preset linux-clang-factory | tee -a "$report"
+    cmake --preset linux-clang-engine
+    cmake --build --preset linux-clang-engine
+    cpack --preset linux-clang-engine | tee -a "$report"
 fi
 echo "Report: $report"
 exit $(( tests != 0 || smoke != 0 ))

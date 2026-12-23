@@ -32,8 +32,6 @@ public:
 
 /// How another game plays its levels with the factory's rules.
 struct FactoryOptions {
-    /// The directory of the weapons and the effects, when they are not beside the level.
-    std::string content;
     /// Keep the levels' sound paths baked beside them (ADR-0141).
     bool cachePaths = false;
     /// Meters a second at a walk (ADR-0144).
