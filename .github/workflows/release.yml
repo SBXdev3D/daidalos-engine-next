@@ -1,17 +1,23 @@
 name: Release
 
-# Builds the release archives for Windows and Linux with the shipping presets (ADR-0038). A tag vX.Y.Z
-# creates a draft GitHub release with them, which is reviewed and published by hand. Started by hand, the
-# workflow only builds the archives and keeps them as workflow artifacts: a dry run.
-# Tests are not run here: pull request CI ran them on the commit being tagged.
+# Builds the release archives for Windows and Linux with the shipping presets (ADR-0038). A merge into main
+# that raises the version tags it vX.Y.Z and creates a draft GitHub release with them (ADR-0200), which is
+# reviewed and published by hand. Started by hand, the workflow only builds the archives and keeps them as
+# workflow artifacts: a dry run.
+# Tests are not run here: pull request CI ran them on the change being released.
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches:
+      - main
+    paths:
+      - CMakeLists.txt
+      - vcpkg.json
+      - .github/workflows/release.yml
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # By commit: a merge that waits is never dropped for a later one.
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
@@ -23,30 +29,31 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.read.outputs.version }}
+      release: ${{ steps.read.outputs.release }}
     steps:
       - uses: actions/checkout@v4
 
-      # CMakeLists.txt and vcpkg.json must agree, and a tag must name that version.
-      - name: Compare CMakeLists.txt, vcpkg.json and the tag
+      # CMakeLists.txt and vcpkg.json must agree. On main, a version that has no tag yet is to be released.
+      - name: Read the version and look for its tag
         id: read
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cmake_version=$(sed -n '/^project(/,/)/s/^[[:space:]]*VERSION[[:space:]]\+\([0-9.]\+\).*/\1/p' CMakeLists.txt)
-          vcpkg_version=$(jq -r '."version-string"' vcpkg.json)
-          echo "CMakeLists.txt: $cmake_version, vcpkg.json: $vcpkg_version"
-          if [ -z "$cmake_version" ] || [ "$cmake_version" != "$vcpkg_version" ]; then
-            echo "::error::CMakeLists.txt and vcpkg.json give different versions"
-            exit 1
+          version=$(python3 scripts/read_version.py)
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" --jq '.[].ref')
+          release=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && ! grep -qxF "refs/tags/v$version" <<< "$tags"; then
+            release=true
           fi
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$cmake_version" ]; then
-            echo "::error::The tag $GITHUB_REF_NAME does not match the version $cmake_version"
-            exit 1
-          fi
-          echo "version=$cmake_version" >> "$GITHUB_OUTPUT"
+          echo "Version $version, to release: $release"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.name }}
     needs: version
+    if: needs.version.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -116,7 +123,7 @@ jobs:
   release:
     name: Draft the release
     needs: [version, build]
-    if: github.ref_type == 'tag'
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -131,12 +138,25 @@ jobs:
         working-directory: packages
         run: sha256sum * > SHA256SUMS.txt
 
+      # A draft does not make its tag until it is published, so the tag is made first: it is what says that the
+      # version is released. Run again after a failure, it takes up a tag this commit already has.
+      - name: Tag the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"; then
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)
+            [ "$tagged" = "$GITHUB_SHA" ] || { echo "::error::$TAG is on another commit, $tagged"; exit 1; }
+          fi
+
       # A draft is visible to the repository's collaborators only, until it is published by hand.
       - name: Create a draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" packages/* \
+          gh release create "$TAG" packages/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --draft \
