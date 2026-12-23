@@ -1,6 +1,7 @@
 dai_add_test(NAME daidalos_rhi_gpu_tests
     SOURCES
         ../GpuFixture.hpp
+        ../GpuRequirement.hpp
         AccelerationStructureTests.cpp
         DeviceTests.cpp
     DEPS

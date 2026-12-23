@@ -10,6 +10,8 @@
 
 #include <optional>
 
+#include "GpuRequirement.hpp"
+
 namespace daidalos::gpu_tests {
 
 /// Creates a headless device with validation, or skips the test on machines without a suitable Vulkan 1.4 device.
@@ -23,9 +25,12 @@ protected:
         core::Result<rhi::Device> created = rhi::Device::Create(config);
         if (!created) {
             ASSERT_EQ(created.error().code, core::ErrorCode::NotSupported) << core::Format(created.error());
-            GTEST_SKIP() << core::Format(created.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(created.error()));
         }
         m_device.emplace(std::move(*created));
+        if (GpuRequired()) {
+            ASSERT_TRUE(m_device->Info().validationEnabled) << "DAI_REQUIRE_GPU is set, but nothing validates";
+        }
     }
 
     void TearDown() override {

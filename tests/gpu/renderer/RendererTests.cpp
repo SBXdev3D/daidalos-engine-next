@@ -17,6 +17,8 @@
 #include <utility>
 #include <vector>
 
+#include "GpuRequirement.hpp"
+
 using namespace daidalos;
 
 namespace {
@@ -27,7 +29,7 @@ protected:
     void SetUp() override {
         core::Result<platform::Platform> platform = platform::Platform::Create();
         if (!platform) {
-            GTEST_SKIP() << core::Format(platform.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(platform.error()));
         }
         m_platform.emplace(std::move(*platform));
 
@@ -40,7 +42,7 @@ protected:
             // A machine without Vulkan skips. An SDL built without it is a defect of this project.
             ASSERT_EQ(window.error().message.find("not configured in SDL"), std::string::npos)
                 << window.error().message;
-            GTEST_SKIP() << core::Format(window.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(window.error()));
         }
         m_window.emplace(std::move(*window));
     }
@@ -80,7 +82,7 @@ renderer::SceneView TestView(renderer::MeshHandle mesh) {
 TEST_F(RendererTest, RendersFramesToAWindow) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -93,7 +95,7 @@ TEST_F(RendererTest, RendersFramesToAWindow) {
 TEST_F(RendererTest, FollowsTheWindowSize) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -110,7 +112,7 @@ TEST_F(RendererTest, FollowsTheWindowSize) {
 TEST_F(RendererTest, SwitchesVsyncWhileRunning) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const renderer::SceneView view{};
     target->SetVsync(false);
@@ -123,7 +125,7 @@ TEST_F(RendererTest, SwitchesVsyncWhileRunning) {
 TEST_F(RendererTest, SwitchesAntialiasingWhileRunning) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -142,7 +144,7 @@ TEST_F(RendererTest, SwitchesAntialiasingWhileRunning) {
 TEST_F(RendererTest, RendersBelowTheOutputsResolution) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -182,7 +184,7 @@ TEST_F(RendererTest, RendersBelowTheOutputsResolution) {
 TEST_F(RendererTest, RendersIntoTheViewsRectangle) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -214,7 +216,7 @@ TEST_F(RendererTest, RendersIntoTheViewsRectangle) {
 TEST_F(RendererTest, UpscalesWithFsr) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -236,7 +238,7 @@ TEST_F(RendererTest, UpscalesWithFsr) {
 TEST_F(RendererTest, ShowsEachDebugView) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -261,7 +263,7 @@ TEST_F(RendererTest, RunsTheCacheAndTheFogOnTheComputeQueue) {
     // the frames stay free of validation errors, synchronization included, and the compute queue times them.
     std::optional<renderer::Renderer> target = CreateRenderer(true);
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     if (!target->Device().HasAsyncCompute()) {
         GTEST_SKIP() << "The GPU has no queue that computes without drawing";
@@ -287,7 +289,7 @@ TEST_F(RendererTest, TimesEachPassWithinItsGroup) {
     // ADR-0133: every pass is timed, and a group's time is the sum of its passes', on both queues.
     std::optional<renderer::Renderer> target = CreateRenderer(true);
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -328,7 +330,7 @@ TEST_F(RendererTest, CountsTheRadianceCachesWorkWhenAsked) {
     // two anchor rays per lookup, one per variant of a cell. Without it, nothing is counted.
     std::optional<renderer::Renderer> target = CreateRenderer(true);
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -362,7 +364,7 @@ TEST_F(RendererTest, DrawsTheLensAndShutter) {
     // none: frames draw without a validation error (ADR-0063).
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -383,7 +385,7 @@ TEST_F(RendererTest, GradesTheImageAndTheGradeOverIt) {
     // bake and are read without a validation error, and without a new pipeline (ADR-0197).
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -412,7 +414,7 @@ TEST_F(RendererTest, CreatesNoPipelineOnceItHasDrawnAFrame) {
     // none may create a pipeline, which would stall a frame in play (ADR-0052).
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -464,7 +466,7 @@ TEST_F(RendererTest, CreatesNoPipelineOnceItHasDrawnAFrame) {
 TEST_F(RendererTest, AdaptsTheEyeWithinTheLevelsRange) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -505,7 +507,7 @@ TEST_F(RendererTest, AdaptsTheEyeWithinTheLevelsRange) {
 TEST_F(RendererTest, DestroyedMeshIsSafeWhileFramesAreInFlight) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
     ASSERT_TRUE(mesh.has_value());
@@ -521,7 +523,7 @@ TEST_F(RendererTest, CanBeStartedAndStoppedRepeatedly) {
     for (int attempt = 0; attempt < 3; ++attempt) {
         std::optional<renderer::Renderer> target = CreateRenderer();
         if (!target.has_value()) {
-            GTEST_SKIP();
+            DAI_SKIP_WITHOUT_GPU("no suitable device");
         }
         const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");
         ASSERT_TRUE(mesh.has_value());
@@ -533,7 +535,7 @@ TEST_F(RendererTest, CanBeStartedAndStoppedRepeatedly) {
 TEST_F(RendererTest, CountsWhatItDrawsAndHolds) {
     std::optional<renderer::Renderer> target = CreateRenderer();
     if (!target.has_value()) {
-        GTEST_SKIP();
+        DAI_SKIP_WITHOUT_GPU("no suitable device");
     }
     const rhi::MemoryStats before = target->Device().Memory();
     const core::Result<renderer::MeshHandle> mesh = target->CreateMesh(renderer::MakeCube(), "Cube");

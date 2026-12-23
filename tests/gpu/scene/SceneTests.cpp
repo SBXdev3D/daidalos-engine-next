@@ -21,6 +21,8 @@
 #include <string>
 #include <vector>
 
+#include "GpuRequirement.hpp"
+
 using namespace daidalos;
 
 namespace {
@@ -53,14 +55,14 @@ protected:
     void SetUp() override {
         core::Result<platform::Platform> created = platform::Platform::Create();
         if (!created) {
-            GTEST_SKIP() << core::Format(created.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(created.error()));
         }
         platform::WindowConfig config;
         config.width = 64;
         config.height = 64;
         config.vulkan = true;
         if (core::Result<platform::Window> window = platform::Window::Create(*created, config); !window) {
-            GTEST_SKIP() << core::Format(window.error());
+            DAI_SKIP_WITHOUT_GPU(core::Format(window.error()));
         }
     }
 };
@@ -70,7 +72,7 @@ protected:
     app::Application application(RenderingConfig());                                                                   \
     const core::Result<void> result = application.Run(handler);                                                        \
     if (!result && result.error().code == core::ErrorCode::NotSupported) {                                             \
-        GTEST_SKIP() << core::Format(result.error());                                                                  \
+        DAI_SKIP_WITHOUT_GPU(core::Format(result.error()));                                                            \
     }
 
 constexpr const char* kModel = "quad.gltf";
