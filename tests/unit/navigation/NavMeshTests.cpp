@@ -84,6 +84,34 @@ TEST(NavMeshTest, AShutDoorBlocksTheWay) {
     EXPECT_GT(open.back().z, 4.5f);
 }
 
+TEST(NavMeshTest, ADoorOfAHouseIsWideEnough) {
+    // Two rooms and a way of 0.92 m between them, narrower than a doorway: what a chair leaves of a corridor. Wherever
+    // it falls on the cells (ADR-0209).
+    for (const float shift : {0.0f, 0.02f, 0.03f, 0.05f, 0.07f, 0.11f, 0.15f}) {
+        std::vector<glm::vec3> positions;
+        std::vector<std::uint32_t> indices;
+        const auto floor = [&](float lowX, float lowZ, float highX, float highZ) {
+            const auto first = static_cast<std::uint32_t>(positions.size());
+            positions.insert(positions.end(),
+                             {{lowX, 0.0f, lowZ}, {lowX, 0.0f, highZ}, {highX, 0.0f, highZ}, {highX, 0.0f, lowZ}});
+            for (const std::uint32_t corner : {0U, 1U, 2U, 0U, 2U, 3U}) {
+                indices.push_back(first + corner);
+            }
+        };
+        floor(-3.0f, -4.0f, 3.0f, -0.1f);
+        floor(shift - 0.46f, -0.1f, shift + 0.46f, 0.1f);
+        floor(-3.0f, 0.1f, 3.0f, 4.0f);
+        const navigation::NavBox door{{shift - 1.2f, -0.5f, -0.7f}, {shift + 1.2f, 2.0f, 0.7f}};
+        core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(positions, indices, {&door, 1});
+        ASSERT_TRUE(mesh.has_value());
+        const std::vector<glm::vec3> way = mesh->FindPath({0.0f, 0.0f, -3.0f}, {0.0f, 0.0f, 3.0f});
+        ASSERT_FALSE(way.empty());
+        EXPECT_GT(way.back().z, 2.5f) << "with the doorway at " << shift;
+        mesh->SetBlocked(door.low, door.high, true);
+        EXPECT_LT(mesh->FindPath({0.0f, 0.0f, -3.0f}, {0.0f, 0.0f, 3.0f}).back().z, 0.0f);
+    }
+}
+
 TEST(NavMeshTest, NoTrianglesIsAnError) {
     EXPECT_FALSE(navigation::NavMesh::Build({}, {}).has_value());
 }

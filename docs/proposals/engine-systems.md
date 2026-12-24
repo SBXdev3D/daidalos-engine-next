@@ -89,7 +89,7 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 ### 36.9 Runs played again, and what playtests leave
 
-*The runs and the parsers are done (ADR-0205). The bot and what a playtest leaves are step C2.*
+*Done: the runs and the parsers (ADR-0205), the bot and what a playtest leaves (ADR-0209).*
 
 - **A run recorded:** the inputs, their frame times and the seeds, from a new game or a save. Played again, the same frames give the same run: Jolt is deterministic in one build; every random number the game draws comes from a seed the recording keeps (what does not is found and fixed by this step). A crash, a stuck zombie or a body through a wall is played again on demand.
 - **What breaks the same run** is found by playing every recording twice in CI and comparing the state each second: threads (33.5), the order of active bodies, uninitialised values.

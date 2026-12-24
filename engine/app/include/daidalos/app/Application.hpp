@@ -179,6 +179,15 @@ public:
     /// Holds the input script's clock, as a game does behind its loading screen: the script plays the game, not
     /// the wait for it.
     void HoldInputScript(bool held) noexcept { m_inputScriptHeld = held; }
+    /// Something that plays instead of a person (ADR-0209): asked on each frame, with the seconds the last one lasted,
+    /// for the window's input, which is added to what the window itself gets. It is not asked while a run is played
+    /// again, whose input holds what it gave. Empty for none.
+    using InputSource =
+        std::function<void(double delta, platform::WindowId window, std::vector<platform::Event>& events)>;
+    void SetInputSource(InputSource source) { m_inputSource = std::move(source); }
+    /// From the next frame, each stands for so many seconds, however long it takes, and one in drawnEvery is drawn: a
+    /// game no one watches (ADR-0209) goes as fast as it is simulated. 0 seconds goes back to the clock, and draws all.
+    void SetUnwatched(double frameSeconds, std::uint32_t drawnEvery);
     /// The run to play again (run.play, ADR-0205), or null. A game then starts from what its start says instead of its
     /// menu, and calls BeginRun as it would for its player.
     [[nodiscard]] const RecordedRun* RunToPlay() const noexcept {
@@ -462,6 +471,16 @@ private:
     std::uint32_t m_runDifferences = 0;
     RunState m_runState;
     bool m_inputScriptHeld = false;
+    // Played by no one (ADR-0209).
+    InputSource m_inputSource;
+    /// Seconds each frame stands for, or 0 for the clock's; one in how many is drawn, and how many were not since.
+    double m_unwatchedSeconds = 0.0;
+    std::uint32_t m_drawnEvery = 1;
+    std::uint32_t m_undrawn = 0;
+    /// What a frame not drawn still does: the scene is put in its place, for the next one's use of it.
+    void SkipFrame();
+    /// Empties the view, and fills it with the scene as it is.
+    void FillView();
     bool m_inputScriptEnded = false;
     std::optional<core::CVar<bool>> m_inputScriptQuits;
     std::optional<core::CVar<bool>> m_inputScriptInPauses;

@@ -153,6 +153,9 @@ sandbox.exe +window.fullscreen true +renderer.antialiasing off
 | `input.script` | | A file of timed input played as the player's while a scene plays (ADR-0177): lines such as `1.0 down W`, `3.5 tap Space`, `4.0 look 600 -80 0.5`, made inside the program; with `record.directory`, a game films the script's play and quits at its end, and `input.script_quit true` quits there without filming |
 | `run.record` | | A file that gets the run as it is played (ADR-0205): its input, its frames' times, its seed, its settings and the save it began from. Each level after the first gets a numbered file |
 | `run.play` | | A file of `run.record` to play again: what is not the same is logged. `run.play_quit true` quits at its end |
+| `<game>.bot` | false | The level plays itself, and says what cannot be reached (ADR-0209), then quits: `manor.bot`. `bot.drawn_every 1` shows it play, at the clock's pace |
+| `<game>.seed` | 0 | The seed of the first level's chances; 0 takes a new one each time |
+| `playtest.record` | false | Each run leaves a file in `playtests/<game>` beside the saves (ADR-0209), for `scripts/view_playtests.py`; nothing is sent |
 | `record.fps` | 60 | Frames per second of a recording, whatever each takes to draw |
 | `record.format` | `jpg` | `jpg` or `png` |
 | `record.quality` | 95 | JPEG quality, from 1 to 100 |

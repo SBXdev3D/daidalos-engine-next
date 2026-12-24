@@ -5,15 +5,22 @@
 #pragma once
 
 #include <daidalos/core/Result.hpp>
+#include <daidalos/input/ActionMap.hpp>
 #include <daidalos/platform/Event.hpp>
 
 #include <glm/vec2.hpp>
 
 #include <cstddef>
+#include <optional>
 #include <string_view>
 #include <vector>
 
 namespace daidalos::app {
+
+/// The event of a control going down or up in a window, or nothing for a gamepad's button: what plays instead of a
+/// person plays no gamepad.
+[[nodiscard]] std::optional<platform::Event> EventOf(const input::ActionMap::Button& button, bool down,
+                                                     platform::WindowId window = {});
 
 /// Input played from a text instead of a player's hands (input.script, ADR-0177): what a recording or a test of a
 /// game's controls needs, where nobody is at the keyboard. Its events are made inside the program, and go the way

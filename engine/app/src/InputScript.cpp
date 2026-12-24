@@ -43,20 +43,19 @@ std::optional<double> Number(std::string_view word) {
     return value;
 }
 
-/// The event of a control going down or up, or nothing for a gamepad's button: a script plays no gamepad.
-std::optional<platform::Event> EventOf(const input::ActionMap::Button& button, bool down) {
+} // namespace
+
+std::optional<platform::Event> EventOf(const input::ActionMap::Button& button, bool down, platform::WindowId window) {
     if (const auto* key = std::get_if<platform::Key>(&button)) {
-        return down ? platform::Event{platform::KeyPressed{.key = *key}}
-                    : platform::Event{platform::KeyReleased{.key = *key}};
+        return down ? platform::Event{platform::KeyPressed{.window = window, .key = *key}}
+                    : platform::Event{platform::KeyReleased{.window = window, .key = *key}};
     }
     if (const auto* mouse = std::get_if<platform::MouseButton>(&button)) {
-        return down ? platform::Event{platform::MouseButtonPressed{.button = *mouse}}
-                    : platform::Event{platform::MouseButtonReleased{.button = *mouse}};
+        return down ? platform::Event{platform::MouseButtonPressed{.window = window, .button = *mouse}}
+                    : platform::Event{platform::MouseButtonReleased{.window = window, .button = *mouse}};
     }
     return std::nullopt;
 }
-
-} // namespace
 
 core::Result<InputScript> InputScript::Parse(std::string_view text) {
     InputScript script;

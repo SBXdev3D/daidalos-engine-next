@@ -167,6 +167,8 @@ struct Door {
 void OpenLock(Door& door, std::string_view lock);
 /// Whether a point is on the side of a door that its bolt is on. False for one without.
 [[nodiscard]] bool OnBoltSide(const Door& door, const glm::vec3& point);
+/// Whether someone standing there keeps an open leaf from closing (ADR-0180).
+[[nodiscard]] bool InDoorsWay(const Door& door, const glm::vec3& feet);
 /// How a door stands, into a save under a prefix, and back into one just built. A door saved before it had several
 /// locks keeps the first alone.
 void SaveDoor(const Door& door, const std::string& prefix, daidalos::scene::SaveData& data);
@@ -220,6 +222,12 @@ struct InteractionRules {
     /// The sound of something hit or handled, by its surface, where it is.
     std::function<void(std::string_view surface, const glm::vec3& place)> knock;
 };
+
+/// All that the action button may be used on in the level, wherever it is, but the loose objects.
+[[nodiscard]] std::vector<Usable> ThingsToUse(daidalos::scene::Scene& scene, const Carrier& carrier);
+/// Whether nothing stands before a thing, seen from an eye; self is the body the eye is in.
+[[nodiscard]] bool InSight(const daidalos::physics::PhysicsWorld& physics, const Usable& thing, const glm::vec3& eye,
+                           daidalos::physics::BodyId self);
 
 /// How far the hands reach a loose object to lift it, and how heavy it may be (ADR-0073).
 inline constexpr float kLiftReach = 2.2f;

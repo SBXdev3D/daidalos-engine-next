@@ -96,8 +96,12 @@ core::Result<NavMesh> NavMesh::Build(std::span<const glm::vec3> positions, std::
     cfg.walkableRadius = static_cast<int>(std::ceil(config.agentRadius / cfg.cs));
     cfg.maxEdgeLen = static_cast<int>(12.0f / cfg.cs);
     cfg.maxSimplificationError = 1.3f;
-    cfg.minRegionArea = 8 * 8;
-    cfg.mergeRegionArea = 20 * 20;
+    // Square metres, in cells: an island smaller than the first is no floor, and a region smaller than the second is
+    // one with its neighbour.
+    constexpr float kLeastRegion = 2.56f;
+    constexpr float kMergedRegion = 16.0f;
+    cfg.minRegionArea = static_cast<int>(kLeastRegion / (cfg.cs * cfg.cs));
+    cfg.mergeRegionArea = static_cast<int>(kMergedRegion / (cfg.cs * cfg.cs));
     cfg.maxVertsPerPoly = 6;
     cfg.detailSampleDist = cfg.cs * 6.0f;
     cfg.detailSampleMaxError = cfg.ch;

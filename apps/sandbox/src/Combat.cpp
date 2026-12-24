@@ -354,7 +354,7 @@ std::vector<glm::vec3> ParsePatrol(std::string_view text, const glm::vec3& origi
 void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::optional<glm::vec3> from) {
     ecs::World& world = scene.World();
     Player& player = world.Get<Player>(playerEntity);
-    if (player.dead) {
+    if (player.dead || player.unharmed) {
         return;
     }
     // On the hard difficulty a blow takes more (ADR-0167).
@@ -1249,6 +1249,7 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
     player.weaponBusy = spec.fireDelay;
     player.muzzleFlashTime = kMuzzleFlashTime;
     player.sinceShot = 0.0f;
+    ++player.shots;
     // The view kicks up, the rifle much more (ADR-0085).
     player.recoil += glm::radians(player.weapon == WeaponKind::Rifle ? 4.5f : 1.6f);
     // The rifle's blast in the heavy motor, the handgun's crack in the light one.
@@ -2048,6 +2049,22 @@ bool SendZombie(scene::Scene& scene, ecs::Entity playerEntity, float within,
     }
     sent->heard = feet;
     return true;
+}
+
+void FellZombies(scene::Scene& scene, const glm::vec3& place, float within) {
+    constexpr float kSameFloor = 2.5f;
+    ecs::World& world = scene.World();
+    std::vector<ecs::Entity> near;
+    world.Each<Zombie, scene::Hunter>([&](ecs::Entity entity, const Zombie& zombie, const scene::Hunter& hunter) {
+        if (!zombie.asleep && !zombie.lying && hunter.state != scene::HunterState::Dying &&
+            glm::distance(zombie.feet, place) < within && std::abs(zombie.feet.y - place.y) < kSameFloor) {
+            near.push_back(entity);
+        }
+    });
+    // Not inside Each: a death's sequence and its ragdoll touch other components.
+    for (const ecs::Entity entity : near) {
+        Kill(scene, world.Get<Zombie>(entity), world.Get<scene::Hunter>(entity), nullptr);
+    }
 }
 
 void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view name) {

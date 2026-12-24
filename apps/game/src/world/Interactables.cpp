@@ -300,82 +300,8 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
     const glm::vec3 eye = view.translation;
     const glm::vec3 look = view.rotation * math::kForward;
     const physics::BodyId self = physics.CharacterBody(carrier.character);
-    const auto placeOf = [](const ecs::WorldTransform& placed) { return glm::vec3(placed.matrix[3]); };
 
-    std::vector<Usable> things;
-    if (carrier.takesByHand) {
-        world.Each<Pickup, ecs::WorldTransform>(
-            [&](ecs::Entity entity, const Pickup& pickup, const ecs::WorldTransform& placed) {
-                if (world.Has<PutAway>(entity)) {
-                    return;
-                }
-                things.push_back({.kind = UseKind::Take,
-                                  .place = placeOf(placed) + math::kUp * pickup.glint,
-                                  .reach = kTakeReach,
-                                  .radius = kTakeRadius,
-                                  .entity = entity});
-            });
-    }
-    const auto table = [&](UseKind kind, ecs::Entity entity, const ecs::WorldTransform& placed) {
-        things.push_back({.kind = kind,
-                          .place = placeOf(placed) + math::kUp * 0.7f,
-                          .reach = kTableReach,
-                          .radius = kTableRadius,
-                          .entity = entity});
-    };
-    if (carrier.inventory.has_value()) {
-        world.Each<ItemBox, ecs::WorldTransform>(
-            [&](ecs::Entity entity, const ItemBox& /*box*/, const ecs::WorldTransform& placed) {
-                table(UseKind::ItemBox, entity, placed);
-            });
-    }
-    world.Each<Typewriter, ecs::WorldTransform>(
-        [&](ecs::Entity entity, const Typewriter& /*typewriter*/, const ecs::WorldTransform& placed) {
-            table(UseKind::Typewriter, entity, placed);
-        });
-    world.Each<Searchable>([&](ecs::Entity entity, const Searchable& furniture) {
-        if (!furniture.searched) {
-            things.push_back({.kind = UseKind::Search,
-                              .place = furniture.place,
-                              .reach = kTableReach,
-                              .radius = furniture.radius,
-                              .entity = entity});
-        }
-    });
-    world.Each<LightSwitch, ecs::WorldTransform>(
-        [&](ecs::Entity entity, const LightSwitch& lightSwitch, const ecs::WorldTransform& placed) {
-            things.push_back({.kind = scene.Power().IsOn(lightSwitch.circuit) ? UseKind::SwitchOff : UseKind::SwitchOn,
-                              .place = placeOf(placed),
-                              .reach = kTakeReach,
-                              .radius = kTakeRadius,
-                              .entity = entity});
-        });
-    const float dialReach = kDialReach + kEyeHeight * 0.5f;
-    world.Each<PuzzleDial, ecs::WorldTransform>([&](ecs::Entity entity, const PuzzleDial& /*dial*/,
-                                                    const ecs::WorldTransform& placed) {
-        things.push_back(
-            {.kind = UseKind::Turn, .place = placeOf(placed), .reach = dialReach, .radius = 0.25f, .entity = entity});
-    });
-    world.Each<Examine, ecs::WorldTransform>(
-        [&](ecs::Entity entity, const Examine& examine, const ecs::WorldTransform& placed) {
-            things.push_back({.kind = examine.file.empty() ? UseKind::Examine : UseKind::Read,
-                              .place = placeOf(placed),
-                              .reach = dialReach,
-                              .radius = 0.25f,
-                              .entity = entity});
-        });
-    // The doors used by hand: on the leaf, at its handle, where it stands now (ADR-0199), never on the frame of a
-    // doorway it stands open from; each leaf of a pair on its own. One that rises or slides closes by itself.
-    world.Each<Door>([&](ecs::Entity entity, const Door& door) {
-        if (door.radius >= 0.0f || (door.open && door.swing <= 0.0f)) {
-            return;
-        }
-        things.push_back({.kind = door.open ? UseKind::Close : UseKind::Open,
-                          .place = HandleOf(door) + math::kUp * kHandleHeight,
-                          .reach = kHandDoorReach,
-                          .radius = door.paired ? kHandDoorRadius * 0.5f : kHandDoorRadius,
-                          .entity = entity});
-    });
+    std::vector<Usable> things = ThingsToUse(scene, carrier);
     // A loose object in front of the eyes, light enough to lift (ADR-0073).
     if (const std::optional<physics::RayHit> hit = physics.CastRay(eye, look, kLiftReach, self);
         hit.has_value() && physics.IsDynamic(hit->body) && physics.BodyMass(hit->body) <= kMostLifted) {
@@ -387,15 +313,8 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
         const Usable& thing = things[index];
         // The loose object was found by a ray: the rest must be in sight. A door's handle is on its leaf, which the
         // ray meets there (ADR-0199): only what stands before it hides it, a jamb as an open leaf lies behind it.
-        if (thing.kind != UseKind::Lift) {
-            const bool door = thing.kind == UseKind::Open || thing.kind == UseKind::Close;
-            const glm::vec3 to = thing.place - eye;
-            const float distance = glm::length(to);
-            if (const std::optional<physics::RayHit> hit =
-                    distance > 0.01f ? physics.CastRay(eye, to / distance, distance, self) : std::nullopt;
-                hit.has_value() && hit->distance < distance - (door ? kHandleInSight : thing.radius + 0.3f)) {
-                continue;
-            }
+        if (thing.kind != UseKind::Lift && !InSight(physics, thing, eye, self)) {
+            continue;
         }
         Use use{.kind = thing.kind, .entity = thing.entity, .name = {}, .place = thing.place};
         if (const Pickup* pickup = thing.kind == UseKind::Take ? world.TryGet<Pickup>(thing.entity) : nullptr) {
@@ -534,6 +453,96 @@ void RestPickups(ecs::World& world) {
 }
 
 } // namespace
+
+std::vector<Usable> ThingsToUse(scene::Scene& scene, const Carrier& carrier) {
+    ecs::World& world = scene.World();
+    const auto placeOf = [](const ecs::WorldTransform& placed) { return glm::vec3(placed.matrix[3]); };
+
+    std::vector<Usable> things;
+    if (carrier.takesByHand) {
+        world.Each<Pickup, ecs::WorldTransform>(
+            [&](ecs::Entity entity, const Pickup& pickup, const ecs::WorldTransform& placed) {
+                if (world.Has<PutAway>(entity)) {
+                    return;
+                }
+                things.push_back({.kind = UseKind::Take,
+                                  .place = placeOf(placed) + math::kUp * pickup.glint,
+                                  .reach = kTakeReach,
+                                  .radius = kTakeRadius,
+                                  .entity = entity});
+            });
+    }
+    const auto table = [&](UseKind kind, ecs::Entity entity, const ecs::WorldTransform& placed) {
+        things.push_back({.kind = kind,
+                          .place = placeOf(placed) + math::kUp * 0.7f,
+                          .reach = kTableReach,
+                          .radius = kTableRadius,
+                          .entity = entity});
+    };
+    if (carrier.inventory.has_value()) {
+        world.Each<ItemBox, ecs::WorldTransform>(
+            [&](ecs::Entity entity, const ItemBox& /*box*/, const ecs::WorldTransform& placed) {
+                table(UseKind::ItemBox, entity, placed);
+            });
+    }
+    world.Each<Typewriter, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const Typewriter& /*typewriter*/, const ecs::WorldTransform& placed) {
+            table(UseKind::Typewriter, entity, placed);
+        });
+    world.Each<Searchable>([&](ecs::Entity entity, const Searchable& furniture) {
+        if (!furniture.searched) {
+            things.push_back({.kind = UseKind::Search,
+                              .place = furniture.place,
+                              .reach = kTableReach,
+                              .radius = furniture.radius,
+                              .entity = entity});
+        }
+    });
+    world.Each<LightSwitch, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const LightSwitch& lightSwitch, const ecs::WorldTransform& placed) {
+            things.push_back({.kind = scene.Power().IsOn(lightSwitch.circuit) ? UseKind::SwitchOff : UseKind::SwitchOn,
+                              .place = placeOf(placed),
+                              .reach = kTakeReach,
+                              .radius = kTakeRadius,
+                              .entity = entity});
+        });
+    const float dialReach = kDialReach + kEyeHeight * 0.5f;
+    world.Each<PuzzleDial, ecs::WorldTransform>([&](ecs::Entity entity, const PuzzleDial& /*dial*/,
+                                                    const ecs::WorldTransform& placed) {
+        things.push_back(
+            {.kind = UseKind::Turn, .place = placeOf(placed), .reach = dialReach, .radius = 0.25f, .entity = entity});
+    });
+    world.Each<Examine, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const Examine& examine, const ecs::WorldTransform& placed) {
+            things.push_back({.kind = examine.file.empty() ? UseKind::Examine : UseKind::Read,
+                              .place = placeOf(placed),
+                              .reach = dialReach,
+                              .radius = 0.25f,
+                              .entity = entity});
+        });
+    // The doors used by hand: on the leaf, at its handle, where it stands now (ADR-0199), never on the frame of a
+    // doorway it stands open from; each leaf of a pair on its own. One that rises or slides closes by itself.
+    world.Each<Door>([&](ecs::Entity entity, const Door& door) {
+        if (door.radius >= 0.0f || (door.open && door.swing <= 0.0f)) {
+            return;
+        }
+        things.push_back({.kind = door.open ? UseKind::Close : UseKind::Open,
+                          .place = HandleOf(door) + math::kUp * kHandleHeight,
+                          .reach = kHandDoorReach,
+                          .radius = door.paired ? kHandDoorRadius * 0.5f : kHandDoorRadius,
+                          .entity = entity});
+    });
+    return things;
+}
+
+bool InSight(const physics::PhysicsWorld& physics, const Usable& thing, const glm::vec3& eye, physics::BodyId self) {
+    const bool door = thing.kind == UseKind::Open || thing.kind == UseKind::Close;
+    const glm::vec3 to = thing.place - eye;
+    const float distance = glm::length(to);
+    const std::optional<physics::RayHit> hit =
+        distance > 0.01f ? physics.CastRay(eye, to / distance, distance, self) : std::nullopt;
+    return !hit.has_value() || hit->distance >= distance - (door ? kHandleInSight : thing.radius + 0.3f);
+}
 
 InteractionSounds LoadInteractionSounds(scene::Scene& scene, std::string_view directory) {
     const auto load = [&](std::string_view name) {
@@ -766,6 +775,10 @@ void OpenLock(Door& door, std::string_view lock) {
     }
 }
 
+bool InDoorsWay(const Door& door, const glm::vec3& feet) {
+    return InLeafsWay(LeafNow(door), feet, kBodyRadius);
+}
+
 bool OnBoltSide(const Door& door, const glm::vec3& point) {
     if (!door.boltedFrom.has_value()) {
         return false;
@@ -835,8 +848,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     }
     // Who stands in a leaf's way keeps it open: the carrier, and the others.
     const auto inTheWay = [&](const Door& door) {
-        const OpenLeaf leaf = LeafNow(door);
-        const auto blocks = [&leaf](const glm::vec3& place) { return InLeafsWay(leaf, place, kBodyRadius); };
+        const auto blocks = [&door](const glm::vec3& place) { return InDoorsWay(door, place); };
         return blocks(carrier.feet) || std::ranges::any_of(standing, blocks);
     };
     // Keys the doors still locked name: a key none names is thrown away once it opened its last (ADR-0150). A pair

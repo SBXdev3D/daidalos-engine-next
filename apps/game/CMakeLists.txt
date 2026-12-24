@@ -9,6 +9,7 @@ add_library(game STATIC
     include/game/Interface.hpp
     include/game/Menus.hpp
     include/game/PhotoMode.hpp
+    include/game/Playtest.hpp
     include/game/Shell.hpp
     include/game/world/Carrier.hpp
     include/game/world/Files.hpp
@@ -23,6 +24,7 @@ add_library(game STATIC
     include/game/world/TagValues.hpp
     include/game/world/TypewriterScreen.hpp
     include/game/world/Use.hpp
+    include/game/world/Walker.hpp
     src/Controls.cpp
     src/Credits.cpp
     src/Flashlight.cpp
@@ -30,6 +32,7 @@ add_library(game STATIC
     src/Interface.cpp
     src/Menus.cpp
     src/PhotoMode.cpp
+    src/Playtest.cpp
     src/Shell.cpp
     src/world/Carrier.cpp
     src/world/Files.cpp
@@ -42,7 +45,8 @@ add_library(game STATIC
     src/world/Puzzles.cpp
     src/world/Saves.cpp
     src/world/TypewriterScreen.cpp
-    src/world/Use.cpp)
+    src/world/Use.cpp
+    src/world/Walker.cpp)
 target_include_directories(game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(game PUBLIC daidalos::app daidalos::scene)
 target_compile_definitions(game PRIVATE DAI_VERSION="${PROJECT_VERSION}")

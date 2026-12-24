@@ -142,6 +142,17 @@ set_tests_properties(manor.smoke.inventory PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# The bot (ADR-0209): plays the house whole through the keys and the mouse, one frame drawn in 600, and quits. Every room
+# must be come to, and everything there is to take, to read, to solve and to open be had, from the front door to the way
+# out. What it could not do is said as errors.
+add_test(NAME manor.smoke.bot
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.bot true +manor.seed 7
+                 +playtest.record true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-bot"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.bot PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "the level can be walked whole"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # Runs played again (ADR-0205): the house gone on from a save, and the first person's moves, recorded by the tests above.
 # Every second of the game, where everything is and what a save would keep must be as they were.
 foreach(entry IN ITEMS "house=manor.smoke.old-save" "moves=manor.smoke.moves")
