@@ -47,6 +47,8 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 ### 36.4 Crowds that avoid each other
 
+*Done (ADR-0210).*
+
 - **Detour's crowd** (`dtCrowd`, in the Detour the engine has) moves the dead: each a crowd agent with its speed and radius, local avoidance between them, paths corrected as they go.
 - The game sets targets; the crowd gives velocities; the character controllers (Jolt) still move the bodies, so the physics stays as it is.
 - Paths are asked through the crowd, spread over frames, which covers part of 33.5's queue.

@@ -53,6 +53,16 @@ Scene::Scene(renderer::Renderer& renderer, std::filesystem::path assetRoot, audi
 Scene::Scene(std::shared_ptr<AssetLibrary> assets, audio::AudioEngine* audio)
     : m_assets(std::move(assets)), m_assetRoot(m_assets->Root()), m_sounds(audio, m_assets->Root()) {}
 
+void Scene::SetNavigation(navigation::NavMesh mesh) {
+    m_walkers.reset();
+    m_navigation.emplace(std::move(mesh));
+    if (core::Result<navigation::Crowd> walkers = navigation::Crowd::Create(*m_navigation)) {
+        m_walkers.emplace(std::move(*walkers));
+    } else {
+        DAI_LOG_WARNING(kModule, "Nobody keeps out of the others' way: {}", core::Format(walkers.error()));
+    }
+}
+
 void Scene::SetPaused(bool paused) {
     m_paused = paused;
     m_sounds.SetPaused(paused);

@@ -7,9 +7,7 @@
 
 #include <glm/vector_relational.hpp>
 
-#include <DetourNavMesh.h>
 #include <DetourNavMeshBuilder.h>
-#include <DetourNavMeshQuery.h>
 #include <Recast.h>
 
 #include <algorithm>
@@ -17,6 +15,8 @@
 #include <chrono>
 #include <cmath>
 #include <format>
+
+#include "NavMeshImpl.hpp"
 
 namespace daidalos::navigation {
 
@@ -58,17 +58,6 @@ struct Detail {
 };
 
 } // namespace
-
-struct NavMesh::Impl {
-    ~Impl() {
-        dtFreeNavMeshQuery(query);
-        dtFreeNavMesh(mesh);
-    }
-    dtNavMesh* mesh = nullptr;
-    dtNavMeshQuery* query = nullptr;
-    dtQueryFilter filter;
-    double seconds = 0.0;
-};
 
 NavMesh::NavMesh(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 NavMesh::NavMesh(NavMesh&& other) noexcept = default;
@@ -243,6 +232,7 @@ std::optional<glm::vec3> NavMesh::NearestPoint(const glm::vec3& point, const glm
 
 void NavMesh::SetBlocked(const glm::vec3& low, const glm::vec3& high, bool blocked) {
     const dtNavMesh& mesh = *m_impl->mesh;
+    ++m_impl->doors;
     for (int tileIndex = 0; tileIndex < mesh.getMaxTiles(); ++tileIndex) {
         const dtMeshTile* tile = mesh.getTile(tileIndex);
         if (tile == nullptr || tile->header == nullptr) {

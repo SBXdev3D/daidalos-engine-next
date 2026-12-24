@@ -69,6 +69,7 @@ public:
     [[nodiscard]] double BuildSeconds() const;
 
 private:
+    friend class Crowd; // Which walks on it.
     struct Impl;
     explicit NavMesh(std::unique_ptr<Impl> impl);
     std::unique_ptr<Impl> m_impl;

@@ -5,6 +5,7 @@
 #pragma once
 
 #include <daidalos/ecs/Entity.hpp>
+#include <daidalos/navigation/Crowd.hpp>
 #include <daidalos/navigation/NavMesh.hpp>
 #include <daidalos/physics/PhysicsWorld.hpp>
 #include <daidalos/scene/Perception.hpp>
@@ -26,7 +27,9 @@ namespace daidalos::scene {
 // for one body after another on its fixed step, in this order, and not a system: a body has moved before the next one
 // looks around.
 //
-//   Sense, ChooseWhatToDo, WhereToGo, KeepWithin, FollowPath, then once the body has moved, GiveUpWhenStuck.
+//   Sense, ChooseWhatToDo, WhereToGo, KeepWithin, WalkAmongOthers, then once the body has moved, GiveUpWhenStuck.
+//
+// And once all have, Crowd::Step.
 
 /// What a hunter is doing. Waiting and patrolling, it knows nothing; the others, it hunts.
 enum class HunterState : std::uint8_t {
@@ -74,6 +77,10 @@ struct HunterBody {
     float yaw = 0.0f;
     int health = 1;
     physics::BodyId body;
+    /// How it moved on the last step, metres a second, and the room it takes, for the others to keep out of its way.
+    glm::vec3 velocity{0.0f};
+    float radius = 0.3f;
+    float height = 1.8f;
 };
 
 /// Who is hunted.
@@ -117,6 +124,10 @@ struct Hunter {
     std::vector<glm::vec3> path;
     glm::vec3 pathGoal{0.0f};
     float repath = 0.0f;
+    /// Its place among the others that walk, its speed there, eased, and whether that is enough to walk.
+    navigation::CrowdMember crowd;
+    float stride = 0.0f;
+    bool striding = false;
     /// Seconds spent walking without getting anywhere.
     float stuck = 0.0f;
     /// Its own, for its choices and where it searches.
@@ -165,6 +176,20 @@ void KeepWithin(HunterMove& move, const Hunter& hunter, const HunterTraits& trai
 [[nodiscard]] std::optional<glm::vec3> FollowPath(Hunter& hunter, const HunterBody& body,
                                                   const std::optional<glm::vec3>& target,
                                                   const navigation::NavMesh* mesh, float step);
+
+/// How it walks on this step.
+struct HunterStride {
+    /// The next point to walk to, if it walks, and its speed, metres a second.
+    std::optional<glm::vec3> target;
+    float speed = 0.0f;
+    /// It would walk, and others leave it no room: it waits for them.
+    bool held = false;
+};
+/// Its way to a move's target at a pace, out of the others' way (ADR-0210). Call it on every step, with no target too:
+/// one that stands is walked round. Without a crowd, or off the mesh, it is FollowPath's.
+[[nodiscard]] HunterStride WalkAmongOthers(Hunter& hunter, const HunterBody& body,
+                                           const std::optional<glm::vec3>& target, float pace, navigation::Crowd* crowd,
+                                           const navigation::NavMesh* mesh, float step);
 
 /// After the body moved: one that walked at much less than its pace for a while is against something, and gives up on
 /// where it was going. moved and pace are metres a second.
