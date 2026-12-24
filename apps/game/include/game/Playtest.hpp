@@ -48,6 +48,12 @@ public:
         std::optional<float> fear;
     };
 
+    PlaytestLog(PlaytestLog&&) noexcept = default;
+    PlaytestLog& operator=(PlaytestLog&&) noexcept = default;
+    PlaytestLog(const PlaytestLog&) = delete;
+    PlaytestLog& operator=(const PlaytestLog&) = delete;
+    ~PlaytestLog() = default;
+
     /// Opens a new file in a directory, which it makes, named after the time.
     [[nodiscard]] static daidalos::core::Result<PlaytestLog> Begin(const std::filesystem::path& directory,
                                                                    const Start& start, std::span<const MapRoom> rooms);
@@ -60,6 +66,8 @@ public:
     [[nodiscard]] const std::filesystem::path& File() const { return m_file; }
 
 private:
+    PlaytestLog() = default;
+
     void Event(std::string_view what, const Moment& moment, std::string_view more = {});
 
     std::filesystem::path m_file;

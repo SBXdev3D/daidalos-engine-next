@@ -5,12 +5,13 @@
 """Draws what playtests left (ADR-0209) over the level's map, several runs at once.
 
     python3 scripts/view_playtests.py build/.../playtests/manor
-    python3 scripts/view_playtests.py one.jsonl two.jsonl --out view.html
+    python3 scripts/view_playtests.py one.jsonl two.jsonl
 
 A run is recorded with `+playtest.record true`: a file of JSON lines in playtests/<game> beside the saves. This writes
-one page that needs no network and nothing else: a map for each floor, its rooms shaded by the time spent in them, with
-the ways walked and where the player was hurt, died and shot; the house's menace over each run; and the numbers of each
-room. The runs to look at are chosen on the page. Nothing leaves the machine.
+one page, playtests.html in the current directory, that needs no network and nothing else: a map for each floor, its
+rooms shaded by the time spent in them, with the ways walked and where the player was hurt, died and shot; the house's
+menace over each run; and the numbers of each room. The runs to look at are chosen on the page. Nothing leaves the
+machine.
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ from pathlib import Path
 
 # A place a second is kept: longer between two, the clock stood still (a cinematic, a menu).
 LONGEST_LOOK = 2.0
+# Always this name, where it is run: a path from outside would only be one more thing to check.
+PAGE_FILE = "playtests.html"
 
 
 def floor_of(rooms: list[dict], room: str, height: float) -> int | None:
@@ -240,7 +243,6 @@ def page_of(runs: list[dict]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="+", type=Path, help="playtests, or directories of them")
-    parser.add_argument("--out", type=Path, default=Path("playtests.html"), help="the page to write")
     args = parser.parse_args()
     files = [f for path in args.runs for f in (sorted(path.glob("*.jsonl")) if path.is_dir() else [path])]
     runs = []
@@ -255,8 +257,8 @@ def main() -> int:
     if len({run["level"] for run in runs}) > 1:
         print("The runs are of several levels: name those of one", file=sys.stderr)
         return 1
-    args.out.write_text(page_of(sorted(runs, key=lambda run: run["started"])), encoding="utf-8")
-    print(f"{len(runs)} runs in {args.out}")
+    Path(PAGE_FILE).write_text(page_of(sorted(runs, key=lambda run: run["started"])), encoding="utf-8")
+    print(f"{len(runs)} runs in {PAGE_FILE}")
     return 0
 
 

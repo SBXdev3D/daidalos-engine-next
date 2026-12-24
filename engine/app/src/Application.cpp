@@ -1665,7 +1665,8 @@ void Application::MainLoop(IApplicationHandler& handler) {
             m_devTools->Draw(time);
         }
 #endif
-        if (m_renderer.has_value() && !m_recording.has_value() && ++m_undrawn < m_drawnEvery) {
+        ++m_undrawn;
+        if (m_renderer.has_value() && !m_recording.has_value() && m_undrawn < m_drawnEvery) {
             SkipFrame();
         } else if (m_renderer.has_value()) {
             m_undrawn = 0;
