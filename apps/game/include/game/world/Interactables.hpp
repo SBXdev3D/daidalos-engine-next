@@ -127,8 +127,12 @@ struct Door {
     /// A card reader opens it (its lamp is green): the only door a player opens by hand that a cinematic camera
     /// opens too. The others opened by hand have a red lamp, and stay shut for the camera.
     bool cardReader = false;
-    /// The key that opens it (ADR-0141), or none: the red card opens a locked door then.
-    std::string key;
+    /// What opens it (ADR-0141), all of it needed (ADR-0208): keys by their names, items, or locks that puzzles open.
+    /// None: the red card opens a locked door then. And those of them still shut.
+    std::vector<std::string> keys;
+    std::vector<std::string> locks;
+    /// It is bolted on the side this point is on (ADR-0208): locked, until someone there draws the bolt.
+    std::optional<glm::vec3> boltedFrom;
     /// Its box in the navigation mesh (ADR-0069), and whether the mesh has it shut.
     std::optional<daidalos::navigation::NavBox> navBox;
     bool navShut = true;
@@ -156,6 +160,17 @@ struct Door {
     bool paired = false;
     bool second = false;
 };
+
+/// The first of a door's locks that someone cannot open, or empty when they have what all of them take.
+[[nodiscard]] std::string_view MissingLock(const Door& door, const Carrier& carrier);
+/// A puzzle opened a lock (ADR-0153): the door is locked no more once none of its locks is shut.
+void OpenLock(Door& door, std::string_view lock);
+/// Whether a point is on the side of a door that its bolt is on. False for one without.
+[[nodiscard]] bool OnBoltSide(const Door& door, const glm::vec3& point);
+/// How a door stands, into a save under a prefix, and back into one just built. A door saved before it had several
+/// locks keeps the first alone.
+void SaveDoor(const Door& door, const std::string& prefix, daidalos::scene::SaveData& data);
+void LoadDoor(Door& door, const std::string& prefix, const daidalos::scene::SaveData& data);
 
 /// A door's geometry in the acoustic scene (ADR-0065), moved where the door is.
 struct DoorAcoustics {
@@ -255,11 +270,11 @@ inline constexpr float kLadderTopMargin = 0.2f;
 /// The top of the ladder the feet are at, if any.
 [[nodiscard]] std::optional<float> LadderTop(daidalos::ecs::World& world, const glm::vec3& feet);
 
-/// A door as the map shows it (ADR-0151): where it is, and the key that still locks it, if any.
+/// A door as the map shows it (ADR-0151): where it is, and the first lock that is still shut, if any.
 struct MapDoor {
     glm::vec3 position{0.0f};
     bool locked = false;
-    std::string key;
+    std::string lock;
 };
 /// The level's doors, and where its pickups and unsolved puzzles still are, for the map.
 [[nodiscard]] std::vector<MapDoor> MapDoors(daidalos::scene::Scene& scene);

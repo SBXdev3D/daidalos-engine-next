@@ -2,6 +2,8 @@
 
 *2026-12-14. Draft for the owner. The house as built (Phase 29, ADR-0162 to ADR-0165) can be finished through the east wing, the garden and the cellars alone: the Raven key, the upper floor, the attic and the Serpent key are a second way into the cellars, never needed. The owner wants the player to have been through every room and every floor before the chapel opens.*
 
+*Done, without the seal (ADR-0208, the roadmap's C1). The garden stairs' upper door is bolted too, from the garden: with the lower one alone, the east wing could be passed by.*
+
 *Read from `Manor.level.json`, `Puzzles.cpp` and the English text. Nothing here has been played.*
 
 ## What is wrong now

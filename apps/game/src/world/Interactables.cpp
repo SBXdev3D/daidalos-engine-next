@@ -276,11 +276,7 @@ void UsePuzzle(scene::Scene& scene, Carrier& carrier, ecs::Entity used, const In
     }
     // What a solved puzzle does in the level: the doors its key names open, and its sequence plays.
     if (!turn.unlocks.empty()) {
-        world.Each<Door>([&turn](ecs::Entity /*entity*/, Door& door) {
-            if (door.key == turn.unlocks) {
-                door.locked = false;
-            }
-        });
+        world.Each<Door>([&turn](ecs::Entity /*entity*/, Door& door) { OpenLock(door, turn.unlocks); });
     }
     if (!turn.sequence.empty()) {
         if (const core::Result<void> played = scene.PlaySequenceFile(turn.sequence); !played) {
@@ -758,6 +754,28 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, co
     }
 }
 
+std::string_view MissingLock(const Door& door, const Carrier& carrier) {
+    const auto missing = std::ranges::find_if(
+        door.locks, [&carrier](const std::string& lock) { return !Meets(carrier, LockItem(lock)); });
+    return missing != door.locks.end() ? std::string_view(*missing) : std::string_view{};
+}
+
+void OpenLock(Door& door, std::string_view lock) {
+    if (std::erase(door.locks, lock) > 0 && door.locks.empty()) {
+        door.locked = false;
+    }
+}
+
+bool OnBoltSide(const Door& door, const glm::vec3& point) {
+    if (!door.boltedFrom.has_value()) {
+        return false;
+    }
+    // Across the leaf, as it stands closed: its own z.
+    const glm::vec3 across = door.closedRotation * glm::vec3(0.0f, 0.0f, 1.0f);
+    const float bolt = glm::dot(*door.boltedFrom - door.closedPosition, across);
+    return glm::dot(point - door.closedPosition, across) * bolt > 0.0f;
+}
+
 void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std::span<const glm::vec3> standing,
                  float delta) {
     ecs::World& world = scene.World();
@@ -825,8 +843,8 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     // is one door.
     std::vector<std::string> stillLocked;
     world.Each<Door>([&stillLocked](ecs::Entity /*entity*/, const Door& door) {
-        if (door.locked && !door.key.empty() && !door.second) {
-            stillLocked.push_back(door.key);
+        if (door.locked && !door.second) {
+            stillLocked.insert(stillLocked.end(), door.locks.begin(), door.locks.end());
         }
     });
 
@@ -869,8 +887,11 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
                 play(door, DoorSound::Close);
             }
         } else if (!door.open && (byHand ? used : distance < door.radius)) {
-            const bool shut =
-                door.sealed || (door.locked && !(door.key.empty() ? carrier.hasRedCard : HasKey(carrier, door.key)));
+            const bool bolted = door.locked && door.boltedFrom.has_value();
+            const bool boltDrawn = bolted && OnBoltSide(door, eye);
+            const std::string_view missing = MissingLock(door, carrier);
+            const bool opens = bolted ? boltDrawn : door.locks.empty() ? carrier.hasRedCard : missing.empty();
+            const bool shut = door.sealed || (door.locked && !opens);
             if (shut && used) {
                 // Its handle, tried (ADR-0189).
                 play(door, DoorSound::Locked);
@@ -878,15 +899,22 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             if (door.sealed) {
                 Say(carrier, "message.sealed");
             } else if (shut) {
-                // A door with a key says which: message.locked.<key> (ADR-0141).
-                Say(carrier, door.key.empty() ? std::string("message.locked") : "message.locked." + door.key);
+                // A door with a key says which: message.locked.<key> (ADR-0141), the first that is missing.
+                Say(carrier, bolted            ? std::string("message.bolted")
+                             : missing.empty() ? std::string("message.locked")
+                                               : "message.locked." + std::string(missing));
             } else {
-                if (door.locked && !door.key.empty() && carrier.inventory.has_value() &&
-                    std::ranges::count(stillLocked, door.key) <= 1) {
-                    static_cast<void>(carrier.inventory->Take("key." + door.key, 1));
-                    carrier.keys = carrier.inventory->Keys();
-                    Say(carrier, "message.key_discarded." + door.key);
+                if (boltDrawn) {
+                    Say(carrier, "message.bolt_drawn");
                 }
+                for (const std::string& lock : door.locks) {
+                    if (carrier.inventory.has_value() && std::ranges::count(stillLocked, lock) <= 1) {
+                        static_cast<void>(carrier.inventory->Take(LockItem(lock), 1));
+                        carrier.keys = carrier.inventory->Keys();
+                        Say(carrier, "message.key_discarded." + lock);
+                    }
+                }
+                door.locks.clear();
                 // A wooden door's key turns before it opens (ADR-0189).
                 const bool keyTurns = door.locked && door.swing > 0.0f;
                 if (keyTurns) {
@@ -959,6 +987,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     if (!unlockedPairs.empty()) {
         world.Each<Door>([&unlockedPairs](ecs::Entity /*entity*/, Door& door) {
             if (door.paired && std::ranges::find(unlockedPairs, door.id) != unlockedPairs.end()) {
+                door.locks.clear();
                 door.locked = false;
             }
         });
@@ -1001,7 +1030,7 @@ void SealDoors(scene::Scene& scene, std::string_view key, bool seal) {
     });
     world.Each<Door>([&](ecs::Entity entity, Door& door) {
         const scene::NodeName* name = world.TryGet<scene::NodeName>(entity);
-        if (door.key == key || (name != nullptr && name->value == key) ||
+        if (std::ranges::find(door.keys, key) != door.keys.end() || (name != nullptr && name->value == key) ||
             (door.paired && std::ranges::find(pairs, door.id) != pairs.end())) {
             door.sealed = seal;
             if (seal) {
@@ -1060,7 +1089,9 @@ std::vector<MapDoor> MapDoors(scene::Scene& scene) {
         if (door.second) {
             return;
         }
-        doors.push_back({.position = door.middle, .locked = door.locked, .key = door.key});
+        doors.push_back({.position = door.middle,
+                         .locked = door.locked,
+                         .lock = door.locks.empty() ? std::string{} : door.locks.front()});
     });
     return doors;
 }
@@ -1088,6 +1119,46 @@ std::vector<glm::vec3> PickupPlaces(scene::Scene& scene) {
     return places;
 }
 
+namespace {
+
+std::string JoinWords(const std::vector<std::string>& words) {
+    std::string text;
+    for (const std::string& word : words) {
+        text += (text.empty() ? "" : " ") + word;
+    }
+    return text;
+}
+
+} // namespace
+
+void SaveDoor(const Door& door, const std::string& prefix, scene::SaveData& data) {
+    data.Put(prefix + ".locked", door.locked);
+    if (door.keys.size() > 1) {
+        data.Put(prefix + ".locks", JoinWords(door.locks));
+    }
+    data.Put(prefix + ".sealed", door.sealed);
+    data.Put(prefix + ".open", door.open);
+    data.Put(prefix + ".rise", static_cast<double>(door.rise));
+}
+
+void LoadDoor(Door& door, const std::string& prefix, const scene::SaveData& data) {
+    const std::optional<bool> locked = data.Flag(prefix + ".locked");
+    door.locked = locked.value_or(door.locked);
+    if (const std::optional<std::string> locks = data.Text(prefix + ".locks")) {
+        door.locks = Words(*locks);
+    } else if (locked.has_value() && door.locks.size() > 1) {
+        // Saved while the door had one lock (ADR-0208): it keeps that one, its first. What the others take may have
+        // been thrown away by then.
+        door.locks.resize(1);
+    }
+    if (!door.locked) {
+        door.locks.clear();
+    }
+    door.sealed = data.Flag(prefix + ".sealed").value_or(false);
+    door.open = data.Flag(prefix + ".open").value_or(door.open);
+    door.rise = static_cast<float>(data.Number(prefix + ".rise").value_or(door.rise));
+}
+
 void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
     ecs::World& world = scene.World();
     // The pickups still there, and the doors as they are.
@@ -1095,11 +1166,7 @@ void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
     world.Each<Pickup, scene::SaveKey>(
         [&data](ecs::Entity, const Pickup&, const scene::SaveKey& key) { data.Put("pickup." + key.value, true); });
     world.Each<Door, scene::SaveKey>([&data](ecs::Entity, const Door& door, const scene::SaveKey& key) {
-        const std::string prefix = "door." + key.value;
-        data.Put(prefix + ".locked", door.locked);
-        data.Put(prefix + ".sealed", door.sealed);
-        data.Put(prefix + ".open", door.open);
-        data.Put(prefix + ".rise", static_cast<double>(door.rise));
+        SaveDoor(door, "door." + key.value, data);
     });
     // The circuits someone switched (ADR-0183).
     for (const auto& [circuit, on] : scene.Power().Switched()) {
@@ -1134,13 +1201,8 @@ void LoadInteractables(scene::Scene& scene, const scene::SaveData& data) {
             world.Destroy(entity);
         }
     }
-    world.Each<Door, scene::SaveKey>([&data](ecs::Entity, Door& door, const scene::SaveKey& key) {
-        const std::string prefix = "door." + key.value;
-        door.locked = data.Flag(prefix + ".locked").value_or(door.locked);
-        door.sealed = data.Flag(prefix + ".sealed").value_or(false);
-        door.open = data.Flag(prefix + ".open").value_or(door.open);
-        door.rise = static_cast<float>(data.Number(prefix + ".rise").value_or(door.rise));
-    });
+    world.Each<Door, scene::SaveKey>(
+        [&data](ecs::Entity, Door& door, const scene::SaveKey& key) { LoadDoor(door, "door." + key.value, data); });
     world.Each<PuzzleDial, scene::SaveKey>([&](ecs::Entity entity, PuzzleDial& dial, const scene::SaveKey& key) {
         if (const std::optional<double> position = data.Number("dial." + key.value)) {
             SetDial(world, entity, dial, static_cast<int>(*position));
@@ -1213,11 +1275,8 @@ core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tag
                                 : axis == "z" ? glm::vec3(0.0f, 0.0f, 1.0f)
                                               : glm::vec3(0.0f, 1.0f, 0.0f),
                         .rest = world.Get<ecs::LocalTransform>(entity).rotation,
-                        .needs = std::string(tags.Value("needs"))};
-        std::istringstream names{std::string(tags.Value("names"))};
-        for (std::string name; names >> name;) {
-            dial.names.push_back(name);
-        }
+                        .needs = Words(tags.Value("needs"))};
+        dial.names = Words(tags.Value("names"));
         SetDial(world, entity, dial, Number(tags, "position", 0));
         world.Add<PuzzleDial>(entity, std::move(dial));
         world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
@@ -1299,8 +1358,12 @@ core::Result<void> InteractableBuilder::AddDoor(ecs::Entity entity, const scene:
     door.cardReader = door.locked;
     // A door with a key is locked until the player has it, and one that slides goes into the wall on its
     // left, along its own -X (ADR-0141).
-    door.key = std::string(tags.Value("key"));
-    door.locked = door.locked || !door.key.empty();
+    door.keys = Words(tags.Value("key"));
+    door.locks = door.keys;
+    if (tags.Has("bolted_from")) {
+        door.boltedFrom = Vector(tags, "bolted_from");
+    }
+    door.locked = door.locked || !door.locks.empty() || door.boltedFrom.has_value();
     if (const float slide = Number(tags, "slide", 0.0f); slide > 0.0f) {
         door.travel = hung.rotation * (-math::kRight * slide);
     }
@@ -1418,7 +1481,9 @@ void InteractableBuilder::Finish() {
             if (door.second) {
                 door.radius = other.first.radius;
                 door.locked = other.first.locked;
-                door.key = other.first.key;
+                door.keys = other.first.keys;
+                door.locks = other.first.locks;
+                door.boltedFrom = other.first.boltedFrom;
                 door.cardReader = other.first.cardReader;
                 door.closable = other.first.closable;
             }

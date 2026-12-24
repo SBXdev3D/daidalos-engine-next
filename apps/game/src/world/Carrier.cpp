@@ -6,6 +6,7 @@
 
 #include <game/world/Carrier.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <format>
 #include <utility>
@@ -63,6 +64,38 @@ Inventory ReadSlots(const scene::SaveData& data, std::string_view prefix, std::s
 void Say(Carrier& carrier, std::string message) {
     carrier.message = std::move(message);
     carrier.messageTime = kMessageTime;
+}
+
+bool Meets(const Carrier& carrier, std::string_view need) {
+    constexpr std::string_view kFile = "file:";
+    if (need.starts_with(kFile)) {
+        return std::ranges::find(carrier.files, need.substr(kFile.size())) != carrier.files.end();
+    }
+    return carrier.inventory.has_value() ? carrier.inventory->Has(need) : HasKey(carrier, KeyName(need));
+}
+
+std::string LockItem(std::string_view lock) {
+    return FindItem(lock) != nullptr ? std::string(lock) : "key." + std::string(lock);
+}
+
+std::string RevealHidden(Carrier& carrier, std::size_t slot) {
+    if (!carrier.inventory.has_value() || slot >= carrier.inventory->Capacity()) {
+        return {};
+    }
+    Inventory& bag = *carrier.inventory;
+    const ItemDef* item = FindItem(bag.Slots()[slot].id);
+    if (item == nullptr || !item->reveal.has_value()) {
+        return {};
+    }
+    const Reveal& reveal = *item->reveal;
+    std::string_view message = reveal.message;
+    bag.Set(slot, {.id = std::string(reveal.becomes), .count = 1});
+    if (!reveal.also.empty() && bag.Add(reveal.also, 1) > 0) {
+        static_cast<void>(carrier.box.Add(reveal.also, 1));
+        message = reveal.messageToBox;
+    }
+    carrier.keys = bag.Keys();
+    return std::string(message);
 }
 
 bool InSafeRoom(const Carrier& carrier, const glm::vec3& point) {

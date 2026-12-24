@@ -53,29 +53,54 @@ const std::array<ItemDef, 8> kItems{{
      .amount = 50,
      .model = "Items/first_aid.gltf",
      .size = 0.3f},
-    // A box with something under it: the test room's, to show a reveal (ADR-0150); the puzzles' items come in 26.5.
+    // A box with something under it (ADR-0150): the chapel's crest, and the wine cellar's key beside it (ADR-0208).
     {.id = "old_box",
      .name = "item.old_box",
      .model = "Shared/Props/metal_toolbox/metal_toolbox.gltf",
      .size = 0.3f,
-     .reveal =
-         Reveal{.side = {0.0f, -1.0f, 0.0f}, .within = 30.0f, .becomes = "crest", .message = "message.revealed.crest"},
+     .reveal = Reveal{.side = {0.0f, -1.0f, 0.0f},
+                      .within = 30.0f,
+                      .becomes = "crest",
+                      .message = "message.revealed.crest",
+                      .also = "key.wine_cellar",
+                      .messageToBox = "message.revealed.crest_to_box"},
+     .kept = true,
      .turned = -30.0f,
      .tilt = 25.0f},
-    {.id = "crest", .name = "item.crest", .model = "Items/crest.gltf", .size = 0.15f},
+    {.id = "crest", .name = "item.crest", .model = "Items/crest.gltf", .size = 0.15f, .kept = true},
     // What a save at a typewriter takes on the hard difficulty (ADR-0152).
     {.id = "ink_ribbon", .name = "item.ink_ribbon", .stack = 10, .model = "Items/ink_ribbon.gltf", .size = 0.12f},
 }};
 
 const ItemDef kKey{.id = "key", .name = "item.key", .use = ItemUse::Key, .model = "Items/key.gltf", .size = 0.15f};
 
-// The keys that are not a key to look at: the handle of a valve.
-const std::array<ItemDef, 1> kKeys{{
+// The keys that do not look as the others: the handle of a valve, and those of another shape or metal (ADR-0208).
+const std::array<ItemDef, 5> kKeys{{
     {.id = "key.valve",
      .name = "item.key.valve",
      .use = ItemUse::Key,
      .model = "Items/valve_handle.gltf",
      .size = 0.2f},
+    {.id = "key.winding",
+     .name = "item.key.winding",
+     .use = ItemUse::Key,
+     .model = "Items/key_winding.gltf",
+     .size = 0.13f},
+    {.id = "key.nursery",
+     .name = "item.key.nursery",
+     .use = ItemUse::Key,
+     .model = "Items/key_nursery.gltf",
+     .size = 0.13f},
+    {.id = "key.kennel",
+     .name = "item.key.kennel",
+     .use = ItemUse::Key,
+     .model = "Items/key_kennel.gltf",
+     .size = 0.16f},
+    {.id = "key.wine_cellar",
+     .name = "item.key.wine_cellar",
+     .use = ItemUse::Key,
+     .model = "Items/key_wine_cellar.gltf",
+     .size = 0.13f},
 }};
 
 } // namespace

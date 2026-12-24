@@ -25,6 +25,7 @@ struct Boiler {
         player.inventory.emplace(game::kStartSlots);
         static_cast<void>(player.inventory->Add("key.valve", 1));
         player.keys = player.inventory->Keys();
+        player.files.emplace_back("gauge_sheet");
         world.Add<game::Puzzle>(world.Create(), game::Puzzle{.id = "valves",
                                                              .solution = {2, 3, 1},
                                                              .gives = "key.boathouse",
@@ -37,7 +38,7 @@ struct Boiler {
                                                     .index = index,
                                                     .positions = 4,
                                                     .names = {"low", "half", "high", "shut"},
-                                                    .needs = "key.valve"});
+                                                    .needs = {"key.valve", "file:gauge_sheet"}});
             valves.push_back(valve);
         }
     }
@@ -74,6 +75,17 @@ TEST(PuzzlesTest, ADialThatNeedsAnItemDoesNotTurnWithoutIt) {
     EXPECT_FALSE(turn.turned);
     EXPECT_EQ(turn.said, "message.needs.key.valve");
     EXPECT_EQ(boiler.world.Get<PuzzleDial>(boiler.valves[1]).position, 0);
+}
+
+TEST(PuzzlesTest, ADialThatNeedsAFileDoesNotTurnBeforeItIsRead) {
+    // ADR-0208: a puzzle's hint is found, not guessed around.
+    Boiler boiler;
+    boiler.player.files.clear();
+    EXPECT_EQ(boiler.Turn(0, 1).said, "message.needs.file.gauge_sheet");
+    EXPECT_EQ(boiler.world.Get<PuzzleDial>(boiler.valves[0]).position, 0);
+    // The first thing missing is said: the handle, before the sheet.
+    static_cast<void>(boiler.player.inventory->Take("key.valve", 1));
+    EXPECT_EQ(boiler.Turn(0, 1).said, "message.needs.key.valve");
 }
 
 TEST(PuzzlesTest, TheSolutionSolvesItOnceAndGivesWhatItGives) {

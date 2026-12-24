@@ -105,7 +105,7 @@ TEST(ManorStoryTest, EveryFileTheHouseGivesToReadHasItsWordsInBothLanguages) {
     }
     // The letter that hired her, and what the house's people left.
     EXPECT_EQ(carried, 1U);
-    EXPECT_GE(files.size(), 10U);
+    EXPECT_GE(files.size(), 15U);
     for (const std::string& name : files) {
         for (const char* part : {".title", ".body"}) {
             const std::string key = "file." + name + part;
@@ -180,19 +180,26 @@ TEST(ManorStoryTest, WhoASceneWakesIsThereAndWhoLiesCanGetUp) {
     EXPECT_GE(lying, 1U);
     std::size_t woken = 0;
     for (const scene::LevelEntity& entity : level.entities) {
-        if (!entity.trigger) {
+        // Those of its triggers, and those its puzzles play once solved.
+        std::string path;
+        if (entity.trigger) {
+            path = "Manor/" + entity.trigger->sequence;
+        } else if (entity.game && entity.game->kind == "puzzle") {
+            path = std::string(entity.game->Value("sequence"));
+        }
+        if (path.empty()) {
             continue;
         }
-        const scene::Sequence sequence = SequenceAt("Manor/" + entity.trigger->sequence);
+        const scene::Sequence sequence = SequenceAt(path);
         for (const scene::Cue& cue : sequence.cues) {
             constexpr std::string_view kWake = "wake ";
             if (cue.kind == scene::Cue::Kind::Event && cue.name.starts_with(kWake)) {
                 ++woken;
                 EXPECT_TRUE(wakes.contains(std::string_view(cue.name).substr(kWake.size())))
-                    << entity.trigger->sequence << " wakes '" << cue.name << "', whom the house does not have";
+                    << path << " wakes '" << cue.name << "', whom the house does not have";
             }
         }
     }
-    // The hound through the window, the first of the dead in the hall, the boss.
-    EXPECT_GE(woken, 3U);
+    // The hound through the window, the first of the dead in the hall, the boss, the two of the west wing.
+    EXPECT_GE(woken, 4U);
 }

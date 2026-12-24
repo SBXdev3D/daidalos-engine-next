@@ -104,3 +104,44 @@ TEST(CarrierTest, ItIsWrittenAgainAsItWas) {
         start = end + 1;
     }
 }
+
+TEST(CarrierTest, WhatIsAskedForIsAnItemCarriedOrAFileRead) {
+    game::Carrier carrier;
+    carrier.inventory.emplace(game::kStartSlots);
+    EXPECT_FALSE(game::Meets(carrier, "crest"));
+    EXPECT_FALSE(game::Meets(carrier, "file:gauge_sheet"));
+    static_cast<void>(carrier.inventory->Add("crest", 1));
+    carrier.files.emplace_back("gauge_sheet");
+    EXPECT_TRUE(game::Meets(carrier, "crest"));
+    EXPECT_TRUE(game::Meets(carrier, "file:gauge_sheet"));
+    EXPECT_FALSE(game::Meets(carrier, "file:clock_note"));
+    EXPECT_EQ(game::LockItem("crest"), "crest");
+    EXPECT_EQ(game::LockItem("raven"), "key.raven");
+}
+
+TEST(CarrierTest, ABoxTurnedOverGivesAllItHid) {
+    game::Carrier carrier;
+    carrier.inventory.emplace(game::kStartSlots);
+    static_cast<void>(carrier.inventory->Add("old_box", 1));
+    EXPECT_EQ(game::RevealHidden(carrier, 0), "message.revealed.crest");
+    EXPECT_EQ(carrier.inventory->Slots()[0].id, "crest");
+    EXPECT_TRUE(carrier.inventory->Has("key.wine_cellar"));
+    EXPECT_TRUE(game::HasKey(carrier, "wine_cellar"));
+    // What hides nothing stays as it is.
+    EXPECT_EQ(game::RevealHidden(carrier, 0), "");
+    EXPECT_EQ(carrier.inventory->Count("crest"), 1);
+}
+
+TEST(CarrierTest, WithNoRoomTheSecondThingGoesToTheItemBox) {
+    game::Carrier carrier;
+    carrier.inventory.emplace(game::kStartSlots);
+    static_cast<void>(carrier.inventory->Add("old_box", 1));
+    for (std::size_t slot = 1; slot < game::kStartSlots; ++slot) {
+        static_cast<void>(carrier.inventory->Add("first_aid", 1));
+    }
+    ASSERT_TRUE(carrier.inventory->Full());
+    EXPECT_EQ(game::RevealHidden(carrier, 0), "message.revealed.crest_to_box");
+    EXPECT_TRUE(carrier.inventory->Has("crest"));
+    EXPECT_FALSE(carrier.inventory->Has("key.wine_cellar"));
+    EXPECT_TRUE(carrier.box.Has("key.wine_cellar"));
+}

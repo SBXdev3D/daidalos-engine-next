@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203) and F1 (ADR-0207). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208) and F1 (ADR-0207). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -76,7 +76,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 
 | Step | Size | Waits on |
 |---|---|---|
-| **C1. `manor-progression.md`, the progression:** the new chain without the seal, the cellar reached by the kitchen with the garden stairs bolted from below, soft (answers 1 to 3); the fixes, the balance | 700 and tests, the level, four files, five models | A1 |
+| ~~**C1. `manor-progression.md`, the progression:** the new chain without the seal, the cellar reached by the kitchen with the garden stairs bolted from below, soft (answers 1 to 3); the fixes, the balance~~ Done (ADR-0208); to be played | 700 and tests, the level, four files, five models | A1 |
 | **C2. 36.9, second half** The bot that walks the house in CI; what playtests leave, over the map | 1,100 | A4, C1 |
 
 ### D. The dead and their senses

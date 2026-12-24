@@ -68,9 +68,14 @@ TEST(InventoryTest, EveryItemHasItsModel) {
     // The valve's handle is a key with a model of its own (ADR-0181).
     EXPECT_NE(game::FindItem("key.valve")->model, game::FindItem("key.raven")->model);
     EXPECT_EQ(game::FindItem("key.valve")->use, ItemUse::Key);
+    // What the way on needs cannot be thrown away (ADR-0208).
+    EXPECT_TRUE(game::FindItem("old_box")->kept);
+    EXPECT_TRUE(game::FindItem("crest")->kept);
+    EXPECT_FALSE(game::FindItem("first_aid")->kept);
     EXPECT_EQ(game::ItemName("key.valve"), "item.key.valve");
-    for (const std::string_view id : {"handgun", "rifle", "handgun_ammo", "rifle_ammo", "first_aid", "old_box", "crest",
-                                      "ink_ribbon", "key.raven", "key.valve"}) {
+    for (const std::string_view id :
+         {"handgun", "rifle", "handgun_ammo", "rifle_ammo", "first_aid", "old_box", "crest", "ink_ribbon", "key.raven",
+          "key.valve", "key.winding", "key.nursery", "key.kennel", "key.wine_cellar"}) {
         const game::ItemDef* item = game::FindItem(id);
         ASSERT_NE(item, nullptr) << id;
         EXPECT_TRUE(std::filesystem::exists(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / item->model))

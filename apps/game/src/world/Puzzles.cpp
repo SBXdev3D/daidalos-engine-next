@@ -24,14 +24,6 @@ void SetDial(ecs::World& world, ecs::Entity entity, PuzzleDial& dial, int positi
     }
 }
 
-namespace {
-
-bool Carries(const Carrier& carrier, const std::string& item) {
-    return carrier.inventory.has_value() ? carrier.inventory->Has(item) : HasKey(carrier, KeyName(item));
-}
-
-} // namespace
-
 DialTurn TurnDial(ecs::World& world, Carrier& carrier, ecs::Entity entity) {
     DialTurn turn;
     PuzzleDial* dial = world.TryGet<PuzzleDial>(entity);
@@ -48,8 +40,10 @@ DialTurn TurnDial(ecs::World& world, Carrier& carrier, ecs::Entity entity) {
         turn.said = "message.puzzle_done";
         return turn;
     }
-    if (!dial->needs.empty() && !Carries(carrier, dial->needs)) {
-        turn.said = "message.needs." + dial->needs;
+    const auto lacks = [&carrier](const std::string& need) { return !Meets(carrier, need); };
+    if (const auto lacked = std::ranges::find_if(dial->needs, lacks); lacked != dial->needs.end()) {
+        turn.said = "message.needs." + *lacked;
+        std::ranges::replace(turn.said, ':', '.');
         return turn;
     }
     SetDial(world, entity, *dial, dial->position + 1);
@@ -71,8 +65,10 @@ DialTurn TurnDial(ecs::World& world, Carrier& carrier, ecs::Entity entity) {
         }
         ++dials;
         solved = solved && other.index < puzzle->solution.size() && puzzle->solution[other.index] == other.position;
-        if (!other.needs.empty() && std::ranges::find(needed, other.needs) == needed.end()) {
-            needed.push_back(other.needs);
+        for (const std::string& need : other.needs) {
+            if (std::ranges::find(needed, need) == needed.end()) {
+                needed.push_back(need);
+            }
         }
     });
     if (!solved || dials == 0) {
@@ -83,7 +79,7 @@ DialTurn TurnDial(ecs::World& world, Carrier& carrier, ecs::Entity entity) {
     turn.unlocks = puzzle->unlocks;
     turn.sequence = puzzle->sequence;
     turn.said = puzzle->message;
-    // What the dials needed has served: a valve's handle stays on its valve.
+    // What the dials needed has served: a valve's handle stays on its valve. A file is kept: it is no item to take.
     if (carrier.inventory.has_value()) {
         for (const std::string& item : needed) {
             static_cast<void>(carrier.inventory->Take(item, 1));
