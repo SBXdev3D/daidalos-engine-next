@@ -380,6 +380,54 @@ TEST_F(LevelInstanceTest, ABrokenJointStaysBrokenInASavedGame) {
     EXPECT_TRUE(m_scene->Physics().IsBroken(again));
 }
 
+TEST_F(LevelInstanceTest, ASaveKeepsWhatIsNotAsTheLevelMadeItAndTheRestFollowsTheLevel) {
+    // ADR-0204: a lamp put out, a crate carried off, and a wall and a crate nobody touched.
+    Level level;
+    LevelEntity lamp{.id = 1, .name = "Lamp"};
+    lamp.light = scene::Light{};
+    LevelEntity wall{.id = 2, .name = "Wall"};
+    LevelEntity carried{.id = 3, .name = "Carried"};
+    carried.body = scene::Body{.size = glm::vec3(0.5f), .mass = 10.0f};
+    LevelEntity left = carried;
+    left.id = 4;
+    level.entities = {lamp, wall, carried, left};
+    m_instance->Build(level);
+    scene::RememberAsMade(*m_scene);
+    ecs::World& world = m_scene->World();
+    world.Get<scene::Light>(m_instance->Find(1)).enabled = false;
+    world.Get<ecs::LocalTransform>(m_instance->Find(3)).translation = {5.0f, 0.0f, 0.0f};
+    world.Get<ecs::LocalTransform>(m_instance->Find(4)).translation.y -= 0.002f; // It settled.
+    scene::SaveData saved;
+    scene::SaveScene(*m_scene, saved);
+    EXPECT_EQ(saved.Keys(), (std::vector<std::string>{"entity.1.light", "entity.3.position", "entity.3.rotation"}));
+
+    // The level changes: everything moves. What was touched is as it was left, the rest where the level has it now.
+    Level changed = level;
+    for (LevelEntity& entity : changed.entities) {
+        entity.transform.translation = {0.0f, 9.0f, 0.0f};
+    }
+    const auto places = [&](const scene::SaveData& data) {
+        m_instance->Sync(level, Level{});
+        m_instance->Sync(Level{}, changed);
+        scene::LoadScene(*m_scene, data);
+        std::vector<float> heights;
+        for (std::uint64_t id = 1; id <= 4; ++id) {
+            heights.push_back(world.Get<ecs::LocalTransform>(m_instance->Find(id)).translation.y);
+        }
+        level = changed;
+        return heights;
+    };
+    EXPECT_EQ(places(saved), (std::vector<float>{9.0f, 9.0f, 0.0f, 9.0f}));
+    EXPECT_FALSE(world.Get<scene::Light>(m_instance->Find(1)).enabled);
+
+    // A save of the first format has the place of everything, and only what can move goes there.
+    const core::Result<scene::SaveData> first =
+        scene::SaveData::Parse("daidalos-save 1\nentity.1.position = 0 1 0\nentity.2.position = 0 1 0\n"
+                               "entity.3.position = 0 1 0\nentity.4.position = 0 1 0\n");
+    ASSERT_TRUE(first.has_value());
+    EXPECT_EQ(places(*first), (std::vector<float>{9.0f, 9.0f, 1.0f, 1.0f}));
+}
+
 TEST_F(LevelInstanceTest, ALooseObjectIsMadeOfItsModelsSurfaceAndCanWrapIt) {
     // ADR-0125: the crate's materials say wood; a hull of the crate rests about where its box would.
     Level level;

@@ -14,6 +14,7 @@ dai_add_test(NAME daidalos_game_tests
         InventoryTests.cpp
         MapTests.cpp
         PuzzlesTests.cpp
+        SavesTests.cpp
         UseTests.cpp
     DEPS
         game)

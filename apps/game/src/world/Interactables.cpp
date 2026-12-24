@@ -1122,7 +1122,8 @@ void LoadInteractables(scene::Scene& scene, const scene::SaveData& data) {
     if (data.Flag("pickups.saved").value_or(false)) {
         std::vector<ecs::Entity> taken;
         world.Each<Pickup, scene::SaveKey>([&](ecs::Entity entity, const Pickup&, const scene::SaveKey& key) {
-            if (!data.Has("pickup." + key.value)) {
+            // One the level has only since the save was made was never taken (ADR-0204).
+            if (!data.Has("pickup." + key.value) && !data.IsNew(key.value)) {
                 taken.push_back(entity);
             }
         });

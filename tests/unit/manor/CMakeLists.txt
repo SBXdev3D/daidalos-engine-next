@@ -9,8 +9,10 @@ dai_add_test(NAME daidalos_manor_tests
         ControlsTests.cpp
         FirstPersonTests.cpp
         LightsTests.cpp
+        SavesTests.cpp
         StoryTests.cpp
         ThirdPersonTests.cpp
     DEPS
         manor_game)
-target_compile_definitions(daidalos_manor_tests PRIVATE DAI_PROJECT_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")
+target_compile_definitions(daidalos_manor_tests PRIVATE DAI_PROJECT_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets"
+    DAI_TEST_SAVES_DIR="${PROJECT_SOURCE_DIR}/tests/assets/saves")

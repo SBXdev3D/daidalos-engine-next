@@ -2215,15 +2215,16 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
         scene::Hunter& hunter = world.Get<scene::Hunter>(entity);
         const std::string prefix = "zombie." + key->value;
         // One that had woken when the game was saved is awake (ADR-0162): where the save has it, below.
-        if (zombie.asleep && !data.Flag(prefix + ".asleep").value_or(true)) {
+        if (const bool asleep = data.Flag(prefix + ".asleep").value_or(true); zombie.asleep && !asleep) {
             Rouse(scene, entity, zombie);
         }
         // One that had got up (ADR-0166) stands.
-        if (zombie.lying && !data.Flag(prefix + ".lying").value_or(true)) {
+        if (const bool lying = data.Flag(prefix + ".lying").value_or(true); zombie.lying && !lying) {
             zombie.lying = false;
             Play(world, zombie.model, "wait", {.fade = 0.0f, .restart = true});
         }
         const bool dead = data.Flag(prefix + ".dead").value_or(false);
+        const int health = static_cast<int>(data.Number(prefix + ".health").value_or(zombie.health));
         if (dead) {
             // Dead where it fell, lying as it lay (ADR-0131); a save from before ragdolls plays the die clip.
             StopZombie(scene, zombie, hunter);
@@ -2231,7 +2232,7 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
                 Play(world, zombie.model, "die", {.loop = false, .fade = 0.0f, .restart = true});
             }
         } else {
-            zombie.health = static_cast<int>(data.Number(prefix + ".health").value_or(zombie.health));
+            zombie.health = health;
         }
         // The breed its health makes it (ADR-0165), with a weak point burst for each change; a corpse has none.
         const Breed& now = BreedAt(*zombie.breed, zombie.health);

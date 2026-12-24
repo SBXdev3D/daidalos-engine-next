@@ -642,6 +642,9 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
         return core::MakeError(core::ErrorCode::InvalidState, "sandbox", "No player to save");
     }
     scene::SaveData data;
+    if (const scene::LevelSaves* level = world.TryGet<scene::LevelSaves>(playerEntity)) {
+        scene::PutLevel(data, *level);
+    }
     scene::SaveScene(scene, data);
     const Player& player = world.Get<Player>(playerEntity);
     // What the save says of itself, for the typewriter's list (ADR-0152), and the difficulty it is played on
@@ -679,13 +682,14 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
 }
 
 core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& file) {
-    DAI_TRY_ASSIGN(const scene::SaveData data, scene::ReadSave(file));
     ecs::World& world = scene.World();
     ecs::Entity playerEntity;
     world.Each<Player>([&playerEntity](ecs::Entity entity, const Player&) { playerEntity = entity; });
     if (playerEntity.IsNull()) {
         return core::MakeError(core::ErrorCode::InvalidState, "sandbox", "No player to load into");
     }
+    const scene::LevelSaves* level = world.TryGet<scene::LevelSaves>(playerEntity);
+    DAI_TRY_ASSIGN(const scene::SaveData data, game::OpenSave(file, level != nullptr ? *level : scene::LevelSaves{}));
     scene::LoadScene(scene, data);
     game::LoadInteractables(scene, data);
     LoadZombies(scene, data);
@@ -701,10 +705,8 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     player.health = static_cast<int>(data.Number("player.health").value_or(player.health));
     player.armor = static_cast<int>(data.Number("player.armor").value_or(player.armor));
     player.weapon = static_cast<WeaponKind>(data.Number("player.weapon").value_or(0.0));
-    // A save made before the weapon was put away (ADR-0188) had it in hand.
-    player.holstered = data.Flag("player.holstered").value_or(false);
-    // A save made before the weapon was held (ADR-0191) holds it if it was put away.
-    player.weaponHeld = player.holstered && data.Flag("player.weapon_held").value_or(true);
+    player.holstered = data.Flag("player.holstered").value_or(player.holstered);
+    player.weaponHeld = data.Flag("player.weapon_held").value_or(player.weaponHeld);
     player.drawWanted = false;
     for (std::size_t kind = 0; kind < player.weapons.size(); ++kind) {
         const std::string prefix = std::format("player.weapons.{}", kind);
@@ -723,6 +725,7 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     if (const std::optional<glm::vec3> feet = data.Vector("player.feet")) {
         Teleport(scene, playerEntity, *feet + math::kUp * player.eyeHeight);
     }
+    game::ReportUnread(data);
     return {};
 }
 
@@ -1457,6 +1460,10 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     world.Add<ecs::LocalTransform>(playerEntity, start);
     Teleport(scene, playerEntity, eye);
     scene.SetActiveCamera(playerEntity);
+    // What a save made here is of, and what it can leave out (ADR-0204).
+    DAI_TRY_ASSIGN(scene::LevelSaves saves, scene::LoadLevelSaves(scene.AssetRoot(), levelPath));
+    world.Add<scene::LevelSaves>(playerEntity, std::move(saves));
+    scene::RememberAsMade(scene);
     return playerEntity;
 }
 
