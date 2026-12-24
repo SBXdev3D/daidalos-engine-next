@@ -5,22 +5,46 @@
 #pragma once
 
 #include <daidalos/core/Result.hpp>
+#include <daidalos/core/ZoneTimes.hpp>
 
 #include <glm/vec3.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
+#include <functional>
+#include <map>
 #include <span>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace daidalos::app {
+
+/// What a zone of the CPU's or a group of the GPU's passes took of a frame (ADR-0206): its place in the PartNames.
+struct FramePart {
+    std::uint16_t name = 0;
+    float milliseconds = 0.0f;
+};
+
+/// The parts met in a run's frames, each named once.
+class PartNames {
+public:
+    /// "cpu" or "gpu", and the zone's or the group's name.
+    [[nodiscard]] std::uint16_t Of(std::string_view where, std::string_view name);
+    [[nodiscard]] const std::deque<std::string>& All() const { return m_names; }
+
+private:
+    std::deque<std::string> m_names;
+    std::map<std::string, std::uint16_t, std::less<>> m_places;
+};
 
 /// A frame of a level, as the frame log keeps it (ADR-0168).
 struct FrameSample {
     /// Seconds since the first frame kept.
     double seconds = 0.0;
-    /// From the frame before to this one, on the clock: what the player sees, the CPU's part included.
+    /// From this frame to the next, on the clock: what the player sees, and what the CPU's parts below were part of.
     double frameMilliseconds = 0.0;
     /// The GPU's time for the passes of the last frame it finished: a few frames behind this one.
     double gpuMilliseconds = 0.0;
@@ -35,6 +59,8 @@ struct FrameSample {
     double fixedMilliseconds = 0.0;
     double updateMilliseconds = 0.0;
     double renderMilliseconds = 0.0;
+    /// Each zone's own time on the main thread, and each group of passes' on the GPU.
+    std::vector<FramePart> parts;
 };
 
 /// What a run's frames say together.
@@ -58,11 +84,16 @@ struct FrameSummary {
 /// frame held to the budget by the display lands a little on either side of it.
 [[nodiscard]] FrameSummary Summarize(std::span<const FrameSample> samples, double budgetMilliseconds);
 
+/// What times add up to, then the longest of them a line each, those under a hundredth of the whole left out. The rest
+/// of the whole is what no zone timed, or a thread that waited.
+[[nodiscard]] std::string DescribeTimes(std::string_view whose, const core::ZoneTimes& times, double wholeMilliseconds);
+
 /// The summary as one line for a log.
 [[nodiscard]] std::string Describe(const FrameSummary& summary, double budgetMilliseconds);
 
 /// Writes the frames as CSV, a header then a line each: seconds, frame_ms, gpu_ms, render_scale, x, y, z,
-/// fixed_steps, fixed_ms, update_ms, render_ms.
-[[nodiscard]] core::Result<void> WriteFrameLog(const std::filesystem::path& file, std::span<const FrameSample> samples);
+/// fixed_steps, fixed_ms, update_ms, render_ms, then a column for each name.
+[[nodiscard]] core::Result<void> WriteFrameLog(const std::filesystem::path& file, std::span<const FrameSample> samples,
+                                               const PartNames& names = {});
 
 } // namespace daidalos::app

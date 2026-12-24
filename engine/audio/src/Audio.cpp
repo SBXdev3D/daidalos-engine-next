@@ -380,7 +380,7 @@ SoundWorld& SoundWorld::operator=(SoundWorld&&) noexcept = default;
 SoundWorld::~SoundWorld() = default;
 
 core::Result<ClipHandle> SoundWorld::Load(std::string_view path, const ClipOptions& options) {
-    DAI_PROFILE_FUNCTION();
+    DAI_PROFILE_SCOPE("audio::LoadSound");
     State& state = *m_state;
     if (const auto found = state.clipsByPath.find(path); found != state.clipsByPath.end()) {
         return found->second;

@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/core/Profile.hpp>
 #include <daidalos/renderer/Material.hpp>
 
 #include <format>
@@ -45,6 +46,7 @@ rhi::Format ToRhiFormat(resources::PixelFormat format) {
 
 core::Result<rhi::TextureHandle> CreateTexture(rhi::Device& device, const resources::ImageData& image,
                                                const std::string& name) {
+    DAI_PROFILE_SCOPE("renderer::CreateTexture");
     core::Result<rhi::TextureHandle> texture =
         device.CreateTexture({.extent = {image.width, image.height},
                               .format = ToRhiFormat(image.format),

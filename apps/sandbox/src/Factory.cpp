@@ -5,6 +5,7 @@
 #include "Factory.hpp"
 
 #include <daidalos/animation/Animation.hpp>
+#include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
@@ -256,6 +257,7 @@ ParticleEffects LoadParticleEffects(scene::Scene& scene) {
 }
 
 SoundBank LoadSounds(scene::Scene& scene) {
+    DAI_PROFILE_SCOPE("game::LoadSounds");
     const auto start = std::chrono::steady_clock::now();
     SoundBank bank;
     bank.random.seed(scene.NextSeed());

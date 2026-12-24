@@ -665,6 +665,7 @@ core::Result<void> MeshPass::ReplaceShaders(std::span<const std::uint32_t> verte
 
 core::Result<MeshHandle> MeshPass::CreateMesh(const resources::MeshData& data, const std::string& name) {
     DAI_ASSERT(!data.vertices.empty() && !data.indices.empty(), "A mesh cannot be empty");
+    DAI_PROFILE_SCOPE("renderer::CreateMesh");
     DAI_ASSERT(data.skin.empty() || data.skin.size() == data.vertices.size(), "A skin needs one entry per vertex");
 
     const auto vertexBytes = std::as_bytes(std::span(data.vertices));

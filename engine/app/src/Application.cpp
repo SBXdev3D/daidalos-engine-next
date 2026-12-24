@@ -351,6 +351,8 @@ core::Result<void> Application::Start(IApplicationHandler& handler) {
 }
 
 void Application::Stop() {
+    m_zones.Stop();
+    m_loading.reset();
     FinishFrameLog();
     // A recording cut short keeps the frames read back so far, and its sound.
     if (m_recording.has_value() && m_workers.has_value()) {
@@ -1170,12 +1172,13 @@ void Application::LogFrame() {
         return;
     }
     FrameSample sample;
-    sample.frameMilliseconds = m_frameMilliseconds;
     m_frameLogSeconds += m_frameSamples.empty() ? 0.0 : m_frameMilliseconds / 1000.0;
     sample.seconds = m_frameLogSeconds;
     for (const renderer::PassTime& group : m_renderer->GpuTimes()) {
         // Passes on the compute queue run beside the others (ADR-0095).
         sample.gpuMilliseconds += group.beside ? 0.0 : group.milliseconds;
+        sample.parts.push_back(
+            {m_partNames.Of(group.beside ? "gpu beside" : "gpu", group.name), static_cast<float>(group.milliseconds)});
     }
     sample.renderScale = m_renderer->Stats().renderScale;
     sample.eye = glm::vec3(glm::inverse(m_scene.camera->view)[3]);
@@ -1183,14 +1186,68 @@ void Application::LogFrame() {
     m_frameSample = sample;
 }
 
+void Application::TakeTimes() {
+    if (!m_zones.IsRecording()) {
+        if (LoggingFrames()) {
+            m_zones.Start();
+        }
+        return;
+    }
+    const core::ZoneTimes times = m_zones.Take();
+    if (std::exchange(m_frameOpen, false)) {
+        FrameSample& frame = m_frameSamples.back();
+        frame.frameMilliseconds = m_frameMilliseconds;
+        for (const auto& [name, milliseconds] : times) {
+            frame.parts.push_back({m_partNames.Of("cpu", name), static_cast<float>(milliseconds)});
+        }
+    }
+    if (m_loading.has_value()) {
+        core::AddTimes(m_loading->times, times);
+        if (m_loading->built && !m_scenePending && m_sceneFrames > 0) {
+            FinishLoading();
+        }
+    }
+    if (!m_loading.has_value() && !LoggingFrames()) {
+        m_zones.Stop();
+    }
+}
+
+void Application::BeginLoading() {
+    m_loading = Loading{.began = std::chrono::steady_clock::now()};
+    m_workers->RecordZones(true);
+    (void)m_workers->TakeZones();
+    m_zones.Start();
+    (void)m_zones.Take();
+}
+
+void Application::LoadingDone() {
+    if (m_loading.has_value()) {
+        m_loading->built = true;
+    }
+}
+
+void Application::FinishLoading() {
+    const Loading loading = *std::exchange(m_loading, std::nullopt);
+    m_workers->RecordZones(false);
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - loading.began).count();
+    DAI_LOG_INFO(kModule, "Level loaded in {:.1f} s, its first frame drawn. {}\n{}", seconds,
+                 DescribeTimes("The main thread", loading.times, seconds * 1000.0),
+                 DescribeTimes(std::format("{} workers", m_workers->ThreadCount()), m_workers->TakeZones(),
+                               seconds * 1000.0 * static_cast<double>(m_workers->ThreadCount())));
+}
+
 void Application::FinishFrameLog() {
+    // The last frame has no next one to say how long it was.
+    if (std::exchange(m_frameOpen, false)) {
+        m_frameSamples.pop_back();
+    }
     if (m_frameSamples.empty() || !LoggingFrames()) {
         return;
     }
     const double budget = 1000.0 / static_cast<double>(std::clamp<std::int64_t>(m_targetFps->Get(), 30, 240));
     DAI_LOG_INFO(kModule, "Frames: {}", Describe(Summarize(m_frameSamples, budget), budget));
     const std::filesystem::path file = m_logFrames->Get();
-    if (const core::Result<void> written = WriteFrameLog(file, m_frameSamples); !written) {
+    if (const core::Result<void> written = WriteFrameLog(file, m_frameSamples, m_partNames); !written) {
         DAI_LOG_WARNING(kModule, "{}", core::Format(written.error()));
     } else {
         DAI_LOG_INFO(kModule, "Frame log written to '{}'", file.generic_string());
@@ -1529,6 +1586,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
         previous = now;
         played = time.delta.count();
         m_frameMilliseconds = time.unclampedDelta.count() * 1000.0;
+        TakeTimes();
         if (m_recording.has_value() && m_currentScene) {
             m_currentScene->Sounds().SetFixedStep(static_cast<float>(1.0 / m_recording->fps));
         }
@@ -1593,6 +1651,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
                 m_frameSample->updateMilliseconds = updateMilliseconds;
                 m_frameSample->renderMilliseconds = millisecondsSince(renderStart);
                 m_frameSamples.push_back(*std::exchange(m_frameSample, std::nullopt));
+                m_frameOpen = true;
             }
         }
         DAI_PROFILE_FRAME();

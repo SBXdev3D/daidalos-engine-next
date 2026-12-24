@@ -14,5 +14,6 @@ dai_add_test(NAME daidalos_core_tests
         ResultTests.cpp
         SlotPoolTests.cpp
         WorkerPoolTests.cpp
+        ZoneTimesTests.cpp
     DEPS
         daidalos::core)

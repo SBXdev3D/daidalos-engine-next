@@ -14,10 +14,11 @@ there is removed. The game plays the sequence (<game>.sequence), keeps every fra
 GPU time, render scale and camera place (renderer.log_frames), and stops where the flight ends. The script then
 finds each frame's room from the level's map cells (entities of the kind map_room) and prints a Markdown table, a
 line per room and one for the whole: frames, frames per second, the rate of the slowest hundredth, the share of
-frames over the budget, the GPU's time and the render scale.
+frames over the budget, the GPU's time and the render scale. Two more tables follow (ADR-0206): the GPU's groups of
+passes by room, and what the slowest hundredth of the frames spent more on than the others, zone by zone of the CPU.
 
 The frame's time is the clock's, the CPU's part included; the GPU's time is of the last frame the GPU finished.
-A window larger than the display is shrunk by the system: the size must fit it. Windows only.
+A window larger than the display is shrunk by the system: the size must fit it.
 
 What the game is started with is never what was typed: the game, the preset, the build and the sequences are picked
 from what exists, the numbers are read as numbers, and the frames are written under build/.
@@ -85,6 +86,50 @@ def summary(rows: list[dict], budget: float) -> dict:
     }
 
 
+def mean(rows: list[dict], part: str) -> float:
+    return sum(row.get(part, 0.0) for row in rows) / len(rows)
+
+
+def gpu_table(by_room: dict[str, list[dict]], rows: list[dict], most: int = 14) -> list[str]:
+    """The groups of passes that take the most over the whole flight, each room's milliseconds in a column."""
+    parts = sorted((part for part in parts_of(rows) if part.startswith("gpu ")),
+                   key=lambda part: mean(rows, part), reverse=True)[:most]
+    if not parts:
+        return []
+    rooms = sorted(by_room, key=lambda name: len(by_room[name]), reverse=True)[:8]
+    lines = ["| GPU ms | All | " + " | ".join(rooms) + " |", "|---" * (len(rooms) + 2) + "|"]
+    for part in parts:
+        cells = [mean(rows, part)] + [mean(by_room[room], part) for room in rooms]
+        lines.append(f"| {part.removeprefix('gpu ')} | " + " | ".join(f"{cell:.2f}" for cell in cells) + " |")
+    return lines
+
+
+def slow_table(rows: list[dict], most: int = 14) -> list[str]:
+    """What the slowest hundredth of the frames spent more on than the others, the most first."""
+    ranked = sorted(rows, key=lambda row: row["frame_ms"], reverse=True)
+    count = max(1, len(ranked) // 100)
+    slow, others = ranked[:count], ranked[count:]
+    zones = [part for part in parts_of(rows) if part.startswith("cpu ")]
+    if not others or not zones:
+        return []
+    for row in rows:
+        # What no zone timed: the window's events, and what the system did meanwhile.
+        row["cpu (no zone)"] = max(0.0, row["frame_ms"] - sum(row.get(zone, 0.0) for zone in zones))
+    zones.append("cpu (no zone)")
+    more = sorted(((mean(slow, zone) - mean(others, zone), zone) for zone in zones), reverse=True)[:most]
+    lines = [f"| CPU ms, own time | The {count} slowest | The others | More |", "|---|---|---|---|",
+             f"| **Frame** | {mean(slow, 'frame_ms'):.2f} | {mean(others, 'frame_ms'):.2f} | "
+             f"{mean(slow, 'frame_ms') - mean(others, 'frame_ms'):.2f} |"]
+    lines += [f"| {zone.removeprefix('cpu ')} | {mean(slow, zone):.2f} | {mean(others, zone):.2f} | {extra:.2f} |"
+              for extra, zone in more if extra > 0.005]
+    return lines
+
+
+def parts_of(rows: list[dict]) -> list[str]:
+    """The zones and groups of any of the flights: each flight's file has those it met."""
+    return sorted({part for row in rows for part in row if part.startswith(("cpu ", "gpu "))})
+
+
 def line(name: str, numbers: dict) -> str:
     return (f"| {name} | {numbers['frames']} | {numbers['fps']:.0f} | {numbers['low']:.0f} | "
             f"{numbers['late'] * 100:.1f}% | {numbers['gpu']:.1f} | {numbers['gpu_high']:.1f} | "
@@ -139,7 +184,10 @@ def main() -> int:
         print("; ".join(problems), file=sys.stderr)
         return 1
 
-    exe = build / "apps" / game / "Release" / f"{game}.exe"
+    # Where Visual Studio's generator puts it, then the others'.
+    places = [build / "apps" / game / "Release" / f"{game}.exe", build / "apps" / game / f"{game}.exe",
+              build / "apps" / game / game]
+    exe = next((place for place in places if place.is_file()), places[0])
     if not exe.exists():
         print(f"No {exe}: build the Release {game} first", file=sys.stderr)
         return 1
@@ -201,6 +249,9 @@ def main() -> int:
     for room in sorted(by_room, key=lambda name: summary(by_room[name], budget)["fps"]):
         print(line(room, summary(by_room[room], budget)))
     print(line("**All**", summary(rows, budget)))
+    for table in (gpu_table(by_room, rows), slow_table(rows)):
+        if table:
+            print("\n" + "\n".join(table))
     return 0
 
 

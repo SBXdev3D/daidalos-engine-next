@@ -18,6 +18,8 @@ Compaction of static acceleration structures, refits instead of rebuilds, refits
 
 ### 33.1 Measure
 
+*Done (ADR-0206), but for the tables of a ray-tracing card and the Nsight capture. Tracy and its zones were already there (ADR-0015), which this page missed.*
+
 - **GPU:** per-pass times (`renderer.log_gpu_times`) at native 1440p on High in the hall, the dining room, the drawing room and the chapel, and one Nsight Graphics capture of the hall: which passes, and in them how much time goes to alpha tests and to traversal.
 - **CPU:** a zone profiler (Tracy, BSD) around the frame's parts: input, game rules, AI and paths, physics, animation, `ExtractScene`, the render graph's recording, sound. Kept in the code, off by default. The tours of ADR-0168 recorded with it, to find what the slowest hundredth is.
 - **Loading:** the 35 s of the house split into its parts: files, decoding, uploads, acceleration structures, pipelines, sound's scene, navigation.

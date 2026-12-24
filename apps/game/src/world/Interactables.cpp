@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
@@ -480,6 +481,7 @@ void FillFurniture(ecs::World& world, const scene::MeshPicker& picker) {
 }
 
 void RestPickups(ecs::World& world) {
+    DAI_PROFILE_SCOPE("game::RestPickups");
     const auto start = std::chrono::steady_clock::now();
     scene::MeshPicker picker;
     picker.Rebuild(world);

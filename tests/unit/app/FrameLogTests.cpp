@@ -115,6 +115,23 @@ TEST(FrameLogTest, TheFileHasAHeaderAndALineForEachFrame) {
     in.close();
     std::filesystem::remove_all(directory);
 
+    // The parts of each, a column each, whichever frame met them (ADR-0206).
+    app::PartNames names;
+    frames[0].parts = {{names.Of("cpu", "Update"), 2.0f}, {names.Of("cpu", "Update"), 1.0f}};
+    frames[1].parts = {{names.Of("gpu", "Fog, high"), 0.5f}};
+    ASSERT_TRUE(app::WriteFrameLog(file, frames, names).has_value());
+    std::ifstream parts(file);
+    lines.clear();
+    for (std::string line; std::getline(parts, line);) {
+        lines.push_back(line);
+    }
+    ASSERT_EQ(lines.size(), 3U);
+    EXPECT_TRUE(lines[0].ends_with(",render_ms,cpu Update,gpu Fog  high")) << lines[0];
+    EXPECT_TRUE(lines[1].ends_with(",3.000,0.000")) << lines[1];
+    EXPECT_TRUE(lines[2].ends_with(",0.000,0.500")) << lines[2];
+    parts.close();
+    std::filesystem::remove_all(directory);
+
     // A place that cannot be written says so: a directory is not a file.
     std::filesystem::create_directories(directory);
     const core::Result<void> onDirectory = app::WriteFrameLog(directory, frames);
@@ -123,4 +140,12 @@ TEST(FrameLogTest, TheFileHasAHeaderAndALineForEachFrame) {
         EXPECT_EQ(onDirectory.error().code, core::ErrorCode::IoError);
     }
     std::filesystem::remove_all(directory);
+}
+
+TEST(FrameLogTest, TimesAreToldLongestFirstWithoutTheSmall) {
+    const std::string text =
+        app::DescribeTimes("Main", {{"Small", 5.0}, {"Decoding", 6000.0}, {"Pipelines", 2500.0}}, 10000.0);
+    EXPECT_TRUE(text.starts_with("Main: 8.5 s timed of 10.0\n")) << text;
+    EXPECT_LT(text.find("6.00 s  Decoding"), text.find("2.50 s  Pipelines")) << text;
+    EXPECT_EQ(text.find("Small"), std::string::npos) << text;
 }

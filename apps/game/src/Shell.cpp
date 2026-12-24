@@ -10,6 +10,7 @@
 #if DAI_DEV_TOOLS
 #include <daidalos/app/DevTools.hpp>
 #endif
+#include <daidalos/core/Profile.hpp>
 #include <daidalos/core/Random.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/platform/Platform.hpp>
@@ -493,6 +494,7 @@ struct Shell::State {
 
     void LoadLevel(app::Application& app, scene::Scene& target) {
         app.EndRun();
+        app.BeginLoading();
         // Everything drawn by chance from here on follows from this (ADR-0205).
         levelSeed = std::exchange(runSeed, std::nullopt).value_or(core::ChanceSeed());
         levelSave.clear();
@@ -542,12 +544,17 @@ struct Shell::State {
         // are heard.
         target.SetPaused(true);
         target.Seed(levelSeed);
-        if (core::Result<void> built = rules->Build(app, target, level, levelPath, actions); !built) {
+        const core::Result<void> built = [&] {
+            DAI_PROFILE_SCOPE("game::BuildLevel");
+            return rules->Build(app, target, level, levelPath, actions);
+        }();
+        if (!built) {
             DAI_LOG_ERROR(identity.prefix, "{}", core::Format(built.error()));
-            failure = std::move(built.error());
+            failure = built.error();
             Quit(app);
             return;
         }
+        app.LoadingDone();
         // What the level takes of what there is: a level built while another is still held takes both.
         const rhi::MemoryStats memory = app.Renderer().Device().Memory();
         DAI_LOG_INFO(identity.prefix,
