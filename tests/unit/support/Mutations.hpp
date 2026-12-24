@@ -92,7 +92,8 @@ private:
         }
     }
 
-    std::mt19937 m_random;
+    // Which bytes to damage: not a secret, and the same each time so that a failure can be made again.
+    std::mt19937 m_random; // NOSONAR
 };
 
 /// Gives a parser damaged copies of a text, fewer of a long one. DAI_FUZZ_ROUNDS multiplies them, for a longer look.
