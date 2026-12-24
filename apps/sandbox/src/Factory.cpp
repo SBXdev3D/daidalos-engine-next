@@ -1335,7 +1335,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     scene.LoadPhysicsSounds("Shared/Sounds/Physics", EffectPath("dust_puff"));
     // After the level's tags are listed: the weapons have tagged nodes too, which are not the level's.
     SetUpCombat(scene, playerEntity, options.voice);
-    std::minstd_rand random{scene.NextSeed()};
+    // Where the level's animated props start: a game's dice, not a secret, and the same when a run is played again.
+    std::minstd_rand random{scene.NextSeed()}; // NOSONAR
     // What a saved game knows them by (ADR-0072), named in the order of the level's things.
     game::SaveNames names;
     game::InteractableBuilder things(scene, world.Get<Player>(playerEntity), names, surfaces, tagged,
