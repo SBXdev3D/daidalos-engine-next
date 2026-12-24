@@ -7,6 +7,7 @@
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
@@ -30,11 +31,23 @@ constexpr float kAmbushTime = 10.0f;
 // One that walks at less than this share of its pace for that long is against something.
 constexpr float kStuckSpeed = 0.3f;
 constexpr float kStuckTime = 1.5f;
-// Among others it stops under the first share of its pace, and walks again over the second: no clip that starts and
-// stops as the room before it comes and goes. Its speed follows the crowd's at so much a second.
+// Among others it stops when they leave it less than the first share of the speed it wants, and walks again over the
+// second: no clip that starts and stops as the room before it comes and goes. That share is followed at so much a
+// second.
 constexpr float kStopsUnder = 0.2f;
 constexpr float kWalksOver = 0.35f;
-constexpr float kStrideRate = 8.0f;
+constexpr float kRoomRate = 8.0f;
+// Seconds from standing to its pace, and back.
+constexpr float kStarts = 0.5f;
+constexpr float kStops = 0.3f;
+// It turns by the angle left over so many seconds, at most as fast as it can: it does not stop turning at once.
+constexpr float kTurnEases = 0.15f;
+// At its pace while its way is within the first angle of where it faces, at the slowest share of it by the second. One
+// that stands with its way beyond the second turns on the spot, until it is within the third.
+constexpr float kStraight = 0.5235988f;     // 30 degrees
+constexpr float kBehind = 2.0943951f;       // 120 degrees
+constexpr float kTurnedEnough = 0.7853982f; // 45 degrees
+constexpr float kTurningPace = 0.3f;
 
 glm::vec3 Flat(const glm::vec3& vector) {
     return {vector.x, 0.0f, vector.z};
@@ -46,6 +59,35 @@ glm::vec3 Facing(float yaw) {
 
 bool InRefuge(const Refuge& refuge, const glm::vec3& point) {
     return refuge && refuge(point);
+}
+
+/// Turns towards a point and walks the way it faces, at up to a speed; without a point, it comes to a stand.
+HunterStride Steer(Hunter& hunter, const HunterBody& body, const std::optional<glm::vec3>& target, float speed,
+                   float pace, float step) {
+    HunterStride stride{.target = target, .yaw = body.yaw};
+    const glm::vec3 toward = target.has_value() ? Flat(*target - body.feet) : glm::vec3(0.0f);
+    float wanted = 0.0f;
+    if (glm::length(toward) > 0.01f) {
+        const float turn = std::remainder(std::atan2(-toward.x, -toward.z) - body.yaw, glm::two_pi<float>());
+        const float most = body.turnSpeed * step;
+        stride.yaw += std::clamp(turn * std::min(step / kTurnEases, 1.0f), -most, most);
+        const float angle = std::abs(turn);
+        const bool stands = hunter.stride < 0.1f * pace;
+        hunter.turning = angle > kBehind ? hunter.turning || stands : hunter.turning && angle > kTurnedEnough;
+        if (!hunter.turning && angle < kBehind) {
+            wanted = speed * glm::mix(1.0f, kTurningPace, glm::smoothstep(kStraight, kBehind, angle));
+        }
+    } else {
+        hunter.turning = false;
+    }
+    // What it walked at before may have been faster than its pace now.
+    const float full = std::max(pace, hunter.stride);
+    hunter.stride = std::clamp(wanted, hunter.stride - (full * step / kStops), hunter.stride + (pace * step / kStarts));
+    if (wanted <= 0.0f && hunter.stride < 0.05f * full) {
+        hunter.stride = 0.0f;
+    }
+    stride.speed = hunter.stride;
+    return stride;
 }
 
 } // namespace
@@ -284,27 +326,33 @@ HunterStride WalkAmongOthers(Hunter& hunter, const HunterBody& body, const std::
             crowd->Stop(hunter.crowd);
         }
         hunter.path.clear();
-        hunter.stride = 0.0f;
+        hunter.room = 0.0f;
         hunter.striding = false;
-        return {};
+        return Steer(hunter, body, std::nullopt, 0.0f, pace, step);
     }
-    if (among && crowd->GoTo(hunter.crowd, *target, pace)) {
+    // One that chases runs into who it chases; the others stop where they go.
+    const bool stops = hunter.state != HunterState::Chasing;
+    const float left = glm::length(Flat(*target - body.feet));
+    const float arriving = stops ? std::min(pace, std::sqrt(2.0f * left * pace / kStops)) : pace;
+    if (among && crowd->GoTo(hunter.crowd, *target, pace, stops)) {
         const navigation::CrowdStride stride = crowd->StrideOf(hunter.crowd);
         if (stride.state == State::Arrived) {
             // The mesh ends here: what is left of the way is straight.
-            return {.target = target, .speed = pace};
+            return Steer(hunter, body, target, arriving, pace, step);
         }
         if (stride.state != State::Lost) {
-            hunter.stride += (glm::length(stride.velocity) - hunter.stride) * std::min(kStrideRate * step, 1.0f);
-            hunter.striding = hunter.stride > (hunter.striding ? kStopsUnder : kWalksOver) * pace;
+            const float room = stride.wanted > 0.0f ? glm::length(stride.velocity) / stride.wanted : 0.0f;
+            hunter.room += (room - hunter.room) * std::min(kRoomRate * step, 1.0f);
+            hunter.striding = hunter.room > (hunter.striding ? kStopsUnder : kWalksOver);
             if (!hunter.striding) {
-                return {.held = stride.state == State::Held};
+                HunterStride waits = Steer(hunter, body, std::nullopt, 0.0f, pace, step);
+                waits.held = stride.state == State::Held;
+                return waits;
             }
-            return {.target = body.feet + stride.velocity, .speed = hunter.stride};
+            return Steer(hunter, body, body.feet + stride.velocity, glm::length(stride.velocity), pace, step);
         }
     }
-    const std::optional<glm::vec3> next = FollowPath(hunter, body, target, mesh, step);
-    return {.target = next, .speed = pace};
+    return Steer(hunter, body, FollowPath(hunter, body, target, mesh, step), arriving, pace, step);
 }
 
 void GiveUpWhenStuck(Hunter& hunter, const HunterBody& body, bool walking, float moved, float pace, float step) {

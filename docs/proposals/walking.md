@@ -29,6 +29,8 @@ Four steps, each one branch, one pull request and one ADR, stacked.
 
 ### 39.1 Paths walked as curves
 
+*Done (ADR-0212). Doorways are found by the room there is, without a tag.*
+
 In `engine/navigation` and the AI in `engine/scene`, on D3's crowd:
 
 - **Detour's path corridor** (`dtPathCorridor`, part of the crowd) keeps the way valid as the body moves and shortens it when a shorter one opens, in place of asking `FindPath` again every 0.5 s.

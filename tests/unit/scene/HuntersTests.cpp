@@ -61,21 +61,14 @@ struct Body {
     scene::Hunter hunter;
     scene::HunterBody at;
     std::optional<glm::vec3> goal;
+    float pace = 1.0f;
     scene::HunterStride stride;
 
     void Step(navigation::Crowd* crowd, const navigation::NavMesh& mesh) {
-        stride = scene::WalkAmongOthers(hunter, at, goal, 1.0f, crowd, &mesh, kStep);
-        at.velocity = glm::vec3(0.0f);
-        if (!stride.target.has_value()) {
-            return;
-        }
-        const glm::vec3 toward = *stride.target - at.feet;
-        const float turn = std::remainder(std::atan2(-toward.x, -toward.z) - at.yaw, 6.2831853f);
-        at.yaw += std::clamp(turn, -3.0f * kStep, 3.0f * kStep);
-        if (std::abs(turn) < 0.785f) {
-            at.velocity = glm::vec3(-std::sin(at.yaw), 0.0f, -std::cos(at.yaw)) * stride.speed;
-            at.feet += at.velocity * kStep;
-        }
+        stride = scene::WalkAmongOthers(hunter, at, goal, pace, crowd, &mesh, kStep);
+        at.yaw = stride.yaw;
+        at.velocity = glm::vec3(-std::sin(at.yaw), 0.0f, -std::cos(at.yaw)) * stride.speed;
+        at.feet += at.velocity * kStep;
     }
 };
 
@@ -416,6 +409,77 @@ TEST(HuntersTest, SixThroughADoorwayAfterTheSamePrey) {
         EXPECT_GT(one.body.at.feet.z, 0.5f);
     }
     EXPECT_GT(nearest, 0.6f);
+}
+
+TEST(HuntersTest, ItWalksACurveRoundACorner) {
+    // Two corridors 2 m wide, at a right angle; a slow body, and one that runs.
+    const std::vector<glm::vec3> positions{{-1.0f, 0.0f, -1.0f}, {-1.0f, 0.0f, 8.0f}, {1.0f, 0.0f, 8.0f},
+                                           {1.0f, 0.0f, -1.0f},  {1.0f, 0.0f, 1.0f},  {8.0f, 0.0f, 1.0f},
+                                           {8.0f, 0.0f, -1.0f}};
+    const std::vector<std::uint32_t> indices{0, 1, 2, 0, 2, 3, 3, 4, 5, 3, 5, 6};
+    for (const float pace : {0.5f, 1.0f, 3.5f}) {
+        navigation::NavMesh mesh = std::move(*navigation::NavMesh::Build(positions, indices));
+        navigation::Crowd crowd = std::move(*navigation::Crowd::Create(mesh));
+        Body walker({.feet = {0.0f, 0.0f, 7.0f}, .turnSpeed = pace > 2.0f ? 6.0f : 2.3f}, glm::vec3(7.0f, 0.0f, 0.0f));
+        walker.pace = pace;
+        float slowest = 10.0f;
+        float nearCorner = 10.0f;
+        float past = 0.0f;
+        float sharpest = 0.0f;
+        for (int step = 0; step < 60 * 32 && walker.at.feet.x < 6.95f; ++step) {
+            const float yaw = walker.at.yaw;
+            walker.Step(&crowd, mesh);
+            crowd.Step(kStep);
+            sharpest = std::max(sharpest, std::abs(walker.at.yaw - yaw) / kStep);
+            nearCorner = std::min(nearCorner, glm::distance(walker.at.feet, glm::vec3(1.0f, 0.0f, 1.0f)));
+            if (walker.at.feet.z < 6.0f && walker.at.feet.x < 5.0f) {
+                slowest = std::min(slowest, walker.stride.speed);
+            }
+        }
+        for (int step = 0; step < 120; ++step) {
+            walker.Step(&crowd, mesh);
+            crowd.Step(kStep);
+            past = std::max(past, walker.at.feet.x - 7.0f);
+        }
+        // It never stands nor turns on the spot, it rounds the corner off the wall, and it ends where it goes.
+        EXPECT_GT(slowest, 0.4f * pace);
+        EXPECT_LT(slowest, 0.8f * pace);
+        EXPECT_LT(sharpest, 3.0f);
+        EXPECT_GT(nearCorner, 0.45f);
+        EXPECT_LT(past, 0.05f);
+        EXPECT_LT(glm::distance(walker.at.feet, *walker.goal), 0.1f);
+        EXPECT_EQ(walker.stride.speed, 0.0f);
+    }
+}
+
+TEST(HuntersTest, ItStartsAndStopsByDegreesAndTurnsOnTheSpotOnlyForWhatIsBehind) {
+    // Beside it, it walks round to it; behind it, it turns first.
+    for (const float yaw : {-1.5707963f, 0.0f, 1.5707963f}) {
+        Body walker({.feet = {-2.0f, 0.0f, 0.0f}, .yaw = yaw}, glm::vec3(3.0f, 0.0f, 0.0f));
+        const navigation::NavMesh mesh = Corridor();
+        bool turnedOnTheSpot = false;
+        float fastest = 0.0f;
+        for (int step = 0; step < 60 * 3; ++step) {
+            const float speed = walker.stride.speed;
+            const float before = walker.at.yaw;
+            walker.Step(nullptr, mesh);
+            EXPECT_LT(std::abs(walker.stride.speed - speed), 0.07f);
+            turnedOnTheSpot = turnedOnTheSpot || (step > 0 && speed == 0.0f && walker.at.yaw != before);
+            fastest = std::max(fastest, walker.stride.speed);
+        }
+        EXPECT_EQ(turnedOnTheSpot, yaw > 1.0f) << yaw;
+        EXPECT_NEAR(fastest, 1.0f, 0.01f);
+        // Told to go nowhere, it is still in a few steps.
+        walker.goal.reset();
+        walker.Step(nullptr, mesh);
+        EXPECT_GT(walker.stride.speed, 0.5f);
+        const glm::vec3 told = walker.at.feet;
+        for (int step = 0; step < 30; ++step) {
+            walker.Step(nullptr, mesh);
+        }
+        EXPECT_EQ(walker.stride.speed, 0.0f);
+        EXPECT_LT(glm::distance(walker.at.feet, told), 0.25f);
+    }
 }
 
 TEST(HuntersTest, WithNoCrowdItFollowsItsPath) {

@@ -41,10 +41,14 @@ struct CrowdStride {
     State state = State::Standing;
     /// Metres a second, across the ground.
     glm::vec3 velocity{0.0f};
+    /// The speed it would have here with nobody in its way.
+    float wanted = 0.0f;
 };
 
 /// Bodies that go their ways on a navigation mesh and keep out of each other's (ADR-0210): Detour's crowd, which gives
-/// each a velocity. It moves nobody: whoever holds the bodies moves them, through its physics, and says where they are.
+/// each a velocity. A way is walked as a curve (ADR-0212): each steers for a point some way ahead, rounds the corners
+/// off the walls and goes through the middle of the doorways, slower the sharper the turn. It moves nobody: whoever
+/// holds the bodies moves them, through its physics, and says where they are.
 ///
 /// On each fixed step: Place every body, GoTo or Stop, read its StrideOf, move it; then Step once. What Step finds is
 /// read on the next step. A body that was not placed during a step leaves the crowd.
@@ -61,8 +65,9 @@ public:
 
     /// Where a body is; one that is not in the crowd enters it. False when it cannot: off the mesh, or no room left.
     bool Place(CrowdMember& member, const CrowdBody& body);
-    /// Where it goes, at most at a speed. False when that is off the mesh: it stands.
-    bool GoTo(const CrowdMember& member, const glm::vec3& target, float speed);
+    /// Where it goes, at most at a speed; stops: it slows down before the end of its way, and does not run past it.
+    /// False when that is off the mesh: it stands.
+    bool GoTo(const CrowdMember& member, const glm::vec3& target, float speed, bool stops = true);
     void Stop(const CrowdMember& member);
     [[nodiscard]] CrowdStride StrideOf(const CrowdMember& member) const;
     /// Finds ways, a bounded amount on each step, and the velocities.
