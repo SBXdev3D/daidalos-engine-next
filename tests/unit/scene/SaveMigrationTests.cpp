@@ -135,7 +135,7 @@ TEST(SaveMigrationTest, AListThatIsWrongSaysWhere) {
 }
 
 TEST(SaveMigrationTest, TheListIsBesideTheLevelAndNoneMeansNoChange) {
-    const std::filesystem::path root = std::filesystem::temp_directory_path() / "daidalos-level-saves-test";
+    const std::filesystem::path root = std::filesystem::path(DAI_TEST_OUTPUT_DIR) / "daidalos-level-saves-test";
     std::filesystem::create_directories(root / "House");
     const auto none = scene::LoadLevelSaves(root, "House/House.level.json");
     ASSERT_TRUE(none.has_value());

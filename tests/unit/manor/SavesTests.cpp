@@ -98,7 +98,7 @@ TEST(ManorSavesTest, TheListOfWhatSavesKnowIsTheHouses) {
     if (known == listed) {
         return;
     }
-    const std::filesystem::path written = std::filesystem::temp_directory_path() / file.filename();
+    const std::filesystem::path written = std::filesystem::path(DAI_TEST_OUTPUT_DIR) / file.filename();
     std::ofstream stream(written, std::ios::binary);
     for (const std::string& line : known) {
         stream << line << '\n';

@@ -15,7 +15,7 @@ using namespace daidalos;
 namespace {
 
 core::Result<scene::SaveData> Open(const std::string& text) {
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "daidalos-open-save-test.save";
+    const std::filesystem::path file = std::filesystem::path(DAI_TEST_OUTPUT_DIR) / "daidalos-open-save-test.save";
     std::ofstream(file, std::ios::binary) << text;
     core::Result<scene::SaveData> opened = game::OpenSave(file, {.level = "House.level.json", .changes = {}});
     std::stringstream after;

@@ -92,5 +92,8 @@ function(dai_add_test)
     target_link_libraries(${ARG_NAME} PRIVATE ${ARG_DEPS} GTest::gtest GTest::gtest_main)
     set_target_properties(${ARG_NAME} PROPERTIES FOLDER "tests")
     dai_configure_target(${ARG_NAME})
+    # Where a test writes its files: under the build, not in the system's temporary directory, which anyone can write to.
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/output")
+    target_compile_definitions(${ARG_NAME} PRIVATE DAI_TEST_OUTPUT_DIR="${CMAKE_CURRENT_BINARY_DIR}/output")
     gtest_discover_tests(${ARG_NAME} DISCOVERY_MODE PRE_TEST)
 endfunction()
