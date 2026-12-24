@@ -14,7 +14,7 @@ How a zombie moves today (`Combat.cpp`):
 - **Stairs:** the capsule climbs steps up to 0.45 m (`agentClimb`, Jolt's stair walking), but the feet do not follow the treads: they sink into a step or float over one.
 - **Her feet on steps** exist (ADR-0142), in `apps/manor/src/ThirdPerson.cpp` only: each foot's ground found under where the clip puts it, set there by two-bone IK, and the body lowered to reach the lower one. About thirty lines, for her alone, in the third person.
 - **Things in the way:** furniture whose body has no mass is a static box, cut out of the navigation mesh at the walker's radius (0.35 m) (ADR-0083). A loose object (a chair that can fall, a bucket, a crate) is not in the mesh: a zombie walks into it until its stuck timer (`kStuckTime`) sends it elsewhere.
-- **Navigation** links Recast and Detour, not yet Detour's crowd, which D3 adds.
+- **Navigation** links Recast and Detour, and Detour's crowd since D3 (ADR-0210).
 
 ## What "natural" means here
 

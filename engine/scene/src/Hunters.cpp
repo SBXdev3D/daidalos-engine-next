@@ -30,6 +30,11 @@ constexpr float kAmbushTime = 10.0f;
 // One that walks at less than this share of its pace for that long is against something.
 constexpr float kStuckSpeed = 0.3f;
 constexpr float kStuckTime = 1.5f;
+// Among others it stops under the first share of its pace, and walks again over the second: no clip that starts and
+// stops as the room before it comes and goes. Its speed follows the crowd's at so much a second.
+constexpr float kStopsUnder = 0.2f;
+constexpr float kWalksOver = 0.35f;
+constexpr float kStrideRate = 8.0f;
 
 glm::vec3 Flat(const glm::vec3& vector) {
     return {vector.x, 0.0f, vector.z};
@@ -259,6 +264,41 @@ std::optional<glm::vec3> FollowPath(Hunter& hunter, const HunterBody& body, cons
         hunter.path.erase(hunter.path.begin());
     }
     return hunter.path.empty() ? target : hunter.path.front();
+}
+
+HunterStride WalkAmongOthers(Hunter& hunter, const HunterBody& body, const std::optional<glm::vec3>& target, float pace,
+                             navigation::Crowd* crowd, const navigation::NavMesh* mesh, float step) {
+    using State = navigation::CrowdStride::State;
+    const bool among =
+        crowd != nullptr &&
+        crowd->Place(hunter.crowd,
+                     {.feet = body.feet, .velocity = body.velocity, .radius = body.radius, .height = body.height});
+    if (!target.has_value()) {
+        if (among) {
+            crowd->Stop(hunter.crowd);
+        }
+        hunter.path.clear();
+        hunter.stride = 0.0f;
+        hunter.striding = false;
+        return {};
+    }
+    if (among && crowd->GoTo(hunter.crowd, *target, pace)) {
+        const navigation::CrowdStride stride = crowd->StrideOf(hunter.crowd);
+        if (stride.state == State::Arrived) {
+            // The mesh ends here: what is left of the way is straight.
+            return {.target = target, .speed = pace};
+        }
+        if (stride.state != State::Lost) {
+            hunter.stride += (glm::length(stride.velocity) - hunter.stride) * std::min(kStrideRate * step, 1.0f);
+            hunter.striding = hunter.stride > (hunter.striding ? kStopsUnder : kWalksOver) * pace;
+            if (!hunter.striding) {
+                return {.held = stride.state == State::Held};
+            }
+            return {.target = body.feet + stride.velocity, .speed = hunter.stride};
+        }
+    }
+    const std::optional<glm::vec3> next = FollowPath(hunter, body, target, mesh, step);
+    return {.target = next, .speed = pace};
 }
 
 void GiveUpWhenStuck(Hunter& hunter, const HunterBody& body, bool walking, float moved, float pace, float step) {

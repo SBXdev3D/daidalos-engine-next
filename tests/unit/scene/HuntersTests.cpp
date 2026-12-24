@@ -9,6 +9,11 @@
 #include <glm/geometric.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <utility>
 #include <vector>
 
 using namespace daidalos;
@@ -38,6 +43,40 @@ struct Hunt {
         hunter.memory = scene::kHunterMemory;
     }
     void Lose() { hunter.sees = false; }
+};
+
+/// A corridor 1.6 m wide and 12 m long, along x.
+navigation::NavMesh Corridor() {
+    const std::vector<glm::vec3> positions{
+        {-6.0f, 0.0f, -0.8f}, {-6.0f, 0.0f, 0.8f}, {6.0f, 0.0f, 0.8f}, {6.0f, 0.0f, -0.8f}};
+    const std::vector<std::uint32_t> indices{0, 1, 2, 0, 2, 3};
+    return std::move(*navigation::NavMesh::Build(positions, indices));
+}
+
+/// One of the dead as a game moves it: it turns so fast, and walks the way it faces.
+struct Body {
+    explicit Body(const scene::HunterBody& body, std::optional<glm::vec3> goesTo = std::nullopt)
+        : at(body), goal(goesTo) {}
+
+    scene::Hunter hunter;
+    scene::HunterBody at;
+    std::optional<glm::vec3> goal;
+    scene::HunterStride stride;
+
+    void Step(navigation::Crowd* crowd, const navigation::NavMesh& mesh) {
+        stride = scene::WalkAmongOthers(hunter, at, goal, 1.0f, crowd, &mesh, kStep);
+        at.velocity = glm::vec3(0.0f);
+        if (!stride.target.has_value()) {
+            return;
+        }
+        const glm::vec3 toward = *stride.target - at.feet;
+        const float turn = std::remainder(std::atan2(-toward.x, -toward.z) - at.yaw, 6.2831853f);
+        at.yaw += std::clamp(turn, -3.0f * kStep, 3.0f * kStep);
+        if (std::abs(turn) < 0.785f) {
+            at.velocity = glm::vec3(-std::sin(at.yaw), 0.0f, -std::cos(at.yaw)) * stride.speed;
+            at.feet += at.velocity * kStep;
+        }
+    }
 };
 
 } // namespace
@@ -256,4 +295,115 @@ TEST(HuntersTest, InARefugeNobodyIsSeenNorHeard) {
     EXPECT_FLOAT_EQ(hunt.hunter.memory, scene::kHunterMemory);
     // Their noise, and nobody else's.
     EXPECT_EQ(hunt.hunter.heard, hunt.prey.feet);
+}
+
+TEST(HuntersTest, AmongOthersItWalksRoundThem) {
+    navigation::NavMesh mesh = Corridor();
+    navigation::Crowd crowd = std::move(*navigation::Crowd::Create(mesh));
+    Body walker({.feet = {-4.0f, 0.0f, 0.0f}, .yaw = -1.5707963f}, glm::vec3(4.0f, 0.0f, 0.0f));
+    Body other({.feet = {4.0f, 0.0f, 0.1f}, .yaw = 1.5707963f}, glm::vec3(-4.0f, 0.0f, 0.1f));
+    float nearest = 100.0f;
+    for (int step = 0; step < 60 * 14; ++step) {
+        walker.Step(&crowd, mesh);
+        other.Step(&crowd, mesh);
+        crowd.Step(kStep);
+        nearest = std::min(nearest, glm::distance(walker.at.feet, other.at.feet));
+    }
+    EXPECT_GT(walker.at.feet.x, 3.4f);
+    EXPECT_LT(other.at.feet.x, -3.4f);
+    EXPECT_GT(nearest, 0.5f);
+}
+
+TEST(HuntersTest, WithNoRoomItWaitsForThemToGo) {
+    navigation::NavMesh mesh = Corridor();
+    navigation::Crowd crowd = std::move(*navigation::Crowd::Create(mesh));
+    Body walker({.feet = {-4.0f, 0.0f, 0.0f}, .yaw = -1.5707963f}, glm::vec3(4.0f, 0.0f, 0.0f));
+    Body wide({.feet = {0.0f, 0.0f, 0.0f}, .radius = 0.7f});
+    const auto run = [&](float seconds) {
+        for (float time = 0.0f; time < seconds; time += kStep) {
+            walker.Step(&crowd, mesh);
+            wide.Step(&crowd, mesh);
+            crowd.Step(kStep);
+        }
+    };
+    run(8.0f);
+    EXPECT_LT(walker.at.feet.x, -0.8f);
+    EXPECT_TRUE(walker.stride.held);
+    EXPECT_FALSE(walker.stride.target.has_value());
+    wide.at.feet.x = 5.5f;
+    run(4.0f);
+    EXPECT_FALSE(walker.stride.held);
+    EXPECT_GT(walker.at.feet.x, 0.5f);
+}
+
+TEST(HuntersTest, SixThroughADoorwayAfterTheSamePrey) {
+    // Two rooms and a doorway of 1.1 m, with the physics' walls and capsules, as in a house.
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    const auto wall = [&](const glm::vec3& low, const glm::vec3& high) {
+        const auto first = static_cast<std::uint32_t>(positions.size());
+        for (std::uint32_t corner = 0; corner < 8; ++corner) {
+            positions.emplace_back((corner & 1U) != 0 ? high.x : low.x, (corner & 2U) != 0 ? high.y : low.y,
+                                   (corner & 4U) != 0 ? high.z : low.z);
+        }
+        for (const std::uint32_t corner : {0U, 4U, 6U, 0U, 6U, 2U, 1U, 3U, 7U, 1U, 7U, 5U, 0U, 1U, 5U, 0U, 5U, 4U,
+                                           2U, 6U, 7U, 2U, 7U, 3U, 0U, 2U, 3U, 0U, 3U, 1U, 4U, 5U, 7U, 4U, 7U, 6U}) {
+            indices.push_back(first + corner);
+        }
+    };
+    wall({-5.0f, -0.2f, -6.0f}, {5.0f, 0.0f, 6.0f});
+    wall({-5.0f, 0.0f, -0.1f}, {-0.55f, 2.5f, 0.1f});
+    wall({0.55f, 0.0f, -0.1f}, {5.0f, 2.5f, 0.1f});
+    core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(positions, indices);
+    ASSERT_TRUE(mesh.has_value());
+    navigation::Crowd crowd = std::move(*navigation::Crowd::Create(*mesh));
+    physics::PhysicsWorld physics;
+    ASSERT_TRUE(physics.AddStaticMesh(positions, indices).has_value());
+
+    struct Dead {
+        Body body;
+        physics::CharacterHandle character;
+    };
+    std::vector<Dead> dead;
+    for (int index = 0; index < 6; ++index) {
+        const glm::vec3 feet(-1.5f + (1.5f * static_cast<float>(index % 3)), 0.0f,
+                             -2.0f - (1.5f * static_cast<float>(index / 3)));
+        dead.push_back({.body = Body({.feet = feet, .yaw = 3.1415927f, .radius = 0.35f}, glm::vec3(0.0f, 0.0f, 4.0f)),
+                        .character = physics.AddCharacter({}, feet)});
+    }
+    float nearest = 100.0f;
+    for (int step = 0; step < 60 * 15; ++step) {
+        for (Dead& one : dead) {
+            const glm::vec3 before = one.body.at.feet;
+            one.body.Step(&crowd, *mesh);
+            physics.MoveCharacter(one.character, one.body.at.velocity - glm::vec3(0.0f, 1.0f, 0.0f), kStep);
+            one.body.at.feet = physics.CharacterPosition(one.character);
+            one.body.at.velocity = (one.body.at.feet - before) / kStep;
+        }
+        crowd.Step(kStep);
+        physics.Step(kStep);
+        for (std::size_t one = 0; one < dead.size(); ++one) {
+            for (std::size_t other = one + 1; other < dead.size(); ++other) {
+                nearest = std::min(nearest, glm::distance(dead[one].body.at.feet, dead[other].body.at.feet));
+            }
+        }
+    }
+    // All of them, and none pushed through another.
+    for (const Dead& one : dead) {
+        EXPECT_GT(one.body.at.feet.z, 0.5f);
+    }
+    EXPECT_GT(nearest, 0.6f);
+}
+
+TEST(HuntersTest, WithNoCrowdItFollowsItsPath) {
+    const navigation::NavMesh mesh = Corridor();
+    Body walker({.feet = {-4.0f, 0.0f, 0.0f}, .yaw = -1.5707963f}, glm::vec3(4.0f, 0.0f, 0.0f));
+    for (int step = 0; step < 60 * 9; ++step) {
+        walker.Step(nullptr, mesh);
+    }
+    EXPECT_GT(walker.at.feet.x, 3.4f);
+    walker.goal.reset();
+    walker.Step(nullptr, mesh);
+    EXPECT_FALSE(walker.stride.target.has_value());
+    EXPECT_TRUE(walker.hunter.path.empty());
 }

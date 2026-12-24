@@ -1495,8 +1495,14 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
                            .dead = player.dead};
     // Nothing hunts in a save room (ADR-0152): a player in one is neither seen nor heard.
     const scene::Refuge refuge = [&player](const glm::vec3& point) { return InSafeRoom(player, point); };
-    const auto body = [&zombie] {
-        return scene::HunterBody{.feet = zombie.feet, .yaw = zombie.yaw, .health = zombie.health, .body = zombie.body};
+    const auto body = [&zombie, step] {
+        return scene::HunterBody{.feet = zombie.feet,
+                                 .yaw = zombie.yaw,
+                                 .health = zombie.health,
+                                 .body = zombie.body,
+                                 .velocity = Flat(zombie.feet - zombie.previousFeet) / step,
+                                 .radius = zombie.breed->radius,
+                                 .height = zombie.breed->height};
     };
     const float distance = glm::length(Flat(player.feet - zombie.feet));
     const Breed& breed = *zombie.breed;
@@ -1520,6 +1526,9 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
     if (zombie.stagger > 0.0f) {
         zombie.stagger -= step;
         zombie.flinch = std::max(zombie.flinch - step, 0.0f);
+        // The others walk round it.
+        static_cast<void>(
+            scene::WalkAmongOthers(hunter, body(), std::nullopt, 0.0f, scene.Walkers(), scene.Navigation(), step));
         MoveZombie(physics, zombie, glm::vec3(0.0f), step);
         return;
     }
@@ -1601,9 +1610,16 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
     }
 
     // It does not go into a save room (ADR-0152), nor further from its home than its leash (ADR-0165); it goes the way
-    // the navigation mesh finds (ADR-0069).
+    // the navigation mesh finds (ADR-0069), and round the others (ADR-0210). Its pace: a dog gallops after the player;
+    // the dead walk at their behaviour's pace.
     scene::KeepWithin(move, hunter, traits, body(), refuge);
-    const std::optional<glm::vec3> target = scene::FollowPath(hunter, body(), move.target, scene.Navigation(), step);
+    const bool running = breed.runSpeed > 0.0f && hunter.state == scene::HunterState::Chasing;
+    const float pace = (running ? breed.runSpeed : breed.walkSpeed * speed) * Limping(zombie);
+    const scene::HunterStride stride =
+        scene::WalkAmongOthers(hunter, body(), move.target, pace, scene.Walkers(), scene.Navigation(), step);
+    const std::optional<glm::vec3>& target = stride.target;
+    // Waiting behind others, it looks at who it sees.
+    move.facePrey = move.facePrey || (stride.held && hunter.sees);
 
     // It turns first, and walks once it roughly faces where it goes.
     float turn = 0.0f;
@@ -1616,26 +1632,25 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
     }
     zombie.flinch = std::max(zombie.flinch - step, 0.0f);
     const bool walking = target.has_value() && std::abs(turn) < glm::radians(45.0f) && zombie.flinch <= 0.0f;
-    // Its pace: a dog gallops after the player; the dead walk at their behaviour's pace.
-    const bool running = breed.runSpeed > 0.0f && hunter.state == scene::HunterState::Chasing;
-    const float pace = (running ? breed.runSpeed : breed.walkSpeed * speed) * Limping(zombie);
     const glm::vec3 facing(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw));
     glm::vec3 velocity{0.0f};
     if (walking) {
-        velocity = facing * pace;
+        velocity = facing * stride.speed;
     } else if (hunter.state == scene::HunterState::Attacking && zombie.leaping) {
         velocity = facing * breed.leapSpeed * LeapPush(breed, zombie.swing / breed.leapTime);
     }
     MoveZombie(physics, zombie, velocity, step);
 
     const float moved = glm::length(Flat(zombie.feet - zombie.previousFeet)) / step;
-    scene::GiveUpWhenStuck(hunter, body(), walking, moved, pace, step);
+    // Behind others, one that chases waits its turn; the rest go elsewhere in the end.
+    const bool waits = stride.held && hunter.state != scene::HunterState::Chasing;
+    scene::GiveUpWhenStuck(hunter, body(), walking || waits, moved, walking ? stride.speed : pace, step);
 
     if (hunter.state != scene::HunterState::Attacking) {
-        if (walking && running) {
-            Play(world, zombie.model, "run", {.speed = pace / breed.runClipSpeed, .fade = kZombieFade});
+        if (walking && running && stride.speed > breed.walkSpeed) {
+            Play(world, zombie.model, "run", {.speed = stride.speed / breed.runClipSpeed, .fade = kZombieFade});
         } else if (walking) {
-            Play(world, zombie.model, "walk", {.speed = pace / breed.walkClipSpeed, .fade = kZombieFade});
+            Play(world, zombie.model, "walk", {.speed = stride.speed / breed.walkClipSpeed, .fade = kZombieFade});
         } else {
             Play(world, zombie.model, "wait", {.fade = kZombieFade});
         }
@@ -2148,6 +2163,9 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     for (const ecs::Entity entity : zombies) {
         Think(scene, playerEntity, scene.World().Get<Zombie>(entity), scene.World().Get<scene::Hunter>(entity), step,
               exposure);
+    }
+    if (navigation::Crowd* walkers = scene.Walkers()) {
+        walkers->Step(step);
     }
     // A dog that saw the player brings its pack (ADR-0149): those in earshot come to where it saw them.
     for (const ecs::Entity entity : zombies) {
