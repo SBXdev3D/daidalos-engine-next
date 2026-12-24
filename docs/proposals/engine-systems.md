@@ -39,6 +39,8 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 ### 36.3 The dead hear what she hears
 
+*Done (ADR-0211), asked of the physics and not of the sound world.*
+
 - `Perception::Hears` asks the sound world for the direct path between the noise and the zombie: distance, occlusion and transmission through the acoustic materials (ADR-0065), and the pathing's way round (ADR-0066). A gunshot behind a heavy door is muffled for the dead as it is for her; a thin door lets more through.
 - The navigation mesh stays for where to go, not for what is heard; the `FindPath` per noise and listener goes.
 - Run on the sound world's worker (ADR-0066), a frame late, for the zombies within the noise's reach.

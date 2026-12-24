@@ -43,6 +43,16 @@ struct RayHit {
     BodyId body;
 };
 
+/// Where a line enters or leaves something that stands in its way.
+struct Barrier {
+    float distance = 0.0f;
+    BodyId body;
+    /// The line comes out of it here.
+    bool leaving = false;
+    /// The game moves it, as a door; the level's walls and floors do not move.
+    bool moves = false;
+};
+
 /// The shape of a dynamic body (ADR-0125). Each fits in the box of size around center, in the body's frame: a
 /// sphere's diameter is the box's smallest side, a cylinder and a capsule stand along Y, as tall as the box and as
 /// wide as its narrower side across, and a hull wraps its points, which the box does not limit.
@@ -362,6 +372,10 @@ public:
     /// in its way.
     [[nodiscard]] std::optional<RayHit> CastRayAtLevel(const glm::vec3& origin, const glm::vec3& direction,
                                                        float maxDistance) const;
+
+    /// All that stands between two points, in order from the first: the level and what the game moves. Bodies that
+    /// fall and characters are left out. A solid box is only entered.
+    [[nodiscard]] std::vector<Barrier> Barriers(const glm::vec3& from, const glm::vec3& to) const;
 
     /// Adds a character whose feet are at position.
     [[nodiscard]] CharacterHandle AddCharacter(const CharacterConfig& config, const glm::vec3& position);

@@ -56,6 +56,8 @@ public:
     /// The corners of the shortest way from one point to another, the first being the start and the last the
     /// end, or the nearest reachable point to it. Empty when either is off the mesh.
     [[nodiscard]] std::vector<glm::vec3> FindPath(const glm::vec3& from, const glm::vec3& to) const;
+    /// The same as if every door were open: where a sound goes, muffled by those that are not (ADR-0211).
+    [[nodiscard]] std::vector<glm::vec3> FindPathThroughDoors(const glm::vec3& from, const glm::vec3& to) const;
     /// The nearest point of the mesh, within a reach across and up.
     [[nodiscard]] std::optional<glm::vec3> NearestPoint(const glm::vec3& point,
                                                         const glm::vec3& reach = {2.0f, 4.0f, 2.0f}) const;

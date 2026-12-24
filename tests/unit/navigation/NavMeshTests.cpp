@@ -78,6 +78,8 @@ TEST(NavMeshTest, AShutDoorBlocksTheWay) {
     // The way stops on the near side of the wall.
     ASSERT_FALSE(blocked.empty());
     EXPECT_LT(blocked.back().z, 0.0f);
+    // A sound goes through it.
+    EXPECT_GT(mesh->FindPathThroughDoors({0.0f, 0.0f, -5.0f}, {0.0f, 0.0f, 5.0f}).back().z, 4.5f);
     mesh->SetBlocked({5.8f, -1.0f, -0.6f}, {8.2f, 2.0f, 0.6f}, false);
     const std::vector<glm::vec3> open = mesh->FindPath({0.0f, 0.0f, -5.0f}, {0.0f, 0.0f, 5.0f});
     ASSERT_FALSE(open.empty());

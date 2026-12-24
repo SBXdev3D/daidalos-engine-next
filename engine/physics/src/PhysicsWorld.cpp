@@ -51,6 +51,7 @@
 #include <cstdio>
 #include <format>
 #include <mutex>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -1233,6 +1234,38 @@ std::optional<RayHit> PhysicsWorld::CastRay(const glm::vec3& origin, const glm::
         }
     }
     return hit;
+}
+
+std::vector<Barrier> PhysicsWorld::Barriers(const glm::vec3& from, const glm::vec3& to) const {
+    const float length = glm::distance(from, to);
+    if (length <= 0.0f) {
+        return {};
+    }
+    const JPH::RRayCast ray(JPH::RVec3(ToJolt(from)), ToJolt(to - from));
+    JPH::RayCastSettings settings;
+    settings.SetBackFaceMode(JPH::EBackFaceMode::CollideWithBackFaces);
+    JPH::AllHitCollisionCollector<JPH::CastRayCollector> hits;
+    m_state->system.GetNarrowPhaseQuery().CastRay(ray, settings, hits);
+    std::vector<Barrier> barriers;
+    barriers.reserve(hits.mHits.size());
+    for (const JPH::RayCastResult& hit : hits.mHits) {
+        const JPH::BodyLockRead lock(m_state->system.GetBodyLockInterface(), hit.mBodyID);
+        if (!lock.Succeeded() || lock.GetBody().GetObjectLayer() == kCharacterLayer || lock.GetBody().IsDynamic()) {
+            continue;
+        }
+        const JPH::Vec3 normal =
+            lock.GetBody().GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, ray.GetPointOnRay(hit.mFraction));
+        barriers.push_back({.distance = hit.mFraction * length,
+                            .body = BodyId{hit.mBodyID.GetIndexAndSequenceNumber()},
+                            .leaving = normal.Dot(ray.mDirection) > 0.0f,
+                            .moves = !lock.GetBody().IsStatic()});
+    }
+    // By body too, so that the order of what lies at one distance is always the same.
+    std::ranges::sort(barriers, [](const Barrier& one, const Barrier& other) {
+        return std::tie(one.distance, one.body.value, one.leaving) <
+               std::tie(other.distance, other.body.value, other.leaving);
+    });
+    return barriers;
 }
 
 std::optional<RayHit> PhysicsWorld::CastRayAtLevel(const glm::vec3& origin, const glm::vec3& direction,

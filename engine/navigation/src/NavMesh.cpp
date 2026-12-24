@@ -181,38 +181,39 @@ core::Result<NavMesh> NavMesh::Build(std::span<const glm::vec3> positions, std::
     }
     impl->filter.setIncludeFlags(kWalk);
     impl->filter.setExcludeFlags(kShut);
+    impl->throughDoors.setIncludeFlags(kWalk);
+    impl->throughDoors.setExcludeFlags(0);
     impl->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     return NavMesh(std::move(impl));
 }
 
-std::vector<glm::vec3> NavMesh::FindPath(const glm::vec3& from, const glm::vec3& to) const {
-    const Impl& impl = *m_impl;
+std::vector<glm::vec3> NavMesh::Impl::FindPath(const glm::vec3& from, const glm::vec3& to,
+                                               const dtQueryFilter& by) const {
     constexpr std::array<float, 3> kReach{2.0f, 4.0f, 2.0f};
     dtPolyRef start = 0;
     dtPolyRef end = 0;
     std::array<float, 3> startPoint{};
     std::array<float, 3> endPoint{};
-    impl.query->findNearestPoly(&from.x, kReach.data(), &impl.filter, &start, startPoint.data());
-    impl.query->findNearestPoly(&to.x, kReach.data(), &impl.filter, &end, endPoint.data());
+    query->findNearestPoly(&from.x, kReach.data(), &by, &start, startPoint.data());
+    query->findNearestPoly(&to.x, kReach.data(), &by, &end, endPoint.data());
     if (start == 0 || end == 0) {
         return {};
     }
     std::array<dtPolyRef, kMaxPolys> corridor{};
     int corridorSize = 0;
-    impl.query->findPath(start, end, startPoint.data(), endPoint.data(), &impl.filter, corridor.data(), &corridorSize,
-                         kMaxPolys);
+    query->findPath(start, end, startPoint.data(), endPoint.data(), &by, corridor.data(), &corridorSize, kMaxPolys);
     if (corridorSize == 0) {
         return {};
     }
     // When the end cannot be reached, the corridor stops at the nearest polygon to it.
     if (corridor[static_cast<std::size_t>(corridorSize - 1)] != end) {
-        impl.query->closestPointOnPoly(corridor[static_cast<std::size_t>(corridorSize - 1)], &to.x, endPoint.data(),
-                                       nullptr);
+        query->closestPointOnPoly(corridor[static_cast<std::size_t>(corridorSize - 1)], &to.x, endPoint.data(),
+                                  nullptr);
     }
     std::array<float, kMaxPolys * 3> straight{};
     int straightSize = 0;
-    impl.query->findStraightPath(startPoint.data(), endPoint.data(), corridor.data(), corridorSize, straight.data(),
-                                 nullptr, nullptr, &straightSize, kMaxPolys);
+    query->findStraightPath(startPoint.data(), endPoint.data(), corridor.data(), corridorSize, straight.data(), nullptr,
+                            nullptr, &straightSize, kMaxPolys);
     std::vector<glm::vec3> path;
     path.reserve(static_cast<std::size_t>(straightSize));
     for (int index = 0; index < straightSize; ++index) {
@@ -221,6 +222,14 @@ std::vector<glm::vec3> NavMesh::FindPath(const glm::vec3& from, const glm::vec3&
                           straight[static_cast<std::size_t>(index) * 3 + 2]);
     }
     return path;
+}
+
+std::vector<glm::vec3> NavMesh::FindPath(const glm::vec3& from, const glm::vec3& to) const {
+    return m_impl->FindPath(from, to, m_impl->filter);
+}
+
+std::vector<glm::vec3> NavMesh::FindPathThroughDoors(const glm::vec3& from, const glm::vec3& to) const {
+    return m_impl->FindPath(from, to, m_impl->throughDoors);
 }
 
 std::optional<glm::vec3> NavMesh::NearestPoint(const glm::vec3& point, const glm::vec3& reach) const {
