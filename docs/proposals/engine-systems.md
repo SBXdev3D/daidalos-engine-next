@@ -108,7 +108,7 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 ### 36.11 Saves that outlive a level's changes
 
-*Added 2026-12-23 at the owner's request.*
+*Added 2026-12-23 at the owner's request. Done: ADR-0204, which says what differs from this page.*
 
 **Where things are:** a save is `key = value` text; the level is made anew and what was kept is put back on it (ADR-0072). The save carries no version. Loaded into a changed level, it "puts back what it can find by its keys and ignores the rest", by choice. That is enough when a chair comes or goes; it is not when what the story needs is renamed or moved: a key already taken could lie there again, a door opened could be locked, and nothing says so.
 

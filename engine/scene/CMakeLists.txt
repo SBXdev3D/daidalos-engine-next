@@ -23,6 +23,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/Perception.hpp
         include/daidalos/scene/Ragdolls.hpp
         include/daidalos/scene/SaveGame.hpp
+        include/daidalos/scene/SaveMigration.hpp
         include/daidalos/scene/Sequence.hpp
         include/daidalos/scene/Text.hpp
         include/daidalos/scene/Decals.hpp
@@ -42,6 +43,7 @@ dai_add_module(NAME scene
         src/Perception.cpp
         src/Ragdolls.cpp
         src/SaveGame.cpp
+        src/SaveMigration.cpp
         src/Sequence.cpp
         src/Text.cpp
         src/GltfMaterials.cpp

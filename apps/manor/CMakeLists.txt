@@ -94,6 +94,17 @@ set_tests_properties(manor.smoke.continue PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT} FIXTURES_REQUIRED manor_save
     PASS_REGULAR_EXPRESSION "Going on from a save made on the hard difficulty"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# A game saved by 0.1.0, kept as it was, goes on in the house as it is now (ADR-0204), with a place for all it says.
+configure_file("${PROJECT_SOURCE_DIR}/tests/assets/saves/manor-0.1.0.save"
+               "${CMAKE_CURRENT_BINARY_DIR}/smoke-old-saves/saves/manor/checkpoint.save" COPYONLY)
+add_test(NAME manor.smoke.old-save
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 150
+                 +manor.continue true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-old-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.old-save PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "Going on from a save made on the hard difficulty"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error|cannot be gone on from|with no place in this level")
 # Aiming with the aim held by a setting (ADR-0145), in the house: through her eyes, and from behind her as
 # manor.third_person still plays it (ADR-0177).
 add_test(NAME manor.smoke.aiming

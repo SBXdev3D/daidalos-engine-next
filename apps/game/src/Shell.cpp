@@ -6,6 +6,7 @@
 
 #include <game/Credits.hpp>
 #include <game/Shell.hpp>
+#include <game/world/Saves.hpp>
 #if DAI_DEV_TOOLS
 #include <daidalos/app/DevTools.hpp>
 #endif
@@ -122,18 +123,21 @@ struct Shell::State {
                          .Obtain<bool>(Setting("calibrated"), false,
                                        "The brightness was calibrated; false shows its screen before the menu")
                          .Get();
-        // Continue from the last checkpoint, if there is one (ADR-0072).
-        if (std::error_code missing;
-            cvars.Obtain<bool>(Setting("continue"), false, "Start from the last checkpoint instead of the beginning")
-                .Get() &&
-            std::filesystem::exists(SavePath(identity.saves, "checkpoint.save"), missing)) {
-            LoadFrom(SavePath(identity.saves, "checkpoint.save"));
-        }
         // The controls, as the player bound them (ADR-0076).
         RegisterControls(cvars, rules->Controls());
         actions = rules->MakeActions(cvars);
         assetRoot = FindAssetRoot();
         DAI_LOG_INFO(identity.prefix, "Assets in '{}'", assetRoot.string());
+        // Continue from the last checkpoint, if there is one (ADR-0072).
+        if (std::error_code missing;
+            cvars.Obtain<bool>(Setting("continue"), false, "Start from the last checkpoint instead of the beginning")
+                .Get() &&
+            std::filesystem::exists(SavePath(identity.saves, "checkpoint.save"), missing)) {
+            const std::filesystem::path save = SavePath(identity.saves, "checkpoint.save");
+            if (RefuseSave(save).empty()) {
+                LoadFrom(save);
+            }
+        }
 
         // The interface outlives the levels, which come and go with their scenes.
         interfaceAssets = std::make_unique<scene::AssetLibrary>(app.Renderer(), assetRoot);
@@ -340,7 +344,7 @@ struct Shell::State {
                     const std::filesystem::path save = quickSaves && std::filesystem::exists(quick, missing)
                                                            ? quick
                                                            : SavePath(identity.saves, "checkpoint.save");
-                    if (std::filesystem::exists(save, missing)) {
+                    if (std::filesystem::exists(save, missing) && RefuseSave(save).empty()) {
                         LoadFrom(save);
                         Restart(app);
                     }
@@ -529,6 +533,20 @@ struct Shell::State {
         ShowScreensAtStart(app);
     }
 
+    /// The text key of why a save cannot be gone on from (ADR-0204), or nothing when it can. The save is left as it is:
+    /// another build may read it, until the next one is made in its place.
+    std::string_view RefuseSave(const std::filesystem::path& save) const {
+        const core::Result<scene::LevelSaves> level = scene::LoadLevelSaves(assetRoot, levelPath);
+        const core::Result<scene::SaveData> opened =
+            level ? OpenSave(save, *level) : core::Result<scene::SaveData>(tl::unexpected(level.error()));
+        if (opened) {
+            return {};
+        }
+        DAI_LOG_WARNING(identity.prefix, "'{}' cannot be gone on from: {}", save.filename().string(),
+                        core::Format(opened.error()));
+        return RefusalText(opened.error());
+    }
+
     /// The save the next level is put back to, or none to start anew.
     void LoadFrom(const std::filesystem::path& save) {
         rules->SetLoadSave(save);
@@ -602,7 +620,10 @@ struct Shell::State {
         } else if (next == Screen::Main) {
             // A save to go on from (ADR-0167): the last one made, at a checkpoint or at a typewriter.
             std::error_code missing;
-            canContinue = std::filesystem::exists(SavePath(identity.saves, "checkpoint.save"), missing);
+            const std::filesystem::path save = SavePath(identity.saves, "checkpoint.save");
+            const bool saved = std::filesystem::exists(save, missing);
+            saveRefused = saved ? RefuseSave(save) : std::string_view{};
+            canContinue = saved && saveRefused.empty();
         }
         screen = next;
         widgets.ResetFocus();
@@ -795,13 +816,15 @@ struct Shell::State {
             break;
         case Screen::Main:
             // After a crash, where its report is (ADR-0080), as long as the game has not started again.
-            choice = DrawMainMenu(widgets, canvas, hud,
-                                  app.CrashReports().empty() ? std::string{}
-                                                             : Tf(hud, "menu.crashed",
-                                                                  (app.CrashReports().back().parent_path().filename() /
-                                                                   app.CrashReports().back().filename())
-                                                                      .generic_string()),
-                                  canContinue);
+            choice = DrawMainMenu(
+                widgets, canvas, hud,
+                !saveRefused.empty() ? std::string(T(hud, saveRefused))
+                : app.CrashReports().empty()
+                    ? std::string{}
+                    : Tf(hud, "menu.crashed",
+                         (app.CrashReports().back().parent_path().filename() / app.CrashReports().back().filename())
+                             .generic_string()),
+                canContinue);
             break;
         case Screen::Difficulty: {
             const std::span<const std::string_view> difficulties = rules->Difficulties();
@@ -917,6 +940,8 @@ struct Shell::State {
     /// The main menu offers to go on from the last save (ADR-0167); the level being built is put back to a save;
     /// and the opening waits for a new game's level to be built again.
     bool canContinue = false;
+    /// Why the last save cannot be gone on from, as a text key, when it cannot (ADR-0204).
+    std::string_view saveRefused;
     bool loadsSave = false;
     bool openingPending = false;
     /// Seconds the end's screen has been shown.

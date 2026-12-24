@@ -9,6 +9,7 @@
 #include <daidalos/scene/Scene.hpp>
 
 #include <charconv>
+#include <cmath>
 #include <format>
 #include <fstream>
 #include <sstream>
@@ -18,7 +19,47 @@ namespace daidalos::scene {
 namespace {
 
 constexpr std::string_view kModule = "scene";
-constexpr std::string_view kHeader = "daidalos-save 1";
+constexpr std::string_view kHeader = "daidalos-save ";
+
+// A loose object that settled as the level began is as the level made it: a centimeter and a degree.
+constexpr float kSettledDistance = 0.01f;
+constexpr float kSettledDot = 0.99996f; // The cosine of half a degree, the half angle of a quaternion.
+
+// How the level made an entity: what a save keeps is what differs.
+struct MadeAs {
+    glm::vec3 translation{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    std::optional<bool> light;
+    std::optional<bool> seen;
+    std::optional<bool> fired;
+    std::optional<float> wetness;
+};
+
+MadeAs StateOf(ecs::World& world, ecs::Entity entity, const ecs::LocalTransform& transform) {
+    MadeAs state{.translation = transform.translation, .rotation = transform.rotation};
+    if (const Light* light = world.TryGet<Light>(entity)) {
+        state.light = light->enabled;
+    }
+    if (const RayVisibility* visibility = world.TryGet<RayVisibility>(entity)) {
+        state.seen = visibility->camera;
+    }
+    if (const TriggerState* trigger = world.TryGet<TriggerState>(entity)) {
+        state.fired = trigger->fired;
+    }
+    if (const WetVolume* wet = world.TryGet<WetVolume>(entity)) {
+        state.wetness = wet->wetness;
+    }
+    return state;
+}
+
+// Whether an entity is still where the level put it.
+bool InPlace(ecs::World& world, ecs::Entity entity, const MadeAs& now, const MadeAs& made) {
+    if (world.Has<RigidBody>(entity)) {
+        return glm::distance(now.translation, made.translation) < kSettledDistance &&
+               std::abs(glm::dot(now.rotation, made.rotation)) > kSettledDot;
+    }
+    return now.translation == made.translation && now.rotation == made.rotation;
+}
 
 std::optional<std::vector<double>> Numbers(std::string_view text) {
     std::vector<double> numbers;
@@ -78,38 +119,76 @@ void SaveData::Put(std::string_view key, const glm::quat& value) {
     m_values.insert_or_assign(std::string(key), std::format("{} {} {} {}", value.w, value.x, value.y, value.z));
 }
 
-std::optional<double> SaveData::Number(std::string_view key) const {
+const std::string* SaveData::Find(std::string_view key) const {
     const auto found = m_values.find(key);
     if (found == m_values.end()) {
+        return nullptr;
+    }
+    m_read.insert(found->first);
+    return &found->second;
+}
+
+std::vector<std::string> SaveData::Unread() const {
+    std::vector<std::string> keys;
+    for (const auto& [key, value] : m_values) {
+        if (!m_read.contains(key)) {
+            keys.push_back(key);
+        }
+    }
+    return keys;
+}
+
+void SaveData::Rename(const std::function<std::optional<std::string>(std::string_view key)>& name) {
+    std::map<std::string, std::string, std::less<>> renamed;
+    for (auto& [key, value] : m_values) {
+        if (std::optional<std::string> now = name(key)) {
+            renamed.insert_or_assign(std::move(*now), std::move(value));
+        }
+    }
+    m_values = std::move(renamed);
+    m_read.clear();
+}
+
+void SaveData::RenameNew(const std::map<std::string, std::string, std::less<>>& names) {
+    std::set<std::string, std::less<>> renamed;
+    for (const std::string& name : m_new) {
+        const auto found = names.find(name);
+        renamed.insert(found != names.end() ? found->second : name);
+    }
+    m_new = std::move(renamed);
+}
+
+std::optional<double> SaveData::Number(std::string_view key) const {
+    const std::string* found = Find(key);
+    if (found == nullptr) {
         return std::nullopt;
     }
-    const std::optional<std::vector<double>> numbers = Numbers(found->second);
+    const std::optional<std::vector<double>> numbers = Numbers(*found);
     return numbers.has_value() && numbers->size() == 1 ? std::optional<double>(numbers->front()) : std::nullopt;
 }
 
 std::optional<bool> SaveData::Flag(std::string_view key) const {
-    const auto found = m_values.find(key);
-    if (found == m_values.end() || (found->second != "true" && found->second != "false")) {
+    const std::string* found = Find(key);
+    if (found == nullptr || (*found != "true" && *found != "false")) {
         return std::nullopt;
     }
-    return found->second == "true";
+    return *found == "true";
 }
 
 std::optional<std::string> SaveData::Text(std::string_view key) const {
-    const auto found = m_values.find(key);
-    if (found == m_values.end() || found->second.size() < 2 || found->second.front() != '"' ||
-        found->second.back() != '"') {
+    const std::string* found = Find(key);
+    if (found == nullptr || found->size() < 2 || found->front() != '"' || found->back() != '"') {
         return std::nullopt;
     }
-    return found->second.substr(1, found->second.size() - 2);
+    return found->substr(1, found->size() - 2);
 }
 
 std::optional<glm::vec3> SaveData::Vector(std::string_view key) const {
-    const auto found = m_values.find(key);
-    if (found == m_values.end()) {
+    const std::string* found = Find(key);
+    if (found == nullptr) {
         return std::nullopt;
     }
-    const std::optional<std::vector<double>> numbers = Numbers(found->second);
+    const std::optional<std::vector<double>> numbers = Numbers(*found);
     if (!numbers.has_value() || numbers->size() != 3) {
         return std::nullopt;
     }
@@ -117,11 +196,11 @@ std::optional<glm::vec3> SaveData::Vector(std::string_view key) const {
 }
 
 std::optional<glm::quat> SaveData::Rotation(std::string_view key) const {
-    const auto found = m_values.find(key);
-    if (found == m_values.end()) {
+    const std::string* found = Find(key);
+    if (found == nullptr) {
         return std::nullopt;
     }
-    const std::optional<std::vector<double>> numbers = Numbers(found->second);
+    const std::optional<std::vector<double>> numbers = Numbers(*found);
     if (!numbers.has_value() || numbers->size() != 4) {
         return std::nullopt;
     }
@@ -130,7 +209,7 @@ std::optional<glm::quat> SaveData::Rotation(std::string_view key) const {
 }
 
 bool SaveData::Has(std::string_view key) const {
-    return m_values.contains(key);
+    return Find(key) != nullptr;
 }
 
 std::vector<std::string> SaveData::Keys(std::string_view prefix) const {
@@ -143,7 +222,7 @@ std::vector<std::string> SaveData::Keys(std::string_view prefix) const {
 }
 
 std::string SaveData::Write() const {
-    std::string text = std::string(kHeader) + "\n";
+    std::string text = std::format("{}{}\n", kHeader, kSaveFormat);
     for (const auto& [key, value] : m_values) {
         text += std::format("{} = {}\n", key, value);
     }
@@ -166,9 +245,17 @@ core::Result<SaveData> SaveData::Parse(std::string_view text) {
             continue;
         }
         if (!headed) {
-            if (line != kHeader) {
+            const std::optional<std::vector<double>> format =
+                line.starts_with(kHeader) ? Numbers(line.substr(kHeader.size())) : std::nullopt;
+            if (!format.has_value() || format->size() != 1 || format->front() < 1.0) {
                 return core::MakeError(core::ErrorCode::ParseError, kModule, "Not a saved game");
             }
+            if (format->front() > kSaveFormat) {
+                return core::MakeError(core::ErrorCode::NotSupported, kModule,
+                                       std::format("Saved by a newer build: format {}, and this one reads up to {}",
+                                                   format->front(), kSaveFormat));
+            }
+            data.m_format = static_cast<int>(format->front());
             headed = true;
             continue;
         }
@@ -219,6 +306,23 @@ core::Result<SaveData> ReadSave(const std::filesystem::path& file) {
     return SaveData::Parse(buffer.str());
 }
 
+void RememberAsMade(Scene& scene) {
+    ecs::World& world = scene.World();
+    std::vector<std::pair<ecs::Entity, MadeAs>> made;
+    world.Each<ecs::LocalTransform>([&](ecs::Entity entity, const ecs::LocalTransform& transform) {
+        if (EntityKey(world, entity).has_value()) {
+            made.emplace_back(entity, StateOf(world, entity, transform));
+        }
+    });
+    for (const auto& [entity, state] : made) {
+        if (MadeAs* known = world.TryGet<MadeAs>(entity)) {
+            *known = state;
+        } else {
+            world.Add<MadeAs>(entity, state);
+        }
+    }
+}
+
 void SaveScene(Scene& scene, SaveData& data) {
     ecs::World& world = scene.World();
     world.Each<ecs::LocalTransform>([&](ecs::Entity entity, const ecs::LocalTransform& transform) {
@@ -226,19 +330,23 @@ void SaveScene(Scene& scene, SaveData& data) {
         if (!key.has_value()) {
             return;
         }
-        data.Put(*key + ".position", transform.translation);
-        data.Put(*key + ".rotation", transform.rotation);
-        if (const Light* light = world.TryGet<Light>(entity)) {
-            data.Put(*key + ".light", light->enabled);
+        const MadeAs now = StateOf(world, entity, transform);
+        const MadeAs* made = world.TryGet<MadeAs>(entity);
+        if (made == nullptr || !InPlace(world, entity, now, *made)) {
+            data.Put(*key + ".position", now.translation);
+            data.Put(*key + ".rotation", now.rotation);
         }
-        if (const RayVisibility* visibility = world.TryGet<RayVisibility>(entity)) {
-            data.Put(*key + ".seen", visibility->camera);
+        if (now.light.has_value() && (made == nullptr || now.light != made->light)) {
+            data.Put(*key + ".light", *now.light);
         }
-        if (const TriggerState* trigger = world.TryGet<TriggerState>(entity)) {
-            data.Put(*key + ".fired", trigger->fired);
+        if (now.seen.has_value() && (made == nullptr || now.seen != made->seen)) {
+            data.Put(*key + ".seen", *now.seen);
         }
-        if (const WetVolume* wet = world.TryGet<WetVolume>(entity)) {
-            data.Put(*key + ".wetness", static_cast<double>(wet->wetness));
+        if (now.fired.has_value() && (made == nullptr || now.fired != made->fired)) {
+            data.Put(*key + ".fired", *now.fired);
+        }
+        if (now.wetness.has_value() && (made == nullptr || now.wetness != made->wetness)) {
+            data.Put(*key + ".wetness", static_cast<double>(*now.wetness));
         }
         // A held body that was let go (ADR-0127).
         if (const Body* body = world.TryGet<Body>(entity); body != nullptr && body->held) {
@@ -272,8 +380,12 @@ void LoadScene(Scene& scene, const SaveData& data) {
             continue;
         }
         ecs::LocalTransform& transform = world.Get<ecs::LocalTransform>(entity);
-        transform.translation = data.Vector(*key + ".position").value_or(transform.translation);
-        transform.rotation = data.Rotation(*key + ".rotation").value_or(transform.rotation);
+        const std::optional<glm::vec3> position = data.Vector(*key + ".position");
+        const std::optional<glm::quat> rotation = data.Rotation(*key + ".rotation");
+        if (data.Format() > 1 || world.Has<SaveKey>(entity) || world.Has<RigidBody>(entity)) {
+            transform.translation = position.value_or(transform.translation);
+            transform.rotation = rotation.value_or(transform.rotation);
+        }
         // A loose object's body goes with it (ADR-0073).
         if (const RigidBody* body = world.TryGet<RigidBody>(entity)) {
             if (data.Flag(*key + ".released").value_or(false)) {
