@@ -518,9 +518,10 @@ public:
     }
 
     static void PushKey(SDL_EventType type) {
-        SDL_Event event{};
-        event.type = type;
-        event.key.scancode = SDL_SCANCODE_W;
+        SDL_KeyboardEvent key{};
+        key.type = type;
+        key.scancode = SDL_SCANCODE_W;
+        SDL_Event event{.key = key};
         ASSERT_TRUE(SDL_PushEvent(&event));
     }
 
