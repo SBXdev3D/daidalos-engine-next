@@ -128,8 +128,8 @@ struct TracedDraw {
     bool glass = false;
     /// Which rays see it (RayTracingScene.hpp's masks, ADR-0059).
     std::uint8_t mask = 0;
-    /// A skinned draw's structure follows its vertices this frame; otherwise it keeps last frame's shape
-    /// (ADR-0156). A new structure is built whatever this says.
+    /// A skinned draw's structure follows its vertices this frame; otherwise it keeps last frame's shape, as its
+    /// vertices do (ADR-0156, ADR-0207). A new structure is built whatever this says.
     bool refit = true;
 };
 
@@ -212,14 +212,17 @@ public:
         std::uint32_t drawnDraws = 0;
         std::uint64_t triangles = 0;
         std::uint32_t lights = 0;
+        /// Skinned draws, and how many of them were skinned this frame: the others kept their vertices.
+        std::uint32_t skinnedDraws = 0;
+        std::uint32_t posedDraws = 0;
     };
     [[nodiscard]] const Counts& LastCounts() const { return m_counts; }
     [[nodiscard]] std::size_t MeshCount() const { return m_meshes.Size(); }
     [[nodiscard]] std::size_t MaterialCount() const { return m_materials.Size(); }
     /// The material at an index of the material table, as rays and particles report it, or null if it is gone.
     [[nodiscard]] MaterialHandle MaterialAt(std::uint32_t index) const { return m_materials.HandleAt(index); }
-    /// Adds the pass that skins the prepared frame's skinned draws, if it has any, as "Skinning". It must
-    /// come before every pass that draws or traces them.
+    /// Adds the pass that skins the prepared frame's skinned draws whose pose is not the one they were last skinned
+    /// in (ADR-0207), if it has any, as "Skinning". It must come before every pass that draws or traces them.
     void AddSkinning(RenderGraph& graph);
     /// Writes which decals and wet volumes touch each cell of the world around the camera (ADR-0094), for the
     /// G-buffer and ray hits: the G-buffer's pass reads MaterialGrid() first, in fragment and compute shaders.
@@ -247,12 +250,12 @@ public:
     /// The skinned vertices of the prepared frame, which the passes that draw meshes read as vertices. Null
     /// when the frame has no skinned draw.
     [[nodiscard]] rhi::BufferHandle SkinnedVertices() const {
-        return m_skinningJobs.empty() ? rhi::BufferHandle{} : m_skinned;
+        return m_bodies.empty() ? rhi::BufferHandle{} : m_skinned;
     }
     /// Where the skinned vertices were in the previous frame, which the G-buffer reads for motion vectors.
     /// Null when the frame has no skinned draw.
     [[nodiscard]] rhi::BufferHandle PreviousSkinnedPositions() const {
-        return m_skinningJobs.empty() ? rhi::BufferHandle{} : m_previousSkinned;
+        return m_bodies.empty() ? rhi::BufferHandle{} : m_previousSkinned;
     }
     /// The prepared frame's draws, in the order of its instances: a ray's custom index is an instance.
     [[nodiscard]] std::span<const TracedDraw> TracedDraws() const { return m_traced; }
@@ -325,6 +328,8 @@ private:
         glm::vec4 bounds{0.0f};
         /// The lowest vertex's Y.
         float lowest = 0.0f;
+        /// How many joints its skin reads, from the draw's first.
+        std::uint32_t jointCount = 0;
     };
     struct Material {
         bool doubleSided = false;
@@ -372,6 +377,17 @@ private:
         std::uint32_t firstJoint;
         std::uint32_t firstVertex;
         std::uint32_t vertexCount;
+        /// Its mesh, whose vertices and skin the pass reads.
+        MeshHandle mesh;
+    };
+    /// What the vertices of a skinned draw were made from: while it is the same, they are too (ADR-0207).
+    struct Body {
+        MeshHandle mesh;
+        std::uint64_t id = 0;
+        std::uint32_t firstVertex = 0;
+        /// Hashes of its joints' matrices, and of those of the frame before.
+        std::uint64_t pose = 0;
+        std::uint64_t previousPose = 0;
     };
     /// What one frame in flight reads. A frame slot is free again when its turn comes, because there
     /// are never more frames in flight than slots.
@@ -554,6 +570,11 @@ private:
     std::uint64_t m_skinnedCapacity = 0;
     rhi::PipelineHandle m_skinningPipeline;
     std::vector<SkinningJob> m_skinningJobs;
+    /// The frame's skinned draws, in their order in m_skinned, and the last frame's.
+    std::vector<Body> m_bodies;
+    std::vector<Body> m_lastBodies;
+    /// The jobs prepared were not recorded: what m_bodies says of the vertices is not so.
+    bool m_skinningDue = false;
     rhi::PipelineHandle m_materialGridPipeline;
     rhi::BufferHandle m_materialGrid;
     rhi::PipelineHandle m_lightGridPipeline;

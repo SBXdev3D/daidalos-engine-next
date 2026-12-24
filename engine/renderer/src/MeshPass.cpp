@@ -27,12 +27,14 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <format>
 #include <numbers>
 #include <numeric>
+#include <unordered_map>
 #include <utility>
 
 #include "RayTracingScene.hpp"
@@ -419,8 +421,8 @@ constexpr float kMovedDistance = 0.001f;
 constexpr float kMovedCosine = 0.99999f;
 /// Or whose brightness changed by more than this fraction.
 constexpr float kMovedBrightness = 0.01f;
-/// Skinned draws out of view and farther than this, in meters, refit their structure once in so many frames
-/// (ADR-0156).
+/// Skinned draws out of view and farther than this, in meters, take their new pose once in so many frames
+/// (ADR-0156, ADR-0207).
 constexpr float kSkinnedNear = 10.0f;
 constexpr std::uint64_t kSkinnedRefitEvery = 8;
 /// A light that moved farther than this in a frame, in meters, jumped: where it was is dynamic for a while
@@ -739,8 +741,14 @@ core::Result<MeshHandle> MeshPass::CreateMesh(const resources::MeshData& data, c
     for (const resources::Vertex& vertex : data.vertices) {
         radius = std::max(radius, glm::distance(center, vertex.position));
     }
+    std::uint32_t jointCount = 0;
+    for (const resources::SkinWeights& weights : data.skin) {
+        for (const std::uint16_t joint : weights.joints) {
+            jointCount = std::max(jointCount, joint + 1U);
+        }
+    }
     return m_meshes.Insert(
-        {vertices, *indices, skin, structure, vertexCount, indexCount, glm::vec4(center, radius), low.y});
+        {vertices, *indices, skin, structure, vertexCount, indexCount, glm::vec4(center, radius), low.y, jointCount});
 }
 
 std::optional<MeshPass::Geometry> MeshPass::GeometryOf(MeshHandle mesh) const {
@@ -1246,12 +1254,67 @@ core::Result<MeshPass::FrameLights> MeshPass::PrepareLights(FrameSlot& slot, con
                        .emissiveTriangleCount = triangleCount};
 }
 
+namespace {
+
+/// A skeleton's joints this frame and the frame before, each as a hash of their matrices' bits.
+struct Pose {
+    std::uint64_t now = 0;
+    std::uint64_t before = 0;
+};
+
+std::uint64_t HashMatrices(std::span<const glm::mat4> matrices) {
+    // A lane for each of a matrix's words: they do not wait for each other.
+    using Words = std::array<std::uint64_t, sizeof(glm::mat4) / sizeof(std::uint64_t)>;
+    const auto mix = [](std::uint64_t hash, std::uint64_t word) {
+        hash = (hash ^ word) * 0xD6E8FEB86659FD93ULL;
+        return hash ^ (hash >> 32U);
+    };
+    Words lanes{};
+    for (const glm::mat4& matrix : matrices) {
+        const auto words = std::bit_cast<Words>(matrix);
+        for (std::size_t lane = 0; lane < lanes.size(); ++lane) {
+            lanes[lane] = mix(lanes[lane] + 0x9E3779B97F4A7C15ULL, words[lane]);
+        }
+    }
+    std::uint64_t hash = matrices.size();
+    for (const std::uint64_t lane : lanes) {
+        hash = mix(hash, lane);
+    }
+    return hash;
+}
+
+/// The pose of each skeleton, by its first joint.
+std::unordered_map<std::uint32_t, Pose> HashPoses(const SceneView& view,
+                                                  const std::unordered_map<std::uint32_t, std::uint32_t>& skeletons) {
+    DAI_PROFILE_SCOPE("renderer::MeshPass::HashPoses");
+    std::unordered_map<std::uint32_t, Pose> poses;
+    const std::span<const glm::mat4> now(view.jointMatrices);
+    const bool moved = view.previousJointMatrices.size() == now.size();
+    for (const auto& [first, count] : skeletons) {
+        const std::size_t joints = std::min<std::size_t>(count, now.size() - first);
+        const std::uint64_t pose = HashMatrices(now.subspan(first, joints));
+        poses.emplace(
+            first,
+            Pose{pose, moved ? HashMatrices(std::span(view.previousJointMatrices).subspan(first, joints)) : pose});
+    }
+    return poses;
+}
+
+} // namespace
+
 core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& targets) {
     DAI_PROFILE_SCOPE("renderer::MeshPass::Prepare");
     m_prepared = nullptr;
     m_sorted.clear();
     m_skinningJobs.clear();
     m_traced.clear();
+    // Vertices that were to be written and were not hold no pose.
+    m_lastBodies.clear();
+    if (!m_skinningDue) {
+        std::swap(m_lastBodies, m_bodies);
+    }
+    m_bodies.clear();
+    m_skinningDue = false;
     if (!view.camera.has_value()) {
         return {};
     }
@@ -1544,15 +1607,17 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
 
     // Skinned draws get their vertices from the skinning pass, one after the other in m_skinned. A skinned
     // draw needs the skin of its mesh, and joints that the view holds. Otherwise it is rigid.
-    m_skinningJobs.clear();
     std::uint32_t skinnedVertices = 0;
+    // How many joints are read from each first joint: the parts of a body share its skeleton (ADR-0168).
+    std::unordered_map<std::uint32_t, std::uint32_t> skeletons;
     for (SortedDraw& sorted : m_sorted) {
         const DrawItem& draw = view.draws[sorted.draw];
         const Mesh& mesh = m_meshes.Get(draw.mesh);
         if (mesh.skin && draw.firstJoint != kNoJoints && draw.firstJoint < view.jointMatrices.size()) {
             sorted.firstSkinnedVertex = skinnedVertices;
-            m_skinningJobs.push_back({m_device->StorageIndex(mesh.vertices), m_device->StorageIndex(mesh.skin),
-                                      draw.firstJoint, skinnedVertices, mesh.vertexCount});
+            m_bodies.push_back({.mesh = draw.mesh, .id = draw.id, .firstVertex = skinnedVertices});
+            std::uint32_t& joints = skeletons[draw.firstJoint];
+            joints = std::max(joints, mesh.jointCount);
             skinnedVertices += mesh.vertexCount;
         }
     }
@@ -1571,8 +1636,11 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
         m_skinned = created;
         m_previousSkinned = previous;
         m_skinnedCapacity = capacity;
+        m_lastBodies.clear();
     }
+    const std::unordered_map<std::uint32_t, Pose> poses = HashPoses(view, skeletons);
 
+    std::size_t bodies = 0;
     auto* instances = reinterpret_cast<InstanceData*>(m_device->Mapped(slot.instances).data());
     m_traced.clear();
     for (std::size_t index = 0; index < m_sorted.size(); ++index) {
@@ -1606,13 +1674,30 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
                                                       (draw.seenInReflections ? kMaskReflection : 0) |
                                                       (draw.seenByIndirect ? kMaskIndirect : 0));
         if (skinned) {
-            // Skinned draws the camera does not see, away from it, refit their structure once in
-            // kSkinnedRefitEvery frames, each in its turn (ADR-0156): they show only in shadows, reflections and
-            // bounced light, which a pose a few frames old does not betray, and refits were most of the cost of
-            // the house's acceleration structures.
+            // A draw keeps its vertices, and the shape of its structure, while its joints are where they were
+            // (ADR-0207). The order of the draws says which vertices are whose: a draw whose place changed is new.
+            Body& body = m_bodies[bodies];
+            const Body* last = bodies < m_lastBodies.size() ? &m_lastBodies[bodies] : nullptr;
+            ++bodies;
+            const bool kept = last != nullptr && last->mesh == body.mesh && last->id == body.id &&
+                              last->firstVertex == body.firstVertex;
+            // Skinned draws the camera does not see, away from it, take their new pose once in kSkinnedRefitEvery
+            // frames, each in its turn (ADR-0156): they show only in shadows, reflections and bounced light, which a
+            // pose a few frames old does not betray, and refits were most of the cost of the house's acceleration
+            // structures.
             const glm::vec3 offset = glm::vec3(draw.world[3]) - cameraPosition;
             const bool near = glm::dot(offset, offset) < kSkinnedNear * kSkinnedNear;
-            traced.refit = sorted.inView || near || (m_preparedFrames + draw.id) % kSkinnedRefitEvery == 0;
+            const bool due = !kept || sorted.inView || near || (m_preparedFrames + draw.id) % kSkinnedRefitEvery == 0;
+            const Pose& pose = poses.at(draw.firstJoint);
+            traced.refit = due && (!kept || last->pose != pose.now);
+            // The frame after it stops, only where it was changes: motion vectors read it, rays do not.
+            const bool posed = traced.refit || (due && last->previousPose != pose.before);
+            body.pose = posed ? pose.now : last->pose;
+            body.previousPose = posed ? pose.before : last->previousPose;
+            if (posed) {
+                m_skinningJobs.push_back({m_device->StorageIndex(mesh.vertices), m_device->StorageIndex(mesh.skin),
+                                          draw.firstJoint, body.firstVertex, mesh.vertexCount, draw.mesh});
+            }
             traced.skinned = {.vertices = m_skinned,
                               .vertexOffset = std::uint64_t{sorted.firstSkinnedVertex} * sizeof(resources::Vertex),
                               .vertexStride = sizeof(resources::Vertex),
@@ -1633,7 +1718,10 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
     frame.emissiveTriangleCount = frameLights.emissiveTriangleCount;
     std::memcpy(m_device->Mapped(slot.frame).data(), &frame, sizeof(frame));
     m_counts = {.draws = static_cast<std::uint32_t>(view.draws.size()),
-                .lights = static_cast<std::uint32_t>(view.lights.size()) + frameLights.emissiveTriangleCount};
+                .lights = static_cast<std::uint32_t>(view.lights.size()) + frameLights.emissiveTriangleCount,
+                .skinnedDraws = static_cast<std::uint32_t>(m_bodies.size()),
+                .posedDraws = static_cast<std::uint32_t>(m_skinningJobs.size())};
+    m_skinningDue = !m_skinningJobs.empty();
     m_hasGlass = false;
     m_hasSkin = false;
     ++m_preparedFrames;
@@ -1679,12 +1767,10 @@ void MeshPass::AddSkinning(RenderGraph& graph) {
     PassDesc desc{.name = "Skinning",
                   .buffers = {{m_skinned, rhi::Access::ComputeShaderWrite},
                               {m_previousSkinned, rhi::Access::ComputeShaderWrite}}};
-    for (const SortedDraw& sorted : m_sorted) {
-        if (sorted.firstSkinnedVertex != kNotSkinned) {
-            const Mesh& mesh = m_meshes.Get(sorted.mesh);
-            desc.buffers.push_back({mesh.vertices, rhi::Access::ComputeShaderRead});
-            desc.buffers.push_back({mesh.skin, rhi::Access::ComputeShaderRead});
-        }
+    for (const SkinningJob& job : m_skinningJobs) {
+        const Mesh& mesh = m_meshes.Get(job.mesh);
+        desc.buffers.push_back({mesh.vertices, rhi::Access::ComputeShaderRead});
+        desc.buffers.push_back({mesh.skin, rhi::Access::ComputeShaderRead});
     }
     graph.AddPass(std::move(desc), [this](rhi::CommandList& commands) {
         DAI_PROFILE_SCOPE("renderer::MeshPass::Skinning");
@@ -1698,6 +1784,7 @@ void MeshPass::AddSkinning(RenderGraph& graph) {
                                                 job.vertexCount, m_jointCount, previousTarget});
             commands.Dispatch((job.vertexCount + kSkinningGroupSize - 1) / kSkinningGroupSize);
         }
+        m_skinningDue = false;
     });
 }
 

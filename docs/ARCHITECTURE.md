@@ -149,7 +149,7 @@ flowchart LR
     A["Animator<br/>on the model's root"] -->|"samples and blends clips"| L["LocalTransform<br/>of joint entities"]
     L -->|"PropagateTransforms"| W["WorldTransform"]
     W -->|"ExtractScene"| J["jointMatrices:<br/>world × inverse bind"]
-    J --> V["Skinning pass, compute:<br/>four joints per vertex,<br/>by weight, once per frame"]
+    J --> V["Skinning pass, compute:<br/>four joints per vertex,<br/>by weight, when the pose changed"]
     V --> D["Skinned vertices<br/>drawn by every pass,<br/>traced by rays"]
 ```
 
@@ -383,7 +383,7 @@ A merge into `main` that raises the version runs the Release workflow (ADR-0200)
 - Reflections show no glass, and shadows and indirect light go through glass untinted. Glass is smooth, and blurred reflections of metals are dark: the cache holds diffuse light only.
 - Sound meets the level's static geometry as one mesh, made again when geometry is added (ADR-0168), and its doors as meshes that move; nothing is traced for a sound faded out by its distance. Reverb and the paths around corners come from a worker thread, a fraction of a second behind the listener.
 - Volumes are read at startup and cannot change during play.
-- Joint matrices are computed and uploaded for every skeleton, once whatever the number of its parts (ADR-0168), even out of view; every skinned mesh is skinned and its acceleration structure refitted each frame, wherever it is. Collisions use the bind pose of skinned meshes.
+- Joint matrices are computed and uploaded for every skeleton, once whatever the number of its parts (ADR-0168), even out of view; a skinned mesh whose joints moved is skinned and its acceleration structure refitted, each frame in view or within 10 m, one frame in eight elsewhere (ADR-0156, ADR-0207). Collisions use the bind pose of skinned meshes.
 - Nothing culls: every `DrawItem` is drawn.
 - There are no text input events, so ImGui text fields do not work.
 - Creating a model's GPU objects still happens on the main thread: about 10 ms for the Factory level in Release, which is less than a frame at 60 Hz but more than one at 144 Hz.
