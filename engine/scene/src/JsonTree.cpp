@@ -87,7 +87,11 @@ core::Result<Json> FromSimdjson(simdjson::dom::element element) {
     case simdjson::dom::element_type::UINT64:
         return Json{static_cast<double>(element.get_uint64().value_unsafe())};
     case simdjson::dom::element_type::DOUBLE:
-        return Json{element.get_double().value_unsafe()};
+        if (const double number = element.get_double().value_unsafe(); Fits(number)) {
+            return Json{number};
+        }
+        return core::MakeError(core::ErrorCode::ParseError, "scene",
+                               std::format("A number is out of range: from {} to {}", -kLargestNumber, kLargestNumber));
     case simdjson::dom::element_type::STRING:
         return Json{std::string(element.get_string().value_unsafe())};
     case simdjson::dom::element_type::BOOL:

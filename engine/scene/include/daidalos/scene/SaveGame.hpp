@@ -58,6 +58,9 @@ public:
     /// The keys that start with a prefix, in order.
     [[nodiscard]] std::vector<std::string> Keys(std::string_view prefix = {}) const;
 
+    /// Every value as text, by its key.
+    [[nodiscard]] const std::map<std::string, std::string, std::less<>>& Values() const { return m_values; }
+
     /// The keys nothing asked for since it was read: what a load found no place for (ADR-0204).
     [[nodiscard]] std::vector<std::string> Unread() const;
 

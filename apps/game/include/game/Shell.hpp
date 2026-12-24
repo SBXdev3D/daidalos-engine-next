@@ -10,6 +10,7 @@
 #include <daidalos/input/ActionMap.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/SaveGame.hpp>
 #include <daidalos/scene/Scene.hpp>
 #include <daidalos/ui/Canvas.hpp>
 #include <daidalos/ui/Context.hpp>
@@ -135,6 +136,8 @@ public:
                                                             const std::filesystem::path& /*file*/) {
         return {};
     }
+    /// The game's values as a save keeps them, for comparing two runs (ADR-0205). Changes nothing.
+    virtual void DescribeState(daidalos::scene::Scene& /*scene*/, daidalos::scene::SaveData& /*state*/) {}
     /// Whether the game is over, for its end screen.
     [[nodiscard]] virtual Ending CheckEnd(daidalos::scene::Scene& /*scene*/) { return Ending::None; }
     /// Where photo mode starts, if the player can take one now; the game hides what should not be in it.
@@ -199,6 +202,7 @@ public:
 
     daidalos::core::Result<void> OnStart(daidalos::app::Application& app) override;
     void OnUpdate(daidalos::app::Application& app, const daidalos::core::FrameTime& time) override;
+    void OnDescribeState(daidalos::app::Application& app, daidalos::app::RunState& state) override;
     void OnStop(daidalos::app::Application& app) override;
 
     /// Why the game stopped, if it failed.

@@ -188,6 +188,7 @@ public:
     core::Result<void> Save(scene::Scene& scene, const std::filesystem::path& file) override {
         return m_factory->Save(scene, file);
     }
+    void DescribeState(scene::Scene& scene, scene::SaveData& state) override { m_factory->DescribeState(scene, state); }
     [[nodiscard]] game::Ending CheckEnd(scene::Scene& scene) override { return m_factory->CheckEnd(scene); }
     [[nodiscard]] std::optional<game::PhotoSubject> Photograph(scene::Scene& scene) override {
         return m_factory->Photograph(scene);

@@ -564,3 +564,16 @@ TEST(LevelFileTest, ALevelWithABrokenTransformIsNotSaved) {
     EXPECT_EQ(*kept, good);
     std::filesystem::remove(file);
 }
+
+TEST(LevelFileTest, ANumberTooLargeForTheEngineIsRefused) {
+    // As a float it would be infinite, and the level saved again a file that cannot be read (ADR-0205).
+    const auto level = [](std::string_view x) {
+        return std::format(R"({{"format": "daidalos-level", "version": 1, "entities": [
+            {{"id": 1, "name": "Lamp", "transform": {{"translation": [{}, 0, 0]}}}}]}})",
+                           x);
+    };
+    EXPECT_TRUE(scene::ParseLevel(level("1000")).has_value());
+    const core::Result<scene::Level> refused = scene::ParseLevel(level("1e39"));
+    ASSERT_FALSE(refused.has_value());
+    EXPECT_NE(refused.error().message.find("out of range"), std::string::npos) << refused.error().message;
+}

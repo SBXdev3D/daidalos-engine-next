@@ -143,6 +143,7 @@ Decided in ADR-0006. Tested by: `tests/unit/ecs`.
 - Physics uses the same axes and units as section 5.
 - Ownership of the transform: dynamic bodies are written by physics into ECS; kinematic bodies are written by ECS into physics; static bodies are set once on creation.
 - **Physics bodies accept only uniform scale.** Non-uniform scale is baked into the collider shape when it is created. A body whose parent chain has non-uniform scale triggers `DAI_ASSERT`.
+- What happens in a game by chance comes from a generator seeded with `scene::Scene::NextSeed`, never from `std::random_device` or the clock (ADR-0205): a recorded run is then the same when played again. Work that ends on another thread must not change the game at the frame it happens to end.
 - The simulation runs at a fixed 60 Hz step; rendering interpolates with the accumulator's remaining fraction.
 
 ## 8. Asset paths

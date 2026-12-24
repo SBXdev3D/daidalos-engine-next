@@ -6,6 +6,7 @@
 
 #include <daidalos/audio/Audio.hpp>
 #include <daidalos/core/FrameTimer.hpp>
+#include <daidalos/core/Random.hpp>
 #include <daidalos/ecs/Schedule.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/navigation/NavMesh.hpp>
@@ -175,6 +176,11 @@ public:
     void ShowCaption(Caption caption);
     [[nodiscard]] std::span<const Caption> Captions() const { return m_captions; }
     static constexpr std::size_t kMaxCaptions = 4;
+    /// Where everything that happens by chance in this scene comes from (ADR-0205): the same seed, given before its
+    /// level is built, gives the same run. Without one, it is the machine's chance.
+    void Seed(std::uint32_t seed) { m_seeds = core::SeedSequence(seed); }
+    /// The seed of one more generator, for what a game draws.
+    [[nodiscard]] std::uint32_t NextSeed() { return m_seeds.Next(); }
     /// How much the camera shakes, from 0 (not at all) to 1 (ADR-0075): an accessibility setting.
     void SetShakeScale(float scale) { m_shakeScale = std::clamp(scale, 0.0f, 1.0f); }
     [[nodiscard]] float ShakeScale() const { return m_shakeScale; }
@@ -294,6 +300,7 @@ private:
     };
     std::deque<TransientDecal> m_transientDecals;
     std::deque<renderer::Ripple> m_ripples;
+    core::SeedSequence m_seeds{core::ChanceSeed()};
     std::uint32_t m_decalSeed = 0x9e3779b9U;
     /// From 0 to 1, the next of the decals' own numbers.
     [[nodiscard]] float DecalRandom();

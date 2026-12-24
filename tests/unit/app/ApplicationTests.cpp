@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <daidalos/app/Application.hpp>
+#include <daidalos/core/Random.hpp>
 #include <daidalos/platform/CrashHandler.hpp>
 
 #include <SDL3/SDL_events.h>
@@ -11,6 +12,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -471,4 +473,159 @@ TEST(ApplicationRendering, DriverWithoutVulkanStopsTheStartupWithAnError) {
     ASSERT_FALSE(result.has_value());
     EXPECT_FALSE(result.error().message.empty());
     EXPECT_TRUE(handler.calls.empty()); // The handler never starts.
+}
+
+namespace {
+
+// A small game: a place that the keys, the time and chance move. It begins a run on its second frame, as one does whose
+// level takes time to load.
+class PlayedHandler : public app::IApplicationHandler {
+public:
+    void OnUpdate(Application& app, const core::FrameTime& time) override {
+        ++m_updates;
+        if (m_updates == beginsAt) {
+            const app::RecordedRun* run = app.RunToPlay();
+            const std::uint32_t seed = run != nullptr ? run->start.seed : core::ChanceSeed();
+            m_seeds = core::SeedSequence(seed);
+            app.BeginRun({.game = "test", .version = "1", .seed = seed});
+            EXPECT_EQ(app.RunPending(), run != nullptr || records);
+            return;
+        }
+        if (m_updates < beginsAt) {
+            return;
+        }
+        const std::uint32_t frame = m_updates - beginsAt;
+        if (keys && frame == 3) {
+            PushKey(SDL_EVENT_KEY_DOWN);
+        } else if (keys && frame == 20) {
+            PushKey(SDL_EVENT_KEY_UP);
+        }
+        place += time.delta.count() * (app.Input().IsDown(platform::Key::W) ? 100.0 : 1.0);
+        place += static_cast<double>(m_seeds.Next() % 1000) / 1000.0;
+        steps += time.fixedSteps;
+        held += app.Input().IsDown(platform::Key::W) ? 1U : 0U;
+        if (jolt && frame == 30) {
+            place += 1.0;
+        }
+        if (frame == quitAt) {
+            app.RequestQuit();
+        }
+    }
+
+    void OnDescribeState(Application& /*app*/, app::RunState& state) override {
+        state.emplace("place", std::format("{}", place));
+        state.emplace("steps", std::format("{}", steps));
+    }
+
+    static void PushKey(SDL_EventType type) {
+        SDL_Event event{};
+        event.type = type;
+        event.key.scancode = SDL_SCANCODE_W;
+        ASSERT_TRUE(SDL_PushEvent(&event));
+    }
+
+    std::uint32_t beginsAt = 2;
+    std::uint32_t quitAt = 200;
+    bool records = true;
+    bool keys = false;
+    bool jolt = false;
+    double place = 0.0;
+    std::uint32_t steps = 0;
+    std::uint32_t held = 0;
+
+private:
+    std::uint32_t m_updates = 0;
+    core::SeedSequence m_seeds{0};
+};
+
+class RunsTest : public ApplicationTest {
+protected:
+    RunsTest() { std::filesystem::remove(m_file); }
+
+    /// Plays the game into the file.
+    void Record(PlayedHandler& handler) {
+        ApplicationConfig config = m_config;
+        config.arguments = {"+run.record", m_file.string(), "+input.mouse_sensitivity", "0.125"};
+        // Each frame is several fixed steps long, so that a second of the game's is a few frames.
+        config.frameTimer.fixedStep = core::Seconds(1e-5);
+        Application app(config);
+        const core::Result<void> result = app.Run(handler);
+        ASSERT_TRUE(result.has_value()) << core::Format(result.error());
+    }
+
+    /// Plays the file again; the game would go on for much longer.
+    void Play(PlayedHandler& handler, std::uint32_t beginsAt) {
+        handler.beginsAt = beginsAt;
+        handler.quitAt = 100000;
+        ApplicationConfig config = m_config;
+        config.arguments = {"+run.play", m_file.string(), "+run.play_quit", "true", "+input.mouse_sensitivity", "3"};
+        config.frameTimer.fixedStep = core::Seconds(1e-5);
+        Application app(config);
+        const core::Result<void> result = app.Run(handler);
+        ASSERT_TRUE(result.has_value()) << core::Format(result.error());
+        EXPECT_FLOAT_EQ(app.MouseSensitivity(), 0.125f) << "The recorded settings are the run's";
+    }
+
+    std::filesystem::path m_file = std::filesystem::path(DAI_TEST_OUTPUT_DIR) / "played.run";
+};
+
+} // namespace
+
+TEST_F(RunsTest, ARunPlayedAgainIsTheSame) {
+    PlayedHandler recorded;
+    recorded.keys = true;
+    Record(recorded);
+    EXPECT_GT(recorded.held, 0U);
+
+    PlayedHandler played;
+    Play(played, 9);
+    // To the last bit, though its frames took other times and it began later.
+    EXPECT_EQ(played.place, recorded.place);
+    EXPECT_EQ(played.steps, recorded.steps);
+    EXPECT_EQ(played.held, recorded.held);
+    EXPECT_TRUE(m_sink.warnings.empty()) << m_sink.warnings.front();
+}
+
+TEST_F(RunsTest, ARunThatIsNotTheSameSaysWhatDiffersAndWhen) {
+    PlayedHandler recorded;
+    Record(recorded);
+    PlayedHandler played;
+    played.jolt = true;
+    Play(played, 2);
+    ASSERT_GE(m_sink.warnings.size(), 2U);
+    EXPECT_NE(m_sink.warnings.front().find("place: recorded"), std::string::npos) << m_sink.warnings.front();
+    EXPECT_EQ(m_sink.warnings.front().find("steps"), std::string::npos) << "What is the same is not named";
+    EXPECT_NE(m_sink.warnings.back().find("not the same run"), std::string::npos) << m_sink.warnings.back();
+}
+
+TEST_F(RunsTest, WithoutASettingNoRunBegins) {
+    PlayedHandler handler;
+    handler.records = false;
+    handler.quitAt = 5;
+    Application app(m_config);
+    ASSERT_TRUE(app.Run(handler).has_value());
+    EXPECT_FALSE(std::filesystem::exists(m_file));
+}
+
+TEST_F(RunsTest, AFileThatIsNotARunStopsTheStart) {
+    m_config.arguments = {"+run.play", (m_file.parent_path() / "none.run").string()};
+    Application app(m_config);
+    EXPECT_FALSE(app.Run(m_handler).has_value());
+    EXPECT_TRUE(m_handler.calls.empty());
+    ExpectEverythingStopped();
+}
+
+TEST_F(RunsTest, ARunsSettingsAreNotSavedAsThePlayers) {
+    PlayedHandler recorded;
+    Record(recorded);
+    m_config.userConfigFile = m_file.parent_path() / "player.cfg";
+    std::filesystem::remove(m_config.userConfigFile);
+    m_config.arguments = {"+run.play", m_file.string()};
+    m_handler.onUpdate = [](Application& app, const core::FrameTime&) {
+        ASSERT_TRUE(app.ChangeSetting("input.mouse_sensitivity", "0.5").has_value());
+        ASSERT_TRUE(app.SaveSettings().has_value());
+    };
+    Application app(m_config);
+    ASSERT_TRUE(app.Run(m_handler).has_value());
+    EXPECT_FALSE(std::filesystem::exists(m_config.userConfigFile));
 }

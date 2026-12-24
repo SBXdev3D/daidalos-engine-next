@@ -182,7 +182,7 @@ struct SoundBank {
     std::vector<audio::ClipHandle> thunder;
     float ladderDistance = 0.0f;
     std::size_t lastStep = 0;
-    std::minstd_rand random{std::random_device{}()};
+    std::minstd_rand random;
 };
 
 /// A light fixture that turns around the vertical axis.
@@ -258,6 +258,7 @@ ParticleEffects LoadParticleEffects(scene::Scene& scene) {
 SoundBank LoadSounds(scene::Scene& scene) {
     const auto start = std::chrono::steady_clock::now();
     SoundBank bank;
+    bank.random.seed(scene.NextSeed());
     for (const auto& [surface, count] : kStepSounds) {
         for (int n = 1; n <= count; ++n) {
             bank.surfaceSteps[std::string(surface)].push_back(
@@ -634,14 +635,13 @@ std::string_view GroundSurface(scene::Scene& scene, ecs::Entity entity, const Pl
 
 } // namespace
 
-core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& file) {
+core::Result<void> KeepGame(scene::Scene& scene, scene::SaveData& data) {
     ecs::World& world = scene.World();
     ecs::Entity playerEntity;
     world.Each<Player>([&playerEntity](ecs::Entity entity, const Player&) { playerEntity = entity; });
     if (playerEntity.IsNull()) {
         return core::MakeError(core::ErrorCode::InvalidState, "sandbox", "No player to save");
     }
-    scene::SaveData data;
     if (const scene::LevelSaves* level = world.TryGet<scene::LevelSaves>(playerEntity)) {
         scene::PutLevel(data, *level);
     }
@@ -678,6 +678,12 @@ core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& fi
     }
     game::SaveInteractables(scene, data);
     SaveZombies(scene, data);
+    return {};
+}
+
+core::Result<void> SaveGame(scene::Scene& scene, const std::filesystem::path& file) {
+    scene::SaveData data;
+    DAI_TRY(KeepGame(scene, data));
     return scene::WriteSave(file, data);
 }
 
@@ -1329,7 +1335,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     scene.LoadPhysicsSounds("Shared/Sounds/Physics", EffectPath("dust_puff"));
     // After the level's tags are listed: the weapons have tagged nodes too, which are not the level's.
     SetUpCombat(scene, playerEntity, options.voice);
-    std::minstd_rand random{std::random_device{}()};
+    std::minstd_rand random{scene.NextSeed()};
     // What a saved game knows them by (ADR-0072), named in the order of the level's things.
     game::SaveNames names;
     game::InteractableBuilder things(scene, world.Get<Player>(playerEntity), names, surfaces, tagged,

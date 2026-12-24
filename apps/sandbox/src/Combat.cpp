@@ -296,7 +296,7 @@ struct Arsenal {
     ecs::Entity barrelSmoke;
     /// Whether each weapon shows its action held open on an empty magazine (ADR-0177), by its "empty" clip.
     std::array<bool, kWeaponKinds> open{};
-    std::minstd_rand random{std::random_device{}()};
+    std::minstd_rand random;
 };
 
 float Random(std::minstd_rand& random, float low, float high) {
@@ -1692,6 +1692,7 @@ ecs::Entity HoldWeaponAs(scene::Scene& scene, ecs::Entity playerEntity, WeaponKi
 void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, std::string_view voice) {
     ecs::World& world = scene.World();
     Arsenal arsenal;
+    arsenal.random.seed(scene.NextSeed());
     for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
         arsenal.fire[kind] = LoadSound(scene, kWeapons[kind].fireSound);
         arsenal.reload[kind] = LoadSound(scene, kWeapons[kind].reloadSound);

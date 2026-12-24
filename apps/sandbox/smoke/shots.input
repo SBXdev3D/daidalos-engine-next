@@ -1,0 +1,16 @@
+# A run through the factory with shots (ADR-0205), recorded by sandbox.smoke.record and played again by
+# sandbox.smoke.again. Seconds, then down, up or tap and a control, or look and the mouse's counts.
+0.2 down W
+2.5 up W
+2.6 down MouseRight      # the sights
+3.0 down MouseLeft       # held longer than a slow frame, which would miss a tap
+3.3 up MouseLeft
+3.4 look 300 0 0.5       # a look round, and shots into the room
+4.0 down MouseLeft
+4.3 up MouseLeft
+4.6 down MouseLeft
+4.9 up MouseLeft
+5.0 up MouseRight
+5.2 down W
+9.0 up W
+10.0 look 0 0            # the end

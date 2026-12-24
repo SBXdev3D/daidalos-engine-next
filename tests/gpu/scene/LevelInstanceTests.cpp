@@ -6,15 +6,20 @@
 #include <daidalos/platform/Platform.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/RunState.hpp>
 #include <daidalos/scene/SaveGame.hpp>
 #include <daidalos/scene/Scene.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <format>
+#include <functional>
+#include <map>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "GpuRequirement.hpp"
@@ -548,4 +553,35 @@ TEST_F(LevelInstanceTest, AMasslessBodyIsAStaticBoxWhereItsEntityIs) {
         << "Nothing moves it";
     m_instance->Destroy(1);
     EXPECT_EQ(m_scene->Physics().BodyCount(), bodies);
+}
+
+TEST_F(LevelInstanceTest, AStateNamesWhatMovedAndNothingElse) {
+    // ADR-0205: what two runs are compared by.
+    Level level;
+    level.entities = {LevelEntity{.id = 1, .name = "Moved"}, LevelEntity{.id = 2, .name = "Left"}};
+    m_instance->Build(level);
+    ecs::World& world = m_scene->World();
+    world.Add<scene::SaveKey>(m_instance->Find(1), scene::SaveKey{"Moved"});
+    const ecs::Entity hand = world.Create();
+    world.Add<ecs::LocalTransform>(hand, ecs::LocalTransform{});
+    ASSERT_TRUE(world.SetParent(hand, m_instance->Find(1)).has_value());
+    const auto changed = [&] {
+        static std::map<std::string, std::string, std::less<>> before;
+        std::map<std::string, std::string, std::less<>> now;
+        scene::DescribeState(*m_scene, now);
+        std::vector<std::string> names;
+        for (const auto& [name, value] : now) {
+            if (before[name] != value) {
+                names.push_back(name.substr(name.rfind('.') + 1));
+            }
+        }
+        before = now;
+        return names;
+    };
+    EXPECT_GE(changed().size(), 2U);
+    EXPECT_TRUE(changed().empty()) << "The same scene is the same state";
+    // As little as a float can move, and by what is under it: a creature's bone is the creature's.
+    float& x = world.Get<ecs::LocalTransform>(hand).translation.x;
+    x = std::nextafter(x, 1.0f);
+    EXPECT_EQ(changed(), std::vector<std::string>{"Moved"});
 }

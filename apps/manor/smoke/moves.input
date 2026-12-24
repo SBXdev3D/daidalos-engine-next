@@ -11,10 +11,13 @@
 4.8 up C
 5.2 look 400 -40 0.4     # a look round
 5.8 down MouseRight      # the sights
-6.4 tap MouseLeft        # two shots from the eye
-6.9 tap MouseLeft
-7.3 up MouseRight
-7.6 tap MouseLeft        # one from the hip
-8.0 tap R                # a reload
+6.4 down MouseLeft       # two shots from the eye, each held longer than a slow frame, which would miss a tap
+6.7 up MouseLeft
+7.0 down MouseLeft
+7.3 up MouseLeft
+7.4 up MouseRight
+7.6 down MouseLeft       # one from the hip
+7.9 up MouseLeft
+8.2 tap R                # a reload
 9.8 tap X                # the quick turn
 10.4 look 0 0            # the end

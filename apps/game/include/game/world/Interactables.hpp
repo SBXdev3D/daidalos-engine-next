@@ -189,7 +189,7 @@ struct InteractionSounds {
     /// A switch on a wall.
     daidalos::audio::ClipHandle click;
     std::array<daidalos::audio::ClipHandle, kPickupKinds> pickups;
-    std::minstd_rand random{std::random_device{}()};
+    std::minstd_rand random;
 };
 /// Loads them from a directory under the assets, which ends in a slash. One that is missing is not heard: a game can be
 /// played without it.

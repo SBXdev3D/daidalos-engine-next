@@ -25,6 +25,8 @@
 #include <utility>
 #include <vector>
 
+#include "JsonTree.hpp"
+
 namespace daidalos::scene {
 
 namespace {
@@ -45,7 +47,7 @@ public:
 
     [[nodiscard]] core::Result<float> Number(Element value, std::string_view key) const {
         double number = 0.0;
-        if (value.get_double().get(number) != simdjson::SUCCESS) {
+        if (value.get_double().get(number) != simdjson::SUCCESS || !detail::Fits(number)) {
             return Invalid(key, "must be a number");
         }
         return static_cast<float>(number);

@@ -370,6 +370,11 @@ public:
         return sandbox::SaveGame(scene, file);
     }
 
+    void DescribeState(scene::Scene& scene, scene::SaveData& state) override {
+        // Without a player there is nothing of the game's to say.
+        (void)sandbox::KeepGame(scene, state);
+    }
+
     /// Death, or the last zombie's, or the way out.
     [[nodiscard]] game::Ending CheckEnd(scene::Scene& scene) override {
         const sandbox::Player* player = FindPlayer(scene);
@@ -727,6 +732,7 @@ public:
 
     core::Result<void> OnStart(app::Application& app) override { return m_shell.OnStart(app); }
     void OnUpdate(app::Application& app, const core::FrameTime& time) override { m_shell.OnUpdate(app, time); }
+    void OnDescribeState(app::Application& app, app::RunState& state) override { m_shell.OnDescribeState(app, state); }
     void OnStop(app::Application& app) override { m_shell.OnStop(app); }
     [[nodiscard]] const std::optional<core::Error>& Failure() const override { return m_shell.Failure(); }
 

@@ -22,6 +22,13 @@ namespace daidalos::scene::detail {
 
 // A JSON value, read from a file or about to be written. Objects keep their keys sorted, which is the
 // order they are written in.
+/// The largest number a file may hold, either side of 0. Past what a float holds it would be infinite, which no file
+/// can write back, and short of that its square would be.
+inline constexpr double kLargestNumber = 1e18;
+[[nodiscard]] constexpr bool Fits(double number) {
+    return number >= -kLargestNumber && number <= kLargestNumber;
+}
+
 struct Json;
 using JsonArray = std::vector<Json>;
 using JsonObject = std::map<std::string, Json, std::less<>>;
