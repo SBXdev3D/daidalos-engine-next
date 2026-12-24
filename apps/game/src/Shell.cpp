@@ -119,6 +119,15 @@ struct Shell::State {
                                                   "Start a new game on this difficulty once the level is there, as "
                                                   "the menu does when asked, which no input does in a test")
                              .Get();
+        if (const std::int64_t seed = cvars
+                                          .Obtain<std::int64_t>(Setting("seed"), 0,
+                                                                "What the level draws by chance follows from this "
+                                                                "number, for a test that is to go the same way each "
+                                                                "time (ADR-0205); 0 draws one")
+                                          .Get();
+            seed > 0) {
+            runSeed = static_cast<std::uint32_t>(seed);
+        }
         // Where the saves go, when not beside the executable: a test's or a film's own, away from the player's.
         SaveRoot() = cvars
                          .Obtain<std::string>("game.save_directory", "",

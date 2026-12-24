@@ -18,12 +18,15 @@ namespace daidalos::navigation {
 
 /// Who walks the mesh, and how fine the mesh is (ADR-0069). Meters and degrees.
 struct NavConfig {
-    /// The voxels the geometry is cut into, across and up.
-    float cellSize = 0.2f;
+    /// The voxels the geometry is cut into, across and up. A quarter of the walker's radius, which is rounded up to
+    /// whole ones: with cells of 0.2 m nothing was left of a doorway of 1.1 m, and nobody could go through (ADR-0209).
+    float cellSize = 0.08f;
     float cellHeight = 0.1f;
     /// The walker: how tall, how wide, how high a step it climbs, how steep a slope it walks.
+    /// A little narrower than the bodies of 0.35 m, which slide along what they graze: a chair in a corridor leaves
+    /// room to pass, as it does for a player.
     float agentHeight = 1.8f;
-    float agentRadius = 0.35f;
+    float agentRadius = 0.3f;
     float agentClimb = 0.45f;
     float maxSlope = 45.0f;
 };

@@ -1376,7 +1376,16 @@ core::Result<void> Application::CreateDebugOverlay() {
     return {};
 }
 
-void Application::RenderFrame(IApplicationHandler& handler) {
+void Application::SetUnwatched(double frameSeconds, std::uint32_t drawnEvery) {
+    m_unwatchedSeconds = std::max(frameSeconds, 0.0);
+    m_drawnEvery = m_unwatchedSeconds > 0.0 ? std::max(drawnEvery, 1U) : 1U;
+    m_undrawn = 0;
+    if (m_unwatchedSeconds <= 0.0 && m_currentScene) {
+        m_currentScene->Sounds().SetFixedStep(std::nullopt);
+    }
+}
+
+void Application::FillView() {
     m_scene.camera.reset();
     m_scene.draws.clear();
     m_scene.atmosphere = {};
@@ -1394,6 +1403,17 @@ void Application::RenderFrame(IApplicationHandler& handler) {
         }
         m_currentScene->Extract(m_scene);
     }
+}
+
+void Application::SkipFrame() {
+    FillView();
+#if DAI_DEV_TOOLS
+    m_debugUi->EndFrame();
+#endif
+}
+
+void Application::RenderFrame(IApplicationHandler& handler) {
+    FillView();
     handler.OnRender(*this, m_scene);
 
     renderer::OverlayRecorder overlay;
@@ -1506,6 +1526,9 @@ void Application::MainLoop(IApplicationHandler& handler) {
                     }
                 }
             }
+            if (m_inputSource && !m_runToPlay.has_value()) {
+                m_inputSource(played, m_window->Id(), events);
+            }
             if (replayed != nullptr) {
                 for (const platform::Event& event : replayed->events) {
                     m_input.Process(event);
@@ -1575,9 +1598,10 @@ void Application::MainLoop(IApplicationHandler& handler) {
 
         const auto now = std::chrono::steady_clock::now();
         // A recording's frames each stand for the same time, however long they take (ADR-0123).
-        const core::Seconds elapsed = replayed != nullptr       ? core::Seconds(replayed->delta)
-                                      : m_recording.has_value() ? core::Seconds(1.0 / m_recording->fps)
-                                                                : std::max(core::Seconds(now - previous), {});
+        const core::Seconds elapsed = replayed != nullptr        ? core::Seconds(replayed->delta)
+                                      : m_recording.has_value()  ? core::Seconds(1.0 / m_recording->fps)
+                                      : m_unwatchedSeconds > 0.0 ? core::Seconds(m_unwatchedSeconds)
+                                                                 : std::max(core::Seconds(now - previous), {});
         const core::FrameTime time = timer.Advance(elapsed);
         if (m_runWriter.has_value()) {
             m_runWriter->Frame(m_runKept, elapsed.count());
@@ -1589,6 +1613,8 @@ void Application::MainLoop(IApplicationHandler& handler) {
         TakeTimes();
         if (m_recording.has_value() && m_currentScene) {
             m_currentScene->Sounds().SetFixedStep(static_cast<float>(1.0 / m_recording->fps));
+        } else if (m_unwatchedSeconds > 0.0 && m_currentScene) {
+            m_currentScene->Sounds().SetFixedStep(static_cast<float>(m_unwatchedSeconds));
         }
 
         // What the frame's parts take, for the frame log (ADR-0168).
@@ -1639,7 +1665,10 @@ void Application::MainLoop(IApplicationHandler& handler) {
             m_devTools->Draw(time);
         }
 #endif
-        if (m_renderer.has_value()) {
+        if (m_renderer.has_value() && !m_recording.has_value() && ++m_undrawn < m_drawnEvery) {
+            SkipFrame();
+        } else if (m_renderer.has_value()) {
+            m_undrawn = 0;
             DAI_PROFILE_SCOPE("Render");
             const auto renderStart = std::chrono::steady_clock::now();
             RecordFrame();

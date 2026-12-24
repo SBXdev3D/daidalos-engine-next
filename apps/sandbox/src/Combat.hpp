@@ -102,6 +102,10 @@ void FireCueShots(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
 /// and comes for the player.
 void WakeZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, std::string_view name);
 
+/// The dead that are up within so many metres of a place, on its floor, fall at once, as if shot (ADR-0209): the bot
+/// walks the house, and does not fight for it.
+void FellZombies(daidalos::scene::Scene& scene, const glm::vec3& place, float within);
+
 /// The house sends one of its dead (ADR-0196): the nearest that idles out of her sight (unseen says what is), from
 /// kSentFrom to within meters of her, goes to where she is as to a noise it heard. Whether one was sent.
 bool SendZombie(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, float within,

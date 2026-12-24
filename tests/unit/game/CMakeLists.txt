@@ -14,9 +14,11 @@ dai_add_test(NAME daidalos_game_tests
         InterfaceTests.cpp
         InventoryTests.cpp
         MapTests.cpp
+        PlaytestTests.cpp
         PuzzlesTests.cpp
         SavesTests.cpp
         UseTests.cpp
+        WalkerTests.cpp
     DEPS
         game)
 target_compile_definitions(daidalos_game_tests PRIVATE DAI_PROJECT_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")

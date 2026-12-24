@@ -210,6 +210,10 @@ struct Player : game::Carrier {
     float recoil = 0.0f;
     /// Seconds since the last shot: the weapon in hand kicks back, and settles.
     float sinceShot = 10.0f;
+    /// Shots fired in this level, for what a playtest leaves (ADR-0209).
+    int shots = 0;
+    /// Nothing hurts them: the bot plays (ADR-0209).
+    bool unharmed = false;
     int kills = 0;
     int zombieCount = 0;
     /// The player reached the way out: a sequence's "exit" event (ADR-0084).

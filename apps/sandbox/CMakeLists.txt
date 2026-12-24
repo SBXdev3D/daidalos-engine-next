@@ -4,6 +4,8 @@ add_library(sandbox_game STATIC
     src/AimAssist.hpp
     src/Balance.cpp
     src/Balance.hpp
+    src/Bot.cpp
+    src/Bot.hpp
     src/Breeds.cpp
     src/Breeds.hpp
     src/Combat.cpp

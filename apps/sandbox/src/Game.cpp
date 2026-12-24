@@ -18,6 +18,7 @@
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
 
+#include <game/Playtest.hpp>
 #include <game/Shell.hpp>
 #include <game/world/FilesScreen.hpp>
 #include <game/world/InventoryScreen.hpp>
@@ -28,6 +29,7 @@
 #include <glm/vec3.hpp>
 
 #include "Balance.hpp"
+#include "Bot.hpp"
 #include "Combat.hpp"
 #include "Controls.hpp"
 #include "Factory.hpp"
@@ -214,6 +216,33 @@ public:
                                 "Save the checkpoint after this many seconds of play, which no input does in a "
                                 "test (ADR-0167); 0 does not")
                 .Get());
+        m_botPlays = cvars
+                         .Obtain<bool>(m_identity.prefix + ".bot", false,
+                                       "No one plays (ADR-0209): a bot walks the whole level, says what it could not "
+                                       "come to, find or open, and quits. With the level's own menu off")
+                         .Get();
+        const std::int64_t drawnEvery =
+            cvars
+                .Obtain<std::int64_t>("bot.drawn_every", 600,
+                                      "One in how many of the bot's frames is drawn, the game going as fast as it is "
+                                      "simulated; 1 draws them all, at the clock's pace, to watch it")
+                .Get();
+        m_unwatched = m_botPlays && drawnEvery > 1;
+        m_drawnEvery = static_cast<std::uint32_t>(std::clamp<std::int64_t>(drawnEvery, 1, 1'000'000));
+        if (m_botPlays) {
+            m_bot.emplace(cvars, sandbox::Controls());
+            app.SetInputSource(
+                [this, &app](double delta, platform::WindowId window, std::vector<platform::Event>& events) {
+                    m_bot->Play(app, delta, window, events);
+                });
+        }
+        m_playtests =
+            cvars
+                .Obtain<bool>("playtest.record", false,
+                              "Leave a file of each run (ADR-0209): where the player went, was hurt, died and "
+                              "shot. In playtests/ beside the saves, for scripts/view_playtests.py; it is "
+                              "sent nowhere")
+                .Get();
         m_settings.rumble = &app.Rumble();
         m_settings.movement.walkSpeed = m_options.walkSpeed;
         m_settings.movement.runFactor = m_options.runFactor;
@@ -286,6 +315,11 @@ public:
         }
         sandbox::AddSystems(target, app.Input(), actions, m_settings);
         ApplyStart(target);
+        m_playtest.reset();
+        m_playtestDue = m_playtests;
+        if (m_unwatched) {
+            app.SetUnwatched(kBotFrame, m_drawnEvery);
+        }
         if (m_showcase) {
             // In front of where the player starts; entities are created after the search.
             std::optional<std::pair<glm::vec3, float>> start;
@@ -326,6 +360,7 @@ public:
                 m_device = device;
             }
         }
+        LogPlaytest(app, delta);
         // sandbox.checkpoint_after: a save made by the clock, once.
         if (scene::Scene* current = app.CurrentScene();
             m_checkpointAfter > 0.0f && current != nullptr && !current->IsPaused() && FindPlayer(*current) != nullptr) {
@@ -574,6 +609,52 @@ public:
     }
 
 private:
+    /// What the run leaves (ADR-0209): a file begun once the level plays, and what happens in it.
+    void LogPlaytest(app::Application& app, float delta) {
+        scene::Scene* scene = app.CurrentScene();
+        const sandbox::Player* player = scene != nullptr && !scene->IsPaused() ? FindPlayer(*scene) : nullptr;
+        if (player == nullptr) {
+            return;
+        }
+        if (std::exchange(m_playtestDue, false)) {
+            core::Result<game::PlaytestLog> begun =
+                game::PlaytestLog::Begin(game::SavePath("playtests", m_identity.prefix),
+                                         {.game = m_identity.prefix,
+                                          .version = DAI_VERSION,
+                                          .level = m_levelPath,
+                                          .difficulty = std::string(player->hard ? sandbox::kHard : sandbox::kNormal),
+                                          .bot = m_botPlays,
+                                          .continued = !m_settings.loadSave.empty()},
+                                         player->mapRooms);
+            if (begun) {
+                m_playtest = std::move(*begun);
+                DAI_LOG_INFO("sandbox", "This run is kept in '{}'", m_playtest->File().string());
+            } else {
+                DAI_LOG_WARNING("sandbox", "{}", core::Format(begun.error()));
+            }
+        }
+        if (!m_playtest.has_value()) {
+            return;
+        }
+        const game::MapRoom* room = game::RoomOf(*player);
+        game::PlaytestLog::Moment moment{.feet = player->feet,
+                                         .room = room != nullptr ? std::string_view(room->id) : std::string_view(),
+                                         .health = player->health,
+                                         .dead = player->dead,
+                                         .shots = player->shots};
+        for (const sandbox::WeaponState& weapon : player->weapons) {
+            moment.rounds += weapon.owned ? weapon.magazine + weapon.reserve : 0;
+        }
+        if (const sandbox::House* house = scene->World().TryGet<sandbox::House>(FindPlayerEntity(*scene))) {
+            moment.menace = house->mind.Menace();
+            moment.fear = player->fear;
+        }
+        m_playtest->Update(moment, delta);
+        if (player->escaped) {
+            m_playtest->End("escaped");
+        }
+    }
+
     void ApplyStart(scene::Scene& target) const {
         glm::vec3 position{0.0f};
         float yaw = 0.0f;
@@ -671,6 +752,17 @@ private:
         }
         return {};
     }
+
+    /// Seconds a frame of the bot's stands for, when no one watches: two fixed steps.
+    static constexpr double kBotFrame = 1.0 / 30.0;
+    bool m_botPlays = false;
+    bool m_unwatched = false;
+    std::uint32_t m_drawnEvery = 1;
+    std::optional<sandbox::Bot> m_bot;
+    bool m_playtests = false;
+    /// A file is to be begun for the level just built.
+    bool m_playtestDue = false;
+    std::optional<game::PlaytestLog> m_playtest;
 
     const core::CVarRegistry* m_cvars = nullptr;
     /// Where what the action button would be used on shows on the canvas, through the active camera (ADR-0193).
