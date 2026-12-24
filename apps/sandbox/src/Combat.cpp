@@ -1502,7 +1502,8 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
                                  .body = zombie.body,
                                  .velocity = Flat(zombie.feet - zombie.previousFeet) / step,
                                  .radius = zombie.breed->radius,
-                                 .height = zombie.breed->height};
+                                 .height = zombie.breed->height,
+                                 .turnSpeed = zombie.breed->turnSpeed};
     };
     const float distance = glm::length(Flat(player.feet - zombie.feet));
     const Breed& breed = *zombie.breed;
@@ -1625,17 +1626,20 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
     // Waiting behind others, it looks at who it sees.
     move.facePrey = move.facePrey || (stride.held && hunter.sees);
 
-    // It turns first, and walks once it roughly faces where it goes.
-    float turn = 0.0f;
-    if (target.has_value() || move.facePrey) {
-        const glm::vec3 toward = Flat((target.has_value() ? *target : player.feet) - zombie.feet);
+    // It turns while it walks (ADR-0212).
+    zombie.yaw = stride.yaw;
+    if (!target.has_value() && move.facePrey) {
+        const glm::vec3 toward = Flat(player.feet - zombie.feet);
         if (glm::length(toward) > 0.01f) {
-            turn = std::remainder(YawOf(toward) - zombie.yaw, glm::two_pi<float>());
+            const float turn = std::remainder(YawOf(toward) - zombie.yaw, glm::two_pi<float>());
             zombie.yaw += std::clamp(turn, -breed.turnSpeed * step, breed.turnSpeed * step);
         }
     }
     zombie.flinch = std::max(zombie.flinch - step, 0.0f);
-    const bool walking = target.has_value() && std::abs(turn) < glm::radians(45.0f) && zombie.flinch <= 0.0f;
+    if (zombie.flinch > 0.0f || hunter.state == scene::HunterState::Attacking) {
+        hunter.stride = 0.0f; // A hit stops it, and so does a blow of its own.
+    }
+    const bool walking = hunter.stride > 0.0f;
     const glm::vec3 facing(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw));
     glm::vec3 velocity{0.0f};
     if (walking) {

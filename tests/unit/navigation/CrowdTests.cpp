@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <vector>
 
@@ -58,6 +59,7 @@ struct Walk {
         : mesh(std::move(built)), crowd(std::move(*navigation::Crowd::Create(mesh))) {}
 
     void Step() {
+        seconds += kStep;
         for (Walker& walker : walkers) {
             crowd.Place(walker.member, {.feet = walker.feet, .velocity = walker.velocity, .radius = kRadius});
             if (walker.goal.has_value()) {
@@ -76,8 +78,8 @@ struct Walk {
             }
         }
     }
-    void Run(float seconds) {
-        for (float time = 0.0f; time < seconds; time += kStep) {
+    void Run(float time) {
+        for (; time > 0.0f; time -= kStep) {
             Step();
         }
     }
@@ -85,6 +87,7 @@ struct Walk {
     navigation::NavMesh mesh;
     navigation::Crowd crowd;
     std::vector<Walker> walkers;
+    float seconds = 0.0f;
     /// The nearest two ever came to each other.
     float nearest = 100.0f;
 };
@@ -160,6 +163,55 @@ TEST(CrowdTest, OneThatRunsAwayIsFollowed) {
     }
     walk.Run(3.0f);
     EXPECT_LT(glm::distance(walk.walkers[0].feet, prey), 0.5f);
+}
+
+TEST(CrowdTest, ItRoundsACornerWithoutStopping) {
+    // Two corridors 2 m wide, at a right angle: the inner corner is at (1, 1).
+    Floors floors;
+    floors.Add(-1.0f, -1.0f, 1.0f, 8.0f);
+    floors.Add(1.0f, -1.0f, 8.0f, 1.0f);
+    Walk walk(std::move(*navigation::NavMesh::Build(floors.positions, floors.indices)));
+    walk.walkers = {{.feet = {0.0f, 0.0f, 7.0f}, .goal = glm::vec3(7.0f, 0.0f, 0.0f)}};
+    Walker& walker = walk.walkers[0];
+    walk.Run(0.1f);
+    float slowest = 10.0f;
+    float nearCorner = 10.0f;
+    while (walker.feet.x < 5.0f && walk.seconds < 20.0f) {
+        walk.Step();
+        slowest = std::min(slowest, glm::length(walker.velocity));
+        nearCorner = std::min(nearCorner, glm::distance(walker.feet, glm::vec3(1.0f, 0.0f, 1.0f)));
+    }
+    // Slower round it, and at its full speed after.
+    EXPECT_GT(slowest, 0.5f);
+    EXPECT_LT(slowest, 0.8f);
+    EXPECT_NEAR(glm::length(walker.velocity), 1.0f, 0.01f);
+    // Off the wall, by more than its own width.
+    EXPECT_GT(nearCorner, 0.5f);
+    // To its goal, and not past it.
+    float past = 0.0f;
+    for (int step = 0; step < 60 * 5; ++step) {
+        walk.Step();
+        past = std::max(past, walker.feet.x - 7.0f);
+    }
+    EXPECT_LT(glm::distance(walker.feet, *walker.goal), 0.1f);
+    EXPECT_LT(past, 0.02f);
+}
+
+TEST(CrowdTest, ItGoesThroughTheMiddleOfADoorway) {
+    // Of 2 m, on a slant and from beside it: within a quarter of its width.
+    for (const float from : {-4.0f, -2.0f, 0.0f, 3.0f}) {
+        Floors floors;
+        floors.Add(-5.0f, -6.0f, 5.0f, -0.1f);
+        floors.Add(-1.0f, -0.1f, 1.0f, 0.1f);
+        floors.Add(-5.0f, 0.1f, 5.0f, 6.0f);
+        Walk walk(std::move(*navigation::NavMesh::Build(floors.positions, floors.indices)));
+        walk.walkers = {{.feet = {from, 0.0f, -1.5f}, .goal = glm::vec3(-from, 0.0f, 4.0f)}};
+        Walker& walker = walk.walkers[0];
+        while (walker.feet.z < 0.0f && walk.seconds < 20.0f) {
+            walk.Step();
+        }
+        EXPECT_LT(std::abs(walker.feet.x), 0.5f) << from;
+    }
 }
 
 TEST(CrowdTest, WhoIsNotPlacedLeavesAndMayComeBack) {
