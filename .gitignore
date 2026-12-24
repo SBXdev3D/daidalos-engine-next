@@ -53,3 +53,4 @@ assets/Manor/*.play.level.json
 
 # What scripts/view_playtests.py writes.
 /playtests.html
+__pycache__/
