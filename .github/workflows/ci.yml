@@ -26,7 +26,7 @@ jobs:
     # Every test but the scenes' runs in Debug with AddressSanitizer and UBSan: asserts on, plus memory and
     # undefined-behaviour checks. On lavapipe they take over an hour one after another, so four jobs build
     # everything, 10 minutes, and run one test in four each (ADR-0201). The scene smoke tests, too slow under ASan,
-    # run in Release, in two jobs. A job that fails does not stop the others.
+    # run in Release, in three jobs. A job that fails does not stop the others.
     name: Linux Clang ${{ matrix.run.name }}
     runs-on: ubuntu-24.04
     strategy:
@@ -38,8 +38,9 @@ jobs:
           {"name": "ASan (2 of 4)", "preset": "linux-clang-asan", "part": 2},
           {"name": "ASan (3 of 4)", "preset": "linux-clang-asan", "part": 3},
           {"name": "ASan (4 of 4)", "preset": "linux-clang-asan", "part": 4},
-          {"name": "Release, scenes (1 of 2)", "preset": "linux-clang-release", "scenes": "-R"},
-          {"name": "Release, scenes (2 of 2)", "preset": "linux-clang-release", "scenes": "-E"}]') }}
+          {"name": "Release, scenes (1 of 3)", "preset": "linux-clang-release", "scenes": 1},
+          {"name": "Release, scenes (2 of 3)", "preset": "linux-clang-release", "scenes": 2},
+          {"name": "Release, scenes (3 of 3)", "preset": "linux-clang-release", "scenes": 3}]') }}
     env:
       # vcpkg binary cache, persisted between runs with actions/cache.
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
@@ -88,9 +89,9 @@ jobs:
 
       - name: Configure
         # The scenes in a small window, at the Low preset, and with more time: at 1280x720, lavapipe takes over two
-        # seconds a frame, and it takes a minute to load the house.
+        # seconds a frame, and it takes a minute to load the house. The longest, manor.smoke.first, takes 18 minutes.
         run: >-
-          cmake --preset ${{ matrix.run.preset }} -DDAI_SMOKE_TIMEOUT=1200
+          cmake --preset ${{ matrix.run.preset }} -DDAI_SMOKE_TIMEOUT=1800
           "-DDAI_SMOKE_ARGS=+window.width;320;+window.height;180;+renderer.quality;low"
 
       - name: Build
@@ -106,8 +107,15 @@ jobs:
           if [ -n "$TESTS" ]; then chosen=(-V -R "$TESTS")
           elif [ -n "${{ matrix.run.part }}" ]; then chosen=(-LE smoke -I "${{ matrix.run.part }},,4")
           else
-            # One job plays these scenes of the house, 20 minutes, and the other all the rest. Continue needs save's file.
-            chosen=(-L smoke ${{ matrix.run.scenes }} "manor.smoke.(house|boss|save|continue|aiming|third-person)$")
+            # Two jobs play these scenes of the house, and the third all the rest, so that a new scene is always played:
+            # 25 minutes each. Continue needs save's file.
+            first="first|aiming|third-person"
+            second="house|boss|save|continue"
+            case "${{ matrix.run.scenes }}" in
+              1) chosen=(-L smoke -R "manor.smoke.($first)$") ;;
+              2) chosen=(-L smoke -R "manor.smoke.($second)$") ;;
+              *) chosen=(-L smoke -E "manor.smoke.($first|$second)$") ;;
+            esac
           fi
           xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -noreset" \
             ctest --preset ${{ matrix.run.preset }} "${chosen[@]}"
