@@ -10,6 +10,7 @@ dai_add_module(NAME core
         include/daidalos/core/Result.hpp
         include/daidalos/core/SlotPool.hpp
         include/daidalos/core/WorkerPool.hpp
+        include/daidalos/core/ZoneTimes.hpp
         include/daidalos/logging/Log.hpp
         include/daidalos/math/Aabb.hpp
         include/daidalos/math/Axes.hpp
@@ -25,6 +26,7 @@ dai_add_module(NAME core
         src/Random.cpp
         src/Transform.cpp
         src/WorkerPool.cpp
+        src/ZoneTimes.cpp
     PUBLIC_DEPS
         glm::glm
         Threads::Threads

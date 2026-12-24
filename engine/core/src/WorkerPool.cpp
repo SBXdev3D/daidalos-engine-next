@@ -40,6 +40,7 @@ JobId WorkerPool::Enqueue(std::function<std::function<void()>()> work) {
 }
 
 void WorkerPool::Run() {
+    ZoneRecorder zones;
     std::unique_lock lock(m_mutex);
     while (true) {
         m_wake.wait(lock, [this] { return m_stopping || !m_queued.empty(); });
@@ -50,10 +51,19 @@ void WorkerPool::Run() {
         m_queued.pop_front();
         m_running.insert(job.id);
 
+        const bool records = m_recordZones;
+
         lock.unlock();
+        if (records) {
+            zones.Start();
+        }
         std::function<void()> done = job.work();
         job.work = nullptr; // What it captured is released outside the lock.
+        zones.Stop();
+        const ZoneTimes times = records ? zones.Take() : ZoneTimes{};
         lock.lock();
+
+        AddTimes(m_zones, times);
 
         m_running.erase(job.id);
         if (m_cancelled.erase(job.id) == 0) {
@@ -87,6 +97,16 @@ void WorkerPool::Deliver() {
     for (Finished& job : finished) {
         job.done();
     }
+}
+
+void WorkerPool::RecordZones(bool record) {
+    const std::scoped_lock lock(m_mutex);
+    m_recordZones = record;
+}
+
+ZoneTimes WorkerPool::TakeZones() {
+    const std::scoped_lock lock(m_mutex);
+    return std::exchange(m_zones, {});
 }
 
 std::size_t WorkerPool::PendingCount() const {

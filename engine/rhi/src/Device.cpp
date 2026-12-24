@@ -1021,6 +1021,7 @@ core::Result<void> Device::Impl::FlushUploads() {
     if (uploads.commands == VK_NULL_HANDLE) {
         return {};
     }
+    DAI_PROFILE_SCOPE("rhi::FlushUploads");
     const VkCommandBuffer commands = std::exchange(uploads.commands, VK_NULL_HANDLE);
     // Released once the copies are done, like the staging buffers they read.
     Defer([this, commands] { vkFreeCommandBuffers(device, immediatePool, 1, &commands); });
@@ -1195,11 +1196,15 @@ core::Result<std::optional<Frame>> Device::BeginFrame(Swapchain* swapchain) {
     DAI_TRY(m_impl->CompactBuiltStructures());
     DAI_TRY(m_impl->FlushUploads());
     Impl::FrameSlot& slot = m_impl->frames[m_impl->frameIndex];
-    DAI_TRY(m_impl->WaitForValue(slot.submittedValue));
+    {
+        // The frame before last, still being drawn: the GPU is behind. A software driver waits for its queries instead.
+        DAI_PROFILE_SCOPE("rhi::WaitForGpu");
+        DAI_TRY(m_impl->WaitForValue(slot.submittedValue));
+        DAI_TRY(m_impl->ReadTimestamps(slot.recording, m_impl->completedTimestamps));
+        DAI_TRY(m_impl->ReadTimestamps(slot.computeRecording, m_impl->completedComputeTimestamps));
+    }
     DAI_TRY_ASSIGN(std::uint64_t completed, m_impl->CompletedValue());
     m_impl->CollectGarbage(completed);
-    DAI_TRY(m_impl->ReadTimestamps(slot.recording, m_impl->completedTimestamps));
-    DAI_TRY(m_impl->ReadTimestamps(slot.computeRecording, m_impl->completedComputeTimestamps));
 
     Frame frame{CommandList(slot.recording), TextureHandle{}, Extent{}, m_impl->frameIndex};
     if (swapchain != nullptr) {

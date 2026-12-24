@@ -158,6 +158,7 @@ core::Result<rhi::TextureHandle> AssetLibrary::FindOrCreateTexture(DecodedImage&
 }
 
 core::Result<Model> AssetLibrary::BuildModel(DecodedModel& decoded, const std::string& key) {
+    DAI_PROFILE_SCOPE("scene::BuildModel");
     const resources::ModelData& data = decoded.data;
     std::vector<rhi::TextureHandle> textures;
     textures.reserve(decoded.images.size());

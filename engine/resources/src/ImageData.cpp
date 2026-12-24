@@ -95,6 +95,7 @@ core::Result<ImageData> DecodeKtx2(std::span<const std::byte> bytes, TextureUse 
     }
     if (ktxTexture2_NeedsTranscoding(texture.get())) {
         const ktx_transcode_fmt_e target = (use == TextureUse::Normal) ? KTX_TTF_BC5_RG : KTX_TTF_BC7_RGBA;
+        DAI_PROFILE_SCOPE("resources::TranscodeKtx2");
         const ktx_error_code_e transcoded = ktxTexture2_TranscodeBasis(texture.get(), target, 0);
         if (transcoded != KTX_SUCCESS) {
             return core::MakeError(core::ErrorCode::ParseError, kModule,
@@ -128,6 +129,7 @@ core::Result<ImageData> DecodeKtx2(std::span<const std::byte> bytes, TextureUse 
 }
 
 core::Result<ImageData> DecodeWithStb(std::span<const std::byte> bytes, TextureUse use, const std::string& name) {
+    DAI_PROFILE_SCOPE("resources::DecodeWithStb");
     int width = 0;
     int height = 0;
     int channels = 0;
@@ -293,6 +295,7 @@ core::Result<ImageData> DecodeImage(std::span<const std::byte> bytes, TextureUse
 }
 
 core::Result<ImageData> LoadImageFile(const std::filesystem::path& path, TextureUse use) {
+    DAI_PROFILE_SCOPE("resources::ReadImageFile");
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file) {
         return core::MakeError(core::ErrorCode::NotFound, kModule,

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <daidalos/core/Assert.hpp>
+#include <daidalos/core/Profile.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/rhi/Device.hpp>
 #include <daidalos/rhi/Swapchain.hpp>
@@ -232,6 +233,8 @@ core::Result<TextureHandle> Swapchain::Impl::Acquire(std::uint32_t frameIndex) {
     }
 
     const VkSemaphore semaphore = imageAvailable[frameIndex];
+    // The display holds every image: with vsync, the rest of the frame is spent here or in Present.
+    DAI_PROFILE_SCOPE("rhi::WaitForDisplay");
     const VkResult result = vkAcquireNextImageKHR(device->device, swapchain, std::numeric_limits<std::uint64_t>::max(),
                                                   semaphore, VK_NULL_HANDLE, &acquiredImage);
     if (result == VK_ERROR_OUT_OF_DATE_KHR) {
@@ -256,6 +259,7 @@ core::Result<void> Swapchain::Impl::Present() {
         .pSwapchains = &swapchain,
         .pImageIndices = &acquiredImage,
     };
+    DAI_PROFILE_SCOPE("rhi::Present");
     const VkResult result = vkQueuePresentKHR(device->queue, &presentInfo);
     if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR) {
         ++device->presentedFrames;

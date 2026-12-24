@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <daidalos/core/Assert.hpp>
+#include <daidalos/core/Profile.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/rhi/Device.hpp>
 
@@ -590,6 +591,7 @@ core::Result<PipelineHandle> Device::CreatePipeline(const GraphicsPipelineDesc& 
     };
 
     PipelineData data;
+    DAI_PROFILE_SCOPE("rhi::CreatePipeline");
     const auto start = std::chrono::steady_clock::now();
     const VkResult result =
         vkCreateGraphicsPipelines(m_impl->device, m_impl->pipelineCache, 1, &pipelineInfo, nullptr, &data.pipeline);
@@ -623,6 +625,7 @@ core::Result<PipelineHandle> Device::CreateComputePipeline(const ComputePipeline
         .layout = m_impl->pipelineLayout,
     };
     PipelineData data{.bindPoint = VK_PIPELINE_BIND_POINT_COMPUTE};
+    DAI_PROFILE_SCOPE("rhi::CreatePipeline");
     const auto start = std::chrono::steady_clock::now();
     const VkResult result =
         vkCreateComputePipelines(m_impl->device, m_impl->pipelineCache, 1, &pipelineInfo, nullptr, &data.pipeline);

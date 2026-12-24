@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <daidalos/core/ZoneTimes.hpp>
+
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -60,6 +62,11 @@ public:
     /// Waits until every job has finished, then delivers them. For tests and shutdown.
     void Finish();
 
+    /// Sums the zones of the jobs from the next one each worker starts (ADR-0206), or no longer.
+    void RecordZones(bool record);
+    /// What the jobs finished since the last call took, all the workers' together.
+    [[nodiscard]] ZoneTimes TakeZones();
+
     [[nodiscard]] std::size_t ThreadCount() const { return m_threads.size(); }
 
 private:
@@ -86,6 +93,8 @@ private:
     std::unordered_set<JobId> m_cancelled;
     JobId m_nextId = 1;
     bool m_stopping = false;
+    bool m_recordZones = false;
+    ZoneTimes m_zones;
     std::vector<std::thread> m_threads;
 };
 

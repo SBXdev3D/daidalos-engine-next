@@ -138,6 +138,7 @@ sandbox.exe +window.fullscreen true +renderer.antialiasing off
 | `renderer.chromatic_aberration` | 0 | Red and blue split towards the edges |
 | `renderer.motion_blur` | 0 | Fraction of a frame the shutter is open; 0 for none |
 | `renderer.log_gpu_times` | 0 | Logs each pass group's GPU time (and its passes' with `renderer.pass_times`), averaged over 100 frames from this frame of the level; 0 for none. `scripts/profile_gpu.py` runs it per preset and place (ADR-0133) |
+| `renderer.log_frames` | | A CSV file that gets each frame of the level played when the game stops (ADR-0168): its time, the camera's place, each zone's time on the CPU and each group of passes' on the GPU (ADR-0206). `scripts/profile_flight.py` reads it by room |
 | `renderer.pass_times` | false | Times each pass, not only each group, in the developer tools and the GPU times' log; up to 1 ms slower on Ultra |
 | `renderer.count_rays` | false | Counts the radiance cache's lookups and anchor rays per pass, in the developer tools and the GPU times' log; slows those passes |
 | `renderer.fog_slices` | 64 | Slices of the volumetric fog in depth, from 16 to 256 |

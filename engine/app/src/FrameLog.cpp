@@ -66,6 +66,23 @@ FrameSummary Summarize(std::span<const FrameSample> samples, double budgetMillis
     return summary;
 }
 
+std::string DescribeTimes(std::string_view whose, const core::ZoneTimes& times, double wholeMilliseconds) {
+    std::vector<std::pair<double, std::string_view>> longest;
+    double sum = 0.0;
+    for (const auto& [name, milliseconds] : times) {
+        sum += milliseconds;
+        if (milliseconds >= wholeMilliseconds / 100.0) {
+            longest.emplace_back(milliseconds, name);
+        }
+    }
+    std::ranges::sort(longest, std::greater{});
+    std::string text = std::format("{}: {:.1f} s timed of {:.1f}", whose, sum / 1000.0, wholeMilliseconds / 1000.0);
+    for (const auto& [milliseconds, name] : longest) {
+        text += std::format("\n  {:8.2f} s  {}", milliseconds / 1000.0, name);
+    }
+    return text;
+}
+
 std::string Describe(const FrameSummary& summary, double budgetMilliseconds) {
     return std::format("{} frames over {:.1f} s: {:.1f} fps, {:.1f} fps for the slowest hundredth, {:.1f}% over "
                        "{:.1f} ms; GPU {:.2f} ms, {:.2f} ms for 99 in 100; render scale {:.2f}, {:.2f} at its lowest",
@@ -74,7 +91,19 @@ std::string Describe(const FrameSummary& summary, double budgetMilliseconds) {
                        summary.meanRenderScale, summary.lowestRenderScale);
 }
 
-core::Result<void> WriteFrameLog(const std::filesystem::path& file, std::span<const FrameSample> samples) {
+std::uint16_t PartNames::Of(std::string_view where, std::string_view name) {
+    std::string full = std::format("{} {}", where, name);
+    // A column's name in a file whose columns are parted by commas.
+    std::ranges::replace(full, ',', ' ');
+    const auto [found, added] = m_places.try_emplace(std::move(full), static_cast<std::uint16_t>(m_names.size()));
+    if (added) {
+        m_names.push_back(found->first);
+    }
+    return found->second;
+}
+
+core::Result<void> WriteFrameLog(const std::filesystem::path& file, std::span<const FrameSample> samples,
+                                 const PartNames& names) {
     if (file.has_parent_path()) {
         std::error_code ignored;
         std::filesystem::create_directories(file.parent_path(), ignored);
@@ -84,12 +113,25 @@ core::Result<void> WriteFrameLog(const std::filesystem::path& file, std::span<co
         return core::MakeError(core::ErrorCode::IoError, kModule,
                                std::format("Cannot write the frame log '{}'", file.generic_string()));
     }
-    out << "seconds,frame_ms,gpu_ms,render_scale,x,y,z,fixed_steps,fixed_ms,update_ms,render_ms\n";
+    out << "seconds,frame_ms,gpu_ms,render_scale,x,y,z,fixed_steps,fixed_ms,update_ms,render_ms";
+    for (const std::string& name : names.All()) {
+        out << ',' << name;
+    }
+    out << '\n';
+    std::vector<float> parts(names.All().size());
     for (const FrameSample& sample : samples) {
-        out << std::format("{:.4f},{:.3f},{:.3f},{:.3f},{:.2f},{:.2f},{:.2f},{},{:.3f},{:.3f},{:.3f}\n", sample.seconds,
+        out << std::format("{:.4f},{:.3f},{:.3f},{:.3f},{:.2f},{:.2f},{:.2f},{},{:.3f},{:.3f},{:.3f}", sample.seconds,
                            sample.frameMilliseconds, sample.gpuMilliseconds, sample.renderScale, sample.eye.x,
                            sample.eye.y, sample.eye.z, sample.fixedSteps, sample.fixedMilliseconds,
                            sample.updateMilliseconds, sample.renderMilliseconds);
+        std::ranges::fill(parts, 0.0f);
+        for (const FramePart& part : sample.parts) {
+            parts[part.name] += part.milliseconds;
+        }
+        for (const float milliseconds : parts) {
+            out << std::format(",{:.3f}", milliseconds);
+        }
+        out << '\n';
     }
     out.flush();
     if (!out) {

@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A4 (ADR-0205), A5 (ADR-0204) and A6 (ADR-0203). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204) and A6 (ADR-0203). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -55,7 +55,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 |---|---|---|
 | ~~**A0. 35.0** Linux CI that runs the GPU tests: a Vulkan 1.4 loader and validation layer, a skip that fails CI, the failures sorted out~~ Done (ADR-0201) | 150, and fixes | — |
 | ~~**A1. Step 0 + 36.7** The shared layer: interactables, inventory, map, puzzles and files to `apps/game`; the dead's states, senses and search to `scene`~~ Done (ADR-0202) | about 3,500 moved, 800 new | — |
-| **A2. 33.1** Measure: per-pass tables of the manor, a CPU zone profiler, loading split into its parts | 400 | — |
+| ~~**A2. 33.1** Measure: per-pass tables of the manor, a CPU zone profiler, loading split into its parts~~ Done (ADR-0206); the tables of a ray-tracing card are still to be run | 400 | — |
 | **A3. 35.3** Other GPUs and Linux, on rented cloud machines (answer 4): an RDNA 2 card (Azure's NGads V620; its quarter partition, 8 GB, stands for the 8 GB tier; whether its cloud driver exposes Vulkan ray tracing is checked first), an NVIDIA card other than the RTX 3090, Intel Arc if a cloud offers one; `validate_linux.sh` | 300, and the machines' hours | — |
 | ~~**A4. 36.9, first half** Runs recorded and played again, checked twice in CI; parsers fuzzed~~ Done (ADR-0205) | 1,400 | A1 |
 | ~~**A5. 36.11** Saves that outlive a level's changes: a format version and a level revision in every save (first, a few lines), migrations, a clear refusal, old saves loaded by the tests~~ Done (ADR-0204) | 400 | A1 |

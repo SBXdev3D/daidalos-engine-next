@@ -628,6 +628,7 @@ void Scene::MergeStatic() {
         return;
     }
     m_staticChanged = false;
+    DAI_PROFILE_SCOPE("audio::MergeStatic");
     const auto start = std::chrono::steady_clock::now();
     StaticGeometry& all = m_staticGeometry;
     std::vector<IPLMaterial> materials;
@@ -980,6 +981,7 @@ void Scene::SaveBake(IPLProbeBatch batch) const {
 }
 
 void Scene::Bake() {
+    DAI_PROFILE_SCOPE("audio::BakePaths");
     const auto start = std::chrono::steady_clock::now();
     const std::scoped_lock lock(m_simulation);
     // The level is whole when it asks for paths.

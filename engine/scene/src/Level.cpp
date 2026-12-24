@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Transform.hpp>
@@ -197,6 +198,7 @@ void LevelInstance::ApplyEnvironment(const LevelEnvironment& environment) {
 }
 
 void LevelInstance::Build(const Level& level) {
+    DAI_PROFILE_SCOPE("scene::BuildLevel");
     ApplyEnvironment(level.environment);
     for (const LevelEntity* entity : CreationOrder(level)) {
         Make(*entity);

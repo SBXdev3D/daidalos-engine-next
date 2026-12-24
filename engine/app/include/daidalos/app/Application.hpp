@@ -12,6 +12,7 @@
 #include <daidalos/core/FrameTimer.hpp>
 #include <daidalos/core/Result.hpp>
 #include <daidalos/core/WorkerPool.hpp>
+#include <daidalos/core/ZoneTimes.hpp>
 #include <daidalos/input/InputState.hpp>
 #include <daidalos/input/Rumble.hpp>
 #include <daidalos/logging/Log.hpp>
@@ -28,6 +29,7 @@
 #include <daidalos/debugui/DebugUi.hpp>
 #endif
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -191,6 +193,11 @@ public:
     [[nodiscard]] bool RunPending() const noexcept { return m_runPending.has_value(); }
     /// Before a level is left for another: loading one takes as many frames as it takes. Does nothing without a run.
     void EndRun();
+    /// Times what is done from now on, on the main thread and by the workers, until a scene is drawn after LoadingDone
+    /// (ADR-0206): the log then says where the time went. Begun again, it starts over.
+    void BeginLoading();
+    /// The level is built: what is left is its first frame, which makes its pipelines and acceleration structures.
+    void LoadingDone();
     /// Whether run.play is being played now.
     [[nodiscard]] bool PlayingRun() const noexcept { return m_runPlaying; }
     /// Whether a recording goes on or is still being written.
@@ -305,6 +312,17 @@ private:
     /// renderer.log_frames: the frames kept for the file it names, and the clock's time of the frame being drawn.
     std::optional<core::CVar<std::string>> m_logFrames;
     std::vector<FrameSample> m_frameSamples;
+    PartNames m_partNames;
+    /// The last frame kept waits for the next one to say how long it was.
+    bool m_frameOpen = false;
+    /// The main thread's zones (ADR-0206), while frames are logged or a level is loaded.
+    core::ZoneRecorder m_zones;
+    struct Loading {
+        std::chrono::steady_clock::time_point began;
+        core::ZoneTimes times;
+        bool built = false;
+    };
+    std::optional<Loading> m_loading;
     /// The frame being drawn, if it draws the level played: kept once its rendering is done.
     std::optional<FrameSample> m_frameSample;
     double m_frameMilliseconds = 0.0;
@@ -405,6 +423,9 @@ private:
     /// Keeps the frame just drawn for the frame log, and writes the log with its summary.
     void LogFrame();
     void FinishFrameLog();
+    /// What the frame that ends here took, for the frame it was and for what is being loaded.
+    void TakeTimes();
+    void FinishLoading();
     /// Writes the sound and closes the recording.
     void FinishRecording();
     std::optional<ActiveRecording> m_recording;

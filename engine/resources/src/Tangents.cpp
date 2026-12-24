@@ -70,7 +70,7 @@ bool SameTangent(const glm::vec4& a, const glm::vec4& b) {
 } // namespace
 
 void GenerateTangents(MeshData& mesh) {
-    DAI_PROFILE_FUNCTION();
+    DAI_PROFILE_SCOPE("resources::Tangents");
     if (mesh.indices.empty()) {
         return;
     }

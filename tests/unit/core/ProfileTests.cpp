@@ -11,7 +11,7 @@
 namespace {
 
 int ProfiledFunction(int value) {
-    DAI_PROFILE_FUNCTION();
+    DAI_PROFILE_SCOPE("Profiled function");
     {
         DAI_PROFILE_SCOPE("Inner scope");
         value *= 2;

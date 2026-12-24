@@ -11,7 +11,7 @@
 namespace daidalos::ecs {
 
 void PropagateTransforms(World& world) {
-    DAI_PROFILE_FUNCTION();
+    DAI_PROFILE_SCOPE("scene::PropagateTransforms");
 
     struct Pending {
         Entity entity;
