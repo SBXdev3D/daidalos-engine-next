@@ -65,6 +65,12 @@ struct RecordedRun {
 /// made it.
 class RunWriter {
 public:
+    RunWriter(const RunWriter&) = delete;
+    RunWriter& operator=(const RunWriter&) = delete;
+    RunWriter(RunWriter&&) noexcept = default;
+    RunWriter& operator=(RunWriter&&) noexcept = default;
+    ~RunWriter() = default;
+
     [[nodiscard]] static core::Result<RunWriter> Create(const std::filesystem::path& file, const RunStart& start);
 
     void Frame(const std::vector<platform::Event>& events, double delta);
@@ -75,6 +81,8 @@ public:
     [[nodiscard]] bool Good() const { return m_stream.good(); }
 
 private:
+    RunWriter() = default;
+
     std::ofstream m_stream;
     RunState m_last;
 };

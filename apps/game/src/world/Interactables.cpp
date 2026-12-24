@@ -709,8 +709,8 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, co
     const glm::vec3 beamAxis =
         beam ? glm::normalize(glm::vec3(torchTransform->matrix * glm::vec4(math::kForward, 0.0f))) : math::kForward;
     const physics::BodyId playerBody = scene.Physics().CharacterBody(carrier.character);
-    // Glints are flickers, not part of the game's state: their dice are their own, and take no seed of the game's.
-    static std::minstd_rand random{0x5eed};
+    // Glints are flickers, not part of the game's state (ADR-0205): their chance is their own.
+    static std::minstd_rand random{std::random_device{}()};
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
 
     // What the beam finds glints, now and then: nothing but the thing itself between the flashlight and the point.
