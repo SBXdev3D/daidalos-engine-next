@@ -7,6 +7,7 @@
 #include <daidalos/app/FrameLog.hpp>
 #include <daidalos/app/InputScript.hpp>
 #include <daidalos/app/Quality.hpp>
+#include <daidalos/app/RunFile.hpp>
 #include <daidalos/core/CVarRegistry.hpp>
 #include <daidalos/core/FrameTimer.hpp>
 #include <daidalos/core/Result.hpp>
@@ -66,6 +67,10 @@ public:
     /// Called once per frame after OnUpdate, when ApplicationConfig::rendering is set. The view already
     /// shows the current scene, if there is one: this is the place to add to it, or to fill it by hand.
     virtual void OnRender(Application& /*app*/, renderer::SceneView& /*scene*/) {}
+
+    /// What the game is like now, for comparing a run with itself played again (ADR-0205): health, rounds, doors. Where
+    /// everything in the scene is, the application adds. Must change nothing.
+    virtual void OnDescribeState(Application& /*app*/, RunState& /*state*/) {}
 
     /// Called once when the loop ends, before anything is shut down.
     virtual void OnStop(Application& /*app*/) {}
@@ -172,6 +177,22 @@ public:
     /// Holds the input script's clock, as a game does behind its loading screen: the script plays the game, not
     /// the wait for it.
     void HoldInputScript(bool held) noexcept { m_inputScriptHeld = held; }
+    /// The run to play again (run.play, ADR-0205), or null. A game then starts from what its start says instead of its
+    /// menu, and calls BeginRun as it would for its player.
+    [[nodiscard]] const RecordedRun* RunToPlay() const noexcept {
+        return m_runToPlay.has_value() ? &*m_runToPlay : nullptr;
+    }
+    /// A game calls it once a level is built, from what the start says, its seed given to the scene before. From
+    /// the next frame, the run is recorded if run.record names a file, or the one of run.play is played, once: its
+    /// input and its frames' times instead of the window's and the clock's. The input starts with nothing held, in
+    /// both. A run that goes on ends first.
+    void BeginRun(RunStart start);
+    /// Whether a run begins at the next frame. A game holds still until then.
+    [[nodiscard]] bool RunPending() const noexcept { return m_runPending.has_value(); }
+    /// Before a level is left for another: loading one takes as many frames as it takes. Does nothing without a run.
+    void EndRun();
+    /// Whether run.play is being played now.
+    [[nodiscard]] bool PlayingRun() const noexcept { return m_runPlaying; }
     /// Whether a recording goes on or is still being written.
     [[nodiscard]] bool Recording() const noexcept { return m_recording.has_value(); }
     /// Whether renderer.log_frames names a file (ADR-0168): each frame of the level played is kept, with its time,
@@ -393,6 +414,32 @@ private:
     /// Input played from a file (input.script, ADR-0177), while a scene plays.
     std::optional<core::CVar<std::string>> m_inputScriptFile;
     std::optional<InputScript> m_inputScript;
+    // Runs (ADR-0205).
+    /// Reads run.play, and puts its settings over the player's.
+    core::Result<void> LoadRun();
+    /// At the start of a frame: the run asked for begins, or the one played has ended.
+    void StartPendingRun(core::FrameTimer& timer);
+    void FinishPlayedRun();
+    /// Compares the state with the one recorded at this frame.
+    void CompareState(const RunState& recorded, const RunState& now);
+    /// At the end of a frame, after as many fixed steps: looks at the state once a second.
+    void LookAtState(IApplicationHandler& handler, std::uint32_t fixedSteps);
+    std::optional<core::CVar<std::string>> m_runRecord;
+    std::optional<core::CVar<std::string>> m_runPlay;
+    std::optional<core::CVar<bool>> m_runPlayQuits;
+    std::optional<RecordedRun> m_runToPlay;
+    std::optional<RunStart> m_runPending;
+    std::optional<RunWriter> m_runWriter;
+    /// The input to write with the next frame.
+    std::vector<platform::Event> m_runKept;
+    std::uint32_t m_runsRecorded = 0;
+    bool m_runPlaying = false;
+    bool m_runPlayed = false;
+    std::size_t m_runFrame = 0;
+    std::uint32_t m_runSteps = 0;
+    std::uint32_t m_runLooks = 0;
+    std::uint32_t m_runDifferences = 0;
+    RunState m_runState;
     bool m_inputScriptHeld = false;
     bool m_inputScriptEnded = false;
     std::optional<core::CVar<bool>> m_inputScriptQuits;

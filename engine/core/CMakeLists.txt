@@ -6,6 +6,7 @@ dai_add_module(NAME core
         include/daidalos/core/FrameTimer.hpp
         include/daidalos/core/Handle.hpp
         include/daidalos/core/Profile.hpp
+        include/daidalos/core/Random.hpp
         include/daidalos/core/Result.hpp
         include/daidalos/core/SlotPool.hpp
         include/daidalos/core/WorkerPool.hpp
@@ -21,6 +22,7 @@ dai_add_module(NAME core
         src/FrameTimer.cpp
         src/Log.cpp
         src/Projection.cpp
+        src/Random.cpp
         src/Transform.cpp
         src/WorkerPool.cpp
     PUBLIC_DEPS

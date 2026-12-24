@@ -10,6 +10,7 @@
 #if DAI_DEV_TOOLS
 #include <daidalos/app/DevTools.hpp>
 #endif
+#include <daidalos/core/Random.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/platform/Platform.hpp>
 #include <daidalos/rhi/Device.hpp>
@@ -22,12 +23,15 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <system_error>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace game {
@@ -139,6 +143,11 @@ struct Shell::State {
             }
         }
 
+        // A run to play again (ADR-0205) starts as it did, not as this start asks.
+        if (const app::RecordedRun* run = app.RunToPlay()) {
+            StartAsRecorded(*run, cvars.Find("run.play")->value);
+        }
+
         // The interface outlives the levels, which come and go with their scenes.
         interfaceAssets = std::make_unique<scene::AssetLibrary>(app.Renderer(), assetRoot);
         if (core::Result<void> loaded = LoadInterface(*interfaceAssets, identity.gear, hud).and_then([&] {
@@ -176,6 +185,58 @@ struct Shell::State {
         LoadLevel(app, target);
         app.MainWindow().SetMouseCaptured(true);
         return {};
+    }
+
+    /// Puts the start of a recorded run in place of the menu: its level, its difficulty and the save it goes on from.
+    /// What it saves goes beside its file, never over the player's saves.
+    void StartAsRecorded(const app::RecordedRun& run, const core::CVarValue& file) {
+        const auto fact = [&run](std::string_view name) {
+            const auto found = run.start.facts.find(name);
+            return found != run.start.facts.end() ? found->second : std::string();
+        };
+        menuAtStart = false;
+        creditsAtStart = false;
+        calibrated = true;
+        startSequence.clear();
+        screenAtStart.clear();
+        newGameAtStart.clear();
+        if (const std::string level = fact("level"); !level.empty()) {
+            levelPath = level;
+        }
+        if (const std::string difficulty = fact("difficulty"); !difficulty.empty()) {
+            rules->SetDifficulty(difficulty);
+        }
+        playsOpening = fact("opening") == "true";
+        runSeed = run.start.seed;
+        SaveRoot() = std::get<std::string>(file);
+        SaveRoot() += ".saves";
+        LoadFrom({});
+        if (run.start.save.empty()) {
+            return;
+        }
+        const std::filesystem::path save = SavePath(identity.saves, "start.save");
+        std::error_code error;
+        std::filesystem::create_directories(save.parent_path(), error);
+        std::ofstream stream(save, std::ios::binary | std::ios::trunc);
+        stream << run.start.save;
+        stream.close();
+        if (!stream.good()) {
+            DAI_LOG_ERROR(identity.prefix, "The run's save cannot be put in '{}'", save.string());
+        }
+        LoadFrom(save);
+    }
+
+    /// The level just built is a run from here (ADR-0205): recorded, or played as recorded.
+    void BeginRun(app::Application& app, bool opens) {
+        app::RunStart start;
+        start.game = identity.prefix;
+        start.version = DAI_VERSION;
+        start.seed = levelSeed;
+        start.facts.emplace("level", levelPath);
+        start.facts.emplace("difficulty", rules->Difficulty());
+        start.facts.emplace("opening", opens ? "true" : "false");
+        start.save = levelSave;
+        app.BeginRun(std::move(start));
     }
 
     /// The main menu over the game's picture, with no level built (ADR-0191); the first start begins with the
@@ -279,7 +340,7 @@ struct Shell::State {
         // A menu closes in one frame and the game goes on in a later one, once the button that closed it
         // is released: the guns fire for as long as it is held. A level built again goes on once it is the one
         // shown: it was built paused (ADR-0189), and the old one is still the current scene until the next frame.
-        if (resumePending && !app.ScenePending() && !actions.IsDown(input, keys.hold)) {
+        if (resumePending && !app.ScenePending() && !app.RunPending() && !actions.IsDown(input, keys.hold)) {
             resumePending = false;
             if (app.CurrentScene() != nullptr) {
                 app.CurrentScene()->SetPaused(false);
@@ -295,6 +356,8 @@ struct Shell::State {
 
         if (loading) {
             loadingSeconds += delta;
+        } else if (app.RunPending()) {
+            // The run begins at the next frame: nothing of the game happens before.
         } else if (screen == Screen::None) {
             scene::Scene* current = app.CurrentScene();
             if (current != nullptr && current->InCinematic()) {
@@ -429,6 +492,15 @@ struct Shell::State {
     }
 
     void LoadLevel(app::Application& app, scene::Scene& target) {
+        app.EndRun();
+        // Everything drawn by chance from here on follows from this (ADR-0205).
+        levelSeed = std::exchange(runSeed, std::nullopt).value_or(core::ChanceSeed());
+        levelSave.clear();
+        if (loadsSave) {
+            // As it is now: the level's own checkpoints will be written over it.
+            std::ifstream stream(loadedSave, std::ios::binary);
+            levelSave.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+        }
         loading = true;
         loadingSeconds = 0.0f;
         if (rules->BuiltIn(levelPath)) {
@@ -469,6 +541,7 @@ struct Shell::State {
         // Its sounds wait (ADR-0189): building it takes seconds, and the menu, or the game going on, says when they
         // are heard.
         target.SetPaused(true);
+        target.Seed(levelSeed);
         if (core::Result<void> built = rules->Build(app, target, level, levelPath, actions); !built) {
             DAI_LOG_ERROR(identity.prefix, "{}", core::Format(built.error()));
             failure = std::move(built.error());
@@ -487,7 +560,9 @@ struct Shell::State {
             app.SetScene(std::move(nextScene));
             OpenScreen(app, Screen::None);
             // A new game that had to be built again, for its difficulty (ADR-0167), opens as the first would have.
-            if (std::exchange(openingPending, false)) {
+            const bool opens = std::exchange(openingPending, false);
+            BeginRun(app, opens && !opening.empty() && !openingPlayed);
+            if (opens) {
                 DAI_LOG_INFO(identity.prefix, "A new game on the '{}' difficulty: its level was built{}",
                              rules->Difficulty(), builtAgain ? " again" : "");
                 PlayOpening(target);
@@ -498,6 +573,7 @@ struct Shell::State {
         const Instead instead = rules->PlayInsteadOfMenu(app, target);
         if (instead != Instead::Nothing) {
             // It stands in for the menu and the opening, and ends at the player's eyes.
+            BeginRun(app, false);
             OpenScreen(app, Screen::None);
             openingPlayed = true;
             if (instead == Instead::Played) {
@@ -522,7 +598,13 @@ struct Shell::State {
             screen = Screen::Main;
             OpenScreen(app, Screen::Calibration);
         } else {
+            if (!menuAtStart) {
+                BeginRun(app, playsOpening);
+            }
             OpenScreen(app, menuAtStart ? Screen::Main : Screen::None);
+            if (std::exchange(playsOpening, false)) {
+                PlayOpening(target);
+            }
             // Played by an input script (ADR-0177), the game is filmed when record.directory says where, as a
             // sequence is, and ends with the script.
             if (!menuAtStart && app.InputScriptPlays() && app.RecordingAvailable()) {
@@ -551,6 +633,7 @@ struct Shell::State {
     void LoadFrom(const std::filesystem::path& save) {
         rules->SetLoadSave(save);
         loadsSave = !save.empty();
+        loadedSave = save;
     }
 
     /// The opening, once.
@@ -569,6 +652,7 @@ struct Shell::State {
     void BeginNewGame(app::Application& app, std::string_view difficulty) {
         if (levelShown && rules->Difficulty() == difficulty && !loadsSave) {
             OpenScreen(app, Screen::None);
+            BeginRun(app, !opening.empty() && !openingPlayed);
             if (scene::Scene* current = app.CurrentScene()) {
                 PlayOpening(*current);
             }
@@ -583,10 +667,11 @@ struct Shell::State {
     /// Starts the level over in a new scene, which replaces this one once it is built. The new scene shares what
     /// this one loaded (ADR-0167): the level is the same one, so nothing is read again, and nothing is held twice
     /// on the GPU while both scenes are there.
-    void Restart(app::Application& /*app*/) {
+    void Restart(app::Application& app) {
         if (loading) {
             return;
         }
+        app.EndRun();
         screen = Screen::None;
         widgets.ResetFocus();
         // The loading screen is shown first: with nothing left to read, the level is built in one frame, which
@@ -943,6 +1028,13 @@ struct Shell::State {
     /// Why the last save cannot be gone on from, as a text key, when it cannot (ADR-0204).
     std::string_view saveRefused;
     bool loadsSave = false;
+    /// The save itself, its text as the level was loaded, and what the level's chance came from (ADR-0205).
+    std::filesystem::path loadedSave;
+    std::string levelSave;
+    std::uint32_t levelSeed = 0;
+    /// A recorded run's, for the first level: its seed, and whether it began with the opening.
+    std::optional<std::uint32_t> runSeed;
+    bool playsOpening = false;
     bool openingPending = false;
     /// Seconds the end's screen has been shown.
     float endShown = 0.0f;
@@ -984,6 +1076,22 @@ core::Result<void> Shell::OnStart(app::Application& app) {
 
 void Shell::OnUpdate(app::Application& app, const core::FrameTime& time) {
     m_state->Update(app, time);
+}
+
+void Shell::OnDescribeState(app::Application& app, app::RunState& state) {
+    // Said even with nothing built: without it, the game's program does not pass this on.
+    state.insert_or_assign("game", m_state->identity.prefix);
+    if (app.CurrentScene() == nullptr) {
+        return;
+    }
+    scene::SaveData data;
+    m_state->rules->DescribeState(*app.CurrentScene(), data);
+    for (const auto& [name, value] : data.Values()) {
+        // The clock's time is the one thing a save says that is not the game's.
+        if (name != "save.when") {
+            state.insert_or_assign(name, value);
+        }
+    }
 }
 
 void Shell::OnStop(app::Application& app) {

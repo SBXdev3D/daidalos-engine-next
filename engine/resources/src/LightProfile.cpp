@@ -38,7 +38,8 @@ public:
         const char* begin = m_text.data() + m_at;
         const char* end = m_text.data() + m_text.size();
         const auto [next, error] = std::from_chars(begin, end, value);
-        if (error != std::errc()) {
+        // No light has such numbers: what is not one ("nan") or is far too large says the file is damaged.
+        if (error != std::errc() || !(std::abs(value) <= 1e9)) {
             return false;
         }
         m_at += static_cast<std::size_t>(next - begin);
@@ -86,6 +87,10 @@ core::Result<LightProfile> ParseIes(std::string_view text) {
         if (!numbers.Next(field)) {
             return tl::unexpected(Malformed("a short header"));
         }
+    }
+    // The numbers of angles and the type, whole numbers from 0 before they are taken as such.
+    if (header[3] < 0.0 || header[4] < 0.0) {
+        return tl::unexpected(Malformed("an odd number of angles"));
     }
     const double multiplier = header[2];
     const auto verticalCount = static_cast<std::size_t>(header[3]);

@@ -100,6 +100,7 @@ configure_file("${PROJECT_SOURCE_DIR}/tests/assets/saves/manor-0.1.0.save"
 add_test(NAME manor.smoke.old-save
          COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 150
                  +manor.continue true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-old-saves"
+                 +run.record "${CMAKE_CURRENT_BINARY_DIR}/smoke-runs/house.run"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.old-save PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
@@ -123,6 +124,7 @@ add_test(NAME manor.smoke.moves
          COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.scene "Manor/TestRoom.level.json"
                  +manor.give "handgun_ammo:15" +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/moves.input"
                  +input.script_quit true +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+                 +run.record "${CMAKE_CURRENT_BINARY_DIR}/smoke-runs/moves.run"
          WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
 set_tests_properties(manor.smoke.moves PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
@@ -140,3 +142,18 @@ set_tests_properties(manor.smoke.inventory PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "input.script: played to its end"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# Runs played again (ADR-0205): the house gone on from a save, and the first person's moves, recorded by the tests above.
+# Every second of the game, where everything is and what a save would keep must be as they were.
+foreach(entry IN ITEMS "house=manor.smoke.old-save" "moves=manor.smoke.moves")
+    string(REPLACE "=" ";" pair "${entry}")
+    list(GET pair 0 name)
+    list(GET pair 1 recorded)
+    add_test(NAME manor.smoke.again-${name}
+             COMMAND manor ${DAI_SMOKE_ARGS} +run.play "${CMAKE_CURRENT_BINARY_DIR}/smoke-runs/${name}.run" +run.play_quit true
+             WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+    set_tests_properties(${recorded} PROPERTIES FIXTURES_SETUP manor-run-${name})
+    set_tests_properties(manor.smoke.again-${name} PROPERTIES
+        LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT} FIXTURES_REQUIRED manor-run-${name}
+        PASS_REGULAR_EXPRESSION "run.play: played to its end"
+        FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+endforeach()

@@ -9,6 +9,7 @@
 #include <daidalos/platform/CrashReport.hpp>
 #include <daidalos/resources/ImageFile.hpp>
 #include <daidalos/resources/WavFile.hpp>
+#include <daidalos/scene/RunState.hpp>
 
 #include <glm/trigonometric.hpp>
 
@@ -558,6 +559,17 @@ core::Result<void> Application::LoadConfiguration() {
         m_inputScriptInPauses = m_cvars.Register<bool>(
             "input.script_in_pauses", false,
             "Play the input script on while its scene is paused, to script a game's own screens and its menus");
+        m_runRecord = m_cvars.Register<std::string>(
+            "run.record", "",
+            "A file that gets the run as it is played (ADR-0205): its input, its frames' times and what it started "
+            "from, to play it again with run.play. The levels after the first go to a numbered file each. Empty for "
+            "none");
+        m_runPlay = m_cvars.Register<std::string>(
+            "run.play", "",
+            "A file of run.record to play again (ADR-0205), with its settings: what differs from what was recorded is "
+            "logged. Empty for none");
+        m_runPlayQuits = m_cvars.Register<bool>(
+            "run.play_quit", false, "Quit at the end of the run played again; false hands the game to the player");
         m_recordFormat =
             m_cvars.Register<std::string>("record.format", "jpg", "Image files of a recording: jpg or png");
         m_recordQuality =
@@ -596,7 +608,8 @@ core::Result<void> Application::LoadConfiguration() {
         }
     }
     DAI_TRY(LoadUserSettings());
-    return m_cvars.ApplyCommandLine(m_config.arguments);
+    DAI_TRY(m_cvars.ApplyCommandLine(m_config.arguments));
+    return LoadRun();
 }
 
 void Application::NotePresetSettings(const std::filesystem::path& file) {
@@ -664,7 +677,8 @@ core::Result<void> Application::ChangeSetting(std::string_view name, std::string
 }
 
 core::Result<void> Application::SaveSettings() {
-    if (m_config.userConfigFile.empty()) {
+    // A run played again has another player's settings: they are not this one's to keep.
+    if (m_config.userConfigFile.empty() || m_runToPlay.has_value()) {
         return {};
     }
     std::string text = "# The player's settings, written by the game's options. They override daidalos.cfg and the\n"
@@ -773,6 +787,10 @@ core::Result<void> Application::StartRecording() {
     }
     if (m_recording.has_value()) {
         return core::MakeError(core::ErrorCode::InvalidArgument, kModule, "Already recording");
+    }
+    if (m_runToPlay.has_value()) {
+        return core::MakeError(core::ErrorCode::InvalidArgument, kModule,
+                               "A run played again has its own frames' times: it cannot be filmed");
     }
     ActiveRecording recording;
     recording.directory = std::filesystem::path(m_recordDirectory->Get());
@@ -1406,6 +1424,9 @@ void Application::MainLoop(IApplicationHandler& handler) {
     m_looping = true;
     while (!m_quitRequested) {
         ApplyPendingScene();
+        StartPendingRun(timer);
+        // The run's own frame, when one is played again, or what this one is recorded from.
+        const RunFrame* replayed = m_runPlaying ? &m_runToPlay->frames[m_runFrame] : nullptr;
         {
             DAI_PROFILE_SCOPE("Events");
             m_input.BeginFrame();
@@ -1418,7 +1439,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
             // A script's input (ADR-0177), after the window's own: while its scene plays, not in its cinematics,
             // which take no input, and not in its pauses unless the script is one for a screen that pauses the game.
             const bool inPauses = m_inputScriptInPauses.has_value() && m_inputScriptInPauses->Get();
-            if (m_inputScript.has_value() && !m_inputScriptHeld && m_currentScene &&
+            if (m_inputScript.has_value() && !m_runToPlay.has_value() && !m_inputScriptHeld && m_currentScene &&
                 (inPauses || !m_currentScene->IsPaused()) && !m_currentScene->InCinematic()) {
                 m_inputScript->Advance(played, m_window->Id(), events);
                 if (m_inputScript->Done() && !std::exchange(m_inputScriptEnded, true)) {
@@ -1428,6 +1449,20 @@ void Application::MainLoop(IApplicationHandler& handler) {
                     }
                 }
             }
+            if (replayed != nullptr) {
+                for (const platform::Event& event : replayed->events) {
+                    m_input.Process(event);
+                }
+            }
+            const auto process = [&](const platform::Event& event) {
+                if (replayed != nullptr) {
+                    return;
+                }
+                m_input.Process(event);
+                if (m_runWriter.has_value() && RunKeeps(event)) {
+                    m_runKept.push_back(event);
+                }
+            };
             for (const platform::Event& event : events) {
 #if DAI_DEV_TOOLS
                 if (const auto* key = std::get_if<platform::KeyPressed>(&event);
@@ -1445,10 +1480,10 @@ void Application::MainLoop(IApplicationHandler& handler) {
                                        std::holds_alternative<platform::MouseButtonReleased>(event) ||
                                        std::holds_alternative<platform::MouseWheelScrolled>(event));
                 if (!forTools) {
-                    m_input.Process(event);
+                    process(event);
                 }
 #else
-                m_input.Process(event);
+                process(event);
 #endif
                 HandleEvent(handler, event);
                 if (const auto* key = std::get_if<platform::KeyPressed>(&event);
@@ -1483,8 +1518,14 @@ void Application::MainLoop(IApplicationHandler& handler) {
 
         const auto now = std::chrono::steady_clock::now();
         // A recording's frames each stand for the same time, however long they take (ADR-0123).
-        const core::FrameTime time = timer.Advance(m_recording.has_value() ? core::Seconds(1.0 / m_recording->fps)
-                                                                           : core::Seconds(now - previous));
+        const core::Seconds elapsed = replayed != nullptr       ? core::Seconds(replayed->delta)
+                                      : m_recording.has_value() ? core::Seconds(1.0 / m_recording->fps)
+                                                                : std::max(core::Seconds(now - previous), {});
+        const core::FrameTime time = timer.Advance(elapsed);
+        if (m_runWriter.has_value()) {
+            m_runWriter->Frame(m_runKept, elapsed.count());
+            m_runKept.clear();
+        }
         previous = now;
         played = time.delta.count();
         m_frameMilliseconds = time.unclampedDelta.count() * 1000.0;
@@ -1525,6 +1566,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
             }
         }
         const double updateMilliseconds = millisecondsSince(updateStart);
+        LookAtState(handler, time.fixedSteps);
         if (const std::optional<input::RumbleLevel> rumble = m_rumble.Update(static_cast<float>(time.delta.count()));
             rumble.has_value() && m_platform.has_value()) {
             const float strength =
@@ -1555,6 +1597,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
         }
         DAI_PROFILE_FRAME();
     }
+    EndRun();
     m_looping = false;
 }
 
@@ -1568,13 +1611,240 @@ void Application::SetToolsOpen(bool open) {
         m_mouseCapturedBeforeTools = m_window->IsMouseCaptured();
         m_window->SetMouseCaptured(false);
         // Keys held now would never be released for the game.
-        m_input.Process(platform::WindowFocusLost{m_window->Id()});
+        if (!m_runPlaying) {
+            const platform::WindowFocusLost lost{m_window->Id()};
+            m_input.Process(lost);
+            if (m_runWriter.has_value()) {
+                m_runKept.emplace_back(lost);
+            }
+        }
     } else if (m_mouseCapturedBeforeTools) {
         m_window->SetMouseCaptured(true);
     }
     m_window->SetTextInput(open);
 }
 #endif
+
+namespace {
+
+/// Settings that change nothing of what happens in the game: what draws, plays and writes it, and where its files are.
+/// A run is played again with those of whoever plays it.
+bool RunNeeds(std::string_view setting) {
+    constexpr std::array<std::string_view, 9> kOutputs{"window.", "renderer.",    "audio.",
+                                                       "record.", "run.",         "input.script",
+                                                       "log.",    "input.rumble", "game.save_directory"};
+    return std::ranges::none_of(kOutputs, [setting](std::string_view output) { return setting.starts_with(output); });
+}
+
+} // namespace
+
+core::Result<void> Application::LoadRun() {
+    m_runToPlay.reset();
+    m_runPending.reset();
+    m_runWriter.reset();
+    m_runsRecorded = 0;
+    m_runPlaying = false;
+    m_runPlayed = false;
+    const std::string& file = m_runPlay->Get();
+    if (file.empty()) {
+        return {};
+    }
+    DAI_TRY_ASSIGN(RecordedRun run, ReadRun(file));
+    if (run.frames.empty()) {
+        return core::MakeError(core::ErrorCode::ParseError, kModule, std::format("'{}' has no frame to play", file));
+    }
+    DAI_LOG_INFO(kModule, "run.play: '{}', {} frames of {} {}{}", file, run.frames.size(), run.start.game,
+                 run.start.version, run.complete ? "" : ", cut short as by a crash");
+    // Those set here and not there go back to their defaults, as they were there.
+    std::vector<std::string> others;
+    m_cvars.ForEach([&](const core::CVarEntry& entry) {
+        if (entry.set && RunNeeds(entry.name) && !run.start.settings.contains(entry.name)) {
+            others.push_back(entry.name);
+        }
+    });
+    for (const std::string& name : m_cvars.UnregisteredNames()) {
+        if (RunNeeds(name) && !run.start.settings.contains(name)) {
+            others.push_back(name);
+        }
+    }
+    for (const std::string& name : others) {
+        m_cvars.Reset(name);
+    }
+    for (const auto& [name, value] : run.start.settings) {
+        if (RunNeeds(name)) {
+            DAI_TRY(m_cvars.Set(name, value));
+        }
+    }
+    m_runToPlay = std::move(run);
+    return {};
+}
+
+void Application::BeginRun(RunStart start) {
+    EndRun();
+    const bool records = m_runRecord.has_value() && !m_runRecord->Get().empty() && !m_runToPlay.has_value();
+    if (records || (m_runToPlay.has_value() && !m_runPlayed)) {
+        m_runPending = std::move(start);
+    }
+}
+
+void Application::EndRun() {
+    m_runPending.reset();
+    if (m_runWriter.has_value()) {
+        m_runWriter->End();
+        if (!m_runWriter->Good()) {
+            DAI_LOG_WARNING(kModule, "run.record: the file could not be written to its end");
+        }
+        m_runWriter.reset();
+    }
+    if (m_runPlaying) {
+        FinishPlayedRun();
+    }
+}
+
+void Application::StartPendingRun(core::FrameTimer& timer) {
+    if (m_runPlaying && m_runFrame >= m_runToPlay->frames.size()) {
+        FinishPlayedRun();
+    }
+    if (!m_runPending.has_value()) {
+        return;
+    }
+    RunStart start = *std::exchange(m_runPending, std::nullopt);
+    m_runFrame = 0;
+    m_runSteps = 0;
+    m_runLooks = 0;
+    m_runDifferences = 0;
+    m_runState.clear();
+    m_runKept.clear();
+    // Nothing held, no time left over: the same start for the one recorded and the one played.
+    const std::vector<platform::GamepadId> pads = m_input.Gamepads();
+    m_input = {};
+    timer = core::FrameTimer(m_config.frameTimer);
+    const platform::Extent window = m_window->PixelSize();
+    if (m_runToPlay.has_value()) {
+        const RunStart& recorded = m_runToPlay->start;
+        if (recorded.game != start.game || recorded.version != start.version) {
+            DAI_LOG_WARNING(kModule, "run.play: recorded in {} {}, played in {} {}: it may not be the same",
+                            recorded.game, recorded.version, start.game, start.version);
+        }
+        if (recorded.window != window) {
+            DAI_LOG_WARNING(kModule,
+                            "run.play: recorded in a window of {}x{}, played in one of {}x{}: what the pointer chose "
+                            "in a menu may not be the same",
+                            recorded.window.width, recorded.window.height, window.width, window.height);
+        }
+        m_runPlaying = true;
+        return;
+    }
+    start.window = window;
+    m_cvars.ForEach([&start](const core::CVarEntry& entry) {
+        if (entry.set && RunNeeds(entry.name)) {
+            start.settings.insert_or_assign(entry.name, core::ToString(entry.value));
+        }
+    });
+    std::filesystem::path file(m_runRecord->Get());
+    if (++m_runsRecorded > 1) {
+        file.replace_filename(std::format("{}-{}{}", file.stem().string(), m_runsRecorded, file.extension().string()));
+    }
+    core::Result<RunWriter> writer = RunWriter::Create(file, start);
+    if (!writer) {
+        DAI_LOG_WARNING(kModule, "run.record: {}", core::Format(writer.error()));
+        return;
+    }
+    DAI_LOG_INFO(kModule, "run.record: this run goes to '{}'", file.generic_string());
+    m_runWriter = std::move(*writer);
+    // The pads there are, before the first frame's input.
+    for (const platform::GamepadId pad : pads) {
+        const platform::GamepadConnected connected{pad};
+        m_input.Process(connected);
+        m_runKept.emplace_back(connected);
+    }
+}
+
+void Application::FinishPlayedRun() {
+    m_runPlaying = false;
+    m_runPlayed = true;
+    // From here the input is the player's again, with nothing the run left held.
+    m_input = {};
+    const std::size_t frames = m_runToPlay->frames.size();
+    // The frame that ends it may be the one under way.
+    if (m_runFrame + 1 < frames) {
+        ++m_runDifferences;
+        DAI_LOG_ERROR(kModule, "run.play: ended after {} frames of {}", m_runFrame, frames);
+    }
+    if (m_runDifferences == 0) {
+        DAI_LOG_INFO(kModule, "run.play: played to its end, {} frames, the same each of the {} times it was looked at",
+                     frames, m_runLooks);
+    } else {
+        DAI_LOG_ERROR(kModule, "run.play: not the same run: {} of the {} looks at it differ", m_runDifferences,
+                      m_runLooks);
+    }
+    if (m_runPlayQuits->Get()) {
+        RequestQuit();
+    }
+}
+
+void Application::CompareState(const RunState& recorded, const RunState& now) {
+    const RunState changed = Changes(m_runState, now);
+    if (changed == recorded) {
+        return;
+    }
+    // Once two runs part, everything after differs: the first names are what tells why.
+    constexpr std::uint32_t kReported = 3;
+    constexpr std::size_t kNames = 12;
+    if (++m_runDifferences > kReported) {
+        return;
+    }
+    std::string text;
+    std::size_t count = 0;
+    const auto note = [&](std::string_view name, std::string_view was, std::string_view is) {
+        if (++count <= kNames) {
+            text += std::format("\n  {}: recorded {}, now {}", name, was, is);
+        }
+    };
+    const auto valueIn = [](const RunState& state, const std::string& name) -> std::string_view {
+        const auto found = state.find(name);
+        return found == state.end() ? "as before" : found->second.empty() ? "gone" : std::string_view(found->second);
+    };
+    for (const auto& [name, value] : recorded) {
+        if (valueIn(changed, name) != valueIn(recorded, name)) {
+            note(name, valueIn(recorded, name), valueIn(changed, name));
+        }
+    }
+    for (const auto& [name, value] : changed) {
+        if (!recorded.contains(name)) {
+            note(name, valueIn(recorded, name), valueIn(changed, name));
+        }
+    }
+    DAI_LOG_ERROR(kModule, "run.play: at frame {}, {} values are not as recorded:{}{}", m_runFrame + 1, count, text,
+                  count > kNames ? "\n  ..." : "");
+}
+
+void Application::LookAtState(IApplicationHandler& handler, std::uint32_t fixedSteps) {
+    if (!m_runWriter.has_value() && !m_runPlaying) {
+        return;
+    }
+    // After the first frame, then once in every second of the game's.
+    constexpr std::uint32_t kStepsBetween = 60;
+    m_runSteps += fixedSteps;
+    const bool looks = m_runFrame == 0 || m_runSteps >= kStepsBetween;
+    const std::optional<RunState>* recorded = m_runPlaying ? &m_runToPlay->frames[m_runFrame].state : nullptr;
+    if (looks) {
+        m_runSteps = m_runFrame == 0 ? m_runSteps : m_runSteps - kStepsBetween;
+        RunState state;
+        if (m_currentScene) {
+            scene::DescribeState(*m_currentScene, state);
+        }
+        handler.OnDescribeState(*this, state);
+        ++m_runLooks;
+        if (m_runWriter.has_value()) {
+            m_runWriter->State(state);
+        } else if (recorded->has_value()) {
+            CompareState(**recorded, state);
+        }
+        m_runState = std::move(state);
+    }
+    ++m_runFrame;
+}
 
 void Application::HandleEvent(IApplicationHandler& handler, const platform::Event& event) {
     if (std::holds_alternative<platform::QuitRequested>(event)) {

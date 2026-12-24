@@ -566,6 +566,7 @@ InteractionSounds LoadInteractionSounds(scene::Scene& scene, std::string_view di
          {PickupKind::Item, "misc_bonus.wav"},
          {PickupKind::Map, "misc_bonus.wav"}}};
     InteractionSounds sounds;
+    sounds.random.seed(scene.NextSeed());
     for (const auto& [kind, name] : kPickups) {
         sounds.pickups[static_cast<std::size_t>(kind)] = load(name);
     }
@@ -708,8 +709,8 @@ void UpdatePickups(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, co
     const glm::vec3 beamAxis =
         beam ? glm::normalize(glm::vec3(torchTransform->matrix * glm::vec4(math::kForward, 0.0f))) : math::kForward;
     const physics::BodyId playerBody = scene.Physics().CharacterBody(carrier.character);
-    // Glints are flickers, not part of the game's state: their dice need not be saved or repeated.
-    static std::minstd_rand random{std::random_device{}()};
+    // Glints are flickers, not part of the game's state: their dice are their own, and take no seed of the game's.
+    static std::minstd_rand random{0x5eed};
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
 
     // What the beam finds glints, now and then: nothing but the thing itself between the flashlight and the point.

@@ -22,6 +22,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/Hunters.hpp
         include/daidalos/scene/Perception.hpp
         include/daidalos/scene/Ragdolls.hpp
+        include/daidalos/scene/RunState.hpp
         include/daidalos/scene/SaveGame.hpp
         include/daidalos/scene/SaveMigration.hpp
         include/daidalos/scene/Sequence.hpp
@@ -42,6 +43,7 @@ dai_add_module(NAME scene
         src/Hunters.cpp
         src/Perception.cpp
         src/Ragdolls.cpp
+        src/RunState.cpp
         src/SaveGame.cpp
         src/SaveMigration.cpp
         src/Sequence.cpp

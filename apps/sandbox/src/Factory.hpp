@@ -111,6 +111,8 @@ struct ParticleEffects {
 
 /// Saves the factory as it is: the engine's part, then the player, the pickups left, the doors and the zombies
 /// (ADR-0072).
+/// Puts what a save keeps into data. Fails without a player.
+[[nodiscard]] daidalos::core::Result<void> KeepGame(daidalos::scene::Scene& scene, daidalos::scene::SaveData& data);
 [[nodiscard]] daidalos::core::Result<void> SaveGame(daidalos::scene::Scene& scene, const std::filesystem::path& file);
 /// Puts a factory just made back to a save.
 [[nodiscard]] daidalos::core::Result<void> LoadGame(daidalos::scene::Scene& scene, const std::filesystem::path& file);

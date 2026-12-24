@@ -48,7 +48,7 @@ public:
             return {};
         }
         double number = 0.0;
-        if (value.get_double().get(number) != simdjson::SUCCESS) {
+        if (value.get_double().get(number) != simdjson::SUCCESS || !detail::Fits(number)) {
             return Invalid(key, "must be a number");
         }
         out = static_cast<float>(number);
@@ -88,7 +88,7 @@ public:
         int index = 0;
         for (Element item : array) {
             double number = 0.0;
-            if (item.get_double().get(number) != simdjson::SUCCESS) {
+            if (item.get_double().get(number) != simdjson::SUCCESS || !detail::Fits(number)) {
                 return Invalid(key, "must be a list of 3 numbers");
             }
             out[index++] = static_cast<float>(number);
@@ -111,7 +111,7 @@ core::Result<Cue> ReadCue(std::string_view sequence, simdjson::dom::object cueOb
     for (const auto field : cueObject) {
         if (field.key == "at") {
             double at = 0.0;
-            if (field.value.get_double().get(at) != simdjson::SUCCESS || at < 0.0) {
+            if (field.value.get_double().get(at) != simdjson::SUCCESS || at < 0.0 || !detail::Fits(at)) {
                 return core::MakeError(
                     core::ErrorCode::ParseError, kModule,
                     std::format("{}: cue {} \"at\" must be a number of seconds, 0 or more", sequence, index));
@@ -175,7 +175,7 @@ core::Result<Cue> ReadCue(std::string_view sequence, simdjson::dom::object cueOb
         DAI_TRY(reader.Text("entity", cue.name, true));
         float count = 1.0f;
         DAI_TRY(reader.Number("count", count));
-        cue.count = static_cast<std::uint32_t>(std::max(count, 1.0f));
+        cue.count = static_cast<std::uint32_t>(std::clamp(count, 1.0f, 1e6f));
     } else if (kind == "move") {
         cue.kind = Cue::Kind::Move;
         DAI_TRY(reader.Only({"entity", "to", "seconds"}));
@@ -264,7 +264,7 @@ core::Result<Cue> ReadCue(std::string_view sequence, simdjson::dom::object cueOb
         DAI_TRY(reader.Text("entity", cue.name, true));
         float joint = 0.0f;
         DAI_TRY(reader.Number("joint", joint));
-        if (joint < 0.0f || joint != std::floor(joint)) {
+        if (joint < 0.0f || joint > 1e6f || joint != std::floor(joint)) {
             return reader.Invalid("joint", "must be the place of a joint in the entity's list, from 0");
         }
         cue.joint = static_cast<std::uint32_t>(joint);
