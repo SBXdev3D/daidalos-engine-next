@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <daidalos/ecs/Transform.hpp>
+#include <daidalos/math/Axes.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Perception.hpp>
 
@@ -10,8 +11,28 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <utility>
+#include <vector>
 
 namespace daidalos::scene {
+
+namespace {
+
+// How much of its reach a sound keeps goes with the pressure let through, at this power: through a wooden door or a
+// plaster wall, a quarter (ADR-0211).
+constexpr float kLoudness = 0.5f;
+// What a sound meets within this many metres is one wall.
+constexpr float kWallThickness = 0.4f;
+// A sound's line leaves the floor it is made on, and ends at the ears of who listens; on its way round, it meets the
+// doors at their middle.
+constexpr float kOffTheFloor = 0.3f;
+constexpr float kEar = 1.45f;
+constexpr float kDoorHeight = 1.1f;
+// A way round has to come this near to the noise: not to the near side of a shut door it is behind.
+constexpr float kNearEnough = 0.75f;
+
+} // namespace
 
 float Illuminance(ecs::World& world, const physics::PhysicsWorld* physics, const glm::vec3& point, ecs::Entity skip,
                   physics::BodyId ignore) {
@@ -69,27 +90,89 @@ float Exposure(float lux) {
     return std::clamp(std::log10(std::max(lux, 0.0f) + 1.0f) / 2.0f, 0.0f, 1.0f);
 }
 
-bool Hears(const navigation::NavMesh* mesh, const glm::vec3& listener, const Noise& noise) {
+float LoudnessThrough(const audio::AcousticMaterial& material) {
+    const float pressure = *std::ranges::max_element(material.transmission);
+    return std::pow(std::clamp(pressure, 0.0f, 1.0f), kLoudness);
+}
+
+float LoudnessBetween(const physics::PhysicsWorld& physics, const glm::vec3& from, const glm::vec3& to,
+                      const SoundMaterials& materials, bool onlyDoors) {
+    float loudness = 1.0f;
+    // The wall the line is in or just left: how much it lets through, what it is made of, and where it was last met.
+    float wall = 1.0f;
+    float lastMet = -kWallThickness;
+    std::vector<physics::BodyId> inside;
+    for (const physics::Barrier& barrier : physics.Barriers(from, to)) {
+        if (onlyDoors && !barrier.moves) {
+            continue;
+        }
+        const auto entered = std::ranges::find(inside, barrier.body);
+        const bool known = entered != inside.end();
+        if (barrier.leaving && known) {
+            inside.erase(entered);
+            lastMet = barrier.distance;
+            continue;
+        }
+        if (!barrier.leaving && !known) {
+            inside.push_back(barrier.body);
+        }
+        const float through = LoudnessThrough(materials ? materials(barrier.body) : audio::AcousticMaterial{});
+        if (barrier.distance - lastMet >= kWallThickness) {
+            loudness *= std::exchange(wall, 1.0f);
+        }
+        wall = std::min(wall, through);
+        lastMet = barrier.distance;
+    }
+    return loudness * wall;
+}
+
+bool Hears(const SoundSpace& space, const glm::vec3& listener, const Noise& noise) {
     const float straight = glm::distance(listener, noise.position);
     if (straight > noise.reach) {
-        return false;
+        return false; // No way is shorter.
     }
-    if (mesh == nullptr) {
+    if (space.physics == nullptr && space.mesh == nullptr) {
         return true;
     }
-    const std::vector<glm::vec3> path = mesh->FindPath(listener, noise.position);
-    if (path.empty()) {
-        return straight < noise.reach * 0.25f;
+    if (space.physics != nullptr) {
+        // Not along the floor both stand on.
+        const float loudness = LoudnessBetween(*space.physics, noise.position + (math::kUp * kOffTheFloor),
+                                               listener + (math::kUp * kEar), space.materials);
+        if (straight <= noise.reach * loudness) {
+            return true;
+        }
     }
-    // A way that stops short of the noise (a shut door) does not carry it, but for what goes through.
-    if (glm::distance(path.back(), noise.position) > 1.5f) {
-        return straight < noise.reach * 0.25f;
+    if (space.mesh == nullptr) {
+        return false;
     }
-    float walked = 0.0f;
-    for (std::size_t index = 1; index < path.size(); ++index) {
-        walked += glm::distance(path[index - 1], path[index]);
+    // Round, along the navigation mesh: a way that stops short of the noise does not carry it.
+    const auto lengthOf = [&noise](const std::vector<glm::vec3>& way) {
+        if (way.empty() || glm::distance(way.back(), noise.position) > kNearEnough) {
+            return std::numeric_limits<float>::infinity();
+        }
+        float length = 0.0f;
+        for (std::size_t index = 1; index < way.size(); ++index) {
+            length += glm::distance(way[index - 1], way[index]);
+        }
+        return length;
+    };
+    if (lengthOf(space.mesh->FindPath(listener, noise.position)) <= noise.reach) {
+        return true;
     }
-    return walked <= noise.reach;
+    if (space.physics == nullptr) {
+        return false;
+    }
+    const std::vector<glm::vec3> way = space.mesh->FindPathThroughDoors(listener, noise.position);
+    const float length = lengthOf(way);
+    if (length > noise.reach) {
+        return false;
+    }
+    float loudness = 1.0f;
+    const glm::vec3 up = math::kUp * kDoorHeight;
+    for (std::size_t index = 1; index < way.size() && length <= noise.reach * loudness; ++index) {
+        loudness *= LoudnessBetween(*space.physics, way[index - 1] + up, way[index] + up, space.materials, true);
+    }
+    return length <= noise.reach * loudness;
 }
 
 std::size_t UtilityChooser::Choose(std::span<const float> scores) {

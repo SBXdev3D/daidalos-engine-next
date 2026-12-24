@@ -115,6 +115,8 @@ struct Hunter {
     glm::vec3 lastSeen{0.0f};
     float memory = 0.0f;
     std::optional<glm::vec3> heard;
+    /// The last noise it judged, heard or not: each is judged once.
+    std::uint64_t lastNoise = 0;
     /// Its choice among behaviours, where it goes for the one it does, and the seconds before it looks for another
     /// place to go.
     UtilityChooser chooser;
@@ -139,10 +141,11 @@ struct Hunter {
 [[nodiscard]] bool SeesPrey(const physics::PhysicsWorld& physics, const Hunter& hunter, const HunterTraits& traits,
                             const HunterBody& body, const Prey& prey);
 
-/// What it senses on this step: its prey in sight, and the noises they made that it hears along the way.
+/// What it senses on this step: its prey in sight, and the noises they made that it hears, muffled by what they go
+/// through (Hears).
 void Sense(Hunter& hunter, const HunterTraits& traits, const HunterBody& body, const Prey& prey,
            const physics::PhysicsWorld& physics, const navigation::NavMesh* mesh, std::span<const Noise> noises,
-           const Refuge& refuge, float step);
+           const Refuge& refuge, float step, const SoundMaterials& materials = {});
 
 /// What it chose to do.
 struct HunterChoice {

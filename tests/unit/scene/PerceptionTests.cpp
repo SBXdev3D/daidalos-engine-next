@@ -11,6 +11,10 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
 using namespace daidalos;
@@ -99,10 +103,120 @@ TEST(PerceptionTest, NoiseIsHeardAroundTheWallNotThroughIt) {
     const core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(positions, indices);
     ASSERT_TRUE(mesh.has_value());
     const scene::Noise step{.position = {0.0f, 0.0f, 1.0f}, .reach = 6.0f};
-    EXPECT_TRUE(scene::Hears(nullptr, {0.0f, 0.0f, -1.0f}, step));
-    EXPECT_FALSE(scene::Hears(&*mesh, {0.0f, 0.0f, -1.0f}, step));
+    EXPECT_TRUE(scene::Hears({}, {0.0f, 0.0f, -1.0f}, step));
+    EXPECT_FALSE(scene::Hears({.mesh = &*mesh}, {0.0f, 0.0f, -1.0f}, step));
     const scene::Noise shot{.position = {0.0f, 0.0f, 1.0f}, .reach = 30.0f};
-    EXPECT_TRUE(scene::Hears(&*mesh, {0.0f, 0.0f, -1.0f}, shot));
+    EXPECT_TRUE(scene::Hears({.mesh = &*mesh}, {0.0f, 0.0f, -1.0f}, shot));
+}
+
+namespace {
+
+/// Two rooms, 20 m by 10 m each, a plaster wall between them and a wooden door at x = 0, shut at first.
+struct TwoRooms {
+    physics::PhysicsWorld physics;
+    std::optional<navigation::NavMesh> mesh;
+    physics::BodyId door;
+    std::map<std::uint32_t, std::string> surfaces;
+    navigation::NavBox doorway{{-1.2f, -0.5f, -0.7f}, {1.2f, 2.0f, 0.7f}};
+
+    TwoRooms() {
+        std::vector<glm::vec3> walk;
+        std::vector<std::uint32_t> walkIndices;
+        const auto add = [&](const char* surface, const glm::vec3& low, const glm::vec3& high) {
+            std::vector<glm::vec3> positions;
+            std::vector<std::uint32_t> indices;
+            AddBox(positions, indices, low, high);
+            AddBox(walk, walkIndices, low, high);
+            surfaces[physics.AddStaticMesh(positions, indices)->value] = surface;
+        };
+        add("wood", {-10.0f, -0.2f, -10.0f}, {10.0f, 0.0f, 10.0f});
+        add("plaster", {-10.0f, 0.0f, -0.1f}, {-0.6f, 3.0f, 0.1f});
+        add("plaster", {0.6f, 0.0f, -0.1f}, {10.0f, 3.0f, 0.1f});
+        mesh.emplace(std::move(*navigation::NavMesh::Build(walk, walkIndices, {&doorway, 1})));
+        mesh->SetBlocked(doorway.low, doorway.high, true);
+        door = *physics.AddKinematicBox({0.6f, 1.05f, 0.03f}, {0.0f, 1.05f, 0.0f});
+        surfaces[door.value] = "wood";
+    }
+    void Open() {
+        physics.RemoveBody(door);
+        mesh->SetBlocked(doorway.low, doorway.high, false);
+    }
+    [[nodiscard]] scene::SoundMaterials Materials() const {
+        return [this](physics::BodyId body) {
+            const auto found = surfaces.find(body.value);
+            return audio::AcousticMaterialOf(found != surfaces.end() ? found->second : std::string());
+        };
+    }
+    [[nodiscard]] bool Hears(const glm::vec3& listener, const glm::vec3& noise, float reach) const {
+        return scene::Hears({.physics = &physics, .mesh = &*mesh, .materials = Materials()}, listener,
+                            {.position = noise, .reach = reach});
+    }
+};
+
+} // namespace
+
+TEST(PerceptionTest, WhatStandsBetweenMufflesByWhatItIsMadeOf) {
+    const auto through = [](const char* surface) { return scene::LoudnessThrough(audio::AcousticMaterialOf(surface)); };
+    EXPECT_NEAR(through("wood"), 0.26f, 0.01f);
+    EXPECT_LT(through("stone"), through("plaster"));
+    EXPECT_LT(through("plaster"), through("wood"));
+    EXPECT_LT(through("wood"), through("metal"));
+
+    TwoRooms rooms;
+    const auto between = [&](const glm::vec3& from, const glm::vec3& to, bool onlyDoors = false) {
+        return scene::LoudnessBetween(rooms.physics, from, to, rooms.Materials(), onlyDoors);
+    };
+    EXPECT_EQ(between({3.0f, 1.0f, 1.0f}, {3.0f, 1.0f, 4.0f}), 1.0f);
+    // Two faces, one wall.
+    EXPECT_FLOAT_EQ(between({3.0f, 1.0f, 2.0f}, {3.0f, 1.0f, -2.0f}), through("plaster"));
+    EXPECT_FLOAT_EQ(between({0.0f, 1.0f, 2.0f}, {0.0f, 1.0f, -2.0f}), through("wood"));
+    EXPECT_EQ(between({3.0f, 1.0f, 2.0f}, {3.0f, 1.0f, -2.0f}, true), 1.0f);
+    EXPECT_FLOAT_EQ(between({0.0f, 1.0f, 2.0f}, {0.0f, 1.0f, -2.0f}, true), through("wood"));
+    // What leans on a wall is part of it; what stands away from it is one more; who stands there is nothing.
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    AddBox(positions, indices, {2.0f, 0.0f, 0.1f}, {4.0f, 2.0f, 0.3f});
+    ASSERT_TRUE(rooms.physics.AddStaticMesh(positions, indices).has_value());
+    static_cast<void>(rooms.physics.AddCharacter({}, {3.0f, 0.0f, 1.2f}));
+    EXPECT_FLOAT_EQ(between({3.0f, 1.0f, 2.0f}, {3.0f, 1.0f, -2.0f}), through("plaster"));
+    positions.clear();
+    indices.clear();
+    AddBox(positions, indices, {2.0f, 0.0f, -3.2f}, {4.0f, 2.0f, -3.0f});
+    ASSERT_TRUE(rooms.physics.AddStaticMesh(positions, indices).has_value());
+    EXPECT_FLOAT_EQ(between({3.0f, 1.0f, 2.0f}, {3.0f, 1.0f, -5.0f}), through("plaster") * through(""));
+}
+
+TEST(PerceptionTest, AShutDoorMufflesAndAnOpenOneLetsSoundRound) {
+    TwoRooms rooms;
+    // Steps at a run, 6 m: heard right behind the door, not across the room behind it.
+    EXPECT_TRUE(rooms.Hears({0.0f, 0.0f, -0.6f}, {0.0f, 0.0f, 0.5f}, 6.0f));
+    EXPECT_FALSE(rooms.Hears({0.0f, 0.0f, -2.5f}, {0.0f, 0.0f, 1.0f}, 6.0f));
+    // A shot, 30 m: near the door, or the wall; not at the other end of the house.
+    EXPECT_TRUE(rooms.Hears({0.0f, 0.0f, -3.0f}, {0.0f, 0.0f, 2.0f}, 30.0f));
+    EXPECT_TRUE(rooms.Hears({6.0f, 0.0f, -2.0f}, {6.0f, 0.0f, 2.0f}, 30.0f));
+    EXPECT_FALSE(rooms.Hears({8.0f, 0.0f, -8.0f}, {-8.0f, 0.0f, 8.0f}, 30.0f));
+    rooms.Open();
+    EXPECT_TRUE(rooms.Hears({0.0f, 0.0f, -2.5f}, {0.0f, 0.0f, 1.0f}, 6.0f));
+    EXPECT_TRUE(rooms.Hears({8.0f, 0.0f, -8.0f}, {-8.0f, 0.0f, 8.0f}, 30.0f));
+    // Round the wall, as far as the way is long.
+    EXPECT_FALSE(rooms.Hears({3.0f, 0.0f, -2.0f}, {3.0f, 0.0f, 2.0f}, 6.0f));
+    EXPECT_TRUE(rooms.Hears({3.0f, 0.0f, -2.0f}, {3.0f, 0.0f, 2.0f}, 9.0f));
+}
+
+TEST(PerceptionTest, ASoundGoesRoundToAShutDoorAndThroughIt) {
+    // Along a stone wall, to a door that lets far more through than the wall does.
+    TwoRooms rooms;
+    for (auto& [body, surface] : rooms.surfaces) {
+        if (surface == "plaster") {
+            surface = "stone";
+        }
+        if (body == rooms.door.value) {
+            surface = "metal";
+        }
+    }
+    EXPECT_TRUE(rooms.Hears({2.5f, 0.0f, -2.0f}, {2.5f, 0.0f, 2.0f}, 20.0f));
+    rooms.surfaces[rooms.door.value] = "stone";
+    EXPECT_FALSE(rooms.Hears({2.5f, 0.0f, -2.0f}, {2.5f, 0.0f, 2.0f}, 20.0f));
 }
 
 TEST(PerceptionTest, TheChoiceKeepsItsActionUntilAnotherIsClearlyBetter) {

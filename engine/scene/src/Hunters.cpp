@@ -88,7 +88,7 @@ bool SeesPrey(const physics::PhysicsWorld& physics, const Hunter& hunter, const 
 
 void Sense(Hunter& hunter, const HunterTraits& traits, const HunterBody& body, const Prey& prey,
            const physics::PhysicsWorld& physics, const navigation::NavMesh* mesh, std::span<const Noise> noises,
-           const Refuge& refuge, float step) {
+           const Refuge& refuge, float step, const SoundMaterials& materials) {
     hunter.sees = !prey.dead && !InRefuge(refuge, prey.feet + (math::kUp * 0.5f)) &&
                   SeesPrey(physics, hunter, traits, body, prey);
     if (hunter.sees) {
@@ -97,8 +97,14 @@ void Sense(Hunter& hunter, const HunterTraits& traits, const HunterBody& body, c
     } else {
         hunter.memory = std::max(hunter.memory - step, 0.0f);
     }
+    const SoundSpace space{.physics = &physics, .mesh = mesh, .materials = materials};
+    const std::uint64_t judged = hunter.lastNoise;
     for (const Noise& noise : noises) {
-        if (noise.maker == prey.entity && !InRefuge(refuge, noise.position) && Hears(mesh, body.feet, noise)) {
+        if (noise.number != 0 && noise.number <= judged) {
+            continue;
+        }
+        hunter.lastNoise = std::max(hunter.lastNoise, noise.number);
+        if (noise.maker == prey.entity && !InRefuge(refuge, noise.position) && Hears(space, body.feet, noise)) {
             hunter.heard = noise.position;
         }
     }

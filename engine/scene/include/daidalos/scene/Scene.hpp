@@ -189,7 +189,10 @@ public:
     [[nodiscard]] float ShakeScale() const { return m_shakeScale; }
 
     /// A sound that AI can hear (ADR-0070), kept for kNoiseMemory seconds.
-    void MakeNoise(const Noise& noise) { m_noises.push_back(noise); }
+    void MakeNoise(const Noise& noise) {
+        m_noises.push_back(noise);
+        m_noises.back().number = ++m_noisesMade;
+    }
     [[nodiscard]] std::span<const Noise> Noises() const { return m_noises; }
     void SpawnDecal(const DecalSpawn& spawn);
     [[nodiscard]] std::size_t TransientDecalCount() const { return m_transientDecals.size(); }
@@ -239,6 +242,7 @@ private:
     std::optional<navigation::NavMesh> m_navigation;
     std::optional<navigation::Crowd> m_walkers; // After the mesh it is on.
     std::vector<Noise> m_noises;
+    std::uint64_t m_noisesMade = 0;
     // Sequences (ADR-0071): those playing, the files read, and what their cues set going.
     struct PlayingSequence {
         std::shared_ptr<const Sequence> sequence;

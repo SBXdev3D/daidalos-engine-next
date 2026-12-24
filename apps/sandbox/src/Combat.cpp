@@ -1519,8 +1519,12 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
         StopZombie(scene, zombie, hunter);
         return;
     }
-    // What it senses (ADR-0070): the player in sight, and the player's noises it hears along the way.
-    scene::Sense(hunter, traits, body(), prey, physics, scene.Navigation(), scene.Noises(), refuge, step);
+    // What it senses (ADR-0070): the player in sight, and the player's noises it hears.
+    // The walls and doors muffle those as they do for the player's ears (ADR-0211).
+    const scene::SoundMaterials materials = [surfaces = world.TryGet<BodySurfaces>(playerEntity)](physics::BodyId of) {
+        return audio::AcousticMaterialOf(surfaces != nullptr ? surfaces->Of(of) : std::string_view{});
+    };
+    scene::Sense(hunter, traits, body(), prey, physics, scene.Navigation(), scene.Noises(), refuge, step, materials);
 
     // Staggered, or winded after a charge (ADR-0165): it stands where it is and does not turn.
     if (zombie.stagger > 0.0f) {

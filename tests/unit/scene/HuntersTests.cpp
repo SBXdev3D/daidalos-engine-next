@@ -297,6 +297,29 @@ TEST(HuntersTest, InARefugeNobodyIsSeenNorHeard) {
     EXPECT_EQ(hunt.hunter.heard, hunt.prey.feet);
 }
 
+TEST(HuntersTest, EachNoiseIsJudgedOnce) {
+    physics::PhysicsWorld physics;
+    ecs::World world;
+    Hunt hunt;
+    hunt.prey.entity = world.Create();
+    std::vector<scene::Noise> noises{
+        {.position = {30.0f, 0.0f, 0.0f}, .reach = 20.0f, .maker = hunt.prey.entity, .number = 1},
+        {.position = {5.0f, 0.0f, 0.0f}, .reach = 20.0f, .maker = hunt.prey.entity, .number = 2}};
+    const auto sense = [&] {
+        scene::Sense(hunt.hunter, hunt.traits, hunt.body, hunt.prey, physics, nullptr, noises, {}, kStep);
+    };
+    sense();
+    EXPECT_EQ(hunt.hunter.heard, noises[1].position);
+    hunt.hunter.heard.reset();
+    // Nearer to the first now, too late.
+    hunt.body.feet = {25.0f, 0.0f, 0.0f};
+    sense();
+    EXPECT_FALSE(hunt.hunter.heard.has_value());
+    noises.push_back({.position = {30.0f, 0.0f, 0.0f}, .reach = 20.0f, .maker = hunt.prey.entity, .number = 3});
+    sense();
+    EXPECT_EQ(hunt.hunter.heard, noises[2].position);
+}
+
 TEST(HuntersTest, AmongOthersItWalksRoundThem) {
     navigation::NavMesh mesh = Corridor();
     navigation::Crowd crowd = std::move(*navigation::Crowd::Create(mesh));

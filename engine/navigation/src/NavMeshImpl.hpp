@@ -10,6 +10,7 @@
 #include <DetourNavMeshQuery.h>
 
 #include <cstdint>
+#include <vector>
 
 namespace daidalos::navigation {
 
@@ -24,6 +25,10 @@ struct NavMesh::Impl {
     dtNavMesh* mesh = nullptr;
     dtNavMeshQuery* query = nullptr;
     dtQueryFilter filter;
+    /// The same, through the shut doors too.
+    dtQueryFilter throughDoors;
+    [[nodiscard]] std::vector<glm::vec3> FindPath(const glm::vec3& from, const glm::vec3& to,
+                                                  const dtQueryFilter& by) const;
     double seconds = 0.0;
     /// One more each time a door is shut or opened: ways found before may not be the best any more.
     std::uint32_t doors = 0;
