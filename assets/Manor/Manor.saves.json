@@ -1,0 +1,18 @@
+{
+  "changes": [
+    {
+      "comment": "Every room before the master (ADR-0208): three keys lie in the house, and the portraits are numbered from the left.",
+      "moved": [
+        "Portrait 1#0",
+        "Portrait 2#0",
+        "Portrait 3#0",
+        "Portrait 4#0"
+      ],
+      "added": [
+        "Key Groundskeeper's office#0",
+        "Key Linen room#0",
+        "Key Garden stairs#0"
+      ]
+    }
+  ]
+}

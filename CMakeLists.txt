@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(DaidalosEngineNext
-    VERSION 0.7.0
+    VERSION 0.8.0
     DESCRIPTION "Modular C++ real-time 3D engine for indoor environments"
     LANGUAGES CXX)
 

@@ -9,7 +9,9 @@
 #include <glm/vec3.hpp>
 
 #include <charconv>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace game {
 
@@ -22,6 +24,19 @@ template <class T>
         std::from_chars(text.data(), text.data() + text.size(), value);
     }
     return value;
+}
+
+/// A text's words, between its spaces.
+[[nodiscard]] inline std::vector<std::string> Words(std::string_view text) {
+    std::vector<std::string> words;
+    while (!text.empty()) {
+        const std::size_t end = text.find(' ');
+        if (end != 0) {
+            words.emplace_back(text.substr(0, end));
+        }
+        text.remove_prefix(end == std::string_view::npos ? text.size() : end + 1);
+    }
+    return words;
 }
 
 /// A tag's value "x,y,z".

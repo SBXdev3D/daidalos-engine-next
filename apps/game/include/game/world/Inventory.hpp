@@ -42,6 +42,9 @@ struct Reveal {
     std::string_view becomes;
     /// The message that says so.
     std::string_view message;
+    /// Another item it hid, or none, and the message instead when there is no room left for that one.
+    std::string_view also;
+    std::string_view messageToBox;
 };
 
 /// One kind of item: its text key, how many go in a slot, what it does, and the model shown when it is inspected.
@@ -56,6 +59,8 @@ struct ItemDef {
     /// Metres the model is scaled to across, for inspection.
     float size = 0.3f;
     std::optional<Reveal> reveal;
+    /// The way on needs it: it is never thrown away. No key and no weapon is.
+    bool kept = false;
     /// How it shows in a slot (ADR-0184), in degrees: turned about its own upright, then tilted towards the eye.
     /// What lies on a table shows its top; a weapon, modelled along +X, its side.
     float turned = -20.0f;

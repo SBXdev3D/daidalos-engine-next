@@ -1,0 +1,156 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos make_keys.py"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "key_wine_cellar",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "key_wine_cellar",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "key_wine_cellar",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.8,
+     0.76,
+     0.72,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.5,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/key.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 23148,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23148,
+   "byteLength": 23148,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 46296,
+   "byteLength": 30864,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 77160,
+   "byteLength": 15432,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 92592,
+   "byteLength": 36192,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1929,
+   "type": "VEC3",
+   "min": [
+    -0.02865000069141388,
+    0.0,
+    -0.014100000262260437
+   ],
+   "max": [
+    0.02865000069141388,
+    0.007199999876320362,
+    0.014100000262260437
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1929,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1929,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1929,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 9048,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "key_wine_cellar.bin",
+   "byteLength": 128784
+  }
+ ]
+}

@@ -20111,7 +20111,8 @@
         "kind": "door",
         "id": "14",
         "radius": "-1",
-        "swing": "100"
+        "swing": "100",
+        "key": "kennel"
       }
     },
     {
@@ -20159,7 +20160,8 @@
         "kind": "door",
         "id": "15",
         "radius": "-1",
-        "swing": "100"
+        "swing": "100",
+        "bolted_from": "16,0,-36"
       }
     },
     {
@@ -20202,13 +20204,13 @@
           0.7071068
         ]
       },
-      "model": "Kit/Doors/leaf_cellar_moth.gltf",
+      "model": "Kit/Doors/leaf_cellar.gltf",
       "game": {
         "kind": "door",
         "id": "16",
         "radius": "-1",
         "swing": "100",
-        "key": "moth"
+        "bolted_from": "10,-4.5,-26"
       }
     },
     {
@@ -20304,7 +20306,8 @@
         "kind": "door",
         "id": "18",
         "radius": "-1",
-        "swing": "100"
+        "swing": "100",
+        "key": "wine_cellar"
       }
     },
     {
@@ -20449,7 +20452,7 @@
         "id": "21",
         "radius": "-1",
         "swing": "100",
-        "key": "valves"
+        "key": "valves crest"
       }
     },
     {
@@ -20865,7 +20868,8 @@
         "kind": "door",
         "id": "28",
         "radius": "-1",
-        "swing": "100"
+        "swing": "100",
+        "key": "nursery"
       }
     },
     {
@@ -24494,7 +24498,8 @@
         "positions": "12",
         "position": "3",
         "axis": "z",
-        "names": "message.clock.0 message.clock.1 message.clock.2 message.clock.3 message.clock.4 message.clock.5 message.clock.6 message.clock.7 message.clock.8 message.clock.9 message.clock.10 message.clock.11"
+        "names": "message.clock.0 message.clock.1 message.clock.2 message.clock.3 message.clock.4 message.clock.5 message.clock.6 message.clock.7 message.clock.8 message.clock.9 message.clock.10 message.clock.11",
+        "needs": "key.winding file:clock_note"
       }
     },
     {
@@ -24519,7 +24524,7 @@
       "model": "Props/paper.gltf",
       "game": {
         "kind": "examine",
-        "text": "message.hint.clock"
+        "file": "clock_note"
       }
     },
     {
@@ -24532,7 +24537,7 @@
         "translation": [
           -10.3,
           4.0,
-          -15.4
+          -13.0
         ]
       },
       "block": {
@@ -24562,7 +24567,7 @@
         "translation": [
           -10.3,
           5.0,
-          -15.4
+          -13.0
         ]
       },
       "block": {
@@ -24587,7 +24592,8 @@
         "index": "0",
         "positions": "4",
         "position": "0",
-        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter"
+        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter",
+        "needs": "file:photo_left file:photo_right"
       }
     },
     {
@@ -24600,7 +24606,7 @@
         "translation": [
           -10.3,
           4.0,
-          -14.6
+          -13.8
         ]
       },
       "block": {
@@ -24630,7 +24636,7 @@
         "translation": [
           -10.3,
           5.0,
-          -14.6
+          -13.8
         ]
       },
       "block": {
@@ -24655,7 +24661,8 @@
         "index": "1",
         "positions": "4",
         "position": "0",
-        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter"
+        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter",
+        "needs": "file:photo_left file:photo_right"
       }
     },
     {
@@ -24668,7 +24675,7 @@
         "translation": [
           -10.3,
           4.0,
-          -13.8
+          -14.6
         ]
       },
       "block": {
@@ -24698,7 +24705,7 @@
         "translation": [
           -10.3,
           5.0,
-          -13.8
+          -14.6
         ]
       },
       "block": {
@@ -24723,7 +24730,8 @@
         "index": "2",
         "positions": "4",
         "position": "0",
-        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter"
+        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter",
+        "needs": "file:photo_left file:photo_right"
       }
     },
     {
@@ -24736,7 +24744,7 @@
         "translation": [
           -10.3,
           4.0,
-          -13.0
+          -15.4
         ]
       },
       "block": {
@@ -24766,7 +24774,7 @@
         "translation": [
           -10.3,
           5.0,
-          -13.0
+          -15.4
         ]
       },
       "block": {
@@ -24791,7 +24799,8 @@
         "index": "3",
         "positions": "4",
         "position": "0",
-        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter"
+        "names": "message.portrait.father message.portrait.mother message.portrait.son message.portrait.daughter",
+        "needs": "file:photo_left file:photo_right"
       }
     },
     {
@@ -24812,7 +24821,8 @@
         "id": "portraits",
         "solution": "1 0 3 2",
         "gives": "key.serpent",
-        "message": "message.solved.portraits"
+        "message": "message.solved.portraits",
+        "sequence": "Manor/Sequences/portraits.sequence.json"
       }
     },
     {
@@ -24842,7 +24852,7 @@
       "model": "Props/picture_frame_1/picture_frame_1.gltf",
       "game": {
         "kind": "examine",
-        "text": "message.hint.portraits"
+        "file": "photo_left"
       }
     },
     {
@@ -24873,7 +24883,7 @@
         "position": "0",
         "axis": "z",
         "names": "message.pressure.0 message.pressure.1 message.pressure.2 message.pressure.3",
-        "needs": "key.valve"
+        "needs": "key.valve file:gauge_sheet"
       }
     },
     {
@@ -24904,7 +24914,7 @@
         "position": "0",
         "axis": "z",
         "names": "message.pressure.0 message.pressure.1 message.pressure.2 message.pressure.3",
-        "needs": "key.valve"
+        "needs": "key.valve file:gauge_sheet"
       }
     },
     {
@@ -24935,7 +24945,7 @@
         "position": "0",
         "axis": "z",
         "names": "message.pressure.0 message.pressure.1 message.pressure.2 message.pressure.3",
-        "needs": "key.valve"
+        "needs": "key.valve file:gauge_sheet"
       }
     },
     {
@@ -25012,25 +25022,25 @@
       "id": 926,
       "name": "Gauge sheet",
       "editor": {
-        "folder": "Rooms/Cellar workshop"
+        "folder": "Rooms/Wine cellar"
       },
       "transform": {
         "translation": [
-          8.1,
-          -3.615,
-          -34.32
+          -13.05,
+          -3.759,
+          -38.14
         ],
         "rotation": [
           0.0,
-          -0.1045285,
+          -0.1218693,
           0.0,
-          0.9945219
+          0.9925462
         ]
       },
       "model": "Props/paper.gltf",
       "game": {
         "kind": "examine",
-        "text": "message.hint.valves"
+        "file": "gauge_sheet"
       }
     },
     {
@@ -25589,7 +25599,9 @@
       "game": {
         "kind": "zombie",
         "health": "50",
-        "stands_for": "zombie"
+        "stands_for": "zombie",
+        "lies": "true",
+        "wakes": "serpent"
       }
     },
     {
@@ -25643,7 +25655,9 @@
       "game": {
         "kind": "zombie",
         "health": "50",
-        "stands_for": "zombie"
+        "stands_for": "zombie",
+        "lies": "true",
+        "wakes": "serpent"
       }
     },
     {
@@ -74666,6 +74680,174 @@
         "intensity": 3.0,
         "range": 5.0,
         "radius": 0.1
+      }
+    },
+    {
+      "id": 2836,
+      "name": "Photograph torn half",
+      "editor": {
+        "folder": "Rooms/Bathroom"
+      },
+      "transform": {
+        "translation": [
+          -20.42,
+          4.002,
+          -3.05
+        ],
+        "rotation": [
+          0.0,
+          0.2419219,
+          0.0,
+          0.9702957
+        ],
+        "scale": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "model": "Props/paper.gltf",
+      "game": {
+        "kind": "examine",
+        "file": "photo_right"
+      }
+    },
+    {
+      "id": 2837,
+      "name": "Key Groundskeeper's office",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -10.364,
+          1.452,
+          -16.234
+        ],
+        "rotation": [
+          -0.5,
+          0.5,
+          -0.5,
+          0.5
+        ]
+      },
+      "model": "../Items/key_winding.gltf",
+      "game": {
+        "kind": "key",
+        "key": "winding",
+        "rests": "false",
+        "glint": "0"
+      }
+    },
+    {
+      "id": 2838,
+      "name": "Key Linen room",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -7.33,
+          4.56,
+          -17.24
+        ],
+        "rotation": [
+          0.0,
+          0.3007058,
+          0.0,
+          0.953717
+        ]
+      },
+      "model": "../Items/key_nursery.gltf",
+      "game": {
+        "kind": "key",
+        "key": "nursery",
+        "glint": "0.006"
+      }
+    },
+    {
+      "id": 2839,
+      "name": "Key Garden stairs",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          11.247,
+          -3.08,
+          -26.82
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "model": "../Items/key_kennel.gltf",
+      "game": {
+        "kind": "key",
+        "key": "kennel",
+        "rests": "false",
+        "glint": "0"
+      }
+    },
+    {
+      "id": 2840,
+      "name": "Garden stairs key plaque",
+      "editor": {
+        "folder": "Rooms/Garden stairs"
+      },
+      "transform": {
+        "translation": [
+          11.225,
+          -3.2,
+          -26.82
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.04,
+          0.2,
+          0.11
+        ],
+        "color": [
+          0.45,
+          0.32,
+          0.24
+        ],
+        "surface": "wood",
+        "material": "Kit/Materials/dark_wood",
+        "tile": 1.5
+      }
+    },
+    {
+      "id": 2841,
+      "name": "Garden stairs key nail",
+      "editor": {
+        "folder": "Rooms/Garden stairs"
+      },
+      "transform": {
+        "translation": [
+          11.25,
+          -3.055,
+          -26.82
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.04,
+          0.007,
+          0.007
+        ],
+        "color": [
+          0.2,
+          0.19,
+          0.18
+        ],
+        "surface": "metal"
       }
     }
   ],

@@ -432,8 +432,8 @@ void InventoryScreen::Update(app::Application& app, scene::Scene& scene, Carrier
     // Turned to its hidden side, it shows what it hid (ADR-0150).
     const ItemDef* item = FindItem(m_shownId);
     if (carrier.inventory.has_value() && item != nullptr && Revealed(*item, m_turn)) {
-        carrier.inventory->Set(m_slot, {.id = std::string(item->reveal->becomes), .count = 1});
-        m_note = std::string(item->reveal->message);
+        m_note = RevealHidden(carrier, m_slot);
+        rules.changed();
         Inspect(scene, carrier, rules);
     }
 }
@@ -554,7 +554,7 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceA
             return false;
         }
         // What can be done with it: use what heals or is a weapon, inspect anything, throw away what is neither a
-        // key nor a weapon.
+        // key nor a weapon, nor needed to go on.
         std::vector<std::string_view> labels;
         std::vector<int> actions;
         if (item->use == ItemUse::Heal || item->use == ItemUse::Weapon) {
@@ -563,7 +563,7 @@ bool InventoryScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceA
         }
         labels.push_back(T(hud, "inventory.inspect"));
         actions.push_back(1);
-        if (item->use != ItemUse::Key && item->use != ItemUse::Weapon) {
+        if (item->use != ItemUse::Key && item->use != ItemUse::Weapon && !item->kept) {
             labels.push_back(T(hud, "inventory.discard"));
             actions.push_back(2);
         }

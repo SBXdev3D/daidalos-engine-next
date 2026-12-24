@@ -32,7 +32,8 @@ struct Puzzle {
 
 /// One of a puzzle's dials (ADR-0153), from an entity tagged "puzzle_dial": a portrait, a clock's hand, a valve. The
 /// interact key turns it to its next position, about its own axis; each position may have a name it says, and a dial
-/// may need an item carried to turn, as a valve needs its handle.
+/// may need things to turn (ADR-0208): an item carried, as a valve needs its handle, or a file read, "file:<name>", as
+/// it needs the sheet that says how to set it.
 struct PuzzleDial {
     std::string puzzle;
     std::size_t index = 0;
@@ -41,7 +42,7 @@ struct PuzzleDial {
     glm::vec3 axis{0.0f, 1.0f, 0.0f};
     glm::quat rest{1.0f, 0.0f, 0.0f, 0.0f};
     std::vector<std::string> names;
-    std::string needs;
+    std::vector<std::string> needs;
 };
 
 /// Something to look at (ADR-0153), from an entity tagged "examine": the interact key says its text, as a note. One
@@ -64,9 +65,10 @@ struct DialTurn {
     std::string sequence;
 };
 
-/// The interact key at a dial: it turns to its next position, unless its puzzle is solved or it needs an item the
-/// player does not carry; if every dial of the puzzle then shows its solution, the puzzle is solved: what the dials
-/// needed is used up, and what it gives goes into the inventory, or the item box when there is no room.
+/// The interact key at a dial: it turns to its next position, unless its puzzle is solved or it needs something the
+/// player does not have, whose first is said ("message.needs.key.valve", "message.needs.file.gauge_sheet"); if every
+/// dial of the puzzle then shows its solution, the puzzle is solved: what the dials needed is used up, and what it
+/// gives goes into the inventory, or the item box when there is no room.
 [[nodiscard]] DialTurn TurnDial(daidalos::ecs::World& world, Carrier& carrier, daidalos::ecs::Entity dial);
 
 } // namespace game

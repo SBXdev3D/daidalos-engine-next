@@ -20,6 +20,7 @@
 #include <iterator>
 #include <map>
 #include <set>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -284,7 +285,7 @@ TEST(BlocksTest, TheManorsDoorsFillTheirDoorways) {
 
 TEST(BlocksTest, WhatSleepsInTheManorHasSomethingToWakeIt) {
     // ADR-0162: what waits for a name ("wakes") is nowhere until a sequence says "wake" and that name. Every such
-    // name is said by a sequence that one of the level's triggers plays, and none is said for nothing.
+    // name is said by a sequence that one of the level's triggers or puzzles plays, and none is said for nothing.
     const std::filesystem::path manor = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor";
     const core::Result<scene::Level> level = scene::LoadLevelFile(manor / "Manor.level.json");
     ASSERT_TRUE(level.has_value()) << core::Format(level.error());
@@ -294,13 +295,19 @@ TEST(BlocksTest, WhatSleepsInTheManorHasSomethingToWakeIt) {
         if (entity.game && entity.game->Has("wakes")) {
             ++waiting[std::string(entity.game->Value("wakes"))];
         }
-        if (!entity.trigger) {
+        // A trigger's sequence, or the one a puzzle plays once solved (ADR-0208), whose path is the game's.
+        std::filesystem::path played;
+        if (entity.trigger) {
+            played = manor / entity.trigger->sequence;
+        } else if (entity.game && entity.game->kind == "puzzle" && entity.game->Has("sequence")) {
+            played = manor.parent_path() / entity.game->Value("sequence");
+        } else {
             continue;
         }
-        std::ifstream file(manor / entity.trigger->sequence, std::ios::binary);
-        ASSERT_TRUE(file.is_open()) << entity.name << ": " << entity.trigger->sequence;
+        std::ifstream file(played, std::ios::binary);
+        ASSERT_TRUE(file.is_open()) << entity.name << ": " << played;
         const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-        const core::Result<scene::Sequence> sequence = scene::ParseSequence(text, entity.trigger->sequence);
+        const core::Result<scene::Sequence> sequence = scene::ParseSequence(text, played.string());
         ASSERT_TRUE(sequence.has_value()) << entity.name << ": " << core::Format(sequence.error());
         for (const scene::Cue& cue : sequence->cues) {
             if (cue.kind == scene::Cue::Kind::Event && cue.name.starts_with("wake ")) {
@@ -403,7 +410,9 @@ TEST(BlocksTest, ADoorTheManorHoldsShutIsLetGoByADeath) {
     std::map<std::string, const scene::LevelEntity*, std::less<>> pickups;
     for (const scene::LevelEntity& entity : level->entities) {
         if (entity.game && entity.game->kind == "door" && entity.game->Has("key")) {
-            keys.insert(std::string(entity.game->Value("key")));
+            // One name per lock (ADR-0208).
+            std::istringstream locks{std::string(entity.game->Value("key"))};
+            keys.insert(std::istream_iterator<std::string>(locks), std::istream_iterator<std::string>());
         }
         if (entity.game && entity.game->kind == "door" && !entity.game->Has("key")) {
             doors.insert(entity.name);

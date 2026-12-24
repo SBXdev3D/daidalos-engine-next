@@ -131,8 +131,8 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
         const glm::vec2 at = view.ToScreen(door.position.x, door.position.z);
         const ui::Rect mark{at - glm::vec2(kDoorMark * 0.5f), glm::vec2(kDoorMark)};
         canvas.FillRect(mark, door.locked ? kLockedDoor : kOpenDoor);
-        if (door.locked && !door.key.empty()) {
-            const std::string key = Text(hud, "item.key." + door.key);
+        if (door.locked && !door.lock.empty()) {
+            const std::string key = Text(hud, ItemName(LockItem(door.lock)));
             canvas.DrawText(
                 *hud.boldFont, key.substr(0, 1), at + glm::vec2(0.0f, -kDoorMark),
                 {.size = 22.0f, .color = kLockedDoor, .horizontal = ui::Align::Center, .vertical = ui::Align::End});

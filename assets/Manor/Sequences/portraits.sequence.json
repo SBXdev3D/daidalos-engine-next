@@ -1,0 +1,25 @@
+{
+  "comment": "The portrait gallery: the panel opens on the Serpent key, and two who lay in the west wing get up (ADR-0208).",
+  "cues": [
+    {
+      "at": 0.0,
+      "sound": {
+        "clip": "Shared/Sounds/Doors/unlock_2.wav",
+        "entity": "Puzzle portraits",
+        "volume": 1.6
+      }
+    },
+    {
+      "at": 0.0,
+      "event": "wake serpent"
+    },
+    {
+      "at": 2.2,
+      "sound": {
+        "clip": "Shared/Sounds/Physics/hit_wood_heavy_2.wav",
+        "entity": "Puzzle portraits",
+        "volume": 0.5
+      }
+    }
+  ]
+}

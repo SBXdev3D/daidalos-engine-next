@@ -1,0 +1,156 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos make_keys.py"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "key_kennel",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "key_kennel",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "key_kennel",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.42,
+     0.4,
+     0.38,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.62,
+    "baseColorTexture": {
+     "index": 0
+    }
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "Textures/key.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 11268,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11268,
+   "byteLength": 11268,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22536,
+   "byteLength": 15024,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 37560,
+   "byteLength": 7512,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 45072,
+   "byteLength": 14688,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 939,
+   "type": "VEC3",
+   "min": [
+    -0.04889998212456703,
+    0.0,
+    -0.017649980261921883
+   ],
+   "max": [
+    0.04889998212456703,
+    0.009999999776482582,
+    0.017649980261921883
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 939,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 939,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 939,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 3672,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "key_kennel.bin",
+   "byteLength": 59760
+  }
+ ]
+}

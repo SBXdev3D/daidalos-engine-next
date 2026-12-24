@@ -100,6 +100,16 @@ void Say(Carrier& carrier, std::string message);
     return std::ranges::find(carrier.keys, key) != carrier.keys.end();
 }
 
+/// Whether they have what something asks for (ADR-0208): an item carried, by its id ("key.valve", "crest"), or a file
+/// that was read, "file:<name>".
+[[nodiscard]] bool Meets(const Carrier& carrier, std::string_view need);
+/// The item that opens a door's lock: a key by its name, as "raven" is "key.raven", or an item that is no key, as
+/// "crest". A lock that a puzzle opens has a key's name too, which no one carries.
+[[nodiscard]] std::string LockItem(std::string_view lock);
+/// The hidden side of the item in a slot was seen (ADR-0150): it becomes what it hid. What else it hid goes into the
+/// inventory, or the item box when there is no room. Returns the message that says so, or none if it hides nothing.
+std::string RevealHidden(Carrier& carrier, std::size_t slot);
+
 /// Whether a point is in a save room (ADR-0152).
 [[nodiscard]] bool InSafeRoom(const Carrier& carrier, const glm::vec3& point);
 
