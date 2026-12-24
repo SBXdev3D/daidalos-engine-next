@@ -247,6 +247,8 @@ struct FrameStats {
     /// Instances of the frame's acceleration structure, and how many skinned draws had one built.
     std::uint32_t rayInstances = 0;
     std::uint32_t skinnedStructures = 0;
+    /// Skinned draws whose pose changed, or whose turn came: the others kept their vertices (ADR-0207).
+    std::uint32_t posedDraws = 0;
     /// Paths per pixel the path tracer has averaged, with DebugView::Path.
     std::uint32_t pathSamples = 0;
     /// The eye's exposure, what the frame last metered (NaN before the first metering, or without

@@ -1642,9 +1642,17 @@ TEST_F(MeshPassTest, SkinnedVerticesBlendTheirJointsByWeight) {
     EXPECT_FALSE(IsBackground(44, 32));
 }
 
+namespace {
+
+// How far, in pixels, half a meter across moves on the screen at the test camera's distance of 5 m: half
+// the view is 5 * tan(30 degrees) meters wide, and 32 pixels.
+const float kHalfMeterInPixels = 0.5f / (5.0f * std::tan(glm::radians(30.0f))) * 32.0f;
+
+} // namespace
+
 TEST_F(MeshPassTest, SkinnedDrawsOutOfSightRefitTheirStructureInTurns) {
-    // ADR-0156: a skinned draw in view, or near the camera, refits its ray-tracing structure every frame; one
-    // behind the camera and far from it, once in eight frames.
+    // ADR-0156: a skinned draw that moves refits its ray-tracing structure every frame in view, or near the camera;
+    // behind the camera and far from it, once in eight frames, and is skinned as rarely (ADR-0207).
     MeshData data = MakeQuad(-0.5f, 0.5f, -0.5f, 0.5f, 0.0f);
     data.skin.assign(data.vertices.size(), resources::SkinWeights{});
     const MeshHandle mesh = Mesh(data);
@@ -1656,8 +1664,12 @@ TEST_F(MeshPassTest, SkinnedDrawsOutOfSightRefitTheirStructureInTurns) {
     view.draws.push_back({.mesh = mesh, .world = at(25.0f), .firstJoint = 0, .id = 3});
     view.jointMatrices = {glm::mat4(1.0f)};
     std::array<int, 3> refits{};
+    std::uint32_t posed = 0;
     for (int frame = 0; frame < 16; ++frame) {
+        view.previousJointMatrices = view.jointMatrices;
+        view.jointMatrices = {at(0.001f * static_cast<float>(frame + 1))};
         Render(view);
+        posed += m_pass->LastCounts().posedDraws;
         const std::span<const renderer::TracedDraw> traced = m_pass->TracedDraws();
         ASSERT_EQ(traced.size(), 3U);
         // Sorted draws keep the view's order here: one mesh, one material.
@@ -1667,7 +1679,126 @@ TEST_F(MeshPassTest, SkinnedDrawsOutOfSightRefitTheirStructureInTurns) {
     }
     EXPECT_EQ(refits[0], 16) << "in view";
     EXPECT_EQ(refits[1], 16) << "behind, 4 m away";
-    EXPECT_EQ(refits[2], 2) << "behind, 20 m away";
+    // Its first frame, whatever its turn, and its two turns.
+    EXPECT_LE(refits[2], 3) << "behind, 20 m away";
+    EXPECT_GE(refits[2], 2);
+    EXPECT_EQ(posed, static_cast<std::uint32_t>(refits[0] + refits[1] + refits[2]));
+}
+
+namespace {
+
+// A quad on one joint, moved to the right by some meters: pixel 44 is within it at 1 m, pixel 32 at none.
+SceneView SkinnedAt(MeshHandle mesh, float right) {
+    SceneView view{TestCamera(), {{mesh, glm::mat4(1.0f), {}, 0}}};
+    view.jointMatrices = {glm::translate(glm::mat4(1.0f), glm::vec3(right, 0.0f, 0.0f))};
+    return view;
+}
+
+MeshData SkinnedQuad() {
+    MeshData data = MakeQuad(-0.5f, 0.5f, -0.5f, 0.5f, 0.0f);
+    data.skin.assign(data.vertices.size(), resources::SkinWeights{});
+    return data;
+}
+
+} // namespace
+
+TEST_F(MeshPassTest, ABodyThatDoesNotMoveIsSkinnedOnce) {
+    // ADR-0207.
+    const SceneView view = SkinnedAt(Mesh(SkinnedQuad()), 1.0f);
+    for (int frame = 0; frame < 6; ++frame) {
+        Render(view);
+        EXPECT_EQ(m_pass->LastCounts().skinnedDraws, 1U);
+        EXPECT_EQ(m_pass->LastCounts().posedDraws, frame == 0 ? 1U : 0U) << frame;
+        EXPECT_EQ(m_pass->TracedDraws()[0].refit, frame == 0) << frame;
+        EXPECT_FALSE(IsBackground(44, 32)) << "still drawn where it is, frame " << frame;
+        EXPECT_TRUE(IsBackground(32, 32)) << frame;
+    }
+}
+
+TEST_F(MeshPassTest, ABodyThatStopsIsSkinnedOnceMoreForItsMotion) {
+    const MeshHandle mesh = Mesh(SkinnedQuad());
+    SceneView view = SkinnedAt(mesh, 0.0f);
+    Render(view);
+    view.previousJointMatrices = view.jointMatrices;
+    view.jointMatrices = SkinnedAt(mesh, 0.5f).jointMatrices;
+    Render(view);
+    EXPECT_TRUE(m_pass->TracedDraws()[0].refit);
+    EXPECT_NEAR(Motion(37, 32).x, -kHalfMeterInPixels, 0.05f);
+
+    // It stands: its vertices are where they were, but where they were before is not.
+    view.previousJointMatrices = view.jointMatrices;
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 1U);
+    EXPECT_FALSE(m_pass->TracedDraws()[0].refit) << "rays see no change";
+    EXPECT_EQ(Motion(37, 32), glm::vec2(0.0f));
+
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 0U);
+    EXPECT_EQ(Motion(37, 32), glm::vec2(0.0f));
+
+    view.jointMatrices = SkinnedAt(mesh, 1.0f).jointMatrices;
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 1U) << "it moves again";
+    EXPECT_FALSE(IsBackground(44, 32));
+}
+
+TEST_F(MeshPassTest, ABodyMovedOutOfSightIsWhereItStandsOnceSeen) {
+    const MeshHandle mesh = Mesh(SkinnedQuad());
+    SceneView view = SkinnedAt(mesh, 0.0f);
+    // Far behind the camera, then moved: it waits for its turn.
+    view.draws[0].world = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 25.0f));
+    Render(view);
+    view.jointMatrices = SkinnedAt(mesh, 1.0f).jointMatrices;
+    // In view the next frame, whatever its turn.
+    view.draws[0].world = glm::mat4(1.0f);
+    Render(view);
+    EXPECT_FALSE(IsBackground(44, 32));
+    EXPECT_TRUE(IsBackground(32, 32));
+
+    // Out of sight again, moved once and still from then on: it takes that pose in its turn, once.
+    view.draws[0].world = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 25.0f));
+    view.jointMatrices = SkinnedAt(mesh, 0.0f).jointMatrices;
+    std::uint32_t posed = 0;
+    for (int frame = 0; frame < 24; ++frame) {
+        Render(view);
+        posed += m_pass->LastCounts().posedDraws;
+    }
+    EXPECT_EQ(posed, 1U);
+    EXPECT_FALSE(IsBackground(32, 32));
+}
+
+TEST_F(MeshPassTest, BodiesWhosePlaceChangesAreSkinnedAnew) {
+    const MeshHandle mesh = Mesh(SkinnedQuad());
+    // Two bodies of one mesh, the first far behind the camera, where a new pose would wait for its turn.
+    SceneView view{TestCamera(), {}};
+    view.draws.push_back({.mesh = mesh,
+                          .world = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 25.0f)),
+                          .firstJoint = 0,
+                          .id = 1});
+    view.draws.push_back({.mesh = mesh, .world = glm::mat4(1.0f), .firstJoint = 1, .id = 2});
+    view.jointMatrices = {glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 25.0f)),
+                          glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, 0.0f, 0.0f))};
+    Render(view);
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 0U);
+
+    // The first goes: the second takes its place among the vertices.
+    view.draws.erase(view.draws.begin());
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 1U);
+    EXPECT_TRUE(m_pass->TracedDraws()[0].refit);
+    EXPECT_FALSE(IsBackground(44, 32));
+
+    // Many more, so that the vertices move to a larger buffer: all of them are skinned again.
+    while (view.draws.size() < 200) {
+        view.draws.push_back(view.draws.front());
+        view.draws.back().id = view.draws.size() + 2;
+    }
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 200U);
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 0U);
+    EXPECT_FALSE(IsBackground(44, 32));
 }
 
 TEST_F(MeshPassTest, MeshWithoutSkinIsDrawnRigidEvenWithJoints) {
@@ -1688,14 +1819,6 @@ TEST_F(MeshPassTest, JointBufferGrowsWithTheNumberOfJoints) {
     Render(view);
     EXPECT_FALSE(IsBackground(44, 32));
 }
-
-namespace {
-
-// How far, in pixels, half a meter across moves on the screen at the test camera's distance of 5 m: half
-// the view is 5 * tan(30 degrees) meters wide, and 32 pixels.
-const float kHalfMeterInPixels = 0.5f / (5.0f * std::tan(glm::radians(30.0f))) * 32.0f;
-
-} // namespace
 
 TEST_F(MeshPassTest, AFirstFrameHasNoMotion) {
     const MeshHandle mesh = Mesh(MakeQuad(-10.0f, 10.0f, -10.0f, 10.0f, 0.0f));

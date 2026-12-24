@@ -28,6 +28,8 @@ Compaction of static acceleration structures, refits instead of rebuilds, refits
 
 ### 33.2 Bodies that do not move (GPU and CPU)
 
+*Done (ADR-0207), but for bodies no ray can reach: the cells of doorways stay open when their doors shut, so the cells cannot say it. Animation at rest was measured and left alone.*
+
 - A skinned draw whose pose has not changed since last frame is neither skinned nor refit: frozen ragdolls (ADR-0130), the dead lying in wait, a zombie standing still. Today they are skinned every frame and refit at least once in 8.
 - A body no ray can reach is left out of the scene's structure (ADR-0168's leftover): the cells (ADR-0159) say which rooms rays can reach from the player's, as they do for the camera.
 - On the CPU, the same bodies skip their animation (below, 33.5).

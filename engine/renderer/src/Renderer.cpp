@@ -766,6 +766,7 @@ FrameStats Renderer::Stats() const {
             .particlesAlive = impl.particlePass->AliveCount(),
             .rayInstances = impl.rayTracing->LastStats().instances,
             .skinnedStructures = impl.rayTracing->LastStats().skinnedStructures,
+            .posedDraws = counts.posedDraws,
             .pathSamples = impl.debugView == DebugView::Path ? impl.pathTracer->Samples() : 0,
             .ev100 = impl.eye.Ev100(),
             .meteredEv100 = impl.meteredEv100,
