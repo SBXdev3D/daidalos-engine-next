@@ -584,8 +584,9 @@ void Kill(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* a
     StopZombie(scene, zombie, hunter);
     if (!forGood && GetsUpAgain(scene.World(), zombie)) {
         // Each its own time, from who it is and where it falls.
-        std::minstd_rand random{hunter.seed +
-                                static_cast<std::uint32_t>(std::lround(std::abs(zombie.feet.x) * 1000.0f))};
+        const std::uint32_t seed =
+            hunter.seed + static_cast<std::uint32_t>(std::lround(std::abs(zombie.feet.x) * 1000.0f));
+        std::minstd_rand random{seed}; // NOSONAR
         zombie.rests =
             zombie.restsFor.has_value() ? *zombie.restsFor : zombie.breed->restsFor * Random(random, 1.0f, 2.0f);
     }
