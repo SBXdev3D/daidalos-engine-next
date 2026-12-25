@@ -369,6 +369,11 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
     const bool changed = std::exchange(m_stepped, m_gait) != m_gait;
     const auto away = [&](std::size_t side) { return glm::length(Flat(m_feet[side].place - wanted[side])); };
     const auto twist = [&](std::size_t side) { return std::abs(Turned(m_feet[side].yaw - m_yaw)); };
+    // Seconds until the walk has a foot down again, at the rate it plays.
+    const auto untilDown = [&](std::size_t side) {
+        const float next = m_walk.feet[side].down - phase;
+        return (next - std::floor(next)) * m_walk.duration / std::max(m_pacing.rate, 0.1f);
+    };
     for (std::size_t side = 0; side < 2; ++side) {
         Foot& foot = m_feet[side];
         if (changed && !foot.planted) {
@@ -377,6 +382,10 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
         }
         if (!foot.planted) {
             foot.elapsed += m_delta;
+            if (m_gait == Gait::Walking && !m_walk.feet[side].Holds(phase)) {
+                // The rate has changed since it was lifted, as at the end of a flight of stairs.
+                foot.seconds = std::max(foot.elapsed + untilDown(side), kShortestStep);
+            }
             const glm::vec3 before = foot.place;
             const float left = 1.0f - Smooth(foot.elapsed / foot.seconds);
             foot.place = wanted[side] + (foot.offset * left);
@@ -398,11 +407,7 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
         }
         const Contact& contact = m_walk.feet[side];
         if (!contact.Holds(phase)) {
-            // Until it is down again, at the rate the walk plays.
-            const float next = contact.down - phase;
-            const float share = next - std::floor(next);
-            const float seconds = share * m_walk.duration / std::max(m_pacing.rate, 0.1f);
-            Lift(foot, wanted[side], std::max(seconds, kShortestStep), 0.0f);
+            Lift(foot, wanted[side], std::max(untilDown(side), kShortestStep), 0.0f);
         } else if (away(side) > kMostBehind || twist(side) > kMostTwist) {
             Lift(foot, wanted[side], kCatchUp, kStepHeight);
         }

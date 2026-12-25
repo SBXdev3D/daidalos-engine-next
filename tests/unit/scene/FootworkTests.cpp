@@ -320,7 +320,7 @@ TEST(FootworkTest, ABodyPutElsewhereTakesItsFeetWithIt) {
 }
 
 TEST(FootworkTest, OnStairsEachFootStandsOnATread) {
-    for (const float speed : {0.6f, 0.9f}) {
+    for (const float speed : {0.5f, 0.6f, 0.75f, 0.9f, 1.05f}) {
         for (const bool up : {true, false}) {
             Body body;
             body.probe = OnStairs;
