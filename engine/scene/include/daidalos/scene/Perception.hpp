@@ -37,8 +37,9 @@ inline constexpr float kNoiseMemory = 0.25f;
 /// An estimate of what the renderer shows: no bounced light, no profiles or cookies.
 [[nodiscard]] float Illuminance(ecs::World& world, const physics::PhysicsWorld* physics, const glm::vec3& point,
                                 ecs::Entity skip = {}, physics::BodyId ignore = {});
-/// How visible lux make something, from 0 in the dark to 1 in plain light (100 lux and more).
-[[nodiscard]] float Exposure(float lux);
+/// How visible lux make something, from 0 in the dark to 1 in plain light: lit lux and more, 100 unless a level is
+/// lit, and exposed, otherwise.
+[[nodiscard]] float Exposure(float lux, float lit = 100.0f);
 
 /// What a body is made of, for the sounds that go through it (ADR-0065); a generic wall where none is given.
 using SoundMaterials = std::function<audio::AcousticMaterial(physics::BodyId)>;

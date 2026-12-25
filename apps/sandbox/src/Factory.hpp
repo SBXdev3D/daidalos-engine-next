@@ -224,6 +224,8 @@ struct Player : game::Carrier {
     FlashlightState torch;
     /// Its beam's candela on a full battery: the game's (ADR-0187).
     float flashlightCandela = 0.0f;
+    /// The lux that make her plain to see (ADR-0216).
+    float litLux = 100.0f;
     /// Fire was pressed while holding: the object is thrown, and the weapon waits for the next press.
     bool throwPressed = false;
     /// Where the camera looked last frame, from which the beam's lag follows a turn.
@@ -426,6 +428,9 @@ struct BuildOptions {
     bool takeByHand = false;
     /// The flashlight's candela on a full battery; 0 for the factory's, made for its exposure (ADR-0187).
     float flashlightCandela = 0.0f;
+    /// The lux in which who is hunted is plain to see, for a level lit and exposed otherwise than the factory's
+    /// (ADR-0216).
+    float litLux = 100.0f;
     /// The player starts with the weapon put away, until the first zombie hunts them (ADR-0188).
     bool startHolstered = false;
     /// The player's voice (ADR-0192): a directory under the assets, as FactoryOptions::voice.

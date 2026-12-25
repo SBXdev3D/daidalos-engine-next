@@ -127,14 +127,25 @@ float LightFactor(const LightAnimation& animation, double seconds, std::uint32_t
     return std::clamp(1.0f - depth * (1.0f - factor), 0.0f, 1.0f);
 }
 
-void PowerCircuits::Set(std::string_view circuit, bool on, double seconds) {
+void PowerCircuits::Change(std::string_view circuit, bool State::* what, bool value, double seconds) {
     auto found = m_states.find(circuit);
     if (found == m_states.end()) {
         found = m_states.emplace(std::string(circuit), State{}).first;
     }
-    if (found->second.on != on) {
-        found->second = {on, seconds};
+    State& state = found->second;
+    const bool lit = state.Lit();
+    state.*what = value;
+    if (state.Lit() != lit) {
+        state.since = seconds;
     }
+}
+
+void PowerCircuits::Set(std::string_view circuit, bool on, double seconds) {
+    Change(circuit, &State::on, on, seconds);
+}
+
+void PowerCircuits::Supply(std::string_view circuit, bool supplied, double seconds) {
+    Change(circuit, &State::supplied, supplied, seconds);
 }
 
 std::vector<std::pair<std::string, bool>> PowerCircuits::Switched() const {
@@ -147,7 +158,17 @@ std::vector<std::pair<std::string, bool>> PowerCircuits::Switched() const {
 
 bool PowerCircuits::IsOn(std::string_view circuit) const {
     const auto found = m_states.find(circuit);
+    return found == m_states.end() || found->second.Lit();
+}
+
+bool PowerCircuits::IsSwitchedOn(std::string_view circuit) const {
+    const auto found = m_states.find(circuit);
     return found == m_states.end() || found->second.on;
+}
+
+bool PowerCircuits::IsSupplied(std::string_view circuit) const {
+    const auto found = m_states.find(circuit);
+    return found == m_states.end() || found->second.supplied;
 }
 
 float PowerCircuits::Factor(std::string_view circuit, double seconds) const {
@@ -156,7 +177,7 @@ float PowerCircuits::Factor(std::string_view circuit, double seconds) const {
         return 1.0f;
     }
     const double since = seconds - found->second.since;
-    if (!found->second.on) {
+    if (!found->second.Lit()) {
         if (since >= kCutSeconds) {
             return 0.0f;
         }

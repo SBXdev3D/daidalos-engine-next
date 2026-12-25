@@ -86,8 +86,9 @@ float Illuminance(ecs::World& world, const physics::PhysicsWorld* physics, const
     return lux;
 }
 
-float Exposure(float lux) {
-    return std::clamp(std::log10(std::max(lux, 0.0f) + 1.0f) / 2.0f, 0.0f, 1.0f);
+float Exposure(float lux, float lit) {
+    const float share = lit > 0.0f ? std::max(lux, 0.0f) / lit : 1.0f;
+    return std::clamp(std::log10((share * 100.0f) + 1.0f) / 2.0f, 0.0f, 1.0f);
 }
 
 float LoudnessThrough(const audio::AcousticMaterial& material) {

@@ -62,6 +62,7 @@ std::set<std::string> KnownToSaves() {
                                      : kind == "puzzle"                    ? "puzzle"
                                      : kind == "puzzle_dial"               ? "dial"
                                      : kind == "zombie"                    ? "zombie"
+                                     : kind == "fuse_box"                  ? "fuses"
                                      : game::PickupOf(kind).has_value()    ? "pickup"
                                                                            : "";
         if (!key.empty()) {

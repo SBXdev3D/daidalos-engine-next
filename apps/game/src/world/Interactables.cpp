@@ -12,6 +12,7 @@
 
 #include <game/world/CreakingFloors.hpp>
 #include <game/world/Files.hpp>
+#include <game/world/FuseBox.hpp>
 #include <game/world/Interactables.hpp>
 #include <game/world/Puzzles.hpp>
 #include <game/world/TagValues.hpp>
@@ -143,12 +144,57 @@ OpenLeaf LeafNow(const Door& door) {
                   door.swingSign * TurnedBy(door.swing, door.rise / kDoorRise));
 }
 
+/// A time that lights switched then no longer show.
+double LongAgo(const scene::Scene& scene) {
+    constexpr double kLongAgo = 60.0;
+    return scene.LightClock() - kLongAgo;
+}
+
+/// The fuses in a box, seen in their ways: one not there yet is not drawn.
+void ShowFuses(ecs::World& world, const FuseBox& box) {
+    std::vector<std::pair<ecs::Entity, bool>> fuses;
+    world.Each<FuseInBox>(
+        [&](ecs::Entity entity, const FuseInBox& fuse) { fuses.emplace_back(entity, fuse.way < box.fuses); });
+    for (const auto& [entity, shown] : fuses) {
+        const scene::RayVisibility visibility{shown, shown, shown, shown};
+        if (scene::RayVisibility* had = world.TryGet<scene::RayVisibility>(entity)) {
+            *had = visibility;
+        } else {
+            world.Add<scene::RayVisibility>(entity, visibility);
+        }
+    }
+}
+
+/// The action button at a fuse box (ADR-0216): a fuse goes in, and its wing lights up; or it is only looked at.
+void UseFuseBox(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, ecs::Entity used,
+                const InteractionRules& rules) {
+    ecs::World& world = scene.World();
+    FuseBox& box = world.Get<FuseBox>(used);
+    const FuseBox::Wing* wing = PutFuse(box, carrier);
+    if (wing == nullptr) {
+        Say(carrier, box.Full() ? "message.fuse_box.full" : "message.fuse_box.empty");
+        return;
+    }
+    Say(carrier, "message.fuse." + wing->id);
+    Feed(box, scene.Power(), scene.LightClock());
+    ShowFuses(world, box);
+    const glm::vec3 place(world.Get<ecs::WorldTransform>(used).matrix[3]);
+    if (const InteractionSounds* sounds = world.TryGet<InteractionSounds>(entity)) {
+        scene.Sounds().Play(sounds->click, {.position = place, .volume = kClickVolume * 2.0f});
+    }
+    if (rules.knock) {
+        rules.knock("metal", place);
+    }
+    if (rules.changed) {
+        rules.changed();
+    }
+}
+
 // A power circuit is switched (ADR-0183), and every switch on it turned to say so. Seen, the lights stutter out
 // or blink on (scene::PowerCircuits); unseen, as a level starts or a game is loaded, they are as if long switched.
 void SetCircuit(scene::Scene& scene, std::string_view circuit, bool on, bool seen) {
-    constexpr double kLongAgo = 60.0;
-    if (seen || scene.Power().IsOn(circuit) != on) {
-        scene.Power().Set(circuit, on, seen ? scene.LightClock() : scene.LightClock() - kLongAgo);
+    if (seen || scene.Power().IsSwitchedOn(circuit) != on) {
+        scene.Power().Set(circuit, on, seen ? scene.LightClock() : LongAgo(scene));
     }
     scene.World().Each<LightSwitch, ecs::LocalTransform>([&](ecs::Entity, const LightSwitch& lightSwitch,
                                                              ecs::LocalTransform& transform) {
@@ -501,7 +547,16 @@ std::vector<Usable> ThingsToUse(scene::Scene& scene, const Carrier& carrier) {
     });
     world.Each<LightSwitch, ecs::WorldTransform>(
         [&](ecs::Entity entity, const LightSwitch& lightSwitch, const ecs::WorldTransform& placed) {
-            things.push_back({.kind = scene.Power().IsOn(lightSwitch.circuit) ? UseKind::SwitchOff : UseKind::SwitchOn,
+            const bool on = scene.Power().IsSwitchedOn(lightSwitch.circuit);
+            things.push_back({.kind = on ? UseKind::SwitchOff : UseKind::SwitchOn,
+                              .place = placeOf(placed),
+                              .reach = kTakeReach,
+                              .radius = kTakeRadius,
+                              .entity = entity});
+        });
+    world.Each<FuseBox, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const FuseBox& box, const ecs::WorldTransform& placed) {
+            things.push_back({.kind = CanPutFuse(box, carrier) ? UseKind::PutFuse : UseKind::Examine,
                               .place = placeOf(placed),
                               .reach = kTakeReach,
                               .radius = kTakeRadius,
@@ -669,7 +724,13 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
             if (const InteractionSounds* sounds = world.TryGet<InteractionSounds>(entity)) {
                 scene.Sounds().Play(sounds->click, {.volume = kClickVolume});
             }
+            if (!scene.Power().IsSupplied(circuit)) {
+                Say(carrier, "message.no_power");
+            }
         }
+        break;
+    case UseKind::PutFuse:
+        UseFuseBox(scene, entity, carrier, use.entity, rules);
         break;
     case UseKind::ItemBox:
         carrier.atBox = true;
@@ -680,6 +741,10 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
     case UseKind::Turn:
     case UseKind::Examine:
     case UseKind::Read:
+        if (world.Has<FuseBox>(use.entity)) {
+            UseFuseBox(scene, entity, carrier, use.entity, rules);
+            break;
+        }
         UsePuzzle(scene, carrier, use.entity, world.TryGet<InteractionSounds>(entity), rules);
         break;
     case UseKind::Open:
@@ -1172,6 +1237,21 @@ void LoadDoor(Door& door, const std::string& prefix, const scene::SaveData& data
     door.rise = static_cast<float>(data.Number(prefix + ".rise").value_or(door.rise));
 }
 
+namespace {
+
+/// The wings lit as their boxes have them, as if long since.
+void FeedAll(scene::Scene& scene) {
+    ecs::World& world = scene.World();
+    std::vector<FuseBox> boxes;
+    world.Each<FuseBox>([&boxes](ecs::Entity, const FuseBox& box) { boxes.push_back(box); });
+    for (const FuseBox& box : boxes) {
+        Feed(box, scene.Power(), LongAgo(scene));
+        ShowFuses(world, box);
+    }
+}
+
+} // namespace
+
 void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
     ecs::World& world = scene.World();
     // The pickups still there, and the doors as they are.
@@ -1185,6 +1265,9 @@ void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
     for (const auto& [circuit, on] : scene.Power().Switched()) {
         data.Put("power." + circuit, on);
     }
+    world.Each<FuseBox, scene::SaveKey>([&data](ecs::Entity, const FuseBox& box, const scene::SaveKey& key) {
+        data.Put("fuses." + key.value, static_cast<double>(box.fuses));
+    });
     // The furniture already searched (ADR-0182).
     world.Each<Searchable, scene::SaveKey>(
         [&data](ecs::Entity, const Searchable& furniture, const scene::SaveKey& key) {
@@ -1235,6 +1318,23 @@ void LoadInteractables(scene::Scene& scene, const scene::SaveData& data) {
             SetCircuit(scene, circuit, *on, false);
         }
     }
+    // A save from before the fuses has none in the box: they still lie in the level. Its dark rooms were switched off,
+    // where the level's are now without power: their switches stand at on, for the fuses to light them.
+    std::vector<std::string> unlit;
+    world.Each<FuseBox, scene::SaveKey>([&](ecs::Entity, FuseBox& box, const scene::SaveKey& key) {
+        const std::optional<double> fuses = data.Number("fuses." + key.value);
+        box.fuses =
+            static_cast<std::size_t>(std::clamp(fuses.value_or(0.0), 0.0, static_cast<double>(box.wings.size())));
+        for (const FuseBox::Wing& wing : box.wings) {
+            if (!fuses.has_value()) {
+                unlit.insert(unlit.end(), wing.circuits.begin(), wing.circuits.end());
+            }
+        }
+    });
+    for (const std::string& circuit : unlit) {
+        SetCircuit(scene, circuit, true, false);
+    }
+    FeedAll(scene);
 }
 
 InteractableBuilder::InteractableBuilder(scene::Scene& scene, Carrier& carrier, SaveNames& names,
@@ -1263,6 +1363,11 @@ core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tag
         if (tags.Value("on") == "false") {
             m_darkCircuits.emplace_back(tags.Value("circuit"));
         }
+    } else if (tags.kind == "fuse_box") {
+        world.Add<FuseBox>(entity, MakeFuseBox(tags));
+        world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+    } else if (tags.kind == "fuse_in_box") {
+        world.Add<FuseInBox>(entity, FuseInBox{Number(tags, "way", std::size_t{0})});
     } else if (tags.kind == "item_box") {
         world.Add<ItemBox>(entity);
     } else if (tags.kind == "typewriter") {
@@ -1473,6 +1578,7 @@ void InteractableBuilder::Finish() {
     for (const std::string& circuit : allCircuits) {
         SetCircuit(m_scene, circuit, std::ranges::find(m_darkCircuits, circuit) == m_darkCircuits.end(), false);
     }
+    FeedAll(m_scene);
     // A pair's doorway is between its two hinges (ADR-0170); its second leaf is locked and keyed as its first.
     struct Leaf {
         int id = 0;

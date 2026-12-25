@@ -8,6 +8,9 @@
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/LightAnimation.hpp>
 
+#include <game/world/FuseBox.hpp>
+#include <game/world/Inventory.hpp>
+#include <game/world/TagValues.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -38,6 +41,17 @@ scene::Level TheHouse() {
 
 bool IsSwitch(const scene::LevelEntity& entity) {
     return entity.game.has_value() && entity.game->kind == "switch";
+}
+
+game::FuseBox TheFuseBox(const scene::Level& level) {
+    const auto box = std::ranges::find_if(level.entities, [](const scene::LevelEntity& entity) {
+        return entity.game.has_value() && entity.game->kind == "fuse_box";
+    });
+    if (box == level.entities.end()) {
+        ADD_FAILURE() << "The house has no fuse box";
+        return {};
+    }
+    return game::MakeFuseBox(*box->game);
 }
 
 } // namespace
@@ -91,12 +105,53 @@ TEST(ManorLightsTest, SomeRoomsAreDarkAsTheGameStartsAndTheHallIsLit) {
         const auto [found, added] = on.emplace(entity.game->Value("circuit"), stands);
         EXPECT_EQ(found->second, stands) << entity.name;
     }
-    const auto dark =
-        static_cast<std::size_t>(std::ranges::count_if(on, [](const auto& circuit) { return !circuit.second; }));
-    EXPECT_GE(dark, 3U);
-    EXPECT_LT(dark, on.size());
+    // What a fuse feeds is dark until it is in the box, though its switches were left on (ADR-0216).
+    std::set<std::string> fed;
+    for (const game::FuseBox::Wing& wing : TheFuseBox(level).wings) {
+        fed.insert(wing.circuits.begin(), wing.circuits.end());
+    }
+    for (const std::string& circuit : fed) {
+        ASSERT_TRUE(on.contains(circuit)) << circuit << " has no switch";
+        EXPECT_TRUE(on.at(circuit)) << circuit << " would stay dark with its fuse in";
+    }
+    EXPECT_GE(fed.size(), 3U);
+    EXPECT_LT(fed.size(), on.size());
     ASSERT_TRUE(on.contains("entrance_hall"));
     EXPECT_TRUE(on.at("entrance_hall"));
+    EXPECT_FALSE(fed.contains("entrance_hall"));
+    EXPECT_FALSE(fed.contains("groundskeepers_office")) << "The first safe room is lit";
+}
+
+TEST(ManorLightsTest, ThereIsAFuseForEachWingAndEachIsSeenInTheBox) {
+    const scene::Level level = TheHouse();
+    const game::FuseBox box = TheFuseBox(level);
+    ASSERT_EQ(box.wings.size(), 3U);
+    EXPECT_EQ(box.wings.front().id, "west") << "The west wing is lit first";
+    const game::ItemDef* item = game::FindItem(box.item);
+    ASSERT_NE(item, nullptr);
+    EXPECT_GE(item->stack, static_cast<int>(box.wings.size()));
+    std::set<std::string> circuits;
+    for (const game::FuseBox::Wing& wing : box.wings) {
+        EXPECT_FALSE(wing.circuits.empty()) << wing.id;
+        for (const std::string& circuit : wing.circuits) {
+            EXPECT_TRUE(circuits.insert(circuit).second) << circuit << " is in two wings";
+        }
+    }
+    std::size_t lying = 0;
+    std::set<std::size_t> ways;
+    for (const scene::LevelEntity& entity : level.entities) {
+        if (!entity.game) {
+            continue;
+        }
+        if (entity.game->kind == "item" && entity.game->Value("item") == box.item) {
+            EXPECT_FALSE(entity.game->Has("difficulty")) << entity.name;
+            ++lying;
+        } else if (entity.game->kind == "fuse_in_box") {
+            ways.insert(game::Number(*entity.game, "way", std::size_t{99}));
+        }
+    }
+    EXPECT_EQ(lying, box.wings.size());
+    EXPECT_EQ(ways, (std::set<std::size_t>{0, 1, 2}));
 }
 
 TEST(ManorLightsTest, NoLampIsAsStrongAsTheHallsWere) {

@@ -1287,6 +1287,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.hard = options.hard;
     newPlayer.takesByHand = options.takeByHand;
     newPlayer.flashlightCandela = options.flashlightCandela > 0.0f ? options.flashlightCandela : kFlashlightCandela;
+    newPlayer.litLux = options.litLux;
     newPlayer.holstered = options.startHolstered;
     newPlayer.weaponHeld = options.startHolstered;
     newPlayer.mayJump = options.jumps;

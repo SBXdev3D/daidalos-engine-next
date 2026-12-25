@@ -2187,7 +2187,8 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     const glm::vec3 chest = player.feet + math::kUp * (player.eyeHeight * 0.7f);
     // The rays leave the player's own body out: from inside it, they would all stop there (ADR-0149).
     float exposure = scene::Exposure(scene::Illuminance(scene.World(), &scene.Physics(), chest, player.flashlight,
-                                                        scene.Physics().CharacterBody(player.character)));
+                                                        scene.Physics().CharacterBody(player.character)),
+                                     player.litLux);
     if (player.flashlightOn) {
         exposure = std::max(exposure, 0.8f);
     }

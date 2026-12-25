@@ -29,6 +29,8 @@ Seven steps, each one branch, one pull request and one ADR, stacked. Phase 31's 
 
 ### 32.2 Power and darkness
 
+*Done (ADR-0216), as the owner chose: the wings are lit one after another, a fuse for each. The box is in the pantry, not in the boiler room, which she comes to too late for it.*
+
 The lights already have circuits, switches and a cut that the house uses (ADR-0057, ADR-0183, ADR-0195). What is missing is a reason to choose.
 
 - **A fuse box** in the boiler room feeds the house's wings. The west wing starts dark. The player finds fuses (pickups, in the inventory) and decides where they go: there are fewer than wings.

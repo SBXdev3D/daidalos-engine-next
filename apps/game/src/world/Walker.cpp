@@ -9,6 +9,7 @@
 #include <daidalos/physics/PhysicsWorld.hpp>
 #include <daidalos/scene/Components.hpp>
 
+#include <game/world/FuseBox.hpp>
 #include <game/world/Map.hpp>
 #include <game/world/Puzzles.hpp>
 #include <game/world/Walker.hpp>
@@ -168,8 +169,11 @@ void EachSceneToPlay(ecs::World& world, Function&& function) {
 bool ToBeUsed(ecs::World& world, const Carrier& carrier, const Usable& thing, const glm::vec3& eye) {
     switch (thing.kind) {
     case UseKind::Take:
-    case UseKind::Examine:
+    case UseKind::PutFuse:
         return true;
+    case UseKind::Examine:
+        // A fuse box without a fuse for it has nothing to say that helps.
+        return !world.Has<FuseBox>(thing.entity);
     case UseKind::Search: {
         const Searchable* furniture = world.TryGet<Searchable>(thing.entity);
         return furniture != nullptr && !furniture->searched;

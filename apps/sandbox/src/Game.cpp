@@ -297,6 +297,7 @@ public:
                                                                     .hard = hard,
                                                                     .takeByHand = m_options.takeByHand,
                                                                     .flashlightCandela = m_options.flashlightCandela,
+                                                                    .litLux = m_options.litLux,
                                                                     .startHolstered = m_options.startHolstered,
                                                                     .voice = m_options.voice,
                                                                     .jumps = m_options.jumps,
