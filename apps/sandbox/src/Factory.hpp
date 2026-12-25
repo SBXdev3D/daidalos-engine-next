@@ -221,6 +221,8 @@ struct Player : game::Carrier {
     /// Nothing hurts them: the bot plays (ADR-0209).
     bool unharmed = false;
     int kills = 0;
+    /// She has seen one that fell get up again, and said so (ADR-0221).
+    bool toldTheyRise = false;
     int zombieCount = 0;
     /// The player reached the way out: a sequence's "exit" event (ADR-0084).
     bool escaped = false;

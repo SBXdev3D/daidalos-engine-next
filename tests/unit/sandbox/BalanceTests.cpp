@@ -18,8 +18,8 @@ using sandbox::RoomStock;
 
 namespace {
 
-// Who never misses, never finds a head and is never struck: the plainest counting.
-constexpr PlayStyle kSure{.accuracy = 1.0f, .heads = 0.0f, .weakPoints = 0.0f, .blows = 0.0f};
+// Who never misses, never finds a head, is never struck and leaves the dead as they fall: the plainest counting.
+constexpr PlayStyle kSure{.accuracy = 1.0f, .heads = 0.0f, .weakPoints = 0.0f, .blows = 0.0f, .finishes = 0.0f};
 
 RoomStock Room(int dead, int handgunBoxes = 0, int firstAid = 0) {
     RoomStock room;
@@ -113,6 +113,7 @@ TEST(BalanceTest, BlowsAreHarderOnHardAndFirstAidIsUsedBeforeTheBlowThatKills) {
     // Struck once by each of the dead, with rounds enough.
     PlayStyle struck = kSure;
     struck.blows = 1.0f;
+    struck.finishes = 1.0f;
     const sandbox::Player start;
     const int blow = sandbox::BreedOf("").damage;
     const std::array rooms{Room(2, 0, 0)};
@@ -184,6 +185,38 @@ TEST(BalanceTest, TheDeadCanBeWalkedRoundButNotWhatRunsFasterOrHasAHide) {
     std::array late{chapel};
     late[0].suppliesFirst = false;
     EXPECT_EQ(sandbox::PlayThrough(late, weak, false).end, Playthrough::End::OutOfRounds);
+}
+
+TEST(BalanceTest, WhatFellWithItsHeadOnIsStoppedForGoodOrMetAgain) {
+    const std::array rooms{Room(2, 4), Room(2, 0)};
+    const Playthrough left = sandbox::PlayThrough(rooms, kSure, false);
+    EXPECT_EQ(left.stopped, 0);
+    // A shot to the head of each, or two, as it lies.
+    PlayStyle finishing = kSure;
+    finishing.finishes = 1.0f;
+    const Playthrough stopped = sandbox::PlayThrough(rooms, finishing, false);
+    EXPECT_EQ(stopped.stopped, 4);
+    EXPECT_GE(stopped.handgunShots, left.handgunShots + 4);
+    EXPECT_LE(stopped.handgunShots, left.handgunShots + 8);
+    finishing.finishes = 0.5f;
+    EXPECT_EQ(sandbox::PlayThrough(rooms, finishing, false).stopped, 2);
+    // Those left get up in the way of who is struck at times, as those walked round are.
+    PlayStyle struck = kSure;
+    struck.blows = 1.0f;
+    const Playthrough again = sandbox::PlayThrough(rooms, struck, false);
+    struck.finishes = 1.0f;
+    const Playthrough once = sandbox::PlayThrough(rooms, struck, false);
+    EXPECT_EQ(once.blows, 4);
+    EXPECT_EQ(again.blows, 6);
+    // A head taken off in the fight leaves nothing to finish, and a hound does not get up.
+    PlayStyle heads = finishing;
+    heads.finishes = 1.0f;
+    heads.heads = 1.0f;
+    EXPECT_EQ(sandbox::PlayThrough(rooms, heads, false).stopped, 0);
+    RoomStock kennel;
+    kennel.creatures.push_back({.breed = &sandbox::BreedOf("dog"), .health = sandbox::BreedOf("dog").health});
+    finishing.finishes = 1.0f;
+    EXPECT_EQ(sandbox::PlayThrough(std::array{kennel}, finishing, false).stopped, 0);
 }
 
 // The inventory says how she is in a word (ADR-0193): danger where she limps, caution before it.

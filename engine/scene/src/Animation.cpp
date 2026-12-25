@@ -484,6 +484,7 @@ void Animator::PassEvents(const Track& track, glm::vec2 parameter, float from, f
 }
 
 void Animator::Advance(float delta) {
+    m_leaving += delta;
     for (std::size_t index = 0; index < m_layers.size(); ++index) {
         Layer& layer = m_layers[index];
         const float from = layer.current.time;
@@ -528,6 +529,15 @@ void Animator::SetGrounded(bool grounded) {
     if (m_footwork.has_value()) {
         m_footwork->SetGrounded(grounded);
     }
+}
+
+void Animator::LeavePose(std::vector<math::Transform> pose, float seconds) {
+    if (pose.size() != m_clips->restPose.size()) {
+        return;
+    }
+    m_left = std::move(pose);
+    m_leaves = std::max(seconds, 0.0f);
+    m_leaving = 0.0f;
 }
 
 void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const GroundProbe& probe) {
@@ -635,8 +645,49 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
     if (!bending) {
         m_animated.clear();
     }
+    if (!m_left.empty()) {
+        const float share = m_leaves > 0.0f ? std::clamp(m_leaving / m_leaves, 0.0f, 1.0f) : 1.0f;
+        const float weight = share * share * (3.0f - (2.0f * share));
+        for (std::size_t node = 0; node < nodes; ++node) {
+            m_pose[node] = Blend(m_left[node], m_pose[node], weight);
+        }
+        // All of them, those no clip moves too: they lie as the physics left them.
+        std::ranges::fill(m_moved, std::uint8_t{1});
+        if (share >= 1.0f) {
+            m_left.clear();
+        }
+    }
     m_model.resize(nodes);
     ModelSpace(m_pose, parents, m_model);
+    if (m_turned.empty()) {
+        m_held.clear();
+    } else {
+        m_held = m_model;
+        for (const TurnedNode& turned : m_turned) {
+            if (turned.node >= nodes || turned.against >= nodes || turned.weight <= 0.0f) {
+                continue;
+            }
+            const auto rotation = [](const glm::mat4& matrix) {
+                return glm::normalize(
+                    glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(matrix[0])), glm::normalize(glm::vec3(matrix[1])),
+                                             glm::normalize(glm::vec3(matrix[2])))));
+            };
+            // As it is turned against the one above in the clips' pose, then as the physics has it.
+            const glm::quat played = glm::inverse(rotation(m_held[turned.against])) * rotation(m_held[turned.node]);
+            glm::quat asked = turned.rotation;
+            if (glm::dot(played, asked) < 0.0f) {
+                asked = -asked;
+            }
+            const glm::quat facing =
+                rotation(m_model[turned.against]) * glm::slerp(played, asked, std::clamp(turned.weight, 0.0f, 1.0f));
+            const std::int32_t parent = m_parents[turned.node];
+            const glm::quat above = parent == kNoParent ? glm::quat(1.0f, 0.0f, 0.0f, 0.0f)
+                                                        : rotation(m_model[static_cast<std::size_t>(parent)]);
+            m_pose[turned.node].rotation = glm::normalize(glm::inverse(above) * facing);
+            m_moved[turned.node] = 1;
+            ModelSpace(m_pose, parents, m_model);
+        }
+    }
 
     for (std::size_t node = 0; node < nodes; ++node) {
         if (m_moved[node] == 0) {

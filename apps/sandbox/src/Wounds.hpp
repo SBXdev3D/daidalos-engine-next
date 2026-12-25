@@ -18,7 +18,7 @@ namespace sandbox {
 enum class BodyZone : std::uint8_t { Torso, Head, Arm, Leg };
 
 /// The zone of a bone, by its name, for the Mixamo rigs (mixamorig:LeftUpLeg) and the Unreal mannequin's names
-/// (thigh_l) alike: the head and neck, the arms from the shoulder to the fingers, the legs from the hip to the toes,
+/// (thigh_l) alike: the head and neck, the arms from the upper arm to the fingers, the legs from the hip to the toes,
 /// and the torso for the rest.
 [[nodiscard]] BodyZone ZoneOfBone(std::string_view name);
 
@@ -30,6 +30,12 @@ enum class BodyZone : std::uint8_t { Torso, Head, Arm, Leg };
 
 /// The joint nearest a point, among joints in the world: its index, or none when there are none.
 [[nodiscard]] std::int64_t NearestJoint(std::span<const glm::vec3> joints, const glm::vec3& point);
+
+/// The joint a shot goes through, among joints in the world, from the point where it meets the body's outline along
+/// a direction of length one: the one nearest its line, the nearer to the point among those as near (ADR-0221). A
+/// head held forward is not found by a shot at the chest under it. Its index, or none when there are none.
+[[nodiscard]] std::int64_t JointShot(std::span<const glm::vec3> joints, const glm::vec3& point,
+                                     const glm::vec3& direction);
 
 /// A weak point on a body (ADR-0165): its middle, in the world, how near it a shot must pass, and the way it
 /// faces, out of the body, of length one (none: every way).

@@ -67,6 +67,10 @@ struct Breed {
     float leash = 0.0f;
     /// Seconds it stands and cries, woken by a sequence (ADR-0162), before it comes.
     float rouses = 0.0f;
+    /// Felled with its head on, it gets up again (ADR-0221) after so many seconds, or up to twice as many, with this
+    /// share of its health (none: what falls stays down).
+    float restsFor = 0.0f;
+    float risesWith = 0.5f;
     /// At this health or under, it becomes another breed (ADR-0165), and the change stops it for a while.
     int turnsAt = 0;
     const Breed* turnsInto = nullptr;

@@ -53,6 +53,17 @@ set_tests_properties(manor.smoke.ladders PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "Climbed 'Library ladder' to its top"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# One of the dead, felled with its head on (ADR-0221): shot in the body until it falls, it gets up from where it lies.
+add_test(NAME manor.smoke.fallen
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7
+                 +manor.scene "Manor/FallenGallery.level.json" +sandbox.start "0 1.6 2.9 0 -7"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/fallen.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.fallen PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "One that fell gets up again"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The first of the dead (ADR-0166): started inside the hall's trigger, its scene must shut the front door behind
 # her for good, get up who lies there, and have her draw the weapon she came in with put away (ADR-0188), in that
 # order.

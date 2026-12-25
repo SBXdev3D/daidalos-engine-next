@@ -7,6 +7,7 @@
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
+#include <daidalos/scene/Reactions.hpp>
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -18,6 +19,7 @@
 #include <simdjson.h>
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <optional>
 #include <string>
@@ -26,6 +28,7 @@
 #include <vector>
 
 #include "JsonTree.hpp"
+#include "RagdollBody.hpp"
 
 namespace daidalos::scene {
 
@@ -174,71 +177,6 @@ core::Result<RagdollFilePart> ReadPart(std::string_view file, std::size_t index,
     return part;
 }
 
-/// A matrix's translation, rotation and scale, for matrices without shear.
-math::Transform Decompose(const glm::mat4& matrix) {
-    math::Transform transform;
-    transform.translation = glm::vec3(matrix[3]);
-    transform.scale = glm::vec3(glm::length(glm::vec3(matrix[0])), glm::length(glm::vec3(matrix[1])),
-                                glm::length(glm::vec3(matrix[2])));
-    const glm::mat3 axes(glm::vec3(matrix[0]) / transform.scale.x, glm::vec3(matrix[1]) / transform.scale.y,
-                         glm::vec3(matrix[2]) / transform.scale.z);
-    transform.rotation = glm::normalize(glm::quat_cast(axes));
-    return transform;
-}
-
-/// The world matrix of an entity, from the local transforms of it and its ancestors: world transforms may be a
-/// frame old.
-glm::mat4 WorldOf(const ecs::World& world, ecs::Entity entity) {
-    glm::mat4 matrix(1.0f);
-    for (ecs::Entity current = entity; !current.IsNull(); current = world.Parent(current)) {
-        const ecs::LocalTransform* local = world.TryGet<ecs::LocalTransform>(current);
-        if (local == nullptr) {
-            break;
-        }
-        matrix = math::ToMatrix(*local) * matrix;
-    }
-    return matrix;
-}
-
-/// Lists the nodes of the Animator's model in ragdoll, parents before children, and returns the index of each in
-/// the Animator's targets. The same model gives the same order.
-std::vector<std::size_t> OrderNodes(const ecs::World& world, const animation::Animator& animator, Ragdoll& ragdoll) {
-    const std::vector<ecs::Entity>& targets = animator.Targets();
-    std::unordered_map<ecs::Entity, std::size_t> indexOf;
-    for (std::size_t index = 0; index < targets.size(); ++index) {
-        indexOf.emplace(targets[index], index);
-    }
-    const auto parentOf = [&](std::size_t index) -> std::optional<std::size_t> {
-        const auto found = indexOf.find(world.Parent(targets[index]));
-        return found != indexOf.end() ? std::optional(found->second) : std::nullopt;
-    };
-    std::vector<std::size_t> order;
-    std::vector<int> placed(targets.size(), -1);
-    const auto place = [&](auto& self, std::size_t index) -> int {
-        if (placed[index] >= 0) {
-            return placed[index];
-        }
-        const std::optional<std::size_t> parent = parentOf(index);
-        const int parentAt = parent.has_value() ? self(self, *parent) : -1;
-        placed[index] = static_cast<int>(order.size());
-        order.push_back(index);
-        ragdoll.nodes.push_back(targets[index]);
-        ragdoll.parents.push_back(parentAt);
-        return placed[index];
-    };
-    for (std::size_t index = 0; index < targets.size(); ++index) {
-        if (world.IsAlive(targets[index])) {
-            place(place, index);
-        }
-    }
-    return order;
-}
-
-physics::RagdollPartPose PoseOf(const glm::mat4& world) {
-    const math::Transform transform = Decompose(world);
-    return {.position = transform.translation, .rotation = transform.rotation};
-}
-
 /// Points the ragdoll's motors at its clip where it is now, or lets it go limp once the drive is over.
 void Drive(physics::PhysicsWorld& physics, Ragdoll& ragdoll) {
     if (ragdoll.driveLeft <= 0.0f || ragdoll.clips == nullptr) {
@@ -356,87 +294,15 @@ core::Result<void> StartRagdoll(ecs::World& world, physics::PhysicsWorld& physic
     if (animator == nullptr) {
         return invalid("A ragdoll needs a model with an Animator");
     }
-    const std::vector<math::Transform>& restPose = animator->Clips().restPose;
+    DAI_TRY_ASSIGN(RagdollBody body, MakeRagdollBody(world, *animator, model, file));
     Ragdoll ragdoll;
     ragdoll.surface = file.surface;
-    const std::vector<std::size_t> order = OrderNodes(world, *animator, ragdoll);
-
-    // Where each node is now and at rest, in the world: the rest pose stands where the model stands.
-    const glm::mat4 root = WorldOf(world, model);
-    const float unit = glm::length(glm::vec3(root[0]));
-    std::vector<glm::mat4> now(order.size());
-    std::vector<glm::mat4> rest(order.size());
-    for (std::size_t at = 0; at < order.size(); ++at) {
-        const int parent = ragdoll.parents[at];
-        const ecs::LocalTransform* local = world.TryGet<ecs::LocalTransform>(ragdoll.nodes[at]);
-        const glm::mat4 current = local != nullptr ? math::ToMatrix(*local) : glm::mat4(1.0f);
-        const glm::mat4 still = order[at] < restPose.size() ? math::ToMatrix(restPose[order[at]]) : current;
-        now[at] = (parent >= 0 ? now[static_cast<std::size_t>(parent)] : root) * current;
-        rest[at] = (parent >= 0 ? rest[static_cast<std::size_t>(parent)] : root) * still;
-    }
-
-    // The parts, each with its node and the part of its nearest ancestor bone.
-    std::unordered_map<std::string_view, std::size_t> nodeNamed;
-    for (std::size_t at = 0; at < ragdoll.nodes.size(); ++at) {
-        if (const NodeName* named = world.TryGet<NodeName>(ragdoll.nodes[at])) {
-            nodeNamed.emplace(named->value, at);
-        }
-    }
-    float shares = 0.0f;
-    for (const RagdollFilePart& part : file.parts) {
-        shares += part.mass;
-    }
-    physics::RagdollDesc desc;
-    desc.material = file.material;
-    std::vector<physics::RagdollPartPose> restPoses;
-    std::vector<physics::RagdollPartPose> poses;
-    std::unordered_map<std::size_t, int> partAt;
-    for (std::size_t index = 0; index < file.parts.size(); ++index) {
-        const auto found = nodeNamed.find(file.parts[index].bone);
-        if (found == nodeNamed.end()) {
-            return core::MakeError(
-                core::ErrorCode::NotFound, kModule,
-                std::format("Ragdoll part {}: the model has no bone \"{}\"", index, file.parts[index].bone));
-        }
-        partAt.emplace(found->second, static_cast<int>(index));
-    }
-    for (std::size_t index = 0; index < file.parts.size(); ++index) {
-        const RagdollFilePart& from = file.parts[index];
-        const std::size_t node = nodeNamed.find(from.bone)->second;
-        int parent = -1;
-        for (int above = ragdoll.parents[node]; above >= 0 && parent < 0;
-             above = ragdoll.parents[static_cast<std::size_t>(above)]) {
-            if (const auto part = partAt.find(static_cast<std::size_t>(above)); part != partAt.end()) {
-                parent = part->second;
-            }
-        }
-        if ((index == 0) != (parent < 0) || parent >= static_cast<int>(index)) {
-            return invalid(std::format("Ragdoll part {} (\"{}\"): {}", index, from.bone,
-                                       index == 0   ? "the first part must be the root of the others"
-                                       : parent < 0 ? "no part moves a bone above it"
-                                                    : "it must come after the part of the bone above it"));
-        }
-        physics::RagdollPart part;
-        part.parent = parent;
-        part.shape = from.shape;
-        part.shape.size *= unit;
-        part.shape.center *= unit;
-        part.mass = file.mass * from.mass / shares;
-        part.joint = from.joint;
-        part.jointPosition = from.jointPosition * unit;
-        part.axis = from.axis;
-        part.across = from.across;
-        part.swing = from.swing;
-        part.lowest = from.lowest;
-        part.highest = from.highest;
-        part.friction = from.friction;
-        desc.parts.push_back(part);
-        restPoses.push_back(PoseOf(rest[node]));
-        poses.push_back(PoseOf(now[node]));
-        ragdoll.partNodes.push_back(node);
-        ragdoll.scales.push_back(Decompose(now[node]).scale);
-    }
-    DAI_TRY_ASSIGN(ragdoll.handle, physics.AddRagdoll(desc, restPoses, poses));
+    ragdoll.nodes = std::move(body.nodes);
+    ragdoll.parents = std::move(body.parents);
+    ragdoll.partNodes = std::move(body.partNodes);
+    ragdoll.scales = std::move(body.scales);
+    const std::vector<std::size_t>& order = body.order;
+    DAI_TRY_ASSIGN(ragdoll.handle, physics.AddRagdoll(body.desc, body.rest, body.pose));
     physics.SetRagdollVelocity(ragdoll.handle, velocity);
     if (drive == nullptr && file.drive.has_value()) {
         drive = &*file.drive;
@@ -456,6 +322,9 @@ core::Result<void> StartRagdoll(ecs::World& world, physics::PhysicsWorld& physic
             Drive(physics, ragdoll);
         }
     }
+    // What reacted while it lived lets go: all of it falls now (ADR-0221).
+    StopReacting(world, physics, model);
+    ragdoll.animator = std::move(world.Get<animation::Animator>(model));
     world.Remove<animation::Animator>(model);
     world.Add<Ragdoll>(model, std::move(ragdoll));
     return {};
@@ -525,7 +394,7 @@ core::Result<void> LayRagdoll(ecs::World& world, ecs::Entity model, std::span<co
         return core::MakeError(core::ErrorCode::InvalidArgument, kModule, "A ragdoll needs a model with an Animator");
     }
     Ragdoll ragdoll;
-    OrderNodes(world, *animator, ragdoll);
+    OrderNodes(world, *animator, ragdoll.nodes, ragdoll.parents);
     if (ragdoll.nodes.size() != bones.size()) {
         return core::MakeError(core::ErrorCode::InvalidArgument, kModule,
                                std::format("A pose of {} bones for a model of {}", bones.size(), ragdoll.nodes.size()));
@@ -536,6 +405,7 @@ core::Result<void> LayRagdoll(ecs::World& world, ecs::Entity model, std::span<co
             local->rotation = bones[at].rotation;
         }
     }
+    ragdoll.animator = std::move(world.Get<animation::Animator>(model));
     world.Remove<animation::Animator>(model);
     world.Add<Ragdoll>(model, std::move(ragdoll));
     return {};
@@ -546,6 +416,99 @@ void FreezeRagdoll(ecs::World& world, physics::PhysicsWorld& physics, ecs::Entit
         physics.RemoveRagdoll(ragdoll->handle);
         ragdoll->handle = {};
     }
+    StopReacting(world, physics, model);
+}
+
+std::optional<WayUp> FindWayUp(const ecs::World& world, ecs::Entity model, std::span<const std::string_view> clips) {
+    const Ragdoll* ragdoll = world.TryGet<Ragdoll>(model);
+    if (ragdoll == nullptr || !ragdoll->animator.has_value()) {
+        return std::nullopt;
+    }
+    const animation::ClipSet& set = ragdoll->animator->Clips();
+    const std::vector<ecs::Entity>& targets = ragdoll->animator->Targets();
+    // A corpse laid down from a save knows no parts: the bones compared are those a clip moves.
+    const glm::vec3 scale = Decompose(WorldOf(world, model)).scale;
+    std::optional<WayUp> best;
+    for (const std::string_view name : clips) {
+        const std::optional<std::size_t> found = set.Find(name);
+        if (!found.has_value()) {
+            continue;
+        }
+        const animation::Clip& clip = set.clips[*found];
+        std::vector<math::Transform> pose = set.restPose;
+        animation::SamplePose(clip, 0.0f, pose);
+        std::vector<glm::mat4> starts(pose.size());
+        animation::ModelSpace(pose, set.parents, starts);
+        std::vector<glm::vec3> lies;
+        std::vector<glm::vec3> begins;
+        for (const std::uint32_t node : clip.targets) {
+            if (node < targets.size() && world.IsAlive(targets[node])) {
+                lies.emplace_back(WorldOf(world, targets[node])[3]);
+                begins.emplace_back(scale * glm::vec3(starts[node][3]));
+            }
+        }
+        if (lies.size() < 2) {
+            continue;
+        }
+        // The turn about up and the shift that bring the clip's first pose nearest to them.
+        glm::vec3 there{0.0f};
+        glm::vec3 here{0.0f};
+        for (std::size_t at = 0; at < lies.size(); ++at) {
+            there += lies[at] / static_cast<float>(lies.size());
+            here += begins[at] / static_cast<float>(lies.size());
+        }
+        float along = 0.0f;
+        float across = 0.0f;
+        for (std::size_t at = 0; at < lies.size(); ++at) {
+            const glm::vec3 to = lies[at] - there;
+            const glm::vec3 from = begins[at] - here;
+            along += (from.x * to.x) + (from.z * to.z);
+            across += (from.z * to.x) - (from.x * to.z);
+        }
+        const float yaw = std::atan2(across, along);
+        const glm::quat turn = glm::angleAxis(yaw, glm::vec3(0.0f, 1.0f, 0.0f));
+        const glm::vec3 shift = there - (turn * here);
+        float error = 0.0f;
+        for (std::size_t at = 0; at < lies.size(); ++at) {
+            const glm::vec3 apart = lies[at] - ((turn * begins[at]) + shift);
+            error += glm::dot(apart, apart) / static_cast<float>(lies.size());
+        }
+        error = std::sqrt(error);
+        if (!best.has_value() || error < best->error) {
+            best = WayUp{.clip = std::string(name),
+                         .place = {.translation = shift, .rotation = turn, .scale = scale},
+                         .error = error};
+        }
+    }
+    return best;
+}
+
+core::Result<void> RaiseRagdoll(ecs::World& world, physics::PhysicsWorld& physics, ecs::Entity model,
+                                const math::Transform& place, float seconds) {
+    Ragdoll* ragdoll = world.TryGet<Ragdoll>(model);
+    if (ragdoll == nullptr || !ragdoll->animator.has_value()) {
+        return core::MakeError(core::ErrorCode::InvalidArgument, kModule, "Only a ragdoll can be raised");
+    }
+    FreezeRagdoll(world, physics, model);
+    animation::Animator animator = std::move(*ragdoll->animator);
+    const std::vector<ecs::Entity>& targets = animator.Targets();
+    // Its bones as they lie, seen from where the model will stand.
+    const glm::mat4 moved = glm::inverse(math::ToMatrix(place)) * WorldOf(world, model);
+    std::vector<math::Transform> pose = animator.Clips().restPose;
+    for (std::size_t node = 0; node < targets.size() && node < pose.size(); ++node) {
+        const auto* local = world.TryGet<ecs::LocalTransform>(targets[node]);
+        if (local == nullptr) {
+            continue;
+        }
+        pose[node] = *local;
+        if (world.Parent(targets[node]) == model) {
+            pose[node] = Decompose(moved * math::ToMatrix(*local));
+        }
+    }
+    animator.LeavePose(std::move(pose), seconds);
+    world.Remove<Ragdoll>(model);
+    world.Add<animation::Animator>(model, std::move(animator));
+    return {};
 }
 
 } // namespace daidalos::scene

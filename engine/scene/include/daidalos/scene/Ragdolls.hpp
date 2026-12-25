@@ -68,7 +68,7 @@ struct RagdollFile {
 /// Reads a .ragdoll.json file. What is wrong is an error that names the file, the part and the field.
 [[nodiscard]] core::Result<RagdollFile> ParseRagdoll(std::string_view json, std::string_view name = "ragdoll");
 
-/// ECS component on the root of a model whose bones a ragdoll moves (ADR-0130). It has no Animator any more.
+/// ECS component on the root of a model whose bones a ragdoll moves (ADR-0130). It has no Animator meanwhile.
 struct Ragdoll {
     /// No ragdoll once it has frozen: its bones keep their last pose, and nothing moves them again.
     physics::RagdollHandle handle;
@@ -91,6 +91,8 @@ struct Ragdoll {
     float driveStrength = 0.0f;
     std::vector<std::size_t> targetOf;
     std::vector<math::Transform> fellPose;
+    /// The model's Animator, as it was when it fell, for one that gets up again (ADR-0221).
+    std::optional<animation::Animator> animator;
     [[nodiscard]] bool IsFrozen() const { return handle.IsNull(); }
 };
 
@@ -121,5 +123,24 @@ core::Result<void> LayRagdoll(ecs::World& world, ecs::Entity model, std::span<co
 /// Takes a model's ragdoll out of the physics if it has one that has not frozen, which freezes it where it is:
 /// before the entity is destroyed.
 void FreezeRagdoll(ecs::World& world, physics::PhysicsWorld& physics, ecs::Entity model);
+
+/// How a body that lies can get up (ADR-0221).
+struct WayUp {
+    std::string clip;
+    /// Where its model must stand, in the world, for the clip to begin where the body lies: turned about up only.
+    math::Transform place;
+    /// How far its bones lie from the clip's first pose, in metres, on average.
+    float error = 0.0f;
+};
+/// Of these clips, the one whose first pose is nearest to how the ragdoll lies: on its back or on its front. Nothing
+/// for a model without a ragdoll or without the clips.
+[[nodiscard]] std::optional<WayUp> FindWayUp(const ecs::World& world, ecs::Entity model,
+                                             std::span<const std::string_view> clips);
+
+/// Gives a ragdoll back to its Animator, whose bones go from where they lie to what it plays over seconds. place is
+/// where the model will stand, in the world: the caller puts it there on the same step, and plays the clip. Fails with
+/// InvalidArgument for a model that is no ragdoll.
+core::Result<void> RaiseRagdoll(ecs::World& world, physics::PhysicsWorld& physics, ecs::Entity model,
+                                const math::Transform& place, float seconds);
 
 } // namespace daidalos::scene

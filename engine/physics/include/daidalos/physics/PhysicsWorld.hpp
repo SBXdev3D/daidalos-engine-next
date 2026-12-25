@@ -216,6 +216,9 @@ struct RagdollPart {
 struct RagdollDesc {
     std::vector<RagdollPart> parts;
     BodyMaterial material{0.8f, 0.0f, 0.1f, 0.6f};
+    /// It touches nothing but itself, and no ray finds it: the inside of a body that still walks, whose own capsule
+    /// is what the world meets (ADR-0221).
+    bool apart = false;
 };
 
 /// Where a ragdoll's part is: the position of its frame's origin, and its rotation, in the world.
@@ -377,6 +380,13 @@ public:
     /// Turns the joints' motors toward a pose (ADR-0131): each part toward how target has it turned against its
     /// parent, with at most strength newton-meters. A strength of 0 turns the motors off: the ragdoll is limp.
     void DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPartPose> target, float strength);
+    /// The same with a strength for each part, that of the joint to its parent: a part at 0 hangs (ADR-0221). The
+    /// motors come to the pose as springs that would swing this many times a second, damped so that they do not.
+    void DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPartPose> target, std::span<const float> strengths,
+                      float frequency = 2.0f);
+    /// Holds parts, one flag each: a held one goes where MoveKinematic takes it whatever pulls on it, and carries those
+    /// that hang from it (ADR-0221). The others are moved by the physics, as all are at first.
+    void HoldRagdoll(RagdollHandle ragdoll, std::span<const std::uint8_t> held);
 
     /// The outlines of the bodies whose bounds reach within radius of center, characters' bodies left out.
     [[nodiscard]] std::vector<BodyOutline> Outlines(const glm::vec3& center, float radius) const;

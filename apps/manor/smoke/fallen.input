@@ -1,0 +1,23 @@
+# One of the dead shot in the body until it falls, played by the manor.smoke.fallen test in the fallen's gallery:
+# input.script reads it. Seconds, then down, up or tap and a control. Its head stays on: it gets up again (ADR-0221).
+0.5 down MouseLeft
+0.8 up MouseLeft
+1.3 down MouseLeft
+1.6 up MouseLeft
+2.1 down MouseLeft
+2.4 up MouseLeft
+2.9 down MouseLeft
+3.2 up MouseLeft
+3.7 down MouseLeft
+4.0 up MouseLeft
+4.5 down MouseLeft
+4.8 up MouseLeft
+5.3 down MouseLeft
+5.6 up MouseLeft
+6.1 down MouseLeft
+6.4 up MouseLeft
+6.9 down MouseLeft
+7.2 up MouseLeft
+7.7 down MouseLeft
+8.0 up MouseLeft
+14.0 look 0 0            # the end

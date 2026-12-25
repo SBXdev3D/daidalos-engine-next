@@ -10,6 +10,7 @@
 #include <daidalos/scene/Decals.hpp>
 #include <daidalos/scene/Ladders.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/Reactions.hpp>
 #include <daidalos/scene/Scene.hpp>
 #include <daidalos/scene/Systems.hpp>
 
@@ -145,7 +146,9 @@ void Scene::RunFixedStep(core::Seconds step) {
     }
     // Again, for what the fixed systems moved.
     SyncKinematicBodies(m_world, m_physics, seconds);
+    DriveReactions(m_world, m_physics, seconds);
     m_physics.Step(seconds);
+    ReadReactions(m_world, m_physics, seconds);
     // Loose objects go where physics put them (ADR-0073).
     m_world.Each<RigidBody, ecs::LocalTransform>(
         [this](ecs::Entity, const RigidBody& body, ecs::LocalTransform& transform) {
@@ -243,6 +246,7 @@ void Scene::RunFrame(core::Seconds delta, float fixedAlpha) {
     });
     m_frameSystems.Run(m_world, delta);
     UpdateClimbers(m_world, m_physics, static_cast<float>(delta.count()));
+    ShowReactions(m_world, m_fixedAlpha);
     animation::UpdateAnimators(m_world, static_cast<float>(delta.count()),
                                [this](const glm::vec3& from, float down) -> std::optional<animation::Ground> {
                                    const std::optional<physics::RayHit> hit =
@@ -420,7 +424,7 @@ core::Result<void> Scene::PlaySequenceFile(std::string_view path) {
     return {};
 }
 
-core::Result<void> Scene::StartRagdoll(ecs::Entity model, std::string_view file, const glm::vec3& velocity) {
+core::Result<const RagdollFile*> Scene::RagdollOf(std::string_view file) {
     auto found = m_ragdollFiles.find(file);
     if (found == m_ragdollFiles.end()) {
         const std::filesystem::path path = m_assetRoot / file;
@@ -433,7 +437,23 @@ core::Result<void> Scene::StartRagdoll(ecs::Entity model, std::string_view file,
         DAI_TRY_ASSIGN(RagdollFile ragdoll, ParseRagdoll(text, file));
         found = m_ragdollFiles.emplace(std::string(file), std::move(ragdoll)).first;
     }
-    return scene::StartRagdoll(m_world, m_physics, model, found->second, velocity);
+    return &found->second;
+}
+
+core::Result<void> Scene::StartRagdoll(ecs::Entity model, std::string_view file, const glm::vec3& velocity) {
+    DAI_TRY_ASSIGN(const RagdollFile* ragdoll, RagdollOf(file));
+    return scene::StartRagdoll(m_world, m_physics, model, *ragdoll, velocity);
+}
+
+core::Result<void> Scene::StrikeBody(ecs::Entity model, std::string_view file, const glm::vec3& point,
+                                     const glm::vec3& impulse) {
+    DAI_TRY_ASSIGN(const RagdollFile* ragdoll, RagdollOf(file));
+    return Strike(m_world, m_physics, model, *ragdoll, point, impulse);
+}
+
+core::Result<void> Scene::LetLimbHang(ecs::Entity model, std::string_view file, std::string_view bone) {
+    DAI_TRY_ASSIGN(const RagdollFile* ragdoll, RagdollOf(file));
+    return LetHang(m_world, m_physics, model, *ragdoll, bone);
 }
 
 ecs::Entity Scene::Named(std::string_view name) {

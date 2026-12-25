@@ -12,6 +12,7 @@ Changes from the originals:
 - the clips are carried onto the rig by bone, the travel across the ground on the root bone;
 - hair, eyebrows and eyelashes are alpha-tested;
 - she stands on the ground facing -Z, and the textures are KTX2 at 1024 texels.
+- the house's dead have a clip made for them, `get_up_front`, and their `get_up` is raised onto the floor (`scripts/make_dead_clips.py`, ADR-0221; run it again after `make_civilians.py`);
 - the dog is scaled from centimetres to 0.72 m at the shoulder, its howl replaced by the wolf's clips carried onto its own rig, its jaw opened on its bite; its bandages are alpha-tested instead of blended, and it is not metal.
 
 This work is based on "Zombie Dog" (https://sketchfab.com/3d-models/zombie-dog-b06341d813b0422d900efb5fd07a7551) by LostBoyz2078 (https://sketchfab.com/LostModels2025), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).

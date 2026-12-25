@@ -58,6 +58,9 @@ struct ZombieSetup {
     /// shoots it, or a sequence says "wake" and its wakes name: it then gets up, and hunts.
     bool lies = false;
     float risesWithin = 0.0f;
+    /// Felled with its head on, the seconds until it gets up again (ADR-0221), 0 for one that stays down; its
+    /// breed's own time without it.
+    std::optional<float> rests;
 };
 
 /// Makes a zombie of a level node standing on the floor, with its model as a child. patrol is the
