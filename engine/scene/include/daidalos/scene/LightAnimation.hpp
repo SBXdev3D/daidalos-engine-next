@@ -55,11 +55,17 @@ struct LightAnimation {
 
 /// The power circuits of a scene, which lights name (LightAnimation::circuit). A circuit that is cut stutters
 /// out over a fraction of a second, and one that comes back blinks on as fluorescent tubes start. Circuits
-/// no one switched are on.
+/// no one switched are on, and those no one spoke of have their supply.
 class PowerCircuits {
 public:
+    /// A circuit's switch.
     void Set(std::string_view circuit, bool on, double seconds);
+    /// What feeds a circuit: without it, its lights are out however its switch stands (ADR-0216).
+    void Supply(std::string_view circuit, bool supplied, double seconds);
+    /// Whether its lights are lit: switched on, and supplied.
     [[nodiscard]] bool IsOn(std::string_view circuit) const;
+    [[nodiscard]] bool IsSwitchedOn(std::string_view circuit) const;
+    [[nodiscard]] bool IsSupplied(std::string_view circuit) const;
     /// The brightness the circuit allows at a time, from 0 to 1.
     [[nodiscard]] float Factor(std::string_view circuit, double seconds) const;
     /// The circuits someone switched, and whether each is on, for a saved game.
@@ -72,8 +78,12 @@ public:
 private:
     struct State {
         bool on = true;
+        bool supplied = true;
         double since = -1e9;
+
+        [[nodiscard]] bool Lit() const { return on && supplied; }
     };
+    void Change(std::string_view circuit, bool State::* what, bool value, double seconds);
     std::map<std::string, State, std::less<>> m_states;
 };
 

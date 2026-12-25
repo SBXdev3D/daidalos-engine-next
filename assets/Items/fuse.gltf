@@ -1,0 +1,327 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "daidalos make_fuses.py"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "fuse",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "fuse",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TANGENT": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TANGENT": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 10,
+      "NORMAL": 11,
+      "TANGENT": 12,
+      "TEXCOORD_0": 13
+     },
+     "indices": 14,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "porcelain",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.74,
+     0.71,
+     0.62,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.22
+   },
+   "extras": {
+    "surface": "concrete"
+   }
+  },
+  {
+   "name": "red",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.32,
+     0.03,
+     0.02,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.5
+   },
+   "extras": {
+    "surface": "wood"
+   }
+  },
+  {
+   "name": "brass",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.55,
+     0.42,
+     0.2,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 0.45
+   },
+   "extras": {
+    "surface": "metal"
+   }
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 5568,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5568,
+   "byteLength": 5568,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11136,
+   "byteLength": 7424,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 18560,
+   "byteLength": 3712,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22272,
+   "byteLength": 5376,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27648,
+   "byteLength": 2088,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 29736,
+   "byteLength": 2088,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 31824,
+   "byteLength": 2784,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 34608,
+   "byteLength": 1392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 36000,
+   "byteLength": 2016,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 38016,
+   "byteLength": 7872,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 45888,
+   "byteLength": 7872,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53760,
+   "byteLength": 10496,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 64256,
+   "byteLength": 5248,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 69504,
+   "byteLength": 6432,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 464,
+   "type": "VEC3",
+   "min": [
+    -0.027000000700354576,
+    0.0012000000569969416,
+    -0.011800000444054604
+   ],
+   "max": [
+    0.027000000700354576,
+    0.024800000712275505,
+    0.011800000444054604
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 464,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 464,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 464,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 1344,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 174,
+   "type": "VEC3",
+   "min": [
+    -0.007000000216066837,
+    0.0008999999845400453,
+    -0.01209999993443489
+   ],
+   "max": [
+    0.007000000216066837,
+    0.025100000202655792,
+    0.01209999993443489
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 174,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 174,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 174,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5125,
+   "count": 504,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 656,
+   "type": "VEC3",
+   "min": [
+    -0.05000000074505806,
+    0.0,
+    -0.013000000268220901
+   ],
+   "max": [
+    0.05000000074505806,
+    0.026000000536441803,
+    0.013000000268220901
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 656,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 656,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 656,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5125,
+   "count": 1608,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "fuse.bin",
+   "byteLength": 75936
+  }
+ ]
+}

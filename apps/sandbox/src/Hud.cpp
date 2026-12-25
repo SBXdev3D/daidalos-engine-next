@@ -76,6 +76,8 @@ std::string_view PromptOf(UseKind kind) {
         return "prompt.switch_on";
     case UseKind::SwitchOff:
         return "prompt.switch_off";
+    case UseKind::PutFuse:
+        return "prompt.put_fuse";
     case UseKind::ItemBox:
         return "prompt.item_box";
     case UseKind::Typewriter:

@@ -29,6 +29,8 @@ enum class UseKind : std::uint8_t {
     /// A switch on a wall, and the lights of its circuit with it (ADR-0183).
     SwitchOn,
     SwitchOff,
+    /// A fuse put into its box, and a wing of the house lit with it (ADR-0216).
+    PutFuse,
     /// An item box and a typewriter (ADR-0150, ADR-0152).
     ItemBox,
     Typewriter,

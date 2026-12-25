@@ -90,6 +90,10 @@ TEST(PerceptionTest, ExposureRisesWithLight) {
     EXPECT_EQ(scene::Exposure(0.0f), 0.0f);
     EXPECT_LT(scene::Exposure(1.0f), scene::Exposure(10.0f));
     EXPECT_EQ(scene::Exposure(1000.0f), 1.0f);
+    // A house of candles: two lux are plain light in it, and a fiftieth of one is hardly any.
+    EXPECT_FLOAT_EQ(scene::Exposure(2.0f, 2.0f), scene::Exposure(100.0f));
+    EXPECT_GT(scene::Exposure(0.3f, 2.0f), 0.5f);
+    EXPECT_LT(scene::Exposure(0.02f, 2.0f), 0.2f);
 }
 
 TEST(PerceptionTest, NoiseIsHeardAroundTheWallNotThroughIt) {

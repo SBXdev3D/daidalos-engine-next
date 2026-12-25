@@ -70871,8 +70871,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "dining_room",
-        "on": "false"
+        "circuit": "dining_room"
       },
       "id": 2639
     },
@@ -70922,8 +70921,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "drawing_room",
-        "on": "false"
+        "circuit": "drawing_room"
       },
       "id": 2641
     },
@@ -70948,8 +70946,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "dining_room",
-        "on": "false"
+        "circuit": "dining_room"
       },
       "id": 2642
     },
@@ -71124,8 +71121,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "drawing_room",
-        "on": "false"
+        "circuit": "drawing_room"
       },
       "id": 2649
     },
@@ -71150,8 +71146,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "east_corridor",
-        "on": "false"
+        "circuit": "east_corridor"
       },
       "id": 2650
     },
@@ -71176,8 +71171,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "east_corridor",
-        "on": "false"
+        "circuit": "east_corridor"
       },
       "id": 2651
     },
@@ -71202,8 +71196,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "library",
-        "on": "false"
+        "circuit": "library"
       },
       "id": 2652
     },
@@ -71228,8 +71221,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "east_corridor",
-        "on": "false"
+        "circuit": "east_corridor"
       },
       "id": 2653
     },
@@ -71279,8 +71271,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "portrait_gallery",
-        "on": "false"
+        "circuit": "portrait_gallery"
       },
       "id": 2655
     },
@@ -71305,8 +71296,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "portrait_gallery",
-        "on": "false"
+        "circuit": "portrait_gallery"
       },
       "id": 2656
     },
@@ -71331,8 +71321,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "upper_corridor",
-        "on": "false"
+        "circuit": "upper_corridor"
       },
       "id": 2657
     },
@@ -71357,8 +71346,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "portrait_gallery",
-        "on": "false"
+        "circuit": "portrait_gallery"
       },
       "id": 2658
     },
@@ -71383,8 +71371,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "upper_corridor",
-        "on": "false"
+        "circuit": "upper_corridor"
       },
       "id": 2659
     },
@@ -71409,8 +71396,7 @@
       },
       "game": {
         "kind": "switch",
-        "circuit": "upper_corridor",
-        "on": "false"
+        "circuit": "upper_corridor"
       },
       "id": 2660
     },
@@ -75182,6 +75168,188 @@
         "near": "12",
         "target": "Loose boards *",
         "volume": "0.9"
+      }
+    },
+    {
+      "id": 2857,
+      "name": "Fuse box",
+      "editor": {
+        "folder": "Puzzles"
+      },
+      "transform": {
+        "translation": [
+          -10.8,
+          1.45,
+          -14.2
+        ],
+        "rotation": [
+          0,
+          0.7071068,
+          0,
+          0.7071068
+        ]
+      },
+      "model": "Props/Made/fuse_box.gltf",
+      "game": {
+        "kind": "fuse_box",
+        "item": "fuse",
+        "wings": "west upper east",
+        "west": "dining_room servants_corridor kitchen",
+        "upper": "portrait_gallery upper_corridor",
+        "east": "drawing_room east_corridor library"
+      }
+    },
+    {
+      "id": 2858,
+      "name": "Fuse in the box 1",
+      "editor": {
+        "folder": "Puzzles"
+      },
+      "transform": {
+        "translation": [
+          -10.7445,
+          1.39,
+          -14.103
+        ],
+        "rotation": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "model": "../Items/fuse.gltf",
+      "game": {
+        "kind": "fuse_in_box",
+        "way": "0"
+      }
+    },
+    {
+      "id": 2859,
+      "name": "Fuse in the box 2",
+      "editor": {
+        "folder": "Puzzles"
+      },
+      "transform": {
+        "translation": [
+          -10.7445,
+          1.39,
+          -14.213
+        ],
+        "rotation": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "model": "../Items/fuse.gltf",
+      "game": {
+        "kind": "fuse_in_box",
+        "way": "1"
+      }
+    },
+    {
+      "id": 2860,
+      "name": "Fuse in the box 3",
+      "editor": {
+        "folder": "Puzzles"
+      },
+      "transform": {
+        "translation": [
+          -10.7445,
+          1.39,
+          -14.323
+        ],
+        "rotation": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "model": "../Items/fuse.gltf",
+      "game": {
+        "kind": "fuse_in_box",
+        "way": "2"
+      }
+    },
+    {
+      "id": 2861,
+      "name": "Fuse Kitchen",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -11.3,
+          0.56,
+          -19.95
+        ],
+        "rotation": [
+          0,
+          0.2164396,
+          0,
+          0.976296
+        ]
+      },
+      "model": "../Items/fuse.gltf",
+      "game": {
+        "kind": "item",
+        "item": "fuse",
+        "glint": "0.02"
+      }
+    },
+    {
+      "id": 2862,
+      "name": "Fuse Linen room",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -7.35,
+          4.76,
+          -18.5
+        ],
+        "rotation": [
+          0,
+          -0.5,
+          0,
+          0.8660254
+        ]
+      },
+      "model": "../Items/fuse.gltf",
+      "game": {
+        "kind": "item",
+        "item": "fuse",
+        "glint": "0.02"
+      }
+    },
+    {
+      "id": 2863,
+      "name": "Fuse Library",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          14.5,
+          0.772,
+          -20.12
+        ],
+        "rotation": [
+          0,
+          0.5735764,
+          0,
+          0.819152
+        ]
+      },
+      "model": "../Items/fuse.gltf",
+      "game": {
+        "kind": "item",
+        "item": "fuse",
+        "glint": "0.02"
       }
     }
   ],

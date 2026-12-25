@@ -13,6 +13,15 @@
         "Key Linen room#0",
         "Key Garden stairs#0"
       ]
+    },
+    {
+      "comment": "Power and darkness (ADR-0216): a fuse box in the pantry, and three fuses for it.",
+      "added": [
+        "Fuse box#0",
+        "Fuse Kitchen#0",
+        "Fuse Library#0",
+        "Fuse Linen room#0"
+      ]
     }
   ]
 }

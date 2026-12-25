@@ -164,3 +164,26 @@ TEST(ExtractScene, AnEntitysRayVisibilityReachesTheMeshesUnderIt) {
     }
     EXPECT_EQ(hidden, 1) << "Only the figure's body is hidden from the camera";
 }
+
+TEST(PowerCircuits, WithoutItsSupplyACircuitIsOutHoweverItsSwitchStands) {
+    scene::PowerCircuits circuits;
+    EXPECT_TRUE(circuits.IsSupplied("kitchen"));
+    circuits.Supply("kitchen", false, 10.0);
+    EXPECT_FALSE(circuits.IsOn("kitchen"));
+    EXPECT_TRUE(circuits.IsSwitchedOn("kitchen"));
+    EXPECT_FLOAT_EQ(circuits.Factor("kitchen", 11.0), 0.0f);
+    // Its switch moved in the dark lights nothing, and is remembered.
+    circuits.Set("kitchen", false, 20.0);
+    circuits.Set("kitchen", true, 21.0);
+    EXPECT_FALSE(circuits.IsOn("kitchen"));
+    EXPECT_FLOAT_EQ(circuits.Factor("kitchen", 21.0 + scene::PowerCircuits::kStartSeconds), 0.0f);
+    // Fed again, it blinks on from then.
+    circuits.Supply("kitchen", true, 30.0);
+    EXPECT_TRUE(circuits.IsOn("kitchen"));
+    EXPECT_FLOAT_EQ(circuits.Factor("kitchen", 30.0 + scene::PowerCircuits::kStartSeconds), 1.0f);
+    // One switched off stays out as its supply comes back.
+    circuits.Supply("hall", false, 0.0);
+    circuits.Set("hall", false, 1.0);
+    circuits.Supply("hall", true, 2.0);
+    EXPECT_FALSE(circuits.IsOn("hall"));
+}

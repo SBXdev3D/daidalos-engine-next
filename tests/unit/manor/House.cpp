@@ -63,8 +63,8 @@ std::string WokenBy(std::string_view path) {
 std::vector<std::string> Found(std::string_view id) {
     const game::ItemDef* item = game::FindItem(id);
     EXPECT_NE(item, nullptr) << id;
-    if (item == nullptr || !item->kept) {
-        return {}; // An ink ribbon: the way on does not need it.
+    if (item == nullptr || !item->kept || id == "fuse") {
+        return {}; // An ink ribbon, or a fuse: the way on does not need it.
     }
     if (!item->reveal.has_value()) {
         return {std::string(id)};

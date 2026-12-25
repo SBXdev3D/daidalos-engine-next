@@ -20,7 +20,7 @@ constexpr std::string_view kKeyPrefix = "key.";
 
 // The manor's items (ADR-0150). What is taken and used up is of its real size (ADR-0181): the models of Items/, which
 // the levels lay too.
-const std::array<ItemDef, 8> kItems{{
+const std::array<ItemDef, 9> kItems{{
     {.id = "handgun",
      .name = "item.handgun",
      .use = ItemUse::Weapon,
@@ -68,6 +68,8 @@ const std::array<ItemDef, 8> kItems{{
      .turned = -30.0f,
      .tilt = 25.0f},
     {.id = "crest", .name = "item.crest", .model = "Items/crest.gltf", .size = 0.15f, .kept = true},
+    // Of the box that feeds the house's wings (ADR-0216): each found lights one more, so none is thrown away.
+    {.id = "fuse", .name = "item.fuse", .stack = 3, .model = "Items/fuse.gltf", .size = 0.12f, .kept = true},
     // What a save at a typewriter takes on the hard difficulty (ADR-0152).
     {.id = "ink_ribbon", .name = "item.ink_ribbon", .stack = 10, .model = "Items/ink_ribbon.gltf", .size = 0.12f},
 }};

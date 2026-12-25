@@ -2,15 +2,16 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/ecs/Transform.hpp>
 #include <daidalos/ecs/World.hpp>
 
 #include <game/Menus.hpp>
+#include <game/world/FuseBox.hpp>
 #include <game/world/Interactables.hpp>
 #include <game/world/MapScreen.hpp>
 #include <glm/common.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <format>
 #include <string>
@@ -29,6 +30,11 @@ constexpr glm::vec4 kEdge{0.85f, 0.82f, 0.75f, 1.0f};
 constexpr glm::vec4 kLockedDoor{0.9f, 0.25f, 0.15f, 1.0f};
 constexpr glm::vec4 kOpenDoor{0.85f, 0.82f, 0.75f, 1.0f};
 constexpr glm::vec4 kPlayerMark{1.0f, 0.95f, 0.4f, 1.0f};
+// A room whose wing has no power (ADR-0216) is barred with dark lines, and the box that feeds it is marked.
+constexpr glm::vec4 kNoPower{0.0f, 0.0f, 0.0f, 0.55f};
+constexpr glm::vec4 kFuseBox{0.98f, 0.7f, 0.2f, 1.0f};
+constexpr float kBar = 4.0f;
+constexpr float kBarsApart = 11.0f;
 constexpr float kEdgeWidth = 2.0f;
 constexpr float kDoorMark = 12.0f;
 // Metres beyond a room's box where its doors still are: the walls between the boxes.
@@ -43,6 +49,12 @@ void Outline(ui::Canvas& canvas, const ui::Rect& rect, const glm::vec4& color) {
     canvas.FillRect({{rect.position.x, rect.position.y + rect.size.y - kEdgeWidth}, {rect.size.x, kEdgeWidth}}, color);
     canvas.FillRect({rect.position, {kEdgeWidth, rect.size.y}}, color);
     canvas.FillRect({{rect.position.x + rect.size.x - kEdgeWidth, rect.position.y}, {kEdgeWidth, rect.size.y}}, color);
+}
+
+void Bars(ui::Canvas& canvas, const ui::Rect& rect) {
+    for (float y = kBarsApart * 0.5f; y + kBar < rect.size.y; y += kBarsApart) {
+        canvas.FillRect({{rect.position.x, rect.position.y + y}, {rect.size.x, kBar}}, kNoPower);
+    }
 }
 
 bool OnFloor(const MapRoom& room, int floor) {
@@ -96,6 +108,7 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
     const MapView view = FitMap(onFloor, {160.0f, 150.0f}, {size.x - 320.0f, size.y - 380.0f});
     const std::vector<glm::vec3> pickups = PickupPlaces(scene);
     std::vector<const MapRoom*> shown;
+    bool noPower = false;
     for (const MapRoom* room : onFloor) {
         const bool itemsLeft =
             std::ranges::any_of(pickups, [&](const glm::vec3& place) { return Inside(*room, place, 0.3f); });
@@ -109,6 +122,11 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
         canvas.FillRect(rect, shade == RoomShade::ItemsLeft ? kItemsLeft
                               : shade == RoomShade::Cleared ? kCleared
                                                             : kUnvisited);
+        // Told once she has been in: a map found shows no wiring.
+        if (visited(*room) && !scene.Power().IsSupplied(room->id)) {
+            Bars(canvas, rect);
+            noPower = true;
+        }
         Outline(canvas, rect, kEdge);
         // Its name, where it fits.
         const std::string name = Text(hud, "room." + room->id);
@@ -138,6 +156,21 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
                 {.size = 22.0f, .color = kLockedDoor, .horizontal = ui::Align::Center, .vertical = ui::Align::End});
         }
     }
+    // The fuse box, once its room has been seen, while it has a way left.
+    bool fuseBox = false;
+    scene.World().Each<FuseBox, ecs::WorldTransform>(
+        [&](ecs::Entity /*entity*/, const FuseBox& box, const ecs::WorldTransform& placed) {
+            const glm::vec3 place(placed.matrix[3]);
+            const bool seen = std::ranges::any_of(
+                shown, [&](const MapRoom* room) { return visited(*room) && Inside(*room, place, 0.1f); });
+            if (box.Full() || !seen) {
+                return;
+            }
+            const glm::vec2 at = view.ToScreen(place.x, place.z);
+            canvas.FillRect({at - glm::vec2(9.0f), glm::vec2(18.0f)}, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+            canvas.FillRect({at - glm::vec2(7.0f), glm::vec2(14.0f)}, kFuseBox);
+            fuseBox = true;
+        });
     // The player, on their floor: a mark, and a smaller one the way they face.
     if (FloorAt(rooms, carrier.feet + glm::vec3(0.0f, 0.5f, 0.0f)) == floor) {
         const glm::vec2 at = view.ToScreen(carrier.feet.x, carrier.feet.z);
@@ -148,11 +181,21 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
 
     // The key to the colours.
     const float legend = size.y - 215.0f;
-    const std::array<std::pair<glm::vec4, std::string_view>, 3> keys{
-        {{kItemsLeft, "map.items_left"}, {kCleared, "map.cleared"}, {kUnvisited, "map.unvisited"}}};
-    float x = (size.x * 0.5f) - 450.0f;
+    std::vector<std::pair<glm::vec4, std::string_view>> keys{
+        {kItemsLeft, "map.items_left"}, {kCleared, "map.cleared"}, {kUnvisited, "map.unvisited"}};
+    if (noPower) {
+        keys.emplace_back(kUnvisited, "map.no_power");
+    }
+    if (fuseBox) {
+        keys.emplace_back(kFuseBox, "map.fuse_box");
+    }
+    float x = (size.x * 0.5f) - (150.0f * static_cast<float>(keys.size()));
     for (const auto& [color, label] : keys) {
-        canvas.FillRect({{x, legend - 12.0f}, {24.0f, 24.0f}}, color);
+        const ui::Rect sample{{x, legend - 12.0f}, {24.0f, 24.0f}};
+        canvas.FillRect(sample, color);
+        if (label == "map.no_power") {
+            Bars(canvas, sample);
+        }
         canvas.DrawText(*hud.font, T(hud, label), {x + 36.0f, legend},
                         {.size = 28.0f, .color = {0.85f, 0.85f, 0.85f, 1.0f}, .vertical = ui::Align::Center});
         x += 300.0f;

@@ -15,6 +15,7 @@ add_library(game STATIC
     include/game/world/CreakingFloors.hpp
     include/game/world/Files.hpp
     include/game/world/FilesScreen.hpp
+    include/game/world/FuseBox.hpp
     include/game/world/Interactables.hpp
     include/game/world/Inventory.hpp
     include/game/world/InventoryScreen.hpp
@@ -39,6 +40,7 @@ add_library(game STATIC
     src/world/CreakingFloors.cpp
     src/world/Files.cpp
     src/world/FilesScreen.cpp
+    src/world/FuseBox.cpp
     src/world/Interactables.cpp
     src/world/Inventory.cpp
     src/world/InventoryScreen.cpp

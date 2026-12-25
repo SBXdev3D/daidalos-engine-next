@@ -46,6 +46,8 @@ struct FactoryOptions {
     /// The flashlight's candela on a full battery, for a game whose levels are exposed otherwise than the factory's;
     /// 0 for the factory's (ADR-0187).
     float flashlightCandela = 0.0f;
+    /// The lux in which the dead see the player as plainly as they ever do, as BuildOptions::litLux (ADR-0216).
+    float litLux = 100.0f;
     /// The player starts with the weapon put away, and draws it at the first zombie that hunts them (ADR-0188).
     bool startHolstered = false;
     /// The player's voice (ADR-0192): a directory under the assets with hurt_<n>.wav, die.wav and breath_run.wav. Empty
