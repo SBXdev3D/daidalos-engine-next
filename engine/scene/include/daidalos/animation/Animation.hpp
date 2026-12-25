@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/animation/Footwork.hpp>
 #include <daidalos/animation/Pose.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/math/Transform.hpp>
@@ -134,8 +135,20 @@ public:
     /// The chain a look-at turns, from the spine to the head, with each joint's share, and the head's forward in its
     /// own space. False for an unknown node.
     bool SetLookChain(std::span<const std::pair<std::string, float>> joints, const glm::vec3& forward, float maxAngle);
+    /// The same, for a head that looks the way the model faces as it rests: forward is that way in the model's space.
+    bool SetLookChainFacing(std::span<const std::pair<std::string, float>> joints, const glm::vec3& forward,
+                            float maxAngle);
     /// What the head looks at, in the world; weight 0 looks ahead.
     void SetLookTarget(const glm::vec3& target, float weight);
+
+    /// Feet that carry the body (ADR-0214), on the base layer: they stay where they stand, the stride follows how fast
+    /// the body goes, whatever speed its walk is played at, and it turns on the spot by stepping. After SetRootMotion.
+    /// False when the model lacks the nodes or the walk.
+    bool SetFootwork(const FootworkOptions& options);
+    /// The body's feet, or null without SetFootwork.
+    [[nodiscard]] const Footwork* Feet() const { return m_footwork ? &*m_footwork : nullptr; }
+    /// Tells the feet where the model is as it is about to be posed. Before Advance.
+    void Follow(const glm::mat4& modelToWorld, float delta);
 
     [[nodiscard]] const ClipSet& Clips() const { return *m_clips; }
     [[nodiscard]] const std::shared_ptr<const ClipSet>& ClipsShared() const { return m_clips; }
@@ -217,6 +230,7 @@ private:
     std::vector<std::vector<ClipEvent>> m_events;
     std::vector<std::string> m_passed;
     std::vector<TwoBone> m_chains;
+    std::optional<Footwork> m_footwork;
     std::vector<LookJoint> m_lookChain;
     glm::vec3 m_lookForward{0.0f, 0.0f, 1.0f};
     float m_lookMaxAngle = 1.0f;

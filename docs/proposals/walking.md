@@ -44,6 +44,8 @@ In `engine/navigation` and the AI in `engine/scene`, on D3's crowd:
 
 ### 39.2 Feet that carry the body
 
+*Done (ADR-0214). The feet are placed to fit the body, not the body moved by the clip; starts, stops and turns are stepped, without clips.*
+
 In `engine/scene` (animation), for any body:
 
 - **Root motion moves the body.** The walk's own root motion gives how far and which way the body goes each frame; the steering of 39.1 bends it gently toward the way (motion warping, a few degrees and a few centimetres a second), so the feet do not slide.
