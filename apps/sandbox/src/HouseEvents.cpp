@@ -9,6 +9,7 @@
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/scene/Components.hpp>
 
+#include <game/world/CreakingFloors.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
@@ -40,6 +41,8 @@ constexpr float kSightMargin = 0.15f;
 // A door moves only with her at least this far from it, and the lamps within this of a flame go out with it.
 constexpr float kDoorClearance = 2.5f;
 constexpr float kFlameLamps = 0.5f;
+// Loose boards creak by no one (ADR-0213) only with her at least this far from them: nearer, it would be her own step.
+constexpr float kBoardsClearance = 2.5f;
 // Steps above: how many, how far apart in seconds, from how far aside, and how high above her ears.
 constexpr int kSteps = 6;
 constexpr float kStepApart = 0.7f;
@@ -202,6 +205,11 @@ std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity
         break;
     }
     case HouseAct::Sound:
+        if (!target.IsNull() && world.Has<game::CreakingFloor>(target) &&
+            glm::distance(place, player.feet) < kBoardsClearance) {
+            return std::nullopt;
+        }
+        break;
     case HouseAct::Steps:
     case HouseAct::Exhale:
         break;
@@ -259,9 +267,14 @@ bool Do(scene::Scene& scene, ecs::Entity playerEntity, House& house, HouseEvent&
         Lasting(scene, event, on.target);
         play(on.place);
         break;
-    case HouseAct::Sound:
-        play(event.place == HousePlace::Here ? on.place : PlaceOfSound(event.place, eye, look, Random(house)));
+    case HouseAct::Sound: {
+        const glm::vec3 at =
+            event.place == HousePlace::Here ? on.place : PlaceOfSound(event.place, eye, look, Random(house));
+        // Of several, any one.
+        const float which = event.sounds.size() > 1 ? Random(house) * static_cast<float>(event.sounds.size()) : 0.0f;
+        play(at, 0.0f, static_cast<std::size_t>(which));
         break;
+    }
     case HouseAct::Steps: {
         // From aside, across the floor above, to stand over her.
         const glm::vec3 above = eye + (math::kUp * kFloorAbove);
@@ -452,7 +465,8 @@ void PrepareHouseEvents(scene::Scene& scene) {
             }
         }
         if (event.sounds.empty()) {
-            // Steps are the recorded steps on wood (ADR-0189); the others, their clip.
+            // Steps are the recorded steps on wood (ADR-0189), and loose boards creak as under her feet (ADR-0213);
+            // the others, their clip.
             std::vector<std::string> clips;
             if (event.act == HouseAct::Steps && event.clip.empty()) {
                 for (int step = 1; step <= kSteps; ++step) {
@@ -460,6 +474,13 @@ void PrepareHouseEvents(scene::Scene& scene) {
                 }
             } else if (!event.clip.empty()) {
                 clips.push_back(event.clip);
+            } else if (event.act == HouseAct::Sound &&
+                       std::ranges::any_of(event.found, [&world](const ecs::Entity target) {
+                           return world.Has<game::CreakingFloor>(target);
+                       })) {
+                for (int creak = 1; creak <= game::kCreakSounds; ++creak) {
+                    clips.push_back(std::format("Shared/Sounds/Surfaces/creak_wood_{}.wav", creak));
+                }
             }
             for (const std::string& clip : clips) {
                 if (core::Result<audio::ClipHandle> loaded = scene.Sounds().Load(clip)) {

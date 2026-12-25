@@ -12,6 +12,7 @@ add_library(game STATIC
     include/game/Playtest.hpp
     include/game/Shell.hpp
     include/game/world/Carrier.hpp
+    include/game/world/CreakingFloors.hpp
     include/game/world/Files.hpp
     include/game/world/FilesScreen.hpp
     include/game/world/Interactables.hpp
@@ -35,6 +36,7 @@ add_library(game STATIC
     src/Playtest.cpp
     src/Shell.cpp
     src/world/Carrier.cpp
+    src/world/CreakingFloors.cpp
     src/world/Files.cpp
     src/world/FilesScreen.cpp
     src/world/Interactables.cpp
