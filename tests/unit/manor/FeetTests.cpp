@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -82,7 +83,10 @@ public:
             place.translation += place.rotation * glm::vec3(0.0f, 0.0f, -speed * kFrame);
             auto& animator = m_world.Get<animation::Animator>(m_root);
             animator.Play(clip, {.fade = 0.25f});
-            animation::UpdateAnimators(m_world, kFrame);
+            if (run > 0.0f) {
+                place.translation.y = TreadAt(place.translation.z);
+            }
+            animation::UpdateAnimators(m_world, kFrame, run > 0.0f ? Stairs() : animation::GroundProbe{});
             for (std::size_t side = 0; side < 2; ++side) {
                 const bool down = animator.Feet()->Prints()[side].down;
                 const glm::vec3 ball(math::ToMatrix(place) * animator.ModelPose()[m_balls[side]][3]);
@@ -97,6 +101,14 @@ public:
                 if (m_seen) {
                     fastest = std::max(fastest, glm::distance(ball, m_before[side]) / kFrame);
                 }
+                if (down && run > 0.0f) {
+                    offGround = std::max(offGround, std::abs(ball.y - animator.Feet()->Prints()[side].place.y));
+                    const float along = (-ball.z - kFirstStep) / run;
+                    if (along > 0.0f && along < static_cast<float>(kSteps - 1)) {
+                        nearestEdge = std::min(nearestEdge, (along - std::floor(along)) * run);
+                        ++onTreads;
+                    }
+                }
                 m_before[side] = ball;
                 m_down[side] = down;
             }
@@ -109,8 +121,25 @@ public:
     int steps = 0;
     /// Meters a second a foot went at most.
     float fastest = 0.0f;
+    /// On stairs of this run and rise, towards -Z: how far a foot that stands is drawn from where it stands, and how
+    /// near the edge of its tread, in meters.
+    float run = 0.0f;
+    float rise = 0.0f;
+    float offGround = 0.0f;
+    float nearestEdge = 1.0f;
+    int onTreads = 0;
 
 private:
+    static constexpr int kSteps = 20;
+    static constexpr float kFirstStep = 1.0f;
+
+    [[nodiscard]] float TreadAt(float z) const {
+        return rise * std::clamp(std::floor((-z - kFirstStep) / run) + 1.0f, 0.0f, static_cast<float>(kSteps));
+    }
+    [[nodiscard]] animation::GroundProbe Stairs() const {
+        return [this](const glm::vec3& from, float /*down*/) { return animation::Ground{TreadAt(from.z)}; };
+    }
+
     std::shared_ptr<const animation::ClipSet> m_clips;
     ecs::World m_world;
     ecs::Entity m_root;
@@ -172,5 +201,29 @@ TEST(ManorFeetTest, TheDeadTurnOnTheSpotByStepping) {
         walker.Go(0.0f, 1.5f, 2.0f, "wait");
         EXPECT_GE(walker.steps - before, 4) << name;
         EXPECT_LT(walker.slid, 0.02f) << name;
+    }
+}
+
+TEST(ManorFeetTest, OnTheHousesStairsTheirFeetStandOnTheTreads) {
+    // The grand staircase, the cellar's and the attic's, one for each of them in turn.
+    constexpr std::array<glm::vec2, 3> kStairs{{{0.3636f, 0.1818f}, {0.32f, 0.18f}, {0.3f, 0.18f}}};
+    for (std::size_t index = 0; index < kPeople.size(); ++index) {
+        const char* const name = kPeople[index];
+        const glm::vec2& stairs = kStairs[index % kStairs.size()];
+        const auto clips = ClipsOf(name);
+        ASSERT_NE(clips, nullptr);
+        Walker walker(clips);
+        ASSERT_TRUE(walker.made) << name;
+        walker.run = stairs.x;
+        walker.rise = stairs.y;
+        // Up, round on the landing, and down.
+        walker.Go(0.0f, 0.0f, 0.5f, "wait");
+        walker.Go(0.9f, 0.0f, 10.0f, "walk");
+        walker.Go(0.6f, 1.5708f, 2.0f, "walk");
+        walker.Go(0.9f, 0.0f, 9.0f, "walk");
+        EXPECT_GT(walker.onTreads, 100) << name << " " << stairs.x;
+        EXPECT_LT(walker.offGround, 0.02f) << name << " " << stairs.x;
+        EXPECT_GT(walker.nearestEdge, 0.03f) << name << " " << stairs.x;
+        EXPECT_LT(walker.slid, 0.02f) << name << " " << stairs.x;
     }
 }

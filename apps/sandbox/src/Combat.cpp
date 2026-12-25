@@ -1496,6 +1496,7 @@ void LookTowards(ecs::World& world, Zombie& zombie, const scene::Hunter& hunter,
     if (animator == nullptr) {
         return;
     }
+    animator->SetGrounded(hunter.state != scene::HunterState::Dying && !zombie.leaping && !zombie.lying);
     std::optional<glm::vec3> at;
     if (hunter.state != scene::HunterState::Dying && hunter.sees) {
         at = eyes;

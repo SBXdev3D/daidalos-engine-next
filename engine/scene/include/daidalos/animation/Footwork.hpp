@@ -12,6 +12,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -32,11 +33,21 @@ struct LegNames {
     std::string ball;
 };
 
+/// The ground under a point, in the world.
+struct Ground {
+    float height = 0.0f;
+    glm::vec3 normal{0.0f, 1.0f, 0.0f};
+};
+/// Finds the ground straight under a point, no further than so many meters; none where there is none, or where it is
+/// not the level's: a body on something that moves stands where the game puts it.
+using GroundProbe = std::function<std::optional<Ground>(const glm::vec3& from, float down)>;
+
 struct FootworkOptions {
     std::array<LegNames, 2> legs;
     /// The node that carries the hips, lowered where a leg would not reach.
     std::string pelvis;
-    /// The clip it walks with, whose root travels.
+    /// The clip it walks with, whose root travels. Empty: its feet are only set on the ground (ADR-0215), under where
+    /// its clips have them.
     std::string walk;
     /// The clips it stands in, on both feet. In any other clip the feet are left to the clip.
     std::vector<std::string> stands;
@@ -52,6 +63,8 @@ struct Contact {
     /// Where the ball of the foot is along the way when it carries the body, halfway, in meters from the model's
     /// middle.
     float middle = 0.0f;
+    /// And where it is as it comes down.
+    float landing = 0.0f;
     [[nodiscard]] bool Holds(float phase) const;
 };
 
@@ -74,23 +87,25 @@ struct Pacing {
 /// The feet of one body. An Animator owns it (Animator::SetFootwork) and calls it.
 class Footwork {
 public:
-    enum class Ground : std::uint8_t { Walking, Standing, Free };
+    enum class Gait : std::uint8_t { Walking, Standing, Free };
 
     /// Nothing when a node or the walk is missing, or the walk's root does not travel.
     [[nodiscard]] static std::optional<Footwork> Make(const ClipSet& clips, std::uint32_t root,
                                                       const FootworkOptions& options);
 
     [[nodiscard]] const Walk& TheWalk() const { return m_walk; }
-    [[nodiscard]] Ground GroundOf(const Clip* clip) const;
+    [[nodiscard]] Gait GaitOf(const Clip* clip) const;
     /// How the body has moved since the last call: where its model is now, and what it plays. Before the clip advances.
-    void Follow(const glm::mat4& modelToWorld, float delta, Ground ground);
+    void Follow(const glm::mat4& modelToWorld, float delta, Gait gait);
     /// The rate its walk plays at, at its speed.
     [[nodiscard]] float Rate() const { return m_pacing.rate; }
     /// The share of the walk to start from, once, as it sets off: where the foot that is behind is lifted.
     [[nodiscard]] std::optional<float> TakeStart();
     /// Puts the feet of a pose where they stand, marking the nodes it moves. phase is the walk's, from 0 to 1.
     void Place(std::span<math::Transform> pose, std::span<const std::int32_t> parents, float phase,
-               std::vector<std::uint8_t>& moved);
+               std::vector<std::uint8_t>& moved, const GroundProbe& probe = {});
+    /// Whether the feet are set on the ground under them (ADR-0215): not those of a body that falls, leaps or lies.
+    void SetGrounded(bool grounded) { m_grounded = grounded; }
 
     /// Where the balls of the feet were last put, in the world, and whether each is on the ground.
     struct Print {
@@ -118,7 +133,22 @@ private:
         float seconds = 0.3f;
         /// How high it is lifted over the clip's own.
         float lift = 0.0f;
+        /// The height of the ground it left and of where it will stand, or stands; and how that ground lies.
+        float from = 0.0f;
+        float ground = 0.0f;
+        glm::vec3 normal{0.0f, 1.0f, 0.0f};
+        /// Meters along the way it is moved by, to be on a tread and not on its edge.
+        float tread = 0.0f;
+        /// Its place there, once it is nearly down.
+        std::optional<glm::vec3> goal;
+        /// The ground's height it is drawn over: it follows the above, and never jumps.
+        float height = 0.0f;
     };
+    /// Where a foot that is in the air will come down, and what is there.
+    void Aim(Foot& foot, const glm::vec3& landing, const GroundProbe& probe) const;
+    [[nodiscard]] std::optional<Ground> Under(const glm::vec3& point, const GroundProbe& probe) const;
+    void Stand(const std::array<glm::vec3, 2>& wanted, const std::array<glm::vec3, 2>& landings,
+               const GroundProbe& probe);
     void Lift(Foot& foot, const glm::vec3& wanted, float seconds, float height) const;
     void Step(const std::array<glm::vec3, 2>& wanted, float phase);
 
@@ -130,8 +160,8 @@ private:
     std::vector<std::string> m_stands;
     float m_mostLean = 0.0f;
 
-    Ground m_ground = Ground::Free;
-    Ground m_stepped = Ground::Free;
+    Gait m_gait = Gait::Free;
+    Gait m_stepped = Gait::Free;
     glm::mat4 m_place{1.0f};
     bool m_placed = false;
     float m_delta = 0.0f;
@@ -142,6 +172,17 @@ private:
     /// How much of all this shows: none in a clip that has the feet.
     float m_weight = 0.0f;
     float m_standing = 0.0f;
+    bool m_grounded = true;
+    /// How much of the ground shows, and the height the body is drawn at: between its feet.
+    float m_groundWeight = 0.0f;
+    float m_base = 0.0f;
+    float m_rise = 0.0f;
+    float m_climb = 0.0f;
+    /// How steep its way is, up or down.
+    float m_slope = 0.0f;
+    float m_ahead = 0.0f;
+    /// How far the hips come down for the legs to reach.
+    float m_drop = 0.0f;
     Pacing m_pacing;
     bool m_setsOff = false;
     std::array<Foot, 2> m_feet;

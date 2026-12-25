@@ -45,9 +45,7 @@ constexpr float kWeakPointDepth = 0.7f;
 constexpr float kWallMargin = 0.25f; // Meters the camera keeps from a wall.
 constexpr float kArmRegrow = 3.0f;   // Meters a second the arm lengthens again once a wall is passed.
 constexpr float kTurnRate = glm::radians(540.0f);
-constexpr float kTurning = 0.3f;    // Meters a second: slower than this, the body keeps its facing.
-constexpr float kFootReach = 0.45f; // Meters a foot may be set up or down a step.
-constexpr float kFootProbe = 0.6f;  // Meters above the foot its ray starts.
+constexpr float kTurning = 0.3f; // Meters a second: slower than this, the body keeps its facing.
 // Aiming (ADR-0145): the arm comes in over the shoulder, she faces the view, and the reticle tightens held still.
 constexpr float kAimArm = 1.15f;
 constexpr float kAimShoulder = 0.55f;
@@ -68,17 +66,12 @@ struct Body {
     float speed = 0.0f;
     /// Meters from the head to the camera, which walls shorten at once and which grows back slowly.
     float arm = kArmLength;
-    /// Meters the body is lowered so that its lower foot reaches a lower step.
-    float lowered = 0.0f;
     glm::vec3 lastFeet{0.0f};
     bool started = false;
     bool crouched = false;
     bool dead = false;
     std::shared_ptr<const animation::BlendSpace> walking;
     std::shared_ptr<const animation::BlendSpace> crouching;
-    std::array<std::optional<std::size_t>, 2> legs;
-    std::array<std::uint32_t, 2> feet{};
-    std::array<std::uint32_t, 2> knees{};
     // Aiming (ADR-0145).
     const input::InputState* input = nullptr;
     const input::ActionMap* actions = nullptr;
@@ -122,10 +115,6 @@ std::optional<std::uint32_t> NodeNamed(const animation::ClipSet& clips, std::str
     const auto found = std::ranges::find(clips.names, name);
     return found == clips.names.end() ? std::nullopt
                                       : std::optional(static_cast<std::uint32_t>(found - clips.names.begin()));
-}
-
-glm::vec3 Forward(float yaw) {
-    return {-std::sin(yaw), 0.0f, -std::cos(yaw)};
 }
 
 void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
@@ -231,39 +220,13 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         static_cast<void>(animator->TakeRootMotion()); // The capsule moves the body; the clips play in place.
     }
 
-    // Feet on steps (ADR-0142): each foot's ground under where the clip puts it, and the body lowered to reach the
-    // lower one. The pose is last frame's, as the model's place.
-    float lowest = 0.0f;
-    const ecs::WorldTransform* placed = world.TryGet<ecs::WorldTransform>(body.model);
-    if (animator != nullptr && placed != nullptr && !animator->ModelPose().empty()) {
-        // Where the clip puts the feet, before last frame's IK moved them: aiming from the IK's own result would
-        // climb a step higher every frame.
-        const std::span<const glm::mat4> pose = animator->AnimatedModelPose();
-        const glm::vec3 facing = Forward(body.yaw);
-        for (std::size_t side = 0; side < 2; ++side) {
-            if (!body.legs[side].has_value()) {
-                continue;
-            }
-            const glm::vec3 foot = glm::vec3(placed->matrix * pose[body.feet[side]][3]);
-            const glm::vec3 knee = glm::vec3(placed->matrix * pose[body.knees[side]][3]);
-            // Where the foot would be if the body were not lowered, and the ground under it.
-            const glm::vec3 unlowered = foot + (math::kUp * body.lowered);
-            const glm::vec3 from{unlowered.x, feet.y + kFootProbe, unlowered.z};
-            const std::optional<physics::RayHit> ground =
-                physics.CastRay(from, -math::kUp, kFootProbe + kFootReach, self);
-            const float step = ground.has_value() ? ground->position.y - feet.y : 0.0f;
-            if (ground.has_value() && std::abs(step) < kFootReach && !player.dead) {
-                lowest = std::min(lowest, step);
-                animator->SetIkTarget(*body.legs[side], unlowered + (math::kUp * step), knee + facing, 1.0f);
-            } else {
-                animator->SetIkTarget(*body.legs[side], foot, knee + facing, 0.0f);
-            }
-        }
+    // Its feet are set on the steps by the engine (ADR-0215).
+    if (animator != nullptr) {
+        animator->SetGrounded(!player.dead);
     }
-    body.lowered = glm::mix(body.lowered, -lowest, 1.0f - std::exp(-12.0f * delta));
 
     auto& model = world.Get<ecs::LocalTransform>(body.model);
-    model.translation = feet - (math::kUp * body.lowered);
+    model.translation = feet;
     model.rotation = glm::angleAxis(body.yaw, math::kUp);
     // The first-person weapons are not seen from behind: she holds her own.
     sandbox::HideWeapons(scene, playerEntity);
@@ -299,6 +262,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     }
 
     // The pistol in her right hand: along the forearm, or at what she aims at.
+    const ecs::WorldTransform* placed = world.TryGet<ecs::WorldTransform>(body.model);
     if (world.IsAlive(body.pistol) && animator != nullptr && placed != nullptr && !animator->ModelPose().empty()) {
         const std::span<const glm::mat4> pose = animator->ModelPose();
         const glm::vec3 hand = glm::vec3(placed->matrix * pose[body.hand][3]);
@@ -441,13 +405,11 @@ core::Result<void> AddThirdPerson(scene::Scene& scene, const ThirdPersonSetup& s
         body.recoil = animator->AddLayer({.roots = {"spine_02"}, .additive = true});
         body.hand = NodeNamed(clips, "hand_r").value_or(0);
         body.forearm = NodeNamed(clips, "lowerarm_r").value_or(0);
-        // The legs, for feet on steps.
-        const std::array<std::array<std::string_view, 3>, 2> legs{
-            {{"thigh_l", "calf_l", "foot_l"}, {"thigh_r", "calf_r", "foot_r"}}};
-        for (std::size_t side = 0; side < 2; ++side) {
-            body.legs[side] = animator->AddTwoBoneIk(legs[side][0], legs[side][1], legs[side][2]);
-            body.knees[side] = NodeNamed(clips, legs[side][1]).value_or(0);
-            body.feet[side] = NodeNamed(clips, legs[side][2]).value_or(0);
+        // The feet, set on steps under where the clips have them.
+        if (!animator->SetFootwork(
+                {.legs = {{{"thigh_l", "calf_l", "foot_l", "ball_l"}, {"thigh_r", "calf_r", "foot_r", "ball_r"}}},
+                 .pelvis = "pelvis"})) {
+            return core::MakeError(core::ErrorCode::NotFound, "manor", std::format("'{}' lacks a leg", model));
         }
     }
     world.Add<Body>(playerEntity, std::move(body));

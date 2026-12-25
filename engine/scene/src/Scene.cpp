@@ -224,7 +224,13 @@ void Scene::RunFrame(core::Seconds delta, float fixedAlpha) {
         volume.wetness = std::max(volume.wetness - volume.dryingRate * m_frameDelta / 60.0f, 0.0f);
     });
     m_frameSystems.Run(m_world, delta);
-    animation::UpdateAnimators(m_world, static_cast<float>(delta.count()));
+    animation::UpdateAnimators(m_world, static_cast<float>(delta.count()),
+                               [this](const glm::vec3& from, float down) -> std::optional<animation::Ground> {
+                                   const std::optional<physics::RayHit> hit =
+                                       m_physics.CastRayAtLevel(from, glm::vec3(0.0f, -1.0f, 0.0f), down);
+                                   return hit ? std::optional(animation::Ground{hit->position.y, hit->normal})
+                                              : std::nullopt;
+                               });
 }
 
 void Scene::ReloadChangedParticleEffects() {

@@ -172,7 +172,9 @@ public:
     void Advance(float delta);
     /// Writes the pose into the targets the layers, IK and look-at move. Targets that are gone are skipped.
     /// modelToWorld places the model's space, for the targets of IK and look-at.
-    void Apply(ecs::World& world, const glm::mat4& modelToWorld = glm::mat4(1.0f));
+    void Apply(ecs::World& world, const glm::mat4& modelToWorld = glm::mat4(1.0f), const GroundProbe& probe = {});
+    /// Whether its feet are set on the ground (ADR-0215): not while it falls, leaps or lies.
+    void SetGrounded(bool grounded);
 
 private:
     /// What a layer plays: a clip, or a blend space whose time is a phase from 0 to 1.
@@ -251,6 +253,7 @@ private:
 };
 
 /// Advances every Animator and applies its pose. Run it before the world transforms are computed.
-void UpdateAnimators(ecs::World& world, float delta);
+/// The probe finds the ground for the feet of those with SetFootwork.
+void UpdateAnimators(ecs::World& world, float delta, const GroundProbe& probe = {});
 
 } // namespace daidalos::animation
