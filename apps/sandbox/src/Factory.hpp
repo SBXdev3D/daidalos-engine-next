@@ -374,6 +374,10 @@ enum class RunMode : std::uint8_t { Hold, Toggle, Always };
 /// Whether the player runs, by the way the button runs, whether it is held and whether a toggled run is on.
 [[nodiscard]] bool Runs(RunMode mode, bool held, bool toggled);
 
+/// Whether the level is done: the player is out, or, where that is the aim, none of its zombies is left. In the
+/// manor it is not: the story ends it, however many of the dead lie.
+[[nodiscard]] bool IsCleared(const Player& player, bool byKills);
+
 /// The player's breath over a frame (ADR-0192): running counts up to 4 s, and only then is the player winded, fully
 /// 1.5 s later; at rest the breath and the run come back over 6 s.
 void Wind(Player& player, float delta);

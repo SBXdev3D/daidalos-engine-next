@@ -127,3 +127,16 @@ TEST(PlayerItemsTest, AGameSavedWithSixSlotsIsReadWithWholeRows) {
     EXPECT_EQ(sandbox::SavedSlots(9), 9U);
     EXPECT_EQ(sandbox::SavedSlots(15), 15U);
 }
+
+TEST(PlayerItemsTest, KillingThemAllEndsTheFactoryAndNotTheManor) {
+    Player player;
+    EXPECT_FALSE(sandbox::IsCleared(player, true)) << "A level without zombies is not done as it starts";
+    player.zombieCount = 2;
+    player.kills = 1;
+    EXPECT_FALSE(sandbox::IsCleared(player, true));
+    player.kills = 2;
+    EXPECT_TRUE(sandbox::IsCleared(player, true));
+    EXPECT_FALSE(sandbox::IsCleared(player, false)) << "The story ends the manor, not a count";
+    player.escaped = true;
+    EXPECT_TRUE(sandbox::IsCleared(player, false));
+}

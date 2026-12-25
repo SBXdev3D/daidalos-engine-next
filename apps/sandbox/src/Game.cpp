@@ -416,7 +416,7 @@ public:
         (void)sandbox::KeepGame(scene, state);
     }
 
-    /// Death, or the last zombie's, or the way out.
+    /// Death, or the way out, or, but in a house with a story of its own, the last zombie's.
     [[nodiscard]] game::Ending CheckEnd(scene::Scene& scene) override {
         const sandbox::Player* player = FindPlayer(scene);
         if (player == nullptr) {
@@ -425,8 +425,7 @@ public:
         if (player->dead) {
             return game::Ending::Dead;
         }
-        const bool cleared = (player->zombieCount > 0 && player->kills >= player->zombieCount) || player->escaped;
-        return cleared ? game::Ending::Complete : game::Ending::None;
+        return sandbox::IsCleared(*player, !m_options.house) ? game::Ending::Complete : game::Ending::None;
     }
 
     [[nodiscard]] std::optional<game::PhotoSubject> Photograph(scene::Scene& scene) override {

@@ -32,6 +32,7 @@ The model of a playthrough still counts a blow of 12 for each time one of the de
 
 ## Consequences
 
+- The manor no longer ends when none of its dead is left: that is the factory's aim, and here only the story ends the game. A shot that felled the test room's one zombie, held still by its own grab, showed it.
 - Distance is worth more, and a shut door buys some seven seconds instead of safety. Legs are worth shooting.
 - Doors that break for good, and things pushed in front of them, wait for the roadmap's Doors step (E3).
 - `scripts/make_dead_clips.py` must be run again after a character is made anew, as before.

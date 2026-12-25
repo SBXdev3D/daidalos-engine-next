@@ -1018,6 +1018,10 @@ RunMode RunModeOf(std::string_view value) {
     return value == "always" ? RunMode::Always : RunMode::Hold;
 }
 
+bool IsCleared(const Player& player, bool byKills) {
+    return player.escaped || (byKills && player.zombieCount > 0 && player.kills >= player.zombieCount);
+}
+
 bool Runs(RunMode mode, bool held, bool toggled) {
     switch (mode) {
     case RunMode::Toggle:
