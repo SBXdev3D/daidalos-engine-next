@@ -67,9 +67,10 @@ public:
                                                            .takeByHand = true,
                                                            .backOpensMenu = false,
                                                            .flashlightCandela = kFlashlightCandela,
-                                                           // Its lamps give a lux or less (ADR-0216): two show
-                                                           // her plainly, and an unlit room hides her.
-                                                           .litLux = 2.0f,
+                                                           // Its lamps give a lux or less (ADR-0216): five, as
+                                                           // right beside one, show her plainly, and an unlit
+                                                           // room hides her.
+                                                           .litLux = 5.0f,
                                                            .startHolstered = true,
                                                            // Hers (ADR-0192): hurt, killed, out of breath.
                                                            .voice = "Manor/Sounds/Voice",

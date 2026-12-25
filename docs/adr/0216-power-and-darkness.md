@@ -27,15 +27,32 @@ The owner chose fuses that light the wings one after another, with no choice bet
 - **No fuse is needed to finish.** They are kept, as the crest is, and cannot be thrown away.
 - **A switch on a wing without power** clicks, and she says that no power comes.
 - **The house** cuts circuits as before, by their switch. It never takes a fuse back.
-- **How lit "plain light" is, is the game's:** `litLux`, 100 in the factory, 2 in the manor. `Exposure` takes it. Her flashlight still shows her to them, as does a lamp she stands beside.
+- **How lit "plain light" is, is the game's:** `litLux`, 100 in the factory, 5 in the manor. `Exposure` takes it. Her flashlight still shows her to them, as does a lamp she stands beside.
 - **The map** bars the rooms she has been in that have no power, and marks the box, once seen, while it has an empty way.
 - **Saves** hold how many fuses are in the box. One from before has none: the fuses are new things of the level (ADR-0204), and the switches of its dark rooms, which were off, are put on for them.
 
-CHECKED
+## Checked
+
+How far the dead see her, of their sight in plain light, by the light 1.2 m over the middle of the floor (the median, from the level's lamps, without walls or bounced light):
+
+| Room | Lux, lit | Lux, unlit | Seen at, lit | Seen at, unlit | Before, lit |
+|---|---|---|---|---|---|
+| Kitchen | 0.46 | 0.13 | 65% | 49% | 36% |
+| Portrait gallery | 0.48 | 0.14 | 66% | 50% | 36% |
+| Library | 0.29 | 0.03 | 59% | 37% | 34% |
+| Upper corridor | 0.25 | 0.06 | 57% | 42% | 33% |
+| Dining room | 0.20 | 0.00 | 54% | 30% | 33% |
+| Drawing room | 0.20 | 0.10 | 54% | 47% | 33% |
+| East corridor | 0.11 | 0.02 | 48% | 35% | 32% |
+| Servants' corridor | 0.09 | 0.03 | 46% | 37% | 31% |
+
+With her flashlight on it is 86% anywhere, as before.
+
+Played in the real game by a script: three fuses taken, put in one after another, each with its wing's words, and the box then full. The map bars a room without power.
 
 ## Consequences
 
-- The dead see farther in a lit room than they did, and about as they did in a dark one. How far is to be judged by playing.
+- The dead see farther than they did without her flashlight, most of all in a lit room. How far is to be judged by playing.
 - Most of the house is darker until its fuse is found: the flashlight, the flames and the windows are what is left.
 - The level's switches no longer say `"on": "false"` in these rooms: they stand at on, as they were when the fuses blew.
 
