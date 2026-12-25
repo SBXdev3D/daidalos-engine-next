@@ -383,6 +383,9 @@ public:
 
     /// Moves the character for one fixed step, sliding along what it hits, climbing steps and staying
     /// on the floor. Its vertical speed is the game's: gravity is applied by the caller.
+    /// The velocity is its own: what it stands on carries it besides, if that is a kinematic body (ADR-0217), and it
+    /// keeps that speed in the air, until it lands or something is in its way. For the character and its floor to move
+    /// together, call MoveKinematic for the floor first, then this, then Step.
     void MoveCharacter(CharacterHandle character, const glm::vec3& velocity, float step);
     void SetCharacterPosition(CharacterHandle character, const glm::vec3& position);
     /// The body that follows the character, which rays hit. It collides with nothing, so
@@ -390,8 +393,14 @@ public:
     [[nodiscard]] BodyId CharacterBody(CharacterHandle character) const;
     /// Where the feet are.
     [[nodiscard]] glm::vec3 CharacterPosition(CharacterHandle character) const;
-    /// The velocity left after the last move: hitting a wall or a ceiling takes speed away.
+    /// The velocity left of its own after the last move: hitting a wall or a ceiling takes speed away, and what
+    /// carries it adds none.
     [[nodiscard]] glm::vec3 CharacterVelocity(CharacterHandle character) const;
+    /// The velocity what it stands on gave it in the last move, or that it still has in the air from what it left.
+    /// Over the ground of the level, it goes at the sum of the two.
+    [[nodiscard]] glm::vec3 CharacterCarry(CharacterHandle character) const;
+    /// Takes that away, for one that holds on to something else, as a ladder.
+    void DropCharacterCarry(CharacterHandle character);
     /// True when standing on walkable ground.
     [[nodiscard]] bool IsOnGround(CharacterHandle character) const;
     /// Changes the height from the feet up. Returns false and changes nothing if there is no room,

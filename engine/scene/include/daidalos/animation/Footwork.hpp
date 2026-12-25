@@ -104,6 +104,8 @@ public:
     /// Puts the feet of a pose where they stand, marking the nodes it moves. phase is the walk's, from 0 to 1.
     void Place(std::span<math::Transform> pose, std::span<const std::int32_t> parents, float phase,
                std::vector<std::uint8_t>& moved, const GroundProbe& probe = {});
+    /// How far floors have carried the body since any one time (ADR-0217): the feet go with it. Before Follow.
+    void SetCarried(const glm::vec3& carried);
     /// Whether the feet are set on the ground under them (ADR-0215): not those of a body that falls, leaps or lies.
     void SetGrounded(bool grounded) { m_grounded = grounded; }
 
@@ -164,6 +166,7 @@ private:
     Gait m_stepped = Gait::Free;
     glm::mat4 m_place{1.0f};
     bool m_placed = false;
+    glm::vec3 m_carried{0.0f};
     float m_delta = 0.0f;
     float m_yaw = 0.0f;
     float m_speed = 0.0f;

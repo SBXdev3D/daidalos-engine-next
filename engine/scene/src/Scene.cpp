@@ -123,11 +123,17 @@ void Scene::RunFixedStep(core::Seconds step) {
     if (m_paused) {
         return;
     }
+    const auto seconds = static_cast<float>(step.count());
+    // What carries first, then who is on it, then the simulation (ADR-0217).
+    m_carrierSystems.Run(m_world, step);
+    if (!m_physicsPaused) {
+        SyncKinematicBodies(m_world, m_physics, seconds);
+    }
     m_fixedSystems.Run(m_world, step);
     if (m_physicsPaused) {
         return;
     }
-    const auto seconds = static_cast<float>(step.count());
+    // Again, for what the fixed systems moved.
     SyncKinematicBodies(m_world, m_physics, seconds);
     m_physics.Step(seconds);
     // Loose objects go where physics put them (ADR-0073).

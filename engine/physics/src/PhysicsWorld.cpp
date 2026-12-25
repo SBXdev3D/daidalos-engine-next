@@ -22,6 +22,7 @@
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
@@ -383,6 +384,18 @@ private:
     std::unordered_map<std::uint32_t, JPH::Vec3> m_surfaces;
 };
 
+/// What is left of the velocity that carries someone through the air, once something in the way took some of theirs:
+/// a wall what goes into it, a ceiling or a floor what goes up or down.
+glm::vec3 LeftOfCarry(glm::vec3 carry, const glm::vec3& lost) {
+    const glm::vec3 across(carry.x, 0.0f, carry.z);
+    if (const float speed = glm::length(across); speed > 1e-4f) {
+        const float taken = std::clamp(glm::dot(lost, across / speed), 0.0f, speed);
+        carry -= across * (taken / speed);
+    }
+    carry.y -= std::copysign(std::clamp(std::copysign(1.0f, carry.y) * lost.y, 0.0f, std::abs(carry.y)), carry.y);
+    return carry;
+}
+
 } // namespace
 
 struct PhysicsWorld::State {
@@ -414,8 +427,12 @@ struct PhysicsWorld::State {
         /// From the feet up, now: SetCharacterHeight changes it, and not the config's.
         float height = 0.0f;
         JPH::Ref<JPH::CharacterVirtual> controller;
-        /// How fast the last move really went. Jolt only remembers the velocity it was asked for.
+        /// How fast the last move really went, less what carried it. Jolt only remembers the velocity it was asked for.
         glm::vec3 velocity{0.0f};
+        /// The velocity of what it stands on, or stood on (ADR-0217).
+        glm::vec3 carry{0.0f};
+        /// Put somewhere else since its last move: what it stood on there is not under it.
+        bool placed = false;
     };
 
     State() : temp(kTempMemory), jobs(JPH::cMaxPhysicsJobs) {
@@ -427,6 +444,48 @@ struct PhysicsWorld::State {
     }
 
     [[nodiscard]] Character& Find(CharacterHandle character) { return characters.Get(character); }
+
+    /// The velocity, over the next step, of the kinematic body it stands on, where it stands.
+    [[nodiscard]] glm::vec3 GroundVelocity(JPH::CharacterVirtual& controller) const {
+        const JPH::BodyID ground = controller.GetGroundBodyID();
+        if (ground.IsInvalid() || !system.GetBodyInterface().IsAdded(ground) ||
+            system.GetBodyInterface().GetMotionType(ground) != JPH::EMotionType::Kinematic) {
+            return glm::vec3(0.0f);
+        }
+        controller.UpdateGroundVelocity();
+        return ToGlm(controller.GetGroundVelocity());
+    }
+
+    /// Lets a character down with the floor that sinks under it, to where the floor will be after the step, unless
+    /// something else is under its feet.
+    void SinkWithGround(JPH::CharacterVirtual& controller, const glm::vec3& carry, float step) {
+        const JPH::BodyID ground = controller.GetGroundBodyID();
+        const JPH::Vec3 fall = ToJolt(carry * step);
+        float sink = 0.0f;
+        for (const JPH::CharacterContact& contact : controller.GetActiveContacts()) {
+            const float up = contact.mSurfaceNormal.GetY();
+            if (contact.mBodyB == ground && contact.mHadCollision && up > 0.1f) {
+                sink = std::max(sink, (contact.mDistance - contact.mSurfaceNormal.Dot(fall)) / up);
+            }
+        }
+        // Never further than the floor goes.
+        sink = std::min(sink, -fall.GetY());
+        if (sink <= 1e-5f) {
+            return;
+        }
+        const float padding = controller.GetCharacterPadding();
+        const JPH::Vec3 down(0.0f, -(sink + padding), 0.0f);
+        const JPH::RShapeCast cast = JPH::RShapeCast::sFromWorldTransform(controller.GetShape(), JPH::Vec3::sOne(),
+                                                                          controller.GetCenterOfMassTransform(), down);
+        JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hit;
+        system.GetNarrowPhaseQuery().CastShape(
+            cast, {}, JPH::RVec3::sZero(), hit, system.GetDefaultBroadPhaseLayerFilter(kMovingLayer),
+            system.GetDefaultLayerFilter(kMovingLayer), JPH::IgnoreSingleBodyFilter(ground));
+        if (hit.HadHit()) {
+            sink = std::max((hit.mHit.mFraction * (sink + padding)) - padding, 0.0f);
+        }
+        controller.SetPosition(controller.GetPosition() - JPH::Vec3(0.0f, sink, 0.0f));
+    }
 
     [[nodiscard]] static JPH::Ref<JPH::Shape> MakeCharacterShape(const CharacterConfig& config, float height) {
         // The origin of the shape is at the feet.
@@ -1322,8 +1381,18 @@ void PhysicsWorld::MoveCharacter(CharacterHandle id, const glm::vec3& velocity, 
     State::Character& character = m_state->Find(id);
     JPH::CharacterVirtual& controller = *character.controller;
     const glm::vec3 start = ToGlm(JPH::Vec3(controller.GetPosition()));
-    controller.UpdateGroundVelocity();
-    controller.SetLinearVelocity(ToJolt(velocity));
+    const bool onGround = controller.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
+    if (std::exchange(character.placed, false)) {
+        character.carry = glm::vec3(0.0f);
+    } else if (onGround) {
+        character.carry = m_state->GroundVelocity(controller);
+    }
+    const JPH::BodyID ground = controller.GetGroundBodyID();
+    const glm::vec3 asked = velocity + character.carry;
+    // Down with its floor, it walks on the floor as it is, and is let down after: Jolt would stop it at once, by the
+    // floor that has not moved yet.
+    const bool sinks = onGround && character.carry.y < 0.0f && velocity.y <= 0.0f;
+    controller.SetLinearVelocity(ToJolt(sinks ? glm::vec3(asked.x, velocity.y, asked.z) : asked));
 
     JPH::CharacterVirtual::ExtendedUpdateSettings settings;
     settings.mWalkStairsStepUp = JPH::Vec3(0.0f, character.config.stepHeight, 0.0f);
@@ -1331,13 +1400,22 @@ void PhysicsWorld::MoveCharacter(CharacterHandle id, const glm::vec3& velocity, 
     JPH::PhysicsSystem& system = m_state->system;
     controller.ExtendedUpdate(step, JPH::Vec3::sZero(), settings, system.GetDefaultBroadPhaseLayerFilter(kMovingLayer),
                               system.GetDefaultLayerFilter(kMovingLayer), {}, {}, m_state->temp);
-    character.velocity = (ToGlm(JPH::Vec3(controller.GetPosition())) - start) / step;
+    if (sinks && controller.GetGroundBodyID() == ground) {
+        m_state->SinkWithGround(controller, character.carry, step);
+    }
+    const glm::vec3 went = (ToGlm(JPH::Vec3(controller.GetPosition())) - start) / step;
+    if (!onGround) {
+        character.carry = LeftOfCarry(character.carry, asked - went);
+    }
+    character.velocity = went - character.carry;
 }
 
 void PhysicsWorld::SetCharacterPosition(CharacterHandle character, const glm::vec3& position) {
     State::Character& found = m_state->Find(character);
     found.controller->SetPosition(JPH::RVec3(ToJolt(position)));
     found.velocity = glm::vec3(0.0f);
+    found.carry = glm::vec3(0.0f);
+    found.placed = true;
 }
 
 BodyId PhysicsWorld::CharacterBody(CharacterHandle character) const {
@@ -1350,6 +1428,14 @@ glm::vec3 PhysicsWorld::CharacterPosition(CharacterHandle character) const {
 
 glm::vec3 PhysicsWorld::CharacterVelocity(CharacterHandle character) const {
     return m_state->Find(character).velocity;
+}
+
+glm::vec3 PhysicsWorld::CharacterCarry(CharacterHandle character) const {
+    return m_state->Find(character).carry;
+}
+
+void PhysicsWorld::DropCharacterCarry(CharacterHandle character) {
+    m_state->Find(character).carry = glm::vec3(0.0f);
 }
 
 bool PhysicsWorld::IsOnGround(CharacterHandle character) const {

@@ -4,6 +4,7 @@ dai_add_test(NAME daidalos_physics_tests
         FactoryLevelTests.cpp
         PhysicsWorldTests.cpp
         RagdollTests.cpp
+    RidingTests.cpp
     DEPS
         daidalos::physics
         daidalos::resources)
