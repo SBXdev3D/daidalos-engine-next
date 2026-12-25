@@ -1,0 +1,151 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#pragma once
+
+#include <daidalos/math/Transform.hpp>
+
+#include <glm/gtc/quaternion.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+// Feet that carry the body (ADR-0214): whatever the game does with a body, each of its feet stays where it stands
+// until it is lifted, its stride is as long as its speed asks, and it turns on the spot by stepping.
+namespace daidalos::animation {
+
+struct Clip;
+struct ClipSet;
+
+/// The nodes of a leg, by name, from the hip to the ball of the foot, which is what stands on the ground.
+struct LegNames {
+    std::string thigh;
+    std::string calf;
+    std::string foot;
+    std::string ball;
+};
+
+struct FootworkOptions {
+    std::array<LegNames, 2> legs;
+    /// The node that carries the hips, lowered where a leg would not reach.
+    std::string pelvis;
+    /// The clip it walks with, whose root travels.
+    std::string walk;
+    /// The clips it stands in, on both feet. In any other clip the feet are left to the clip.
+    std::vector<std::string> stands;
+    /// Radians it leans into a curve at most.
+    float lean = 0.1f;
+};
+
+/// When a foot is on the ground in a walk's cycle, as shares of it: from down until up, which may be past the cycle's
+/// end.
+struct Contact {
+    float down = 0.0f;
+    float up = 0.5f;
+    /// Where the ball of the foot is along the way when it carries the body, halfway, in meters from the model's
+    /// middle.
+    float middle = 0.0f;
+    [[nodiscard]] bool Holds(float phase) const;
+};
+
+/// What a walk clip does with its feet, found from its motion.
+struct Walk {
+    /// Meters a second it covers at its own rate, and the way it goes, in the model's space.
+    float speed = 0.0f;
+    glm::vec3 forward{0.0f, 0.0f, -1.0f};
+    float duration = 0.0f;
+    std::array<Contact, 2> feet;
+};
+
+/// How a walk is played at a speed: part by a faster or slower clip, part by a longer or shorter stride.
+struct Pacing {
+    float rate = 1.0f;
+    float stride = 1.0f;
+};
+[[nodiscard]] Pacing PaceAt(float speed, float clipSpeed);
+
+/// The feet of one body. An Animator owns it (Animator::SetFootwork) and calls it.
+class Footwork {
+public:
+    enum class Ground : std::uint8_t { Walking, Standing, Free };
+
+    /// Nothing when a node or the walk is missing, or the walk's root does not travel.
+    [[nodiscard]] static std::optional<Footwork> Make(const ClipSet& clips, std::uint32_t root,
+                                                      const FootworkOptions& options);
+
+    [[nodiscard]] const Walk& TheWalk() const { return m_walk; }
+    [[nodiscard]] Ground GroundOf(const Clip* clip) const;
+    /// How the body has moved since the last call: where its model is now, and what it plays. Before the clip advances.
+    void Follow(const glm::mat4& modelToWorld, float delta, Ground ground);
+    /// The rate its walk plays at, at its speed.
+    [[nodiscard]] float Rate() const { return m_pacing.rate; }
+    /// The share of the walk to start from, once, as it sets off: where the foot that is behind is lifted.
+    [[nodiscard]] std::optional<float> TakeStart();
+    /// Puts the feet of a pose where they stand, marking the nodes it moves. phase is the walk's, from 0 to 1.
+    void Place(std::span<math::Transform> pose, std::span<const std::int32_t> parents, float phase,
+               std::vector<std::uint8_t>& moved);
+
+    /// Where the balls of the feet were last put, in the world, and whether each is on the ground.
+    struct Print {
+        glm::vec3 place{0.0f};
+        bool down = false;
+    };
+    [[nodiscard]] const std::array<Print, 2>& Prints() const { return m_prints; }
+
+private:
+    struct Leg {
+        std::uint32_t thigh = 0;
+        std::uint32_t calf = 0;
+        std::uint32_t foot = 0;
+        std::uint32_t ball = 0;
+    };
+    struct Foot {
+        bool planted = false;
+        /// Where it stands, in the world, and the way it points.
+        glm::vec3 place{0.0f};
+        float yaw = 0.0f;
+        /// In the air: how far it was from where the clip has it as it was lifted, which fades as it comes down.
+        glm::vec3 offset{0.0f};
+        float turn = 0.0f;
+        float elapsed = 0.0f;
+        float seconds = 0.3f;
+        /// How high it is lifted over the clip's own.
+        float lift = 0.0f;
+    };
+    void Lift(Foot& foot, const glm::vec3& wanted, float seconds, float height) const;
+    void Step(const std::array<glm::vec3, 2>& wanted, float phase);
+
+    Walk m_walk;
+    std::array<Leg, 2> m_legs;
+    std::uint32_t m_root = 0;
+    std::uint32_t m_pelvis = 0;
+    std::string m_walkClip;
+    std::vector<std::string> m_stands;
+    float m_mostLean = 0.0f;
+
+    Ground m_ground = Ground::Free;
+    Ground m_stepped = Ground::Free;
+    glm::mat4 m_place{1.0f};
+    bool m_placed = false;
+    float m_delta = 0.0f;
+    float m_yaw = 0.0f;
+    float m_speed = 0.0f;
+    float m_turning = 0.0f;
+    float m_lean = 0.0f;
+    /// How much of all this shows: none in a clip that has the feet.
+    float m_weight = 0.0f;
+    float m_standing = 0.0f;
+    Pacing m_pacing;
+    bool m_setsOff = false;
+    std::array<Foot, 2> m_feet;
+    std::array<Print, 2> m_prints;
+};
+
+} // namespace daidalos::animation

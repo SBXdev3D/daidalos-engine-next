@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/animation/Footwork.hpp>
 #include <daidalos/core/Result.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/input/ActionMap.hpp>
@@ -113,6 +114,9 @@ bool SendZombie(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, flo
 
 /// What the zombies see, decide and do, on every fixed step.
 void UpdateZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, float step);
+
+/// The legs of a body on the investigator's rig, and the clips it walks and stands in (ADR-0214).
+[[nodiscard]] daidalos::animation::FootworkOptions FeetOfPeople();
 
 /// Draws the zombies between their last two fixed steps.
 void PlaceZombies(daidalos::scene::Scene& scene);

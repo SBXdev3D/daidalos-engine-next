@@ -304,9 +304,44 @@ bool Animator::SetLookChain(std::span<const std::pair<std::string, float>> joint
     return true;
 }
 
+bool Animator::SetLookChainFacing(std::span<const std::pair<std::string, float>> joints, const glm::vec3& forward,
+                                  float maxAngle) {
+    const std::optional<std::uint32_t> head = joints.empty() ? std::nullopt : NodeNamed(joints.back().first);
+    if (!head.has_value()) {
+        return false;
+    }
+    std::vector<glm::mat4> rest(m_clips->restPose.size());
+    ModelSpace(m_clips->restPose, m_parents, rest);
+    const glm::vec3 inHead = glm::inverse(glm::mat3(rest[*head])) * forward;
+    return SetLookChain(joints, glm::normalize(inHead), maxAngle);
+}
+
 void Animator::SetLookTarget(const glm::vec3& target, float weight) {
     m_lookTarget = target;
     m_lookWeight = glm::clamp(weight, 0.0f, 1.0f);
+}
+
+bool Animator::SetFootwork(const FootworkOptions& options) {
+    if (!m_rootNode.has_value()) {
+        return false;
+    }
+    m_footwork = Footwork::Make(*m_clips, *m_rootNode, options);
+    return m_footwork.has_value();
+}
+
+void Animator::Follow(const glm::mat4& modelToWorld, float delta) {
+    if (!m_footwork.has_value()) {
+        return;
+    }
+    const Footwork::Ground ground = m_footwork->GroundOf(Current());
+    m_footwork->Follow(modelToWorld, delta, ground);
+    if (ground == Footwork::Ground::Walking) {
+        Track& walk = m_layers.front().current;
+        walk.speed = m_footwork->Rate();
+        if (const std::optional<float> start = m_footwork->TakeStart()) {
+            walk.time = *start * m_clips->clips[*walk.clip].duration;
+        }
+    }
 }
 
 const Clip* Animator::Current() const {
@@ -543,6 +578,13 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld) {
         }
     }
 
+    if (m_footwork.has_value()) {
+        const Clip* clip = Current();
+        const float phase =
+            clip != nullptr && clip->duration > 0.0f ? m_layers.front().current.time / clip->duration : 0.0f;
+        m_footwork->Place(m_pose, m_parents, phase, m_moved);
+    }
+
     // IK and the look-at, in the model's space, towards targets in the world.
     const bool bending = std::ranges::any_of(m_chains, [](const TwoBone& chain) { return chain.weight > 0.0f; }) ||
                          (!m_lookChain.empty() && m_lookWeight > 0.0f);
@@ -588,6 +630,19 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld) {
 void UpdateAnimators(ecs::World& world, float delta) {
     DAI_PROFILE_SCOPE("animation::UpdateAnimators");
     world.Each<Animator>([&world, delta](ecs::Entity entity, Animator& animator) {
+        if (animator.Feet() != nullptr) {
+            // Feet stand still in the world: they need the body where it is now, and not where it was last drawn.
+            glm::mat4 place(1.0f);
+            for (ecs::Entity node = entity; !node.IsNull(); node = world.Parent(node)) {
+                if (const auto* local = world.TryGet<ecs::LocalTransform>(node)) {
+                    place = math::ToMatrix(*local) * place;
+                }
+            }
+            animator.Follow(place, delta);
+            animator.Advance(delta);
+            animator.Apply(world, place);
+            return;
+        }
         animator.Advance(delta);
         // IK and look-at targets are in the world: the model's space is its root's, as last placed.
         const ecs::WorldTransform* placed = world.TryGet<ecs::WorldTransform>(entity);

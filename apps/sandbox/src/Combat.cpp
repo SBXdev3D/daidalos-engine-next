@@ -182,6 +182,12 @@ constexpr float kBarrelSmokeMost = 4.0f;
 constexpr float kZombieReachMargin = 0.4f; // A strike still lands on a player stepping back this far.
 // Seconds per strike: the length of its clip, as the original waited for the clip to end.
 constexpr float kZombieFade = 0.25f;
+// The head (ADR-0214): seconds to turn to something, and to follow what moves; how far it turns, and how far behind it
+// something is left to the body, in radians.
+constexpr float kLookSeconds = 0.45f;
+constexpr float kLookEven = 0.12f;
+constexpr float kLookMost = 1.05f;
+constexpr float kLookBehind = 1.9f;
 constexpr float kGravity = 7.0f;
 constexpr float kFloorSearch = 0.5f; // Meters above a zombie where its floor is looked for.
 constexpr float kFloorDrop = 20.0f;  // Meters below it.
@@ -220,7 +226,12 @@ struct Zombie {
     int health = 50;
     float swing = 0.0f;
     bool struck = false;
+    /// What its head turns to, and how much.
+    glm::vec3 lookAt{0.0f};
+    float look = 0.0f;
     float yaw = 0.0f;
+    /// The way it faced before the last fixed step: it is drawn turning in between (ADR-0214).
+    float previousYaw = 0.0f;
     glm::vec3 previousFeet{0.0f};
     glm::vec3 feet{0.0f};
     float verticalSpeed = 0.0f;
@@ -1479,6 +1490,30 @@ void MoveZombie(physics::PhysicsWorld& physics, Zombie& zombie, glm::vec3 veloci
     zombie.feet = physics.CharacterPosition(zombie.character);
 }
 
+/// Its head turns to who it sees or to what it heard, before its body does (ADR-0214).
+void LookTowards(ecs::World& world, Zombie& zombie, const scene::Hunter& hunter, const glm::vec3& eyes, float step) {
+    auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    if (animator == nullptr) {
+        return;
+    }
+    std::optional<glm::vec3> at;
+    if (hunter.state != scene::HunterState::Dying && hunter.sees) {
+        at = eyes;
+    } else if (hunter.state == scene::HunterState::Investigating && hunter.heard.has_value()) {
+        at = *hunter.heard + (math::kUp * zombie.breed->eye);
+    }
+    // Not over its shoulder: what is behind it, it turns to.
+    if (at.has_value() &&
+        std::abs(std::remainder(YawOf(Flat(*at - zombie.feet)) - zombie.yaw, glm::two_pi<float>())) > kLookBehind) {
+        at.reset();
+    }
+    if (at.has_value()) {
+        zombie.lookAt = zombie.look > 0.0f ? glm::mix(zombie.lookAt, *at, 1.0f - std::exp(-step / kLookEven)) : *at;
+    }
+    zombie.look = std::clamp(zombie.look + ((at.has_value() ? step : -step) / kLookSeconds), 0.0f, 1.0f);
+    animator->SetLookTarget(zombie.lookAt, zombie.look * zombie.look * (3.0f - (2.0f * zombie.look)));
+}
+
 void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene::Hunter& hunter, float step,
            float exposure) {
     ecs::World& world = scene.World();
@@ -1512,9 +1547,12 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
     float speed = 1.0f;
     zombie.leapRest = std::max(zombie.leapRest - step, 0.0f);
 
+    zombie.previousYaw = zombie.yaw;
     if (hunter.state == scene::HunterState::Dying) {
+        LookTowards(world, zombie, hunter, prey.eyes, step);
         return;
     }
+    LookTowards(world, zombie, hunter, prey.eyes, step);
     // Turned into a ragdoll by a sequence (ADR-0132): dead.
     if (world.Has<scene::Ragdoll>(zombie.model)) {
         StopZombie(scene, zombie, hunter);
@@ -1810,6 +1848,13 @@ void FindWeakPoints(ecs::World& world, Zombie& zombie) {
 
 } // namespace
 
+animation::FootworkOptions FeetOfPeople() {
+    return {.legs = {{{"thigh_l", "calf_l", "foot_l", "ball_l"}, {"thigh_r", "calf_r", "foot_r", "ball_r"}}},
+            .pelvis = "pelvis",
+            .walk = "walk",
+            .stands = {"wait", "hit", "hit_head"}};
+}
+
 void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::string_view patrol, ZombieSetup setup) {
     ecs::World& world = scene.World();
     physics::PhysicsWorld& physics = scene.Physics();
@@ -1823,7 +1868,11 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     // A model whose root bone carries the travel across the ground (the manor's people, ADR-0148) plays in place:
     // the capsule moves it, as the hazmat zombie's clips, made in place, are.
     if (auto* animator = world.TryGet<animation::Animator>(model)) {
-        static_cast<void>(animator->SetRootMotion("Root"));
+        // Those on her rig walk on their feet (ADR-0214); a dog and the factory's dead have their clips' own.
+        if (animator->SetRootMotion("Root") && animator->SetFootwork(FeetOfPeople())) {
+            const std::array<std::pair<std::string, float>, 2> neck{{{"neck_01", 0.4f}, {"head", 1.0f}}};
+            static_cast<void>(animator->SetLookChainFacing(neck, animator->Feet()->TheWalk().forward, kLookMost));
+        }
     }
 
     Zombie zombie;
@@ -1863,6 +1912,7 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.feet = transform.translation;
     zombie.previousFeet = zombie.feet;
     zombie.yaw = YawOf(transform.rotation * math::kForward);
+    zombie.previousYaw = zombie.yaw;
     hunter.patrol = ParsePatrol(patrol, zombie.feet);
     // Each one starts its patrol at its own time.
     std::minstd_rand random{static_cast<std::uint32_t>(node.Index()) + 1U};
@@ -2111,6 +2161,7 @@ void WakeZombies(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
         }
         Rouse(scene, entity, zombie);
         zombie.yaw = YawOf(playerFeet - zombie.feet);
+        zombie.previousYaw = zombie.yaw;
         scene::Alert(hunter, playerFeet);
         // The boss stands where he woke and roars, before he comes (ADR-0165).
         if (zombie.breed->rouses > 0.0f) {
@@ -2287,6 +2338,7 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
         }
         zombie.breed = &now;
         zombie.yaw = static_cast<float>(data.Number(prefix + ".yaw").value_or(zombie.yaw));
+        zombie.previousYaw = zombie.yaw;
         if (const std::optional<glm::vec3> feet = data.Vector(prefix + ".feet")) {
             zombie.feet = *feet;
             zombie.previousFeet = *feet;
@@ -2397,7 +2449,8 @@ void PlaceZombies(scene::Scene& scene) {
     scene.World().Each<Zombie, ecs::LocalTransform>(
         [alpha](ecs::Entity /*entity*/, const Zombie& zombie, ecs::LocalTransform& transform) {
             transform.translation = glm::mix(zombie.previousFeet, zombie.feet, alpha);
-            transform.rotation = glm::angleAxis(zombie.yaw, math::kUp);
+            const float turned = std::remainder(zombie.yaw - zombie.previousYaw, glm::two_pi<float>());
+            transform.rotation = glm::angleAxis(zombie.previousYaw + (turned * alpha), math::kUp);
         });
 }
 

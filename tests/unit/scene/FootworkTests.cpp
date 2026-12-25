@@ -1,0 +1,291 @@
+// Daidalos Engine Next
+// Copyright (C) 2011-2026 Stéphane Baudoux
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#include <daidalos/animation/Animation.hpp>
+#include <daidalos/animation/Footwork.hpp>
+#include <daidalos/ecs/Transform.hpp>
+#include <daidalos/ecs/World.hpp>
+
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/geometric.hpp>
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace daidalos;
+using animation::Footwork;
+using animation::kNoParent;
+using resources::AnimationChannel;
+using resources::AnimationData;
+using resources::AnimationPath;
+
+namespace {
+
+constexpr float kFrame = 1.0f / 60.0f;
+constexpr float kCycle = 1.2f;
+constexpr float kStride = 1.2f; // Meters a cycle.
+constexpr float kPi = 3.14159265f;
+
+enum Node : std::uint32_t { Root, Pelvis, ThighL, CalfL, FootL, BallL, ThighR, CalfR, FootR, BallR, Count };
+
+/// A pair of legs 0.9 m long that walk a meter a second along -Z, their feet on the ground for 60% of the cycle; and
+/// that stand.
+std::shared_ptr<const animation::ClipSet> Walker() {
+    std::vector<math::Transform> rest(Count);
+    std::vector<std::int32_t> parents{kNoParent, Root, Pelvis, ThighL, CalfL, FootL, Pelvis, ThighR, CalfR, FootR};
+    std::vector<std::string> names{"Root",   "pelvis",  "thigh_l", "calf_l", "foot_l",
+                                   "ball_l", "thigh_r", "calf_r",  "foot_r", "ball_r"};
+    rest[Pelvis].translation = {0.0f, 0.93f, 0.0f};
+    for (const std::uint32_t side : {ThighL, ThighR}) {
+        rest[side].translation = {side == ThighL ? -0.1f : 0.1f, 0.0f, 0.0f};
+        rest[side + 1].translation = {0.0f, -0.45f, -0.03f};
+        rest[side + 2].translation = {0.0f, -0.43f, 0.03f};
+        rest[side + 3].translation = {0.0f, -0.05f, -0.12f};
+    }
+    AnimationData walk{.name = "walk"};
+    AnimationChannel travel{.node = Root, .path = AnimationPath::Translation};
+    travel.times = {0.0f, kCycle};
+    travel.values = {glm::vec4(0.0f), glm::vec4(0.0f, 0.0f, -kStride, 0.0f)};
+    walk.channels.push_back(travel);
+    // Walking, the hips are lower: the legs reach the ground before and behind.
+    AnimationChannel hips{.node = Pelvis, .path = AnimationPath::Translation};
+    hips.times = {0.0f, kCycle};
+    hips.values = {glm::vec4(0.0f, 0.84f, 0.0f, 0.0f), glm::vec4(0.0f, 0.84f, 0.0f, 0.0f)};
+    walk.channels.push_back(hips);
+    // Each frame's legs bent by IK to where the feet are.
+    std::array<std::array<AnimationChannel, 3>, 2> turns;
+    constexpr int kKeys = 48;
+    for (int key = 0; key <= kKeys; ++key) {
+        const float phase = static_cast<float>(key) / kKeys;
+        std::vector<math::Transform> pose = rest;
+        pose[Pelvis].translation.y = 0.84f;
+        for (std::uint32_t side = 0; side < 2; ++side) {
+            const std::uint32_t thigh = side == 0 ? ThighL : ThighR;
+            float p = phase + (0.5f * static_cast<float>(side));
+            p -= std::floor(p);
+            const float reach = 0.3f * kStride;
+            const float along = p < 0.6f ? reach - (p * kStride) : -reach + (((p - 0.6f) / 0.4f) * 2.0f * reach);
+            const float up = p < 0.6f ? 0.0f : 0.1f * std::sin((p - 0.6f) / 0.4f * kPi);
+            const glm::vec3 foot(side == 0 ? -0.1f : 0.1f, 0.05f + up, -along);
+            animation::SolveTwoBone(pose, parents, thigh, thigh + 1, thigh + 2, foot, {foot.x, 0.5f, -2.0f}, 1.0f);
+            for (std::uint32_t joint = 0; joint < 3; ++joint) {
+                AnimationChannel& channel = turns[side][joint];
+                channel.node = thigh + joint;
+                channel.path = AnimationPath::Rotation;
+                // The foot stays flat, whatever the leg does.
+                const glm::quat turn = joint < 2 ? pose[thigh + joint].rotation
+                                                 : glm::inverse(pose[thigh].rotation * pose[thigh + 1].rotation);
+                channel.times.push_back(phase * kCycle);
+                channel.values.emplace_back(turn.x, turn.y, turn.z, turn.w);
+            }
+        }
+    }
+    for (const auto& side : turns) {
+        walk.channels.insert(walk.channels.end(), side.begin(), side.end());
+    }
+    AnimationData wait{.name = "wait"};
+    AnimationData blow{.name = "blow"};
+    for (AnimationData* still : {&wait, &blow}) {
+        AnimationChannel hold{.node = Pelvis, .path = AnimationPath::Translation};
+        hold.times = {0.0f, 1.0f};
+        hold.values = {glm::vec4(0.0f, 0.9f, 0.0f, 0.0f), glm::vec4(0.0f, 0.9f, 0.0f, 0.0f)};
+        still->channels.push_back(hold);
+    }
+    const std::array clips{walk, wait, blow};
+    return std::make_shared<animation::ClipSet>(animation::MakeClipSet(clips, rest, parents, names));
+}
+
+const animation::FootworkOptions kOptions{
+    .legs = {{{"thigh_l", "calf_l", "foot_l", "ball_l"}, {"thigh_r", "calf_r", "foot_r", "ball_r"}}},
+    .pelvis = "pelvis",
+    .walk = "walk",
+    .stands = {"wait"}};
+
+/// A body moved by the game, and what its feet leave.
+struct Body {
+    ecs::World world;
+    ecs::Entity root;
+    std::shared_ptr<const animation::ClipSet> clips = Walker();
+    glm::vec3 at{0.0f};
+    float yaw = 0.0f;
+    /// The most a foot moved over the ground while it was down, in all, from where it was put.
+    float slid = 0.0f;
+    /// The most a foot went in a frame, and how often each was put down.
+    float jumped = 0.0f;
+    int steps = 0;
+    std::array<Footwork::Print, 2> last{};
+    std::array<glm::vec3, 2> put{};
+    std::array<glm::vec3, 2> before{};
+    bool seen = false;
+
+    Body() {
+        std::vector<ecs::Entity> nodes;
+        for (const math::Transform& rest : clips->restPose) {
+            const ecs::Entity node = world.Create();
+            world.Add<ecs::LocalTransform>(node, ecs::LocalTransform{rest});
+            nodes.push_back(node);
+        }
+        root = world.Create();
+        world.Add<ecs::LocalTransform>(root);
+        animation::Animator animator(clips, nodes);
+        EXPECT_TRUE(animator.SetRootMotion("Root"));
+        EXPECT_TRUE(animator.SetFootwork(kOptions));
+        animator.Play("wait");
+        world.Add<animation::Animator>(root, std::move(animator));
+    }
+    animation::Animator& Animator() { return world.Get<animation::Animator>(root); }
+
+    /// Where the ball of a foot is drawn, and not where it was meant to go.
+    glm::vec3 Ball(std::size_t side) {
+        const glm::mat4 placed = math::ToMatrix(world.Get<ecs::LocalTransform>(root));
+        return glm::vec3(placed * Animator().ModelPose()[side == 0 ? BallL : BallR][3]);
+    }
+
+    void Go(float speed, float turning, float seconds, const char* clip) {
+        for (int frame = 0; frame < static_cast<int>(seconds / kFrame); ++frame) {
+            yaw += turning * kFrame;
+            at += glm::vec3(-std::sin(yaw), 0.0f, -std::cos(yaw)) * speed * kFrame;
+            auto& place = world.Get<ecs::LocalTransform>(root);
+            place.translation = at;
+            place.rotation = glm::angleAxis(yaw, glm::vec3(0.0f, 1.0f, 0.0f));
+            Animator().Play(clip, {.fade = 0.25f});
+            animation::UpdateAnimators(world, kFrame);
+            for (std::size_t side = 0; side < 2; ++side) {
+                const Footwork::Print print = Animator().Feet()->Prints()[side];
+                glm::vec3 ball = Ball(side);
+                ball.y = 0.0f;
+                if (print.down && !last[side].down) {
+                    put[side] = ball;
+                    ++steps;
+                }
+                if (print.down) {
+                    slid = std::max(slid, glm::distance(ball, put[side]));
+                }
+                if (seen) {
+                    jumped = std::max(jumped, glm::distance(ball, before[side]));
+                }
+                before[side] = ball;
+                last[side] = print;
+            }
+            seen = true;
+        }
+    }
+};
+
+} // namespace
+
+TEST(FootworkTest, FindsWhenTheFeetOfAWalkStand) {
+    const auto clips = Walker();
+    const std::optional<Footwork> work = Footwork::Make(*clips, Root, kOptions);
+    ASSERT_TRUE(work.has_value());
+    const animation::Walk& walk = work->TheWalk();
+    EXPECT_NEAR(walk.speed, 1.0f, 0.01f);
+    EXPECT_NEAR(walk.forward.z, -1.0f, 0.01f);
+    for (const animation::Contact& foot : walk.feet) {
+        EXPECT_NEAR(foot.up - foot.down, 0.6f, 0.08f);
+    }
+    EXPECT_TRUE(walk.feet[0].Holds(0.3f));
+    EXPECT_FALSE(walk.feet[0].Holds(0.8f));
+    EXPECT_TRUE(walk.feet[1].Holds(0.8f));
+    EXPECT_FALSE(walk.feet[1].Holds(0.3f));
+    for (int look = 0; look < 100; ++look) {
+        const float phase = static_cast<float>(look) / 100.0f;
+        EXPECT_TRUE(walk.feet[0].Holds(phase) || walk.feet[1].Holds(phase)) << phase;
+    }
+    EXPECT_TRUE(walk.feet[1].Holds(0.02f)); // Across the cycle's end.
+}
+
+TEST(FootworkTest, AModelWithoutTheNodesOrATravellingWalkHasNone) {
+    const auto clips = Walker();
+    animation::FootworkOptions options = kOptions;
+    options.legs[1].ball = "toe";
+    EXPECT_FALSE(Footwork::Make(*clips, Root, options).has_value());
+    options = kOptions;
+    options.walk = "wait";
+    EXPECT_FALSE(Footwork::Make(*clips, Root, options).has_value());
+}
+
+TEST(FootworkTest, TheStrideAndTheRateMakeTheSpeed) {
+    for (const float speed : {0.1f, 0.5f, 1.0f, 1.4f, 3.0f}) {
+        const animation::Pacing pacing = animation::PaceAt(speed, 1.0f);
+        EXPECT_NEAR(pacing.rate * pacing.stride, speed, 1e-4f);
+        EXPECT_LE(pacing.stride, 1.401f);
+    }
+    // Faster by longer steps too, not only by more of them.
+    EXPECT_GT(animation::PaceAt(1.4f, 1.0f).stride, 1.1f);
+}
+
+TEST(FootworkTest, FeetStandStillWhateverTheSpeed) {
+    for (const float speed : {0.5f, 0.8f, 1.0f, 1.35f}) {
+        Body body;
+        body.Go(0.0f, 0.0f, 0.5f, "wait");
+        body.Go(speed, 0.0f, 6.0f, "walk");
+        EXPECT_LT(body.slid, 0.02f) << speed;
+        EXPECT_GT(body.steps, 6) << speed;
+        // A foot in the air goes a few times as fast as the body, and never jumps.
+        EXPECT_LT(body.jumped, speed * 5.0f * kFrame) << speed;
+    }
+}
+
+TEST(FootworkTest, FeetStandStillInACurve) {
+    Body body;
+    body.Go(0.0f, 0.0f, 0.5f, "wait");
+    body.Go(1.0f, 0.9f, 6.0f, "walk");
+    body.Go(1.0f, -0.9f, 6.0f, "walk");
+    EXPECT_LT(body.slid, 0.02f);
+}
+
+TEST(FootworkTest, StoppingBringsTheFeetTogetherByStepping) {
+    Body body;
+    body.Go(0.0f, 0.0f, 0.5f, "wait");
+    body.Go(1.0f, 0.0f, 3.3f, "walk");
+    body.Go(0.0f, 0.0f, 2.5f, "wait");
+    EXPECT_LT(body.slid, 0.02f);
+    for (std::size_t side = 0; side < 2; ++side) {
+        EXPECT_TRUE(body.last[side].down);
+        // Under the body, where it stands: the ball of the foot is 0.12 m before the hips.
+        EXPECT_NEAR(body.Ball(side).z, body.at.z - 0.12f, 0.1f);
+    }
+}
+
+TEST(FootworkTest, TurningOnTheSpotSteps) {
+    Body body;
+    body.Go(0.0f, 0.0f, 0.5f, "wait");
+    const int before = body.steps;
+    body.Go(0.0f, 1.5f, 2.0f, "wait");
+    body.Go(0.0f, 0.0f, 1.5f, "wait");
+    EXPECT_GE(body.steps - before, 4);
+    EXPECT_LT(body.slid, 0.02f);
+    // Turned by 3 radians, the left foot is on the body's left again.
+    const glm::vec3 left = glm::angleAxis(body.yaw, glm::vec3(0.0f, 1.0f, 0.0f)) * glm::vec3(-0.1f, 0.0f, -0.12f);
+    EXPECT_NEAR(body.Ball(0).x, left.x, 0.08f);
+    EXPECT_NEAR(body.Ball(0).z, left.z, 0.08f);
+}
+
+TEST(FootworkTest, OtherClipsHaveTheirFeet) {
+    Body body;
+    body.Go(1.0f, 0.0f, 2.0f, "walk");
+    body.Go(0.0f, 0.0f, 0.5f, "blow");
+    EXPECT_FALSE(body.last[0].down);
+    EXPECT_FALSE(body.last[1].down);
+    EXPECT_NEAR(body.Ball(0).z, body.at.z - 0.12f, 0.01f);
+}
+
+TEST(FootworkTest, ABodyPutElsewhereTakesItsFeetWithIt) {
+    Body body;
+    body.Go(1.0f, 0.0f, 2.0f, "walk");
+    body.at += glm::vec3(20.0f, 0.0f, 0.0f);
+    body.last = {};
+    body.seen = false;
+    body.Go(1.0f, 0.0f, kFrame * 1.5f, "walk");
+    EXPECT_NEAR(body.Ball(0).x, body.at.x, 0.5f);
+    EXPECT_NEAR(body.Ball(1).x, body.at.x, 0.5f);
+}

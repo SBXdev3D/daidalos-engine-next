@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D9 (ADR-0212) and F1 (ADR-0207). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D9 (ADR-0212), D10 (ADR-0214) and F1 (ADR-0207). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -91,7 +91,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **D7. 32.4** Things thrown | 900 | D1, B2 |
 | **D8. 36.5** A navigation mesh that changes, and links off it; the dead climb ladders with B4's solver | 1,300 | D3, B4 |
 | ~~**D9. 39.1** Paths walked as curves: the crowd's corridor, steering ahead, slowing before turns and doorways~~ Done (ADR-0212); to be played | 600 | D3 |
-| **D10. 39.2** Feet that carry the body: root motion, stride warping, starts, stops and turns, leaning; the manor's dead first (answer 24) | 900, clips | A1, D9 |
+| ~~**D10. 39.2** Feet that carry the body: root motion, stride warping, starts, stops and turns, leaning; the manor's dead first (answer 24)~~ Done (ADR-0214); to be played | 900 | A1, D9 |
 | **D11. 39.3** Stairs and slopes: her feet on steps moved into the engine for any body, stairs as an area, strides on the treads | 500 | A1 |
 | **D12. 39.4** Things in the way: light things pushed, silently (answer 23), heavy ones walked round, furniture cut by its footprint; open door leaves too, and a pair with one leaf shut (ADR-0209) | 500 | D9, D8 |
 
