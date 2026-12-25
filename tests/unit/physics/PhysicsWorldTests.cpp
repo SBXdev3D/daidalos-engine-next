@@ -683,6 +683,40 @@ TEST(PhysicsWorldJoints, AHangingWeightSwingsAndKeepsItsLength) {
     EXPECT_GT(physics.JointForce(*joint), 50.0f) << "It holds about the lamp's weight, more as it swings";
 }
 
+TEST(PhysicsWorldJoints, WhatHangsSwingsOnlySoFarAndComesToRest) {
+    // A chandelier under a hook, which may swing 25 degrees (ADR-0223): pushed far too hard, it stops there, and its
+    // friction brings it to rest, hanging straight.
+    PhysicsWorld physics;
+    const glm::vec3 hook(0.0f, 5.0f, 0.0f);
+    const BodyId lamp = AddWeight(physics, {0.0f, 4.4f, 0.0f}, 20.0f, {0.8f, 1.0f, 0.8f});
+    const core::Result<JointHandle> joint = physics.AddJoint({.kind = JointKind::Point,
+                                                              .first = lamp,
+                                                              .anchor = hook,
+                                                              .limited = true,
+                                                              .highest = glm::radians(25.0f),
+                                                              .friction = 0.5f});
+    ASSERT_TRUE(joint.has_value());
+    physics.SetBodyVelocity(lamp, {6.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 10.0f});
+    const auto angle = [&] {
+        const glm::vec3 arm = physics.BodyCenterOfMass(lamp) - hook;
+        return glm::degrees(std::atan2(glm::length(glm::vec2(arm.x, arm.z)), -arm.y));
+    };
+    float widest = 0.0f;
+    for (int step = 0; step < 60; ++step) {
+        physics.Step(kStep);
+        widest = std::max(widest, angle());
+    }
+    EXPECT_GT(widest, 15.0f);
+    EXPECT_LT(widest, 28.0f);
+    EXPECT_GT(physics.JointForce(*joint), 50.0f) << "It holds about the chandelier's weight";
+    for (int step = 0; step < 60 * 40; ++step) {
+        physics.Step(kStep);
+    }
+    EXPECT_LT(angle(), 1.0f) << "It does not fall asleep at the top of a swing";
+    EXPECT_TRUE(physics.IsSleeping(lamp));
+    EXPECT_NEAR(glm::distance(physics.JointAnchor(*joint), hook), 0.0f, 0.02f);
+}
+
 TEST(PhysicsWorldJoints, ADoorStopsAtItsLimit) {
     // A door hinged on its left edge about Y, opening up to 90 degrees, pushed hard: it stops at 90.
     PhysicsWorld physics;

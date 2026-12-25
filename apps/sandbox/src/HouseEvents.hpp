@@ -46,6 +46,12 @@ enum class HouseAct : std::uint8_t {
     Exhale,
     /// It sends one of its dead, out of her sight, to where she is (ADR-0196).
     Send,
+    /// Blood runs down a wall (ADR-0223): a decal that flows starts, drips where it ends, and stays, dry.
+    Bleed,
+    /// What hangs from a ceiling swings, with no draught.
+    Sway,
+    /// A circuit's lights falter for a few seconds, or a flame gutters; then they are steady again, or dead.
+    Flicker,
 };
 [[nodiscard]] std::optional<HouseAct> HouseActOf(std::string_view name);
 [[nodiscard]] std::optional<game::HouseMood> HouseMoodOf(std::string_view name);
@@ -108,6 +114,15 @@ struct HouseEvent {
     float reach = 35.0f;
     HousePlace place = HousePlace::Here;
     float ducking = 0.0f;
+    /// How far a sway swings, in degrees; how long a flicker lasts, in seconds, 0 for two to six; and whether it ends
+    /// with the lights dead.
+    float swing = 2.0f;
+    float seconds = 0.0f;
+    bool endsDark = false;
+    /// What comes later of what it did: seconds until blood that runs reaches the floor and drips, or a flicker's
+    /// lights die; then until the drips stop. Below 0: nothing.
+    float laterIn = -1.0f;
+    float stopsIn = -1.0f;
     /// When it last happened, on the mind's clock, and on which target: a candle that went out stays out, a swap stays
     /// made, after a save too.
     std::optional<float> last;
@@ -117,6 +132,18 @@ struct HouseEvent {
     std::vector<daidalos::ecs::Entity> found;
     std::vector<daidalos::ecs::Entity> shown;
 };
+
+/// ECS component: what hangs and creaks as it swings (ADR-0223): its sound, played each time it turns back, by how far
+/// it swings.
+struct HangingSound {
+    daidalos::audio::ClipHandle clip;
+    float volume = 1.0f;
+    float angle = 0.0f;
+    bool rising = false;
+};
+
+/// How loud what hangs is as it turns back, from 0 to 1, by how many radians it swung.
+[[nodiscard]] float SwingVolume(float angle);
 
 /// ECS component: a draught (scene::WindVolume) as the level placed it, which the house's breath swells (ADR-0195).
 struct HouseDraught {

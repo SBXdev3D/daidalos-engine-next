@@ -2854,6 +2854,46 @@ renderer::Decal FloorDecal(rhi::TextureHandle image, float size) {
 
 } // namespace
 
+TEST_F(PathTracerTest, ADecalThatFlowsShowsWhatItHasReached) {
+    // The same red disk, which flows from its left to its right over 10 s (ADR-0223).
+    const auto material = [this](const MaterialDesc& desc) { return Material(desc); };
+    const rhi::TextureHandle image = MakeDecalImage(Device(), {200, 20, 20, 255});
+    resources::ImageData ramp{.width = 32, .height = 32, .format = resources::PixelFormat::Rgba8Unorm};
+    for (std::uint32_t texel = 0; texel < 32 * 32; ++texel) {
+        const auto when = static_cast<std::byte>((texel % 32) * 255 / 31);
+        for (const std::byte channel : {when, when, when, std::byte{255}}) {
+            ramp.pixels.push_back(channel);
+        }
+    }
+    const core::Result<rhi::TextureHandle> flow = renderer::CreateTexture(Device(), ramp, "Test flow");
+    ASSERT_TRUE(flow.has_value());
+    constexpr rhi::Extent kExtent{96, 96};
+    const auto at = [&](float seconds) {
+        SceneView view = BlockOnAFloor(m_cube, material, 0.8f);
+        renderer::Decal decal = FloorDecal(image, 1.4f);
+        decal.flow = *flow;
+        decal.flowSeconds = seconds;
+        decal.flowDuration = 10.0f;
+        decal.flowDry = 5.0f;
+        view.decals.push_back(decal);
+        return view;
+    };
+    SceneView whole = BlockOnAFloor(m_cube, material, 0.8f);
+    whole.decals.push_back(FloorDecal(image, 1.4f));
+    const Image none = Rasterize(BlockOnAFloor(m_cube, material, 0.8f), kExtent);
+    const Image all = Rasterize(whole, kExtent);
+    const Image half = Rasterize(at(5.0f), kExtent);
+    EXPECT_LT(Flip(Rasterize(at(0.0f), kExtent), none, kExtent), 0.002f) << "Not begun, nothing shows";
+    EXPECT_LT(Flip(Rasterize(at(1000.0f), kExtent), all, kExtent), 0.002f) << "Done and dry, it is the decal whole";
+    const float shown = Flip(all, none, kExtent);
+    EXPECT_GT(Flip(half, none, kExtent), 0.2f * shown);
+    EXPECT_GT(Flip(half, all, kExtent), 0.2f * shown);
+    const Image traced = Trace(at(5.0f), kExtent, {.maxBounces = 1, .seed = 53, .jitter = false}, 1);
+    EXPECT_LT(Flip(traced, half, kExtent), 0.03f) << "Rays see it as the screen does";
+    Device().DestroyTexture(image);
+    Device().DestroyTexture(*flow);
+}
+
 TEST_F(PathTracerTest, DecalsMatchThePathTracer) {
     // A red disk on the grey floor beside the block (ADR-0060): the G-buffer and the path tracer's hits apply
     // it in the same function.

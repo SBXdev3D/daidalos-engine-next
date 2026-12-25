@@ -237,9 +237,13 @@ struct DecalData {
     glm::vec3 right;
     float texelSize;
     glm::vec3 up;
-    std::uint32_t padding;
+    std::uint32_t flow;
+    float flowSeconds;
+    float flowDuration;
+    float flowDry;
+    float padding;
 };
-static_assert(sizeof(DecalData) == 144);
+static_assert(sizeof(DecalData) == 160);
 
 /// A box of fog (ADR-0051). Matches its twin in shaders/Fog.slangh.
 struct FogVolumeData {
@@ -1467,7 +1471,11 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
                              .right = glm::normalize(glm::vec3(decal.world[0])),
                              .texelSize = width / static_cast<float>(std::max(size.width, 1U)),
                              .up = glm::normalize(glm::vec3(decal.world[1])),
-                             .padding = 0};
+                             .flow = decal.flow.IsNull() ? kNoTexture : m_device->BindlessIndex(decal.flow),
+                             .flowSeconds = std::max(decal.flowSeconds, 0.0f),
+                             .flowDuration = std::max(decal.flowDuration, 0.01f),
+                             .flowDry = std::max(decal.flowDry, 0.01f),
+                             .padding = 0.0f};
     }
     frame.decalBuffer = m_device->StorageIndex(slot.decals);
     frame.decalCount = static_cast<std::uint32_t>(nearDecals.size());

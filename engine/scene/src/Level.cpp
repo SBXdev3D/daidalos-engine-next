@@ -569,6 +569,16 @@ void LevelInstance::Make(const LevelEntity& entity) {
                 textures.normal = *normal;
             }
         }
+        if (!entity.decal->flow.empty()) {
+            if (core::Result<rhi::TextureHandle> flow =
+                    assets.LoadTexture(Resolve(entity.decal->flow), resources::TextureUse::Data)) {
+                textures.flow = *flow;
+            } else {
+                DAI_LOG_WARNING(kModule, "Level entity {} '{}': {}", entity.id, entity.name,
+                                core::Format(flow.error()));
+            }
+            world.Add<DecalFlow>(created);
+        }
         world.Add<DecalTextures>(created, textures);
     }
     if (entity.fog) {

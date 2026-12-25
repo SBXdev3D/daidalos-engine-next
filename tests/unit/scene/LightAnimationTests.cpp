@@ -187,3 +187,60 @@ TEST(PowerCircuits, WithoutItsSupplyACircuitIsOutHoweverItsSwitchStands) {
     circuits.Supply("hall", true, 2.0);
     EXPECT_FALSE(circuits.IsOn("hall"));
 }
+
+TEST(PowerCircuits, ACircuitThatFaltersDipsThenIsSteadyAgain) {
+    scene::PowerCircuits circuits;
+    circuits.Falter("corridor", 10.0, 4.0);
+    EXPECT_FLOAT_EQ(circuits.Factor("corridor", 9.9), 1.0f);
+    EXPECT_TRUE(circuits.IsFaltering("corridor", 11.0));
+    EXPECT_TRUE(circuits.IsOn("corridor")) << "Its switch has not moved";
+    float darkest = 1.0f;
+    float brightest = 0.0f;
+    for (int step = 0; step < 220; ++step) {
+        const float factor = circuits.Factor("corridor", 10.0 + (step / 60.0));
+        EXPECT_GE(factor, 0.0f);
+        EXPECT_LE(factor, 1.0f);
+        darkest = std::min(darkest, factor);
+        brightest = std::max(brightest, factor);
+    }
+    EXPECT_LT(darkest, 0.15f);
+    EXPECT_GT(brightest, 0.8f);
+    EXPECT_FALSE(circuits.IsFaltering("corridor", 14.0));
+    EXPECT_FLOAT_EQ(circuits.Factor("corridor", 14.0), 1.0f);
+    // Cut while it falters, it is dark.
+    circuits.Falter("corridor", 20.0, 4.0);
+    circuits.Set("corridor", false, 21.0);
+    EXPECT_FLOAT_EQ(circuits.Factor("corridor", 22.0), 0.0f);
+}
+
+TEST(AnimateLights, AGutteringFlameLosesSomeLightThenIsWholeAgain) {
+    ecs::World world;
+    const ecs::Entity candle = world.Create();
+    world.Add<scene::Light>(candle);
+    world.Add<scene::LightFalter>(candle, scene::LightFalter{.from = 5.0, .duration = 2.0, .depth = 0.5f});
+    const scene::PowerCircuits circuits;
+    float darkest = 1.0f;
+    for (int step = 0; step < 115; ++step) {
+        scene::AnimateLights(world, 5.0 + (step / 60.0), circuits);
+        darkest = std::min(darkest, world.Get<scene::LightState>(candle).factor);
+    }
+    EXPECT_LT(darkest, 0.7f);
+    EXPECT_GE(darkest, 0.5f);
+    scene::AnimateLights(world, 7.1, circuits);
+    scene::AnimateLights(world, 7.2, circuits);
+    EXPECT_FALSE(world.Has<scene::LightFalter>(candle));
+    EXPECT_FLOAT_EQ(world.Get<scene::LightState>(candle).factor, 1.0f);
+}
+
+TEST(DecalFlows, OnlyADecalThatIsEnabledFlows) {
+    ecs::World world;
+    const ecs::Entity blood = world.Create();
+    world.Add<scene::Decal>(blood, scene::Decal{.flow = "flow.png", .enabled = false});
+    world.Add<scene::DecalFlow>(blood);
+    scene::AdvanceDecalFlows(world, 1.0f);
+    EXPECT_FLOAT_EQ(world.Get<scene::DecalFlow>(blood).seconds, 0.0f);
+    world.Get<scene::Decal>(blood).enabled = true;
+    scene::AdvanceDecalFlows(world, 1.0f);
+    scene::AdvanceDecalFlows(world, 0.5f);
+    EXPECT_FLOAT_EQ(world.Get<scene::DecalFlow>(blood).seconds, 1.5f);
+}

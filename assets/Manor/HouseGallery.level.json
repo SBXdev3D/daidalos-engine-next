@@ -1,0 +1,22 @@
+{
+  "format": "daidalos-level",
+  "version": 1,
+  "entities": [
+    {"id": 1, "name": "Player start", "transform": {"translation": [0, 0.1, 1.2]}, "game": {"kind": "player"}},
+    {"id": 2, "name": "Floor", "transform": {"translation": [0, -0.2, 0]}, "block": {"shape": "box", "size": [9, 0.2, 9], "color": [0.4, 0.36, 0.31], "surface": "wood"}},
+    {"id": 3, "name": "Ceiling", "transform": {"translation": [0, 3.2, 0]}, "block": {"shape": "box", "size": [9, 0.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 4, "name": "Wall south", "transform": {"translation": [0, 0, 4.6]}, "block": {"shape": "box", "size": [9.4, 3.2, 0.2], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 5, "name": "Wall north", "transform": {"translation": [0, 0, -4.6]}, "block": {"shape": "box", "size": [9.4, 3.2, 0.2], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 6, "name": "Wall west", "transform": {"translation": [-4.6, 0, 0]}, "block": {"shape": "box", "size": [0.2, 3.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 7, "name": "Wall east", "transform": {"translation": [4.6, 0, 0]}, "block": {"shape": "box", "size": [0.2, 3.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 11, "name": "One who never wakes, so that the level goes on", "model": "Characters/butler/butler.gltf", "transform": {"translation": [-4, 0, -4]}, "game": {"kind": "zombie", "wakes": "never"}},
+    {"id": 8, "name": "Chandelier", "model": "Props/chandelier/chandelier.gltf", "transform": {"translation": [0, 3.2, -2.4], "scale": [1.25, 1.25, 1.25]}, "body": {"mass": 20, "center": [0, -0.5, 0], "size": [0.74, 0.5, 0.74], "surface": "metal"}, "joints": [{"kind": "point", "limits": {"highest": 25}, "friction": 0.2}]},
+    {"id": 9, "name": "Chandelier light", "parent": 8, "transform": {"translation": [0, -0.95, 0]}, "light": {"type": "point", "color": [1.0, 0.86, 0.68], "intensity": 25.0, "range": 14.0, "radius": 0.05, "animation": {"circuit": "gallery"}}},
+    {"id": 10, "name": "Lamp south", "transform": {"translation": [2.2, 2.6, 2.6]}, "light": {"type": "point", "color": [1.0, 0.86, 0.68], "intensity": 14.0, "range": 14.0, "radius": 0.05}},
+    {"id": 12, "name": "Wall blood", "transform": {"translation": [0, 1.3, 4.5], "rotation": [0, 1, 0, 0], "scale": [1.3, 2.6, 0.3]}, "decal": {"texture": "../Shared/Decals/blood_run_0.png", "flow": "../Shared/Decals/blood_run_0_flow.png", "flow_seconds": 14, "dry_seconds": 40, "roughness": 0.6}},
+    {"id": 13, "name": "Wall blood drips", "transform": {"translation": [0, 0.35, 4.42]}, "particles": {"effect": "../Shared/Effects/blood_drip.effect.json", "burst": {"count": 1, "interval": 0.35}}},
+    {"id": 20, "name": "House bleeds", "transform": {"translation": [0, 1.6, 0]}, "game": {"kind": "house", "event": "bleed", "needs": "watching", "near": "20", "cost": "0.05", "startle": "0", "target": "Wall blood", "show": "Wall blood drips"}},
+    {"id": 21, "name": "House sways the chandelier", "transform": {"translation": [0, 1.6, 0]}, "game": {"kind": "house", "event": "sway", "needs": "watching", "near": "20", "cooldown": "60", "cost": "0.05", "startle": "0", "swing": "8", "target": "Chandelier", "clip": "Manor/Sounds/House/chain.wav", "volume": "0.8"}},
+    {"id": 22, "name": "House falters the lights", "transform": {"translation": [0, 1.6, 0]}, "game": {"kind": "house", "event": "flicker", "needs": "watching", "near": "1000", "cooldown": "60", "cost": "0.05", "startle": "0", "circuit": "gallery", "seconds": "3", "clip": "Manor/Sounds/House/buzz.wav", "volume": "0.8"}}
+  ]
+}

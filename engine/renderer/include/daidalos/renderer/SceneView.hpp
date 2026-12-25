@@ -123,6 +123,14 @@ struct Decal {
     float metallic = 0.0f;
     /// Surfaces turned further than this cosine from facing it fade out: a decal does not run down the sides.
     float angleFade = 0.3f;
+    /// For a decal that flows (ADR-0223): when what it shows reaches each texel, from 0 at once to 1 at flowDuration,
+    /// in the red of a linear image; or null, for a decal that is whole.
+    rhi::TextureHandle flow;
+    /// Seconds since it began, over how many it flows, and how many what it left takes to dry: fresh, it is wet
+    /// and bright, dry it has the decal's color and roughness.
+    float flowSeconds = 0.0f;
+    float flowDuration = 30.0f;
+    float flowDry = 60.0f;
 };
 
 /// A box of wet air (ADR-0061): what is inside it is wet, the box from -0.5 to 0.5 of world. Porous materials

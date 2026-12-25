@@ -135,6 +135,7 @@ std::vector<Problem> CheckLevel(const scene::Level& level, const std::string& le
         if (entity.decal) {
             file(entity.id, std::format("{}'s image", Label(entity)), entity.decal->texture);
             file(entity.id, std::format("{}'s normal map", Label(entity)), entity.decal->normal);
+            file(entity.id, std::format("{}'s flow", Label(entity)), entity.decal->flow);
         }
         if (entity.light) {
             file(entity.id, std::format("{}'s profile", Label(entity)), entity.light->profile);

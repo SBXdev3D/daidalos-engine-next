@@ -53,6 +53,18 @@ struct LightAnimation {
 /// factor.
 [[nodiscard]] float LightFactor(const LightAnimation& animation, double seconds, std::uint32_t seed);
 
+/// The brightness left to a light that falters (ADR-0223), at a time since it began, over its duration: it dips and
+/// stutters, never still, and is whole again at its end. seed sets lights apart.
+[[nodiscard]] float FalterFactor(double seconds, double duration, std::uint32_t seed);
+
+/// ECS component: a light that falters by itself for a while, on no circuit (ADR-0223): a candle guttering. depth: 1
+/// down to dark, less keeps some light. AnimateLights applies it and takes it away at its end.
+struct LightFalter {
+    double from = 0.0;
+    double duration = 3.0;
+    float depth = 1.0f;
+};
+
 /// The power circuits of a scene, which lights name (LightAnimation::circuit). A circuit that is cut stutters
 /// out over a fraction of a second, and one that comes back blinks on as fluorescent tubes start. Circuits
 /// no one switched are on, and those no one spoke of have their supply.
@@ -62,6 +74,9 @@ public:
     void Set(std::string_view circuit, bool on, double seconds);
     /// What feeds a circuit: without it, its lights are out however its switch stands (ADR-0216).
     void Supply(std::string_view circuit, bool supplied, double seconds);
+    /// A circuit's lights falter for a while (ADR-0223): dark, stuttering, half back, then steady again.
+    void Falter(std::string_view circuit, double seconds, double duration);
+    [[nodiscard]] bool IsFaltering(std::string_view circuit, double seconds) const;
     /// Whether its lights are lit: switched on, and supplied.
     [[nodiscard]] bool IsOn(std::string_view circuit) const;
     [[nodiscard]] bool IsSwitchedOn(std::string_view circuit) const;
@@ -80,6 +95,8 @@ private:
         bool on = true;
         bool supplied = true;
         double since = -1e9;
+        double falterFrom = 0.0;
+        double falterUntil = 0.0;
 
         [[nodiscard]] bool Lit() const { return on && supplied; }
     };

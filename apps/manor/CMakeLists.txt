@@ -75,6 +75,17 @@ set_tests_properties(manor.smoke.grab PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "The player shakes free"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# The house acts (ADR-0223): blood runs down the wall behind her, a chandelier sways, the lights falter.
+add_test(NAME manor.smoke.acts
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7 +house.restless true
+                 +manor.scene "Manor/HouseGallery.level.json" +sandbox.start "0 1.6 1.2 0 0"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/acts.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.acts PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "House bleeds"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # One of the dead behind a shut door hears her (ADR-0222): it bangs on it until it gives.
 add_test(NAME manor.smoke.door
          COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7

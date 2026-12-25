@@ -28698,19 +28698,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 60,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1066
+      "id": 1066,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 1.16
+        }
+      ]
     },
     {
       "name": "Hall chandelier #15",
@@ -28737,19 +28747,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 60,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1067
+      "id": 1067,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 1.16
+        }
+      ]
     },
     {
       "name": "Dining chandelier #16",
@@ -28771,19 +28791,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 15,
         "center": [
-          0.0013,
-          -0.5203,
-          0.0037
+          0.0,
+          -0.645,
+          0.0
         ],
         "size": [
-          0.7804,
-          1.0406,
-          0.7855
-        ]
+          0.74,
+          0.624,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1068
+      "id": 1068,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 0.17
+        }
+      ]
     },
     {
       "name": "Corridor rose #17",
@@ -28989,19 +29019,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 15,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1075
+      "id": 1075,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 0.13
+        }
+      ]
     },
     {
       "name": "Lantern bracket #24",
@@ -35680,19 +35720,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 24,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1343
+      "id": 1343,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 0.26
+        }
+      ]
     },
     {
       "name": "Drawing chandelier #2",
@@ -35719,27 +35769,37 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 24,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1344
+      "id": 1344,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 0.26
+        }
+      ]
     },
     {
       "name": "Drawing chandelier light #3",
       "transform": {
         "translation": [
-          14.5,
-          2.5,
-          -4.5
+          0.0,
+          -0.864,
+          0.0
         ]
       },
       "light": {
@@ -35762,7 +35822,8 @@
       "editor": {
         "folder": "Slice"
       },
-      "id": 1345
+      "id": 1345,
+      "parent": 1344
     },
     {
       "name": "Drawing mantel clock #4",
@@ -38289,19 +38350,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 60,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1441
+      "id": 1441,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 1.16
+        }
+      ]
     },
     {
       "name": "Library chandelier #100",
@@ -38328,19 +38399,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 60,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1442
+      "id": 1442,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 1.16
+        }
+      ]
     },
     {
       "name": "Library frame monk #101",
@@ -48379,19 +48460,29 @@
         "folder": "Slice"
       },
       "body": {
-        "mass": 0,
+        "mass": 15,
         "center": [
-          0.0003,
-          -0.3991,
-          0.0056
+          0.0,
+          -0.496,
+          0.0
         ],
         "size": [
-          0.7465,
-          0.7983,
-          0.8155
-        ]
+          0.74,
+          0.48,
+          0.74
+        ],
+        "surface": "metal"
       },
-      "id": 1818
+      "id": 1818,
+      "joints": [
+        {
+          "kind": "point",
+          "limits": {
+            "highest": 20
+          },
+          "friction": 0.13
+        }
+      ]
     },
     {
       "name": "Bedroom blood #74",
@@ -75428,6 +75519,720 @@
         "kind": "item",
         "item": "knife",
         "glint": "0.02"
+      }
+    },
+    {
+      "id": 2867,
+      "name": "Wall blood servants' corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -13.05,
+          1.18,
+          -10.8
+        ],
+        "scale": [
+          1.18,
+          2.36,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "../Shared/Decals/blood_run_0.png",
+        "flow": "../Shared/Decals/blood_run_0_flow.png",
+        "flow_seconds": 31,
+        "dry_seconds": 60,
+        "roughness": 0.7
+      }
+    },
+    {
+      "id": 2868,
+      "name": "Wall blood drips servants' corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -13.05,
+          0.12,
+          -10.68
+        ]
+      },
+      "particles": {
+        "effect": "../Shared/Effects/blood_drip.effect.json",
+        "burst": {
+          "count": 1,
+          "interval": 0.4
+        }
+      }
+    },
+    {
+      "id": 2869,
+      "name": "House bleeds servants' corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "bleed",
+        "near": "9",
+        "startle": "0.1",
+        "cost": "0.3",
+        "rooms": "servants_corridor",
+        "target": "Wall blood servants' corridor",
+        "show": "Wall blood drips servants' corridor",
+        "needs": "awake",
+        "weight": "2",
+        "after": "0.12"
+      }
+    },
+    {
+      "id": 2870,
+      "name": "Wall blood upper corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -11.6,
+          5.2,
+          -9.2
+        ],
+        "scale": [
+          1.2,
+          2.4,
+          0.3
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "decal": {
+        "texture": "../Shared/Decals/blood_run_1.png",
+        "flow": "../Shared/Decals/blood_run_1_flow.png",
+        "flow_seconds": 31,
+        "dry_seconds": 60,
+        "roughness": 0.7
+      }
+    },
+    {
+      "id": 2871,
+      "name": "Wall blood drips upper corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -11.6,
+          4.12,
+          -9.32
+        ]
+      },
+      "particles": {
+        "effect": "../Shared/Effects/blood_drip.effect.json",
+        "burst": {
+          "count": 1,
+          "interval": 0.4
+        }
+      }
+    },
+    {
+      "id": 2872,
+      "name": "House bleeds upper corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "bleed",
+        "near": "9",
+        "startle": "0.1",
+        "cost": "0.3",
+        "rooms": "upper_corridor",
+        "target": "Wall blood upper corridor",
+        "show": "Wall blood drips upper corridor",
+        "needs": "awake",
+        "weight": "2",
+        "after": "0.3"
+      }
+    },
+    {
+      "id": 2873,
+      "name": "Wall blood east corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          12.45,
+          1.18,
+          -10.8
+        ],
+        "scale": [
+          1.18,
+          2.36,
+          0.3
+        ]
+      },
+      "decal": {
+        "texture": "../Shared/Decals/blood_run_0.png",
+        "flow": "../Shared/Decals/blood_run_0_flow.png",
+        "flow_seconds": 31,
+        "dry_seconds": 60,
+        "roughness": 0.7
+      }
+    },
+    {
+      "id": 2874,
+      "name": "Wall blood drips east corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          12.45,
+          0.12,
+          -10.68
+        ]
+      },
+      "particles": {
+        "effect": "../Shared/Effects/blood_drip.effect.json",
+        "burst": {
+          "count": 1,
+          "interval": 0.4
+        }
+      }
+    },
+    {
+      "id": 2875,
+      "name": "House bleeds east corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "bleed",
+        "near": "9",
+        "startle": "0.1",
+        "cost": "0.3",
+        "rooms": "east_corridor",
+        "target": "Wall blood east corridor",
+        "show": "Wall blood drips east corridor",
+        "needs": "hostile",
+        "weight": "2",
+        "after": "0.4",
+        "unseen": "false"
+      }
+    },
+    {
+      "id": 2876,
+      "name": "House sways a chandelier",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sway",
+        "needs": "watching",
+        "weight": "1.5",
+        "cooldown": "120",
+        "cost": "0.1",
+        "startle": "0.02",
+        "near": "12",
+        "target": "Hall chandelier *, Dining chandelier *, Gallery chandelier *, Drawing chandelier #1, Drawing chandelier #2, Library chandelier *, Bedroom chandelier *",
+        "swing": "2",
+        "clip": "Manor/Sounds/House/chain.wav",
+        "volume": "0.7"
+      }
+    },
+    {
+      "id": 2877,
+      "name": "House swings a chandelier",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sway",
+        "needs": "awake",
+        "weight": "1",
+        "cooldown": "240",
+        "cost": "0.25",
+        "startle": "0.1",
+        "near": "12",
+        "target": "Hall chandelier *, Dining chandelier *, Gallery chandelier *, Drawing chandelier #1, Drawing chandelier #2, Library chandelier *, Bedroom chandelier *",
+        "swing": "5",
+        "clip": "Manor/Sounds/House/chain.wav",
+        "volume": "0.8"
+      }
+    },
+    {
+      "id": 2878,
+      "name": "House swings hard entrance_hall",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sway",
+        "needs": "hostile",
+        "weight": "0.7",
+        "cooldown": "420",
+        "cost": "0.4",
+        "startle": "0.25",
+        "near": "14",
+        "rooms": "entrance_hall",
+        "target": "Hall chandelier *",
+        "swing": "14",
+        "circuit": "entrance_hall",
+        "clip": "Manor/Sounds/House/chain.wav",
+        "volume": "1"
+      }
+    },
+    {
+      "id": 2879,
+      "name": "House swings hard dining_room",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sway",
+        "needs": "hostile",
+        "weight": "0.7",
+        "cooldown": "420",
+        "cost": "0.4",
+        "startle": "0.25",
+        "near": "14",
+        "rooms": "dining_room",
+        "target": "Dining chandelier *",
+        "swing": "14",
+        "circuit": "dining_room",
+        "clip": "Manor/Sounds/House/chain.wav",
+        "volume": "1"
+      }
+    },
+    {
+      "id": 2880,
+      "name": "House swings hard drawing_room",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sway",
+        "needs": "hostile",
+        "weight": "0.7",
+        "cooldown": "420",
+        "cost": "0.4",
+        "startle": "0.25",
+        "near": "14",
+        "rooms": "drawing_room",
+        "target": "Drawing chandelier #1, Drawing chandelier #2",
+        "swing": "14",
+        "circuit": "drawing_room",
+        "clip": "Manor/Sounds/House/chain.wav",
+        "volume": "1"
+      }
+    },
+    {
+      "id": 2881,
+      "name": "House swings hard library",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sway",
+        "needs": "hostile",
+        "weight": "0.7",
+        "cooldown": "420",
+        "cost": "0.4",
+        "startle": "0.25",
+        "near": "14",
+        "rooms": "library",
+        "target": "Library chandelier *",
+        "swing": "14",
+        "circuit": "library",
+        "clip": "Manor/Sounds/House/chain.wav",
+        "volume": "1"
+      }
+    },
+    {
+      "id": 2882,
+      "name": "House swings hard portrait_gallery",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sway",
+        "needs": "hostile",
+        "weight": "0.7",
+        "cooldown": "420",
+        "cost": "0.4",
+        "startle": "0.25",
+        "near": "14",
+        "rooms": "portrait_gallery",
+        "target": "Gallery chandelier *",
+        "swing": "14",
+        "circuit": "portrait_gallery",
+        "clip": "Manor/Sounds/House/chain.wav",
+        "volume": "1"
+      }
+    },
+    {
+      "id": 2883,
+      "name": "House falters the lights entrance_hall",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "entrance_hall",
+        "rooms": "entrance_hall",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2884,
+      "name": "House falters the lights dining_room",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "dining_room",
+        "rooms": "dining_room",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2885,
+      "name": "House falters the lights servants_corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "servants_corridor",
+        "rooms": "servants_corridor",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2886,
+      "name": "House falters the lights kitchen",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "kitchen",
+        "rooms": "kitchen",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2887,
+      "name": "House falters the lights drawing_room",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "drawing_room",
+        "rooms": "drawing_room",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2888,
+      "name": "House falters the lights east_corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "east_corridor",
+        "rooms": "east_corridor",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2889,
+      "name": "House falters the lights library",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "library",
+        "rooms": "library",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2890,
+      "name": "House falters the lights portrait_gallery",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "portrait_gallery",
+        "rooms": "portrait_gallery",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2891,
+      "name": "House falters the lights upper_corridor",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "0.5",
+        "cooldown": "300",
+        "cost": "0.2",
+        "startle": "0.1",
+        "near": "1000",
+        "circuit": "upper_corridor",
+        "rooms": "upper_corridor",
+        "clip": "Manor/Sounds/House/buzz.wav",
+        "volume": "0.5"
+      }
+    },
+    {
+      "id": 2892,
+      "name": "House gutters a flame",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "flicker",
+        "needs": "watching",
+        "weight": "1.5",
+        "cooldown": "60",
+        "cost": "0.08",
+        "startle": "0.03",
+        "near": "8",
+        "target": "Bathroom stool flame #84, Bedroom dressing table flame #61, Bedroom mantel flame #48, Bedroom night flame #33, Candle Dining room 1, Candle Dining room 2, Candle Dining room 3, Candle Dining room 4, Candle Dining room 5, Candle Hall console left, Candle Hall console right, Candle Kitchen table, Chapel altar flame #158, Chapel altar flame #160, Chapel altar flame #164, Chapel altar flame #166, Chapel corona flame #178, Chapel corona flame #179, Chapel corona flame #180, Chapel corona flame #181, Chapel corona flame #182, Chapel corona flame #184, Chapel corona flame #185, Chapel corona flame #186, Chapel corona flame #187, Chapel corona flame #188, Chapel stand flame #170, Chapel stand flame #174, Corridor sconce flame #170, Corridor sconce flame #171, Corridor sconce flame #174, Corridor sconce flame #175, Corridor sconce flame #178, Corridor sconce flame #179, Dining mantel flame #150, Dining mantel flame #152, Dining sconce flame #160, Dining sconce flame #161, Dining sconce flame #164, Dining sconce flame #165, Drawing console flame #49, Drawing mantel flame #6, Drawing mantel flame #8, Drawing sconce east flame #13, Drawing sconce east flame #14, Drawing sconce east flame #17, Drawing sconce east flame #18, Drawing sconce north flame #40, Drawing sconce north flame #41, Drawing sconce north flame #44, Drawing sconce north flame #45, East corridor sconce flame #87, East corridor sconce flame #88, East corridor sconce flame #91, East corridor sconce flame #92, Gallery sconce flame #256, Gallery sconce flame #257, Gallery sconce flame #260, Gallery sconce flame #261, Hall candle stand flame #90, Hall candle stand flame #94, Hall candle stand flame #98, Hall mantel flame #35, Hall mantel flame #37, Hall sconce east flame #42, Hall sconce east flame #43, Hall sconce east flame #46, Hall sconce east flame #47, Hall sconce north flame #105, Hall sconce north flame #106, Hall sconce north flame #109, Hall sconce north flame #110, Hall sconce south flame #72, Hall sconce south flame #73, Hall sconce south flame #76, Hall sconce south flame #77, Hall sconce west flame #58, Hall sconce west flame #59, Hall sconce west flame #62, Hall sconce west flame #63, Hall sconce west flame #68, Hall sconce west flame #69, Library candle stand flame #140, Library candle stand flame #144, Library fire table flame #109, Linen sconce flame #169, Linen sconce flame #170, Nursery sconce flame #146, Nursery sconce flame #147, Nursery table flame #132, Pantry crate flame #246, Study mantel flame #169, Study mantel flame #171, Study sconce flame #187, Study sconce flame #188, Study sconce flame #191, Study sconce flame #192, Upper corridor sconce flame #14, Upper corridor sconce flame #15, Wine cellar table flame #56",
+        "clip": "Manor/Sounds/House/gutter.wav",
+        "volume": "0.6"
       }
     }
   ],

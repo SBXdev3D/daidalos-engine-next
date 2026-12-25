@@ -7,6 +7,7 @@
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
+#include <daidalos/scene/Scene.hpp>
 
 #include <glm/geometric.hpp>
 
@@ -357,6 +358,55 @@ void PhysicsFeedback::Loop(audio::SoundWorld& sounds, audio::VoiceHandle& voice,
     }
     sounds.SetVolume(voice, kFeedbackVolume * level);
     sounds.SetPosition(voice, position);
+}
+
+namespace {
+
+// From what an entity hangs to where its mass is, if it hangs.
+std::optional<glm::vec3> ArmOf(Scene& scene, ecs::Entity entity) {
+    ecs::World& world = scene.World();
+    if (!world.IsAlive(entity)) {
+        return std::nullopt;
+    }
+    const RigidBody* body = world.TryGet<RigidBody>(entity);
+    const Joints* joints = world.TryGet<Joints>(entity);
+    if (body == nullptr || joints == nullptr || joints->handles.empty() || joints->handles.front().IsNull() ||
+        scene.Physics().IsBroken(joints->handles.front())) {
+        return std::nullopt;
+    }
+    const glm::vec3 arm =
+        scene.Physics().BodyCenterOfMass(body->body) - scene.Physics().JointAnchor(joints->handles.front());
+    return glm::length(arm) > 0.01f ? std::optional(arm) : std::nullopt;
+}
+
+} // namespace
+
+void Swing(Scene& scene, ecs::Entity entity, float angle, float heading) {
+    const std::optional<glm::vec3> arm = ArmOf(scene, entity);
+    if (!arm.has_value()) {
+        return;
+    }
+    // A pendulum reaches the angle its speed at the bottom divided by its frequency. What hangs has a size: its turning
+    // about itself adds about a third to a point's.
+    constexpr float kGravity = 9.81f;
+    constexpr float kSpread = 1.35f;
+    const float length = glm::length(*arm);
+    const float frequency = std::sqrt(kGravity / (length * kSpread));
+    const glm::vec3 way(std::cos(heading), 0.0f, -std::sin(heading));
+    const glm::vec3 across = glm::cross(*arm / length, way);
+    if (glm::length(across) < 1e-3f) {
+        return;
+    }
+    const glm::vec3 turning = glm::normalize(across) * angle * frequency;
+    scene.Physics().SetBodyVelocity(scene.World().Get<RigidBody>(entity).body, glm::cross(turning, *arm), turning);
+}
+
+std::optional<float> HangingAngle(Scene& scene, ecs::Entity entity) {
+    const std::optional<glm::vec3> arm = ArmOf(scene, entity);
+    if (!arm.has_value()) {
+        return std::nullopt;
+    }
+    return std::atan2(glm::length(glm::vec2(arm->x, arm->z)), -arm->y);
 }
 
 void PhysicsFeedback::Stop(audio::SoundWorld& sounds) {

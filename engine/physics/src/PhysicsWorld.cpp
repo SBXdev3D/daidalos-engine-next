@@ -464,6 +464,8 @@ struct PhysicsWorld::State {
         glm::vec3 firstAnchor{0.0f};
         glm::vec3 secondAnchor{0.0f};
         float breakForce = 0.0f;
+        /// What hangs and swings only so far (ADR-0223): the sine from straight down under which it may fall asleep.
+        std::optional<float> restsWithin;
         float force = 0.0f;
         bool broken = false;
     };
@@ -923,6 +925,10 @@ glm::vec3 PhysicsWorld::BodyPosition(BodyId body) const {
     return ToGlm(JPH::Vec3(m_state->system.GetBodyInterface().GetPosition(JPH::BodyID(body.value))));
 }
 
+glm::vec3 PhysicsWorld::BodyCenterOfMass(BodyId body) const {
+    return ToGlm(JPH::Vec3(m_state->system.GetBodyInterface().GetCenterOfMassPosition(JPH::BodyID(body.value))));
+}
+
 void PhysicsWorld::Step(float step) {
     DAI_PROFILE_SCOPE("physics::Step");
     m_state->contacts.Clear();
@@ -935,15 +941,32 @@ void PhysicsWorld::Step(float step) {
     // How hard each joint pulled, from the impulse its position part needed this step; those pulled past their
     // force break (ADR-0126).
     std::vector<JointHandle> breaking;
-    m_state->joints.ForEach([step, &breaking](State::Joint& joint) {
+    m_state->joints.ForEach([this, step, &breaking](State::Joint& joint) {
         if (joint.broken) {
             joint.force = 0.0f;
             return;
         }
+        if (joint.restsWithin.has_value() && !IsSleeping(joint.first)) {
+            // At the top of a slow swing it is as still as at rest: it may sleep only where it hangs straight.
+            const glm::vec3 arm = BodyCenterOfMass(joint.first) - JointAnchor(joint.self);
+            const float aside = glm::length(glm::vec2(arm.x, arm.z)) / std::max(glm::length(arm), 0.01f);
+            const JPH::BodyLockWrite lock(m_state->system.GetBodyLockInterface(), JPH::BodyID(joint.first.value));
+            // Only as it changes: Jolt counts the still time from there.
+            if (const bool rests = aside < *joint.restsWithin;
+                lock.Succeeded() && lock.GetBody().GetAllowSleeping() != rests) {
+                lock.GetBody().SetAllowSleeping(rests);
+            }
+        }
         float impulse = 0.0f;
         switch (joint.kind) {
         case JointKind::Point:
-            impulse = static_cast<JPH::PointConstraint*>(joint.constraint.GetPtr())->GetTotalLambdaPosition().Length();
+            // One that is limited is a swing-twist constraint (ADR-0223).
+            impulse =
+                joint.constraint->GetSubType() == JPH::EConstraintSubType::SwingTwist
+                    ? static_cast<JPH::SwingTwistConstraint*>(joint.constraint.GetPtr())
+                          ->GetTotalLambdaPosition()
+                          .Length()
+                    : static_cast<JPH::PointConstraint*>(joint.constraint.GetPtr())->GetTotalLambdaPosition().Length();
             break;
         case JointKind::Hinge:
             impulse = static_cast<JPH::HingeConstraint*>(joint.constraint.GetPtr())->GetTotalLambdaPosition().Length();
@@ -995,6 +1018,21 @@ core::Result<JointHandle> PhysicsWorld::AddJoint(const JointDesc& desc) {
     JPH::Ref<JPH::TwoBodyConstraintSettings> settings;
     switch (desc.kind) {
     case JointKind::Point: {
+        if (desc.limited) {
+            // It hangs, and swings within a cone about straight down as it is now, turning freely about itself.
+            const JPH::Vec3 down = -JPH::Vec3::sAxisY();
+            const float cone = std::clamp(desc.highest, 0.0f, JPH::JPH_PI);
+            auto* swing = new JPH::SwingTwistConstraintSettings();
+            swing->mPosition1 = swing->mPosition2 = anchor;
+            swing->mTwistAxis1 = swing->mTwistAxis2 = down;
+            swing->mPlaneAxis1 = swing->mPlaneAxis2 = JPH::Vec3::sAxisX();
+            swing->mNormalHalfConeAngle = swing->mPlaneHalfConeAngle = cone;
+            swing->mTwistMinAngle = -JPH::JPH_PI;
+            swing->mTwistMaxAngle = JPH::JPH_PI;
+            swing->mMaxFrictionTorque = std::max(desc.friction, 0.0f);
+            settings = swing;
+            break;
+        }
         auto* point = new JPH::PointConstraintSettings();
         point->mPoint1 = point->mPoint2 = anchor;
         settings = point;
@@ -1074,6 +1112,11 @@ core::Result<JointHandle> PhysicsWorld::AddJoint(const JointDesc& desc) {
     joint.secondAnchor =
         m_state->ToBody(desc.second, desc.kind == JointKind::Distance ? desc.secondAnchor : desc.anchor);
     joint.breakForce = std::max(desc.breakForce, 0.0f);
+    if (desc.kind == JointKind::Point && desc.limited) {
+        // Its friction holds it a little off straight at rest.
+        const float pull = BodyMass(desc.first) * 9.81f * glm::distance(BodyCenterOfMass(desc.first), desc.anchor);
+        joint.restsWithin = 0.003f + (1.5f * std::max(desc.friction, 0.0f) / std::max(pull, 0.01f));
+    }
     const JointHandle handle = m_state->joints.Insert(std::move(joint));
     m_state->joints.Get(handle).self = handle;
     SetJointMotor(handle, desc.motor);
