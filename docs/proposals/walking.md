@@ -60,6 +60,8 @@ In `engine/scene` (animation), for any body:
 
 ### 39.3 Stairs and slopes
 
+*Done (ADR-0215). Stairs are known by how steep the way is, and not by an area; there are no clips of their own, and no hand on the rail.*
+
 In `engine/scene` (animation) and `engine/navigation`, for any body, hers included:
 
 - **Feet on the ground, in the engine:** ADR-0142's feet on steps moves out of `apps/manor` into the engine, as a part any animated body can have: each foot set on the ground under where the clip puts it, turned to the ground's slope, and the pelvis lowered to reach the lower one. Her third-person body uses it as now; the dead use it too; her body of 31.10 (B3) will.

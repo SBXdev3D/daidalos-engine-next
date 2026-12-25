@@ -333,9 +333,9 @@ void Animator::Follow(const glm::mat4& modelToWorld, float delta) {
     if (!m_footwork.has_value()) {
         return;
     }
-    const Footwork::Ground ground = m_footwork->GroundOf(Current());
+    const Footwork::Gait ground = m_footwork->GaitOf(Current());
     m_footwork->Follow(modelToWorld, delta, ground);
-    if (ground == Footwork::Ground::Walking) {
+    if (ground == Footwork::Gait::Walking) {
         Track& walk = m_layers.front().current;
         walk.speed = m_footwork->Rate();
         if (const std::optional<float> start = m_footwork->TakeStart()) {
@@ -513,7 +513,13 @@ void Animator::Advance(float delta) {
     }
 }
 
-void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld) {
+void Animator::SetGrounded(bool grounded) {
+    if (m_footwork.has_value()) {
+        m_footwork->SetGrounded(grounded);
+    }
+}
+
+void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const GroundProbe& probe) {
     const std::size_t nodes = m_clips->restPose.size();
     if (std::ranges::none_of(m_layers, [](const Layer& layer) { return layer.current.Playing(); })) {
         return;
@@ -582,7 +588,7 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld) {
         const Clip* clip = Current();
         const float phase =
             clip != nullptr && clip->duration > 0.0f ? m_layers.front().current.time / clip->duration : 0.0f;
-        m_footwork->Place(m_pose, m_parents, phase, m_moved);
+        m_footwork->Place(m_pose, m_parents, phase, m_moved, probe);
     }
 
     // IK and the look-at, in the model's space, towards targets in the world.
@@ -627,9 +633,9 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld) {
     }
 }
 
-void UpdateAnimators(ecs::World& world, float delta) {
+void UpdateAnimators(ecs::World& world, float delta, const GroundProbe& probe) {
     DAI_PROFILE_SCOPE("animation::UpdateAnimators");
-    world.Each<Animator>([&world, delta](ecs::Entity entity, Animator& animator) {
+    world.Each<Animator>([&world, &probe, delta](ecs::Entity entity, Animator& animator) {
         if (animator.Feet() != nullptr) {
             // Feet stand still in the world: they need the body where it is now, and not where it was last drawn.
             glm::mat4 place(1.0f);
@@ -640,7 +646,7 @@ void UpdateAnimators(ecs::World& world, float delta) {
             }
             animator.Follow(place, delta);
             animator.Advance(delta);
-            animator.Apply(world, place);
+            animator.Apply(world, place, probe);
             return;
         }
         animator.Advance(delta);

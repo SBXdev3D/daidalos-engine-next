@@ -15,7 +15,9 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -96,7 +98,7 @@ std::shared_ptr<const animation::ClipSet> Walker() {
     for (AnimationData* still : {&wait, &blow}) {
         AnimationChannel hold{.node = Pelvis, .path = AnimationPath::Translation};
         hold.times = {0.0f, 1.0f};
-        hold.values = {glm::vec4(0.0f, 0.9f, 0.0f, 0.0f), glm::vec4(0.0f, 0.9f, 0.0f, 0.0f)};
+        hold.values = {glm::vec4(0.0f, 0.93f, 0.0f, 0.0f), glm::vec4(0.0f, 0.93f, 0.0f, 0.0f)};
         still->channels.push_back(hold);
     }
     const std::array clips{walk, wait, blow};
@@ -108,6 +110,25 @@ const animation::FootworkOptions kOptions{
     .pelvis = "pelvis",
     .walk = "walk",
     .stands = {"wait"}};
+
+constexpr float kRise = 0.18f;
+constexpr float kRun = 0.36f;
+
+/// Twenty steps up towards -Z from a meter before the middle, and level on both sides.
+float StairsAt(float z) {
+    return kRise * std::clamp(std::floor((-z - 1.0f) / kRun) + 1.0f, 0.0f, 20.0f);
+}
+
+std::optional<animation::Ground> OnStairs(const glm::vec3& from, float down) {
+    const float height = StairsAt(from.z);
+    return height > from.y || height < from.y - down ? std::nullopt : std::optional(animation::Ground{height});
+}
+
+/// Up a slope of 30 degrees towards -Z.
+std::optional<animation::Ground> OnSlope(const glm::vec3& from, float /*down*/) {
+    const float slope = std::tan(kPi / 6.0f);
+    return animation::Ground{-from.z * slope, glm::normalize(glm::vec3(0.0f, 1.0f, slope))};
+}
 
 /// A body moved by the game, and what its feet leave.
 struct Body {
@@ -125,6 +146,8 @@ struct Body {
     std::array<glm::vec3, 2> put{};
     std::array<glm::vec3, 2> before{};
     bool seen = false;
+    animation::GroundProbe probe;
+    std::function<void()> look;
 
     Body() {
         std::vector<ecs::Entity> nodes;
@@ -153,11 +176,17 @@ struct Body {
         for (int frame = 0; frame < static_cast<int>(seconds / kFrame); ++frame) {
             yaw += turning * kFrame;
             at += glm::vec3(-std::sin(yaw), 0.0f, -std::cos(yaw)) * speed * kFrame;
+            if (probe) {
+                at.y = probe(at + glm::vec3(0.0f, 5.0f, 0.0f), 10.0f)->height;
+            }
             auto& place = world.Get<ecs::LocalTransform>(root);
             place.translation = at;
             place.rotation = glm::angleAxis(yaw, glm::vec3(0.0f, 1.0f, 0.0f));
             Animator().Play(clip, {.fade = 0.25f});
-            animation::UpdateAnimators(world, kFrame);
+            animation::UpdateAnimators(world, kFrame, probe);
+            if (look) {
+                look();
+            }
             for (std::size_t side = 0; side < 2; ++side) {
                 const Footwork::Print print = Animator().Feet()->Prints()[side];
                 glm::vec3 ball = Ball(side);
@@ -288,4 +317,79 @@ TEST(FootworkTest, ABodyPutElsewhereTakesItsFeetWithIt) {
     body.Go(1.0f, 0.0f, kFrame * 1.5f, "walk");
     EXPECT_NEAR(body.Ball(0).x, body.at.x, 0.5f);
     EXPECT_NEAR(body.Ball(1).x, body.at.x, 0.5f);
+}
+
+TEST(FootworkTest, OnStairsEachFootStandsOnATread) {
+    for (const float speed : {0.6f, 0.9f}) {
+        for (const bool up : {true, false}) {
+            Body body;
+            body.probe = OnStairs;
+            if (!up) {
+                body.at.z = -9.5f;
+                body.yaw = kPi;
+            }
+            float farthest = 0.0f;
+            float nearestEdge = 1.0f;
+            float under = 0.0f;
+            float jump = 0.0f;
+            std::optional<float> hips;
+            body.Go(0.0f, 0.0f, 0.5f, "wait");
+            body.look = [&] {
+                const glm::mat4 placed = math::ToMatrix(body.world.Get<ecs::LocalTransform>(body.root));
+                const float now = (placed * body.Animator().ModelPose()[Pelvis])[3].y;
+                jump = std::max(jump, std::abs(now - hips.value_or(now)));
+                hips = now;
+                for (std::size_t side = 0; side < 2; ++side) {
+                    const glm::vec3 ball = body.Ball(side);
+                    under = std::max(under, StairsAt(ball.z) - ball.y);
+                    if (!body.Animator().Feet()->Prints()[side].down) {
+                        continue;
+                    }
+                    farthest = std::max(farthest, std::abs(ball.y - StairsAt(ball.z)));
+                    // From the tread's edge, which is towards +Z.
+                    const float along = (-ball.z - 1.0f) / kRun;
+                    if (along > 0.0f && along < 19.0f) {
+                        nearestEdge = std::min(nearestEdge, (along - std::floor(along)) * kRun);
+                    }
+                }
+            };
+            body.Go(speed, 0.0f, 9.0f / speed, "walk");
+            const std::string what = (up ? "up at " : "down at ") + std::to_string(speed);
+            EXPECT_LT(farthest, 0.02f) << what;
+            EXPECT_GT(nearestEdge, 0.04f) << what;
+            EXPECT_LT(under, 0.06f) << what;
+            EXPECT_LT(jump, 0.05f) << what;
+            EXPECT_LT(body.slid, 0.02f) << what;
+        }
+    }
+}
+
+TEST(FootworkTest, OnASlopeTheFeetLieAsItDoes) {
+    Body body;
+    body.probe = OnSlope;
+    body.Go(0.0f, 0.0f, 1.0f, "wait");
+    for (std::size_t side = 0; side < 2; ++side) {
+        const glm::vec3 ball = body.Ball(side);
+        EXPECT_NEAR(ball.y, OnSlope(ball, 0.0f)->height, 0.02f);
+        const glm::vec3 up = glm::vec3(body.Animator().ModelPose()[side == 0 ? FootL : FootR][1]);
+        EXPECT_GT(glm::dot(up, OnSlope(ball, 0.0f)->normal), 0.99f);
+    }
+}
+
+TEST(FootworkTest, ABodyWithNoWalkIsSetOnTheGroundUnderItsClip) {
+    Body body;
+    animation::FootworkOptions options = kOptions;
+    options.walk.clear();
+    ASSERT_TRUE(body.Animator().SetFootwork(options));
+    body.probe = OnStairs;
+    body.at.z = -3.0f;
+    body.Go(0.0f, 0.0f, 1.0f, "wait");
+    for (std::size_t side = 0; side < 2; ++side) {
+        const glm::vec3 ball = body.Ball(side);
+        EXPECT_NEAR(ball.y, StairsAt(ball.z), 0.02f);
+    }
+    // One that falls is where the game has it.
+    body.Animator().SetGrounded(false);
+    body.Go(0.0f, 0.0f, 1.0f, "wait");
+    EXPECT_NEAR(body.Ball(0).y, body.at.y, 0.02f);
 }

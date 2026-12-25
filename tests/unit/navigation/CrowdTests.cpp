@@ -24,10 +24,10 @@ constexpr float kRadius = 0.3f;
 struct Floors {
     std::vector<glm::vec3> positions;
     std::vector<std::uint32_t> indices;
-    void Add(float lowX, float lowZ, float highX, float highZ) {
+    void Add(float lowX, float lowZ, float highX, float highZ, float height = 0.0f) {
         const auto first = static_cast<std::uint32_t>(positions.size());
         positions.insert(positions.end(),
-                         {{lowX, 0.0f, lowZ}, {lowX, 0.0f, highZ}, {highX, 0.0f, highZ}, {highX, 0.0f, lowZ}});
+                         {{lowX, height, lowZ}, {lowX, height, highZ}, {highX, height, highZ}, {highX, height, lowZ}});
         for (const std::uint32_t corner : {0U, 1U, 2U, 0U, 2U, 3U}) {
             indices.push_back(first + corner);
         }
@@ -195,6 +195,41 @@ TEST(CrowdTest, ItRoundsACornerWithoutStopping) {
     }
     EXPECT_LT(glm::distance(walker.feet, *walker.goal), 0.1f);
     EXPECT_LT(past, 0.02f);
+}
+
+TEST(CrowdTest, ItIsSlowerOnStairs) {
+    // Twelve steps of 0.18 m by 0.36 m between two floors.
+    constexpr float kRise = 0.18f;
+    constexpr float kRun = 0.36f;
+    const auto height = [](float z) { return kRise * std::clamp(std::floor(-z / kRun) + 1.0f, 0.0f, 12.0f); };
+    Floors floors;
+    floors.Add(-1.5f, 0.0f, 1.5f, 5.0f);
+    for (int step = 0; step < 12; ++step) {
+        const float from = -kRun * static_cast<float>(step);
+        floors.Add(-1.5f, from - kRun, 1.5f, from, kRise * static_cast<float>(step + 1));
+    }
+    floors.Add(-1.5f, -10.0f, 1.5f, -12.0f * kRun, 12.0f * kRise);
+    Walk walk(std::move(*navigation::NavMesh::Build(floors.positions, floors.indices)));
+    walk.walkers = {{.feet = {0.0f, 0.0f, 4.5f}, .goal = glm::vec3(0.0f, 12.0f * kRise, -9.5f)}};
+    Walker& walker = walk.walkers.front();
+    float level = 0.0f;
+    float slowest = 1.0f;
+    float fastest = 0.0f;
+    for (int step = 0; step < 1500 && walker.feet.z > -8.0f; ++step) {
+        walk.Step();
+        walker.feet.y = height(walker.feet.z);
+        const float speed = glm::length(walker.velocity);
+        if (walker.feet.z > 1.5f && walker.feet.z < 2.5f) {
+            level = std::max(level, speed);
+        } else if (walker.feet.z < -1.0f && walker.feet.z > -3.0f) {
+            slowest = std::min(slowest, speed);
+            fastest = std::max(fastest, speed);
+        }
+    }
+    EXPECT_NEAR(level, 1.0f, 0.02f);
+    EXPECT_NEAR(slowest, 0.7f, 0.05f);
+    EXPECT_NEAR(fastest, 0.7f, 0.1f);
+    EXPECT_LE(walker.feet.z, -8.0f);
 }
 
 TEST(CrowdTest, ItGoesThroughTheMiddleOfADoorway) {

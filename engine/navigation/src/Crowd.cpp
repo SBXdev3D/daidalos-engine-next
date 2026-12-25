@@ -57,6 +57,10 @@ constexpr float kOthersNear = 1.5f;
 // A turn is counted over so many metres before and after a corner: two halves of a right angle, near each other, are
 // a right angle.
 constexpr float kTurnOver = 0.6f;
+// Its share of its speed on stairs, and between which slopes it comes down to that.
+constexpr float kStairsSpeed = 0.7f;
+constexpr float kFlat = 0.25f;
+constexpr float kSteep = 0.4f;
 // Its share of its speed round a corner of a right angle or more; and in a doorway: where the mesh is this narrow.
 constexpr float kCornerSpeed = 0.55f;
 constexpr float kRightAngle = 1.5707963f;
@@ -285,6 +289,10 @@ glm::vec3 Crowd::Impl::Steer(const dtCrowdAgent& agent, bool stops) const {
     if (room < 0.5f * kDoorwayWidth) {
         speed = std::min(speed, pace * kDoorwaySpeed);
     }
+    // Slower up and down stairs, and what is as steep (ADR-0215).
+    const glm::vec3 climb = ahead - feet;
+    const float slope = std::abs(climb.y) / std::max(Across(climb), 0.01f);
+    speed = std::min(speed, pace * glm::mix(1.0f, kStairsSpeed, glm::smoothstep(kFlat, kSteep, slope)));
     return Direction(feet, ahead) * speed;
 }
 

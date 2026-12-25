@@ -53,6 +53,40 @@ constexpr float kMostTwist = 0.9f;
 constexpr float kCatchUp = 0.22f;
 // Meters the hips come down at most for a leg to reach.
 constexpr float kMostDrop = 0.12f;
+constexpr float kMostDropOnSteps = 0.3f;
+// The ground is looked for from this far over the body's feet to this far under them, and is a step no higher.
+constexpr float kProbeFrom = 0.6f;
+constexpr float kProbeUnder = 0.6f;
+constexpr float kHighestStep = 0.45f;
+constexpr float kLeastUpright = 0.7f; // A normal's height, for ground that is stood on.
+// From the ball of the foot, the toes and what of the sole must be on the same tread, and how even that is.
+constexpr float kToes = 0.1f;
+constexpr float kSole = 0.07f;
+constexpr float kEvenTread = 0.03f;
+constexpr float kTreadLook = 0.04f;
+constexpr int kTreadLooks = 5;
+constexpr float kTreadRate = 3.0f;
+constexpr float kLate = 0.12f;
+constexpr float kAimFrom = 0.12f; // Seconds before it is down that a foot settles on its tread.
+// Meters a second the ground under a foot rises or falls at most, as it is drawn.
+constexpr float kFootRise = 4.0f;
+constexpr float kBodyEven = 0.1f;
+// The share of its stride a body keeps on stairs, the slopes between which it comes to that, and the seconds it takes.
+constexpr float kStairsStride = 0.7f;
+constexpr float kFlat = 0.15f;
+constexpr float kSteep = 0.35f;
+constexpr float kSlopeEven = 0.2f;
+constexpr float kStairsAhead = 0.6f; // Meters before a body that it sees them.
+constexpr float kWalks = 0.2f;       // Meters a second.
+constexpr float kSeesAhead = 0.05f;  // Seconds before the toes are over a step that a clip's foot rises for it.
+constexpr float kOverLower = 0.3f;   // The body is drawn over its lower foot by this share of the step between them.
+constexpr float kDownBy = 0.6f;      // Of a step down, when the body is over where it ends.
+constexpr float kDropEven = 0.03f;
+constexpr float kDropRate = 2.4f;
+// Radians the body leans forward up a slope of one, and back down it; the steepest it leans for.
+constexpr float kLeanUp = 0.22f;
+constexpr float kLeanDown = 0.1f;
+constexpr float kSteepest = 0.7f;
 // Radians a heel rises for a leg to reach the ball of its foot: before the hips come down, and after.
 constexpr float kHeelFirst = 0.6f;
 constexpr float kHeelLast = 1.0f;
@@ -72,6 +106,10 @@ glm::quat RotationOf(const glm::mat4& matrix) {
 glm::quat ParentRotation(std::span<const glm::mat4> model, std::span<const std::int32_t> parents, std::uint32_t node) {
     return parents[node] == kNoParent ? glm::quat(1.0f, 0.0f, 0.0f, 0.0f)
                                       : RotationOf(model[static_cast<std::size_t>(parents[node])]);
+}
+
+float Approach(float from, float to, float most) {
+    return from + std::clamp(to - from, -most, most);
 }
 
 float Turned(float angle) {
@@ -150,6 +188,7 @@ Contact ContactOf(const Track& track, float speed, float duration) {
     Contact contact;
     contact.down = static_cast<float>(best) / static_cast<float>(kLooks);
     contact.up = static_cast<float>(best + length) / static_cast<float>(kLooks);
+    contact.landing = track.along[best];
     contact.middle = track.along[(best + (length / 2)) % kLooks];
     return contact;
 }
@@ -180,7 +219,7 @@ Pacing PaceAt(float speed, float clipSpeed) {
 std::optional<Footwork> Footwork::Make(const ClipSet& clips, std::uint32_t root, const FootworkOptions& options) {
     const std::optional<std::size_t> walk = clips.Find(options.walk);
     const std::optional<std::uint32_t> pelvis = Named(clips, options.pelvis);
-    if (!walk || !pelvis || root >= clips.restPose.size()) {
+    if ((!walk && !options.walk.empty()) || !pelvis || root >= clips.restPose.size()) {
         return std::nullopt;
     }
     Footwork work;
@@ -200,6 +239,9 @@ std::optional<Footwork> Footwork::Make(const ClipSet& clips, std::uint32_t root,
         work.m_legs[side] = {*thigh, *calf, *foot, *ball};
     }
 
+    if (!walk) {
+        return work;
+    }
     const Clip& clip = clips.clips[*walk];
     std::vector<math::Transform> pose(clips.restPose);
     std::vector<glm::mat4> model(pose.size());
@@ -248,42 +290,57 @@ std::optional<Footwork> Footwork::Make(const ClipSet& clips, std::uint32_t root,
     return work;
 }
 
-Footwork::Ground Footwork::GroundOf(const Clip* clip) const {
-    if (clip == nullptr) {
-        return Ground::Free;
+Footwork::Gait Footwork::GaitOf(const Clip* clip) const {
+    if (clip == nullptr || m_walk.speed <= 0.0f) {
+        return Gait::Free;
     }
     if (clip->name == m_walkClip) {
-        return Ground::Walking;
+        return Gait::Walking;
     }
-    return std::ranges::find(m_stands, clip->name) != m_stands.end() ? Ground::Standing : Ground::Free;
+    return std::ranges::find(m_stands, clip->name) != m_stands.end() ? Gait::Standing : Gait::Free;
 }
 
-void Footwork::Follow(const glm::mat4& modelToWorld, float delta, Ground ground) {
+void Footwork::Follow(const glm::mat4& modelToWorld, float delta, Gait gait) {
     const glm::vec3 way = glm::vec3(modelToWorld * glm::vec4(m_walk.forward, 0.0f));
     const float yaw = std::atan2(-way.x, -way.z);
     const glm::vec3 moved = Flat(PositionOf(modelToWorld) - PositionOf(m_place));
     const bool elsewhere = !m_placed || glm::length(moved) > kLeap;
     m_delta = delta;
+    const float across = glm::length(moved);
+    const float up = std::abs(modelToWorld[3].y - m_place[3].y);
+    // A body with no ground of the level under it goes up and down with what it stands on.
+    m_rise = m_place[3].y;
     if (elsewhere) {
+        m_climb = 0.0f;
+        m_slope = 0.0f;
+        m_ahead = 0.0f;
+        m_groundWeight = 0.0f;
         m_speed = 0.0f;
         m_turning = 0.0f;
         m_lean = 0.0f;
         m_weight = 0.0f; // The feet are put down anew.
     } else if (delta > 0.0f) {
+        if (across > kWalks * delta) {
+            m_slope = Toward(m_slope, std::min(std::max(up / across, m_ahead), 2.0f), kSlopeEven, delta);
+        }
         m_speed = Toward(m_speed, glm::length(moved) / delta, kEven, delta);
         m_turning = Toward(m_turning, Turned(yaw - m_yaw) / delta, kEven, delta);
     }
     m_place = modelToWorld;
     m_placed = true;
     m_yaw = yaw;
-    const float lean = ground == Ground::Walking ? std::atan(m_speed * m_turning / kGravity) * kLeanShare : 0.0f;
+    const float lean = gait == Gait::Walking ? std::atan(m_speed * m_turning / kGravity) * kLeanShare : 0.0f;
     m_lean = Toward(m_lean, std::clamp(lean, -m_mostLean, m_mostLean), kLeanEven, delta);
-    if (ground == Ground::Walking && m_ground != Ground::Walking) {
+    if (gait == Gait::Walking && m_gait != Gait::Walking) {
         m_setsOff = true;
     }
-    m_standing = ground == Ground::Standing && m_ground == Ground::Standing ? m_standing + delta : 0.0f;
-    m_ground = ground;
+    m_standing = gait == Gait::Standing && m_gait == Gait::Standing ? m_standing + delta : 0.0f;
+    m_gait = gait;
     m_pacing = PaceAt(m_speed, m_walk.speed);
+    // On stairs, shorter steps and more of them.
+    const float shorter = glm::mix(1.0f, kStairsStride, glm::smoothstep(kFlat, kSteep, m_slope));
+    m_pacing.stride *= shorter;
+    m_pacing.rate /= shorter;
 }
 
 std::optional<float> Footwork::TakeStart() {
@@ -303,10 +360,13 @@ void Footwork::Lift(Foot& foot, const glm::vec3& wanted, float seconds, float he
     foot.elapsed = 0.0f;
     foot.seconds = std::max(seconds, 0.05f);
     foot.lift = height;
+    foot.from = foot.height;
+    foot.tread = 0.0f;
+    foot.goal.reset();
 }
 
 void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
-    const bool changed = std::exchange(m_stepped, m_ground) != m_ground;
+    const bool changed = std::exchange(m_stepped, m_gait) != m_gait;
     const auto away = [&](std::size_t side) { return glm::length(Flat(m_feet[side].place - wanted[side])); };
     const auto twist = [&](std::size_t side) { return std::abs(Turned(m_feet[side].yaw - m_yaw)); };
     for (std::size_t side = 0; side < 2; ++side) {
@@ -317,13 +377,23 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
         }
         if (!foot.planted) {
             foot.elapsed += m_delta;
+            const glm::vec3 before = foot.place;
             const float left = 1.0f - Smooth(foot.elapsed / foot.seconds);
             foot.place = wanted[side] + (foot.offset * left);
             foot.yaw = m_yaw + (foot.turn * left);
-            foot.planted = foot.elapsed >= foot.seconds;
+            const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
+            foot.place += way * (foot.tread * (1.0f - left));
+            if (foot.goal.has_value()) {
+                // Straight to its tread, in what is left of the step.
+                const float rest = foot.seconds - foot.elapsed;
+                foot.place = glm::mix(before, *foot.goal, m_delta / std::max(rest + m_delta, m_delta));
+            }
+            // A moment more in the air, for one that is not down on its tread yet.
+            const bool down = m_groundWeight <= 0.0f || std::abs(foot.height - foot.ground) < 0.005f;
+            foot.planted = foot.elapsed >= foot.seconds + (down ? 0.0f : kLate);
             continue;
         }
-        if (m_ground != Ground::Walking) {
+        if (m_gait != Gait::Walking) {
             continue;
         }
         const Contact& contact = m_walk.feet[side];
@@ -337,7 +407,7 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
             Lift(foot, wanted[side], kCatchUp, kStepHeight);
         }
     }
-    if (m_ground != Ground::Standing || !m_feet[0].planted || !m_feet[1].planted) {
+    if (m_gait != Gait::Standing || !m_feet[0].planted || !m_feet[1].planted) {
         return;
     }
     // Standing, one foot at a time, the one that is worse placed.
@@ -349,68 +419,222 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
     }
 }
 
+std::optional<Ground> Footwork::Under(const glm::vec3& point, const GroundProbe& probe) const {
+    if (!probe || !m_grounded) {
+        return std::nullopt;
+    }
+    const float feet = m_place[3].y;
+    const std::optional<Ground> ground = probe({point.x, feet + kProbeFrom, point.z}, kProbeFrom + kProbeUnder);
+    if (!ground || std::abs(ground->height - feet) > kHighestStep || ground->normal.y < kLeastUpright) {
+        return std::nullopt;
+    }
+    return ground;
+}
+
+void Footwork::Aim(Foot& foot, const glm::vec3& landing, const GroundProbe& probe) const {
+    const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
+    // Whether the whole foot is on one tread, or one slope, there.
+    const auto even = [&](const Ground& ground, const glm::vec3& at, float along) {
+        const std::optional<Ground> there = Under(at + (way * along), probe);
+        const float slope = -glm::dot(glm::vec3(ground.normal.x, 0.0f, ground.normal.z), way) / ground.normal.y;
+        return there && std::abs(there->height - ground.height - (slope * along)) < kEvenTread;
+    };
+    std::optional<Ground> found;
+    float tread = 0.0f;
+    for (int look = 0; look <= 2 * kTreadLooks; ++look) {
+        // Where it would be, then a little before, a little after, and so on.
+        const float shift = kTreadLook * static_cast<float>((look + 1) / 2) * (look % 2 == 0 ? 1.0f : -1.0f);
+        const glm::vec3 at = landing + (way * shift);
+        const std::optional<Ground> ground = Under(at, probe);
+        if (look == 0) {
+            found = ground;
+        }
+        if (ground && even(*ground, at, kToes) && even(*ground, at, -kSole)) {
+            found = ground;
+            tread = shift;
+            break;
+        }
+    }
+    foot.tread = Approach(foot.tread, tread, kTreadRate * m_delta);
+    if (foot.seconds - foot.elapsed < kAimFrom) {
+        foot.goal = landing + (way * tread);
+    }
+    foot.ground = found ? found->height : m_place[3].y;
+    foot.normal = found ? found->normal : kUp;
+}
+
+void Footwork::Stand(const std::array<glm::vec3, 2>& wanted, const std::array<glm::vec3, 2>& landings,
+                     const GroundProbe& probe) {
+    const float feet = m_place[3].y;
+    const bool anew = m_groundWeight <= 0.0f;
+    const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
+    bool found = false;
+    std::array<float, 2> over{};
+    for (std::size_t side = 0; side < 2; ++side) {
+        Foot& foot = m_feet[side];
+        float to = feet;
+        if (m_weight > 0.0f && !foot.planted) {
+            if (!foot.goal.has_value()) {
+                Aim(foot, landings[side], probe);
+            }
+            found = true;
+            // Up before it is over the next step, and down once it is past the last.
+            const float through = std::clamp(foot.elapsed / foot.seconds, 0.0f, 1.0f);
+            const float share = foot.ground > foot.from ? through * 2.0f : (through * 2.0f) - 1.0f;
+            to = glm::mix(foot.from, foot.ground, Smooth(share));
+            // And over the edges between.
+            for (const float along : {kToes, 0.0f}) {
+                if (const std::optional<Ground> under = Under(foot.place + (way * along), probe)) {
+                    to = std::max(to, std::min(under->height, std::max(foot.from, foot.ground)));
+                }
+            }
+        } else {
+            const std::optional<Ground> ground = Under(m_weight > 0.0f ? foot.place : wanted[side], probe);
+            found = found || ground.has_value();
+            foot.ground = ground ? ground->height : feet;
+            foot.normal = ground ? ground->normal : kUp;
+            to = foot.ground;
+            // The clip's own feet rise before a step that they come to, their toes first.
+            if (m_weight <= 0.0f && m_speed > kWalks) {
+                for (const float along : {kToes, kToes + (m_speed * kSeesAhead)}) {
+                    if (const std::optional<Ground> next = Under(wanted[side] + (way * along), probe)) {
+                        to = std::max(to, next->height);
+                    }
+                }
+            }
+        }
+        foot.height = anew ? to : Approach(foot.height, to, kFootRise * m_delta);
+        over[side] = foot.height;
+        if (m_weight > 0.0f && !foot.planted && foot.ground < foot.from) {
+            // The body goes down with the foot that reaches for a lower step, from the start.
+            over[side] = glm::mix(foot.from, foot.ground, Smooth(foot.elapsed / (kDownBy * foot.seconds)));
+        }
+    }
+    const float between = std::clamp(glm::mix(std::min(over[0], over[1]), std::max(over[0], over[1]), kOverLower),
+                                     feet - kHighestStep, feet + kHighestStep);
+    const float before = m_base;
+    if (anew || !found) {
+        m_base = anew ? between : m_base + (feet - m_rise);
+    }
+    m_base = Toward(m_base, between, kBodyEven, m_delta);
+    m_rise = feet;
+    const std::optional<Ground> next = Under(PositionOf(m_place) + (way * kStairsAhead), probe);
+    m_ahead = next ? std::abs(next->height - feet) / kStairsAhead : 0.0f;
+    // It leans up a flight of stairs, and back a little down it.
+    const bool walks = !anew && m_gait == Gait::Walking && m_speed > kWalks && m_delta > 0.0f;
+    const float slope = walks ? std::clamp((m_base - before) / (m_delta * m_speed), -kSteepest, kSteepest) : 0.0f;
+    m_climb = Toward(m_climb, slope * (slope > 0.0f ? kLeanUp : kLeanDown), kLeanEven, m_delta);
+}
+
 void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32_t> parents, float phase,
-                     std::vector<std::uint8_t>& moved) {
+                     std::vector<std::uint8_t>& moved, const GroundProbe& probe) {
     const bool anew = m_weight <= 0.0f;
-    m_weight = m_ground == Ground::Free ? std::max(m_weight - (m_delta / kHandOver), 0.0f)
-                                        : std::min(m_weight + (m_delta / kHandOver), 1.0f);
-    if (m_weight <= 0.0f) {
+    const auto shown = [&](float weight, bool shows) {
+        return std::clamp(weight + ((shows ? m_delta : -m_delta) / kHandOver), 0.0f, 1.0f);
+    };
+    m_weight = shown(m_weight, m_gait != Gait::Free);
+    const bool onGround = probe && m_grounded;
+    if (m_weight <= 0.0f && m_groundWeight <= 0.0f && !onGround) {
         m_prints = {};
         return;
     }
     std::vector<glm::mat4> model(pose.size());
     ModelSpace(pose, parents, model);
 
-    // Where the clip has the feet, its stride made as long as the speed asks, in the model's space and in the world.
+    // Where the clip has the feet, its stride made as long as the speed asks, in the model's space and in the world;
+    // and where those in the air come down.
     std::array<glm::vec3, 2> balls{};
     std::array<glm::vec3, 2> ankles{};
     std::array<glm::quat, 2> turns{};
     std::array<glm::vec3, 2> wanted{};
+    std::array<glm::vec3, 2> landings{};
     const glm::vec3 middle = PositionOf(model[m_root]);
-    const float stride = m_ground == Ground::Walking ? m_pacing.stride : 1.0f;
+    const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
+    const float stride = m_gait == Gait::Walking ? m_pacing.stride : 1.0f;
     for (std::size_t side = 0; side < 2; ++side) {
         const Leg& leg = m_legs[side];
         balls[side] = PositionOf(model[leg.ball]);
         ankles[side] = PositionOf(model[leg.foot]);
         turns[side] = RotationOf(model[leg.foot]);
-        const float along = glm::dot(balls[side] - middle, m_walk.forward) - m_walk.feet[side].middle;
-        const glm::vec3 there = balls[side] + (m_walk.forward * along * (stride - 1.0f));
+        const float along = glm::dot(balls[side] - middle, m_walk.forward);
+        const glm::vec3 there = balls[side] + (m_walk.forward * (along - m_walk.feet[side].middle) * (stride - 1.0f));
         wanted[side] = glm::vec3(m_place * glm::vec4(there, 1.0f));
-    }
-    if (anew) {
-        for (std::size_t side = 0; side < 2; ++side) {
-            m_feet[side] = {.planted = true, .place = wanted[side], .yaw = m_yaw};
+        landings[side] = wanted[side];
+        if (m_gait == Gait::Walking) {
+            const float left = std::max(m_feet[side].seconds - m_feet[side].elapsed, 0.0f);
+            const float ahead = (m_walk.feet[side].landing - along) * stride * std::min(left / kAimFrom, 1.0f);
+            landings[side] += way * (ahead + (m_speed * left));
         }
     }
-    Step(wanted, phase);
+    if (anew && m_weight > 0.0f) {
+        for (std::size_t side = 0; side < 2; ++side) {
+            const float height = m_groundWeight > 0.0f ? m_feet[side].height : m_place[3].y;
+            m_feet[side] = {.planted = true,
+                            .place = wanted[side],
+                            .yaw = m_yaw,
+                            .from = height,
+                            .ground = height,
+                            .height = height};
+        }
+    }
+    if (m_weight > 0.0f) {
+        Step(wanted, phase);
+    }
+    if (onGround) {
+        Stand(wanted, landings, probe);
+    }
+    m_groundWeight = shown(m_groundWeight, onGround);
+    m_climb = onGround ? m_climb : 0.0f;
 
     // Where they go, in the model's space: over the ground as the clip has them, and pointing where they stand.
     const glm::mat4 toModel = glm::inverse(m_place);
+    const glm::quat worldTurn = RotationOf(m_place);
     std::array<glm::vec3, 2> targets{};
     std::array<glm::vec3, 2> grounds{};
     for (std::size_t side = 0; side < 2; ++side) {
         const Foot& foot = m_feet[side];
         const float through = foot.planted ? 0.0f : std::clamp(foot.elapsed / foot.seconds, 0.0f, 1.0f);
-        const float lift = foot.lift * std::sin(through * glm::pi<float>());
-        const glm::vec3 world(foot.place.x, wanted[side].y + lift, foot.place.z);
+        const float lift = foot.lift * std::sin(through * glm::pi<float>()) * m_weight;
+        const glm::vec3 clip = glm::vec3(m_place * glm::vec4(balls[side], 1.0f));
+        glm::vec3 world = m_weight > 0.0f ? glm::mix(clip, foot.place, m_weight) : clip;
+        world.y = clip.y + lift + ((foot.height - m_place[3].y) * m_groundWeight);
         m_prints[side] = {world, foot.planted && m_weight >= 1.0f};
-        const glm::vec3 ball = glm::mix(balls[side], glm::vec3(toModel * glm::vec4(world, 1.0f)), m_weight);
-        const glm::quat turn = glm::angleAxis(Turned(foot.yaw - m_yaw) * m_weight, kUp);
+        const glm::vec3 ball = glm::vec3(toModel * glm::vec4(world, 1.0f));
+        // The sole lies as the ground does, once it is down.
+        const float flat = m_groundWeight * (m_weight > 0.0f && !foot.planted ? Smooth(through) : 1.0f);
+        const glm::vec3 normal = glm::inverse(worldTurn) * glm::normalize(glm::mix(kUp, foot.normal, flat));
+        const glm::vec3 axis = glm::cross(kUp, normal);
+        const glm::quat tilt = glm::length(axis) < 1e-4f
+                                   ? glm::quat(1.0f, 0.0f, 0.0f, 0.0f)
+                                   : glm::angleAxis(std::asin(std::min(glm::length(axis), 1.0f)), glm::normalize(axis));
+        const glm::quat turn = tilt * glm::angleAxis(Turned(foot.yaw - m_yaw) * m_weight, kUp);
         grounds[side] = ball;
         targets[side] = ball + (turn * (ankles[side] - balls[side]));
         turns[side] = turn * turns[side];
     }
 
-    // The body leans into its curve about its middle on the ground, and its hips come down until both legs reach.
+    // The body is drawn between its feet. It leans into its curve, and up a slope, about its middle on the ground, and
+    // its hips come down until both legs reach.
     const auto turnInModel = [&](std::uint32_t node, const glm::quat& delta) {
         const glm::quat parent = ParentRotation(model, parents, node);
         pose[node].rotation = glm::normalize(glm::inverse(parent) * delta * parent * pose[node].rotation);
         moved[node] = 1;
     };
-    if (std::abs(m_lean) > 1e-4f) {
-        turnInModel(m_root, glm::angleAxis(-m_lean * m_weight, m_walk.forward));
-        ModelSpace(pose, parents, model);
+    const auto raise = [&](std::uint32_t node, float by) {
+        const std::int32_t parent = parents[node];
+        const glm::mat4 toParent =
+            parent == kNoParent ? glm::mat4(1.0f) : glm::inverse(model[static_cast<std::size_t>(parent)]);
+        pose[node].translation += glm::vec3(toParent * glm::vec4(kUp * by, 0.0f));
+        moved[node] = 1;
+    };
+    if (m_groundWeight > 0.0f) {
+        raise(m_root, (m_base - m_place[3].y) * m_groundWeight / glm::length(glm::vec3(m_place[1])));
     }
+    if (std::abs(m_lean) > 1e-4f || std::abs(m_climb) > 1e-4f) {
+        turnInModel(m_root, glm::angleAxis(-m_lean * m_weight, m_walk.forward) *
+                                glm::angleAxis(m_climb * m_weight, glm::cross(kUp, m_walk.forward)));
+    }
+    ModelSpace(pose, parents, model);
     std::array<float, 2> reaches{};
     std::array<glm::vec3, 2> hips{};
     for (std::size_t side = 0; side < 2; ++side) {
@@ -436,13 +660,13 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
         const float down = std::sqrt(std::max((reaches[side] * reaches[side]) - (across * across), 0.0f));
         drop = std::max(drop, hips[side].y - targets[side].y - down);
     }
-    drop = std::min(drop, kMostDrop);
-    if (drop > 0.0f) {
-        const std::int32_t parent = parents[m_pelvis];
-        const glm::mat4 toParent =
-            parent == kNoParent ? glm::mat4(1.0f) : glm::inverse(model[static_cast<std::size_t>(parent)]);
-        pose[m_pelvis].translation += glm::vec3(toParent * glm::vec4(-kUp * drop, 0.0f));
-        moved[m_pelvis] = 1;
+    const bool steps = m_groundWeight > 0.0f && std::abs(m_feet[0].height - m_feet[1].height) > kEvenTread;
+    drop = std::min(drop, steps ? kMostDropOnSteps : kMostDrop);
+    // On steps the hips come down for the lower foot by degrees.
+    const float eased = Approach(m_drop, Toward(m_drop, drop, kDropEven, m_delta), kDropRate * m_delta);
+    m_drop = steps ? eased : std::max(drop, eased);
+    if (m_drop > 1e-4f) {
+        raise(m_pelvis, -m_drop);
         ModelSpace(pose, parents, model);
     }
     for (std::size_t side = 0; side < 2; ++side) {
