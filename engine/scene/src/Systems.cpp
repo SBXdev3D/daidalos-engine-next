@@ -7,6 +7,7 @@
 #include <daidalos/renderer/LightUnits.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/Movers.hpp>
 #include <daidalos/scene/Systems.hpp>
 
 #include <glm/common.hpp>
@@ -954,8 +955,27 @@ std::uint32_t BurstsBetween(const ParticleBurst& burst, float from, float to) {
 
 void SyncKinematicBodies(ecs::World& world, physics::PhysicsWorld& physics, float step) {
     world.Each<KinematicBody, ecs::LocalTransform>(
-        [&](ecs::Entity /*entity*/, const KinematicBody& body, const ecs::LocalTransform& transform) {
-            physics.MoveKinematic(body.id, transform.translation, transform.rotation, step);
+        [&](ecs::Entity entity, const KinematicBody& body, const ecs::LocalTransform& /*transform*/) {
+            const math::Transform pose = WorldPose(world, entity);
+            physics.MoveKinematic(body.id, pose.translation, pose.rotation, step);
+        });
+}
+
+void PlaceKinematicBodies(ecs::World& world, physics::PhysicsWorld& physics) {
+    world.Each<KinematicBody, ecs::LocalTransform>(
+        [&](ecs::Entity entity, const KinematicBody& body, const ecs::LocalTransform& /*transform*/) {
+            const math::Transform pose = WorldPose(world, entity);
+            physics.SetBodyTransform(body.id, pose.translation, pose.rotation);
+        });
+}
+
+void SyncMovingAcoustics(ecs::World& world, audio::SoundWorld& sounds) {
+    world.Each<MovingAcoustics, ecs::WorldTransform>(
+        [&sounds](ecs::Entity /*entity*/, MovingAcoustics& acoustics, const ecs::WorldTransform& transform) {
+            if (transform.matrix != acoustics.placed) {
+                acoustics.placed = transform.matrix;
+                sounds.MoveAcousticMesh(acoustics.mesh, transform.matrix);
+            }
         });
 }
 

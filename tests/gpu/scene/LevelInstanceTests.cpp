@@ -619,3 +619,116 @@ TEST_F(LevelInstanceTest, WhatCarriesMovesBeforeWhoIsOnIt) {
     }
     EXPECT_GT(world.Get<ecs::LocalTransform>(floor).translation.x, 1.0f);
 }
+
+TEST_F(LevelInstanceTest, AMoverCarriesItsPartsAndIsSavedOnItsWay) {
+    // A lift of a level (ADR-0218): its floor is a static box that hangs from it, with a lamp, and a crate stands on
+    // it.
+    const auto built = [] {
+        Level level;
+        LevelEntity car{.id = 1, .name = "lift"};
+        car.transform.translation = {0.0f, 1.0f, 0.0f};
+        car.mover = scene::Mover{.stops = {{.offset = {0.0f, 4.0f, 0.0f}}}};
+        LevelEntity floor{.id = 2, .name = "floor", .parent = 1};
+        floor.body = scene::Body{.size = {2.0f, 0.2f, 2.0f}, .mass = 0.0f};
+        LevelEntity lamp = Light(3, 1);
+        lamp.transform.translation = {0.0f, 2.0f, 0.0f};
+        LevelEntity crate{.id = 4, .name = "crate"};
+        crate.transform.translation = {0.3f, 1.36f, 0.0f};
+        crate.body = scene::Body{.size = glm::vec3(0.5f), .mass = 20.0f, .surface = "wood"};
+        level.entities = {car, floor, lamp, crate};
+        return level;
+    };
+    const Level level = built();
+    m_instance->Build(level);
+    scene::RememberAsMade(*m_scene);
+    ecs::World& world = m_scene->World();
+    const ecs::Entity lift = m_instance->Find(1);
+    EXPECT_FALSE(world.Has<scene::StaticBox>(m_instance->Find(2)));
+    ASSERT_TRUE(world.Has<scene::KinematicBody>(m_instance->Find(2)));
+
+    const auto step = [this](int steps, float alpha = 0.0f) {
+        for (int count = 0; count < steps; ++count) {
+            m_scene->RunFixedStep(core::Seconds(1.0 / 60.0));
+            m_scene->RunFrame(core::Seconds(1.0 / 60.0), alpha);
+        }
+    };
+    const auto height = [&world, this](std::uint64_t id) {
+        return world.Get<ecs::LocalTransform>(m_instance->Find(id)).translation.y;
+    };
+    step(30);
+    const core::Result<scene::Sequence> ride =
+        scene::ParseSequence(R"({"cues": [{"at": 0, "ride": {"entity": "lift", "stop": 1}}]})");
+    ASSERT_TRUE(ride.has_value());
+    m_scene->PlaySequence(std::make_shared<const scene::Sequence>(*ride));
+    step(120, 0.25f);
+    EXPECT_GT(height(1), 1.8f);
+    EXPECT_NEAR(height(4) - height(1), 0.35f, 0.02f);
+
+    // Drawn a quarter of the way through the last step, with its lamp and what is on it.
+    renderer::SceneView view;
+    m_scene->Extract(view);
+    const auto& between = world.Get<scene::BetweenSteps>(lift);
+    ASSERT_GT(between.after.translation.y, between.before.translation.y + 0.01f);
+    const float drawn = glm::mix(between.before.translation.y, between.after.translation.y, 0.25f);
+    const auto drawnAt = [&](std::uint64_t id) {
+        return world.Get<ecs::WorldTransform>(m_instance->Find(id)).matrix[3].y;
+    };
+    EXPECT_NEAR(drawnAt(1), drawn, 1e-5f);
+    EXPECT_NEAR(drawnAt(3), drawn + 2.0f, 1e-5f);
+    EXPECT_NEAR(drawnAt(4) - drawnAt(1), 0.35f, 0.02f);
+    EXPECT_EQ(height(1), between.after.translation.y) << "the simulation's place is as the step left it";
+
+    // Saved on its way, it is there again in a level made anew, with the crate on it, and goes on.
+    scene::SaveData data;
+    scene::SaveScene(*m_scene, data);
+    const float saved = height(1);
+    EXPECT_FALSE(data.Has("entity.1.position"));
+    for (const LevelEntity& entity : level.entities) {
+        m_instance->Destroy(entity.id);
+    }
+    EXPECT_EQ(m_scene->Physics().BodyCount(), 0U);
+    m_instance->Build(level);
+    scene::RememberAsMade(*m_scene);
+    scene::LoadScene(*m_scene, data);
+    EXPECT_NEAR(height(1), saved, 1e-4f);
+    for (int count = 0; count < 300; ++count) {
+        step(1);
+        ASSERT_NEAR(height(4) - height(1), 0.35f, 0.02f) << count;
+    }
+    EXPECT_EQ(height(1), 5.0f);
+    const std::vector<scene::MoverEvent> events = m_scene->TakeMoverEvents();
+    ASSERT_FALSE(events.empty());
+    EXPECT_EQ(events.back().kind, scene::MoverEvent::Kind::Arrived);
+    EXPECT_EQ(events.back().stop, 1U);
+
+    // An edit that moves it takes its stops with it.
+    Level moved = level;
+    moved.entities[0].transform.translation.x = 3.0f;
+    m_instance->Sync(level, moved);
+    EXPECT_EQ(world.Get<scene::MoverState>(m_instance->Find(1)).home.translation.x, 3.0f);
+}
+
+TEST_F(LevelInstanceTest, APrefabOnAMoverGoesWithIt) {
+    // The prefab is a test's own.
+    m_instance.reset();
+    m_scene = std::make_unique<scene::Scene>(*m_renderer, DAI_TEST_ASSET_DIR);
+    m_instance = std::make_unique<scene::LevelInstance>(*m_scene, "test.level.json");
+    Level level;
+    LevelEntity car{.id = 1, .name = "lift"};
+    car.mover = scene::Mover{.stops = {{.offset = {0.0f, 2.0f, 0.0f}}}, .speed = 10.0f, .acceleration = 20.0f};
+    LevelEntity parts{.id = 2, .parent = 1};
+    parts.prefab = "car.prefab.json";
+    parts.transform.translation = {1.0f, 0.0f, 0.0f};
+    level.entities = {car, parts};
+    m_instance->Build(level);
+    ASSERT_EQ(m_scene->Physics().BodyCount(), 1U);
+    physics::BodyId floor;
+    m_scene->World().Each<scene::KinematicBody>(
+        [&floor](ecs::Entity, const scene::KinematicBody& body) { floor = body.id; });
+    ASSERT_TRUE(floor.IsValid());
+    scene::SendMover(m_scene->World(), m_instance->Find(1), 1);
+    for (int step = 0; step < 120; ++step) {
+        m_scene->RunFixedStep(core::Seconds(1.0 / 60.0));
+    }
+    EXPECT_NEAR(glm::distance(m_scene->Physics().BodyPosition(floor), glm::vec3(1.0f, 2.5f, 0.0f)), 0.0f, 1e-3f);
+}

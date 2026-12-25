@@ -628,6 +628,46 @@ bool InspectBlock(scene::LevelBlock& block) {
     return changed;
 }
 
+/// A mover's stops and how it goes between them (ADR-0218).
+bool InspectMover(scene::Mover& mover) {
+    bool changed = false;
+    std::optional<std::size_t> removed;
+    for (std::size_t index = 0; index < mover.stops.size(); ++index) {
+        scene::MoverStop& stop = mover.stops[index];
+        ImGui::PushID(static_cast<int>(index));
+        ImGui::Text("Stop %d", static_cast<int>(index) + 1);
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Remove")) {
+            removed = index;
+        }
+        changed |= ImGui::DragFloat3("From where it stands (m)", &stop.offset.x, 0.05f, -500.0f, 500.0f, "%.2f");
+        glm::vec3 degrees = glm::degrees(glm::eulerAngles(stop.turn));
+        if (ImGui::DragFloat3("Turned (degrees)", &degrees.x, 0.5f, -180.0f, 180.0f, "%.1f")) {
+            stop.turn = glm::normalize(glm::quat(glm::radians(degrees)));
+            changed = true;
+        }
+        ImGui::PopID();
+    }
+    if (removed.has_value()) {
+        mover.stops.erase(mover.stops.begin() + static_cast<std::ptrdiff_t>(*removed));
+        changed = true;
+    }
+    if (ImGui::Button("Add a stop")) {
+        // Above the last, a floor further.
+        scene::MoverStop next = mover.stops.empty() ? scene::MoverStop{} : mover.stops.back();
+        next.offset.y += 3.0f;
+        mover.stops.push_back(next);
+        changed = true;
+    }
+    changed |= ImGui::DragFloat("Speed (m/s)", &mover.speed, 0.02f, 0.05f, 20.0f, "%.2f");
+    changed |= ImGui::DragFloat("Acceleration (m/s2)", &mover.acceleration, 0.02f, 0.05f, 20.0f, "%.2f");
+    changed |= ImGui::DragFloat("Wait (s)", &mover.wait, 0.05f, 0.0f, 600.0f, "%.2f");
+    changed |= ImGui::Checkbox("Goes by itself", &mover.cycle);
+    ImGui::TextDisabled("Stop 0 is where it stands. It carries what is under it in the hierarchy and who\n"
+                        "is on it; a \"ride\" cue sends it. Its boxes and blocks go with it.");
+    return changed;
+}
+
 /// A cloth's size, folds and look (ADR-0186).
 bool InspectCloth(scene::LevelCloth& cloth) {
     bool changed = false;
@@ -690,6 +730,7 @@ bool InspectComponents(scene::LevelEntity& entity, const std::string& shared, co
     changed |= Section("Trigger", entity.trigger, InspectTrigger);
     changed |= Section("Loose object", entity.body, [model](scene::Body& body) { return InspectBody(body, model); });
     changed |= InspectJoints(entity.joints);
+    changed |= Section("Mover", entity.mover, InspectMover);
 
     ImGui::Separator();
     if (ImGui::Button("Add a component")) {
@@ -714,6 +755,10 @@ bool InspectComponents(scene::LevelEntity& entity, const std::string& shared, co
         }
         if (entity.body && entity.body->mass > 0.0f && ImGui::MenuItem("Joint")) {
             entity.joints.emplace_back();
+            changed = true;
+        }
+        if (!entity.mover && ImGui::MenuItem("Mover")) {
+            entity.mover = scene::Mover{.stops = {scene::MoverStop{.offset = {0.0f, 3.0f, 0.0f}}}};
             changed = true;
         }
         if (!entity.trigger && ImGui::MenuItem("Trigger")) {

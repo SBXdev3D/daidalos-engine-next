@@ -105,8 +105,13 @@ void ExtractEmitterLights(ecs::World& world, renderer::SceneView& view);
 /// How many times a burst fires between from and to seconds of its emitter's life, from included, to not.
 [[nodiscard]] std::uint32_t BurstsBetween(const ParticleBurst& burst, float from, float to);
 
-/// Moves the body of each entity with a KinematicBody to its LocalTransform.
+/// Moves the body of each entity with a KinematicBody to where the entity is, its parents included, over a step.
 void SyncKinematicBodies(ecs::World& world, physics::PhysicsWorld& physics, float step);
+/// Puts them there at once, throwing nothing: after a saved game is loaded.
+void PlaceKinematicBodies(ecs::World& world, physics::PhysicsWorld& physics);
+
+/// Moves the acoustic meshes of MovingAcoustics to their entities, from their world transforms.
+void SyncMovingAcoustics(ecs::World& world, audio::SoundWorld& sounds);
 
 /// Moves the voices of SoundEmitters to their entities, from their world transforms.
 void SyncSoundEmitters(ecs::World& world, audio::SoundWorld& sounds);

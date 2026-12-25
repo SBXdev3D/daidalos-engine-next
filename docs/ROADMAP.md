@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), F1 (ADR-0207) and J1 (ADR-0217). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), F1 (ADR-0207), J1 (ADR-0217) and J2 (ADR-0218). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -158,7 +158,7 @@ No engine work; made by the owner or by the content scripts, when the systems th
 | Step | Size | Waits on |
 |---|---|---|
 | ~~**J1. 37.1** Floors that carry: characters ride what moves under them, at their own speed for footsteps and noise~~ Done (ADR-0217) | 250 | — |
-| **J2. 37.2** Movers: stops, easing, children carried, what is in the way, a `ride` cue, saved, shown in the editor | 900 | J1 |
+| ~~**J2. 37.2** Movers: stops, easing, children carried, what is in the way, a `ride` cue, saved, shown in the editor~~ Done (ADR-0218) | 900 | J1 |
 | **J3. 37.3** Elevators: the factory's lift room made to work, an open platform cut out of the static mesh (answers 14, 16); cars with doors in a test level; calls and a panel, sounds, the map | 1,000, a car, sounds | J2, A1 (the doors in `apps/game`) |
 
 The dead do not ride (answer 15): 37.4 is put aside, see *Later*.
@@ -182,7 +182,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 5. **The frame and the picture.** F4, F5, F6 if asked, F7, G1, G2, G3, H7. F7 moves earlier if A3 shows the 8 GB card running out of memory.
 6. **ReSTIR PT.** G4, last, kept only if it beats High at the same time.
 
-**Floors that move (J)** are their own track. J1 and A1 are done, so J2 can start, then J3, which makes the factory's lift work.
+**Floors that move (J)** are their own track. J1, J2 and A1 are done, so J3, which makes the factory's lift work, can start.
 
 **The editor (H)** is its own track. H3, H4 and H5 wait on nothing and can go in any wave; H1 and H2 go after A1, H6 after C2. The owner chooses when, as for Phase 34.
 

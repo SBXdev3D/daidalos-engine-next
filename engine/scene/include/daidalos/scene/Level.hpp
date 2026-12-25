@@ -261,6 +261,8 @@ struct LevelEntity {
     std::optional<Trigger> trigger;
     /// A loose object (ADR-0073): physics moves it.
     std::optional<Body> body;
+    /// It goes between places and carries what is on it (ADR-0218).
+    std::optional<Mover> mover;
     /// What holds its body to others or to the world (ADR-0126).
     std::vector<LevelJoint> joints;
     std::optional<Tags> game;
@@ -415,6 +417,8 @@ private:
     std::unordered_map<std::uint64_t, std::unique_ptr<LevelInstance>> m_prefabs;
     /// Set in a prefab's instance: its entities are parts of the entity that places it.
     bool m_part = false;
+    /// The entity a prefab's parts hang from.
+    ecs::Entity m_holder;
     /// The prefab files placing this instance, outermost first, itself last.
     std::vector<std::string> m_chain;
 };

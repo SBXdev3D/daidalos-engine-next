@@ -3172,6 +3172,9 @@ void Editor::DrawInspector() {
         }
     }
     changed |= InspectComponents(edited, RelativeToLevel("Shared"), placedModel);
+    if (edited.mover && !edited.mover->stops.empty() && m_instance != nullptr && !m_simulating) {
+        TryRide(edited);
+    }
     if ((edited.particles || edited.ribbon) && m_instance != nullptr) {
         if (ImGui::Button("Edit its effect")) {
             m_pendingEffect = m_instance->Resolve(edited.particles ? edited.particles->effect : edited.ribbon->effect);
@@ -3434,6 +3437,9 @@ void Editor::DrawMarkers() {
                   (color & 0x00FFFFFFU) | (selected ? 0xFF000000U : static_cast<ImU32>(fade * 90.0f) << 24),
                   selected ? 2.0f : 1.0f);
         }
+        if (entity.mover && selected) {
+            DrawStops(draw, entity, created);
+        }
         const glm::vec3 position(matrix[3]);
         if (entity.light && entity.light->type != renderer::LightType::Point) {
             const glm::vec3 axis = glm::normalize(glm::vec3(matrix * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f)));
@@ -3462,6 +3468,49 @@ void Editor::DrawMarkers() {
         }
     }
     draw->PopClipRect();
+}
+
+void Editor::TryRide(const scene::LevelEntity& entity) {
+    ecs::World& world = m_scene->World();
+    const ecs::Entity created = m_instance->Find(entity.id);
+    if (created.IsNull() || !world.Has<scene::MoverState>(created)) {
+        return;
+    }
+    // Only while the slider is held: the level keeps it at its first stop.
+    const std::vector<float> stops = scene::StopsAlong(*entity.mover);
+    float along = world.Get<scene::MoverState>(created).along;
+    if (ImGui::SliderFloat("Try the ride", &along, 0.0f, stops.back(), "%.2f m")) {
+        scene::PlaceMover(world, created, along);
+    }
+    if (ImGui::IsItemDeactivated()) {
+        scene::PlaceMover(world, created, 0.0f);
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("Moves it along its way while held, and what hangs from it");
+    }
+}
+
+void Editor::DrawStops(ImDrawList* draw, const scene::LevelEntity& entity, ecs::Entity created) {
+    // An outline of it at each stop, and its way (ADR-0218).
+    ecs::World& world = m_scene->World();
+    const Bounds bounds = m_picker.WorldBounds(world, created);
+    const ecs::Entity parent = world.Parent(created);
+    const glm::mat4 above = parent.IsNull() ? glm::mat4(1.0f) : math::ToMatrix(scene::WorldPose(world, parent));
+    const glm::mat4 back = glm::inverse(world.Get<ecs::WorldTransform>(created).matrix);
+    glm::vec3 last{0.0f};
+    bool first = true;
+    for (const float along : scene::StopsAlong(*entity.mover)) {
+        const glm::mat4 placed = above * math::ToMatrix(scene::MoverAt(*entity.mover, entity.transform, along));
+        const glm::vec3 at(placed[3]);
+        if (!first) {
+            Line3D(draw, last, at, IM_COL32(120, 220, 140, 220), 1.5f);
+        }
+        if (!bounds.Empty()) {
+            Box3D(draw, placed * back, bounds.min, bounds.max, IM_COL32(120, 220, 140, 160), 1.0f);
+        }
+        last = at;
+        first = false;
+    }
 }
 
 void Editor::DrawShownExtras() {

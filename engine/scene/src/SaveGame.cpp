@@ -7,6 +7,7 @@
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/SaveGame.hpp>
 #include <daidalos/scene/Scene.hpp>
+#include <daidalos/scene/Systems.hpp>
 
 #include <charconv>
 #include <cmath>
@@ -332,7 +333,18 @@ void SaveScene(Scene& scene, SaveData& data) {
         }
         const MadeAs now = StateOf(world, entity, transform);
         const MadeAs* made = world.TryGet<MadeAs>(entity);
-        if (made == nullptr || !InPlace(world, entity, now, *made)) {
+        if (const MoverState* mover = world.TryGet<MoverState>(entity)) {
+            // Where it is on its way, and where it was going: it goes on from there (ADR-0218).
+            if (mover->along != 0.0f) {
+                data.Put(*key + ".along", static_cast<double>(mover->along));
+            }
+            if (mover->to.has_value()) {
+                data.Put(*key + ".to", static_cast<double>(*mover->to));
+            }
+            if (mover->halted) {
+                data.Put(*key + ".halted", true);
+            }
+        } else if (made == nullptr || !InPlace(world, entity, now, *made)) {
             data.Put(*key + ".position", now.translation);
             data.Put(*key + ".rotation", now.rotation);
         }
@@ -386,6 +398,14 @@ void LoadScene(Scene& scene, const SaveData& data) {
             transform.translation = position.value_or(transform.translation);
             transform.rotation = rotation.value_or(transform.rotation);
         }
+        if (world.Has<MoverState>(entity)) {
+            PlaceMover(world, entity, static_cast<float>(data.Number(*key + ".along").value_or(0.0)));
+            if (const std::optional<double> to = data.Number(*key + ".to"); to.has_value() && *to >= 0.0) {
+                SendMover(world, entity, static_cast<std::uint32_t>(*to));
+            } else if (data.Flag(*key + ".halted").value_or(false)) {
+                HaltMover(world, entity);
+            }
+        }
         // A loose object's body goes with it (ADR-0073).
         if (const RigidBody* body = world.TryGet<RigidBody>(entity)) {
             if (data.Flag(*key + ".released").value_or(false)) {
@@ -421,6 +441,7 @@ void LoadScene(Scene& scene, const SaveData& data) {
     for (const std::string& key : data.Keys("power.")) {
         scene.Power().Set(key.substr(6), data.Flag(key).value_or(true), scene.LightClock());
     }
+    PlaceKinematicBodies(world, scene.Physics());
     ecs::PropagateTransforms(world);
     scene.CutView();
 }

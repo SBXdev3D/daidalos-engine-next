@@ -20,6 +20,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/Level.hpp
         include/daidalos/scene/MeshPicker.hpp
         include/daidalos/scene/ModelBatch.hpp
+        include/daidalos/scene/Movers.hpp
         include/daidalos/scene/Hunters.hpp
         include/daidalos/scene/Perception.hpp
         include/daidalos/scene/Ragdolls.hpp
@@ -58,6 +59,7 @@ dai_add_module(NAME scene
         src/LightAnimation.cpp
         src/MeshPicker.cpp
         src/ModelBatch.cpp
+        src/Movers.cpp
         src/ParticleEffectFile.cpp
         src/Scene.cpp
         src/Schedule.cpp

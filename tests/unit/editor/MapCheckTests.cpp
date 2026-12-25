@@ -115,3 +115,22 @@ TEST(MapCheckTest, WithRoomsWhatLiesOutsideIsWarned) {
     EXPECT_TRUE(Says(problems, 4, "outside every room"));
     EXPECT_EQ(problems.back().severity, Problem::Severity::Note);
 }
+
+TEST(MapCheckTest, MoversGoSomewhereAndCarryNoLooseObjectsInTheHierarchy) {
+    scene::Level level;
+    level.entities.push_back(Player(1));
+    scene::LevelEntity still{.id = 2, .name = "Still"};
+    still.mover = scene::Mover{};
+    scene::LevelEntity lift{.id = 3, .name = "Lift"};
+    lift.mover = scene::Mover{.stops = {{.offset = {0.0f, 3.0f, 0.0f}}}};
+    scene::LevelEntity floor{.id = 4, .name = "Floor", .parent = 3};
+    floor.body = scene::Body{.mass = 0.0f};
+    scene::LevelEntity crate{.id = 5, .name = "Crate", .parent = 4};
+    crate.body = scene::Body{.mass = 10.0f};
+    level.entities.insert(level.entities.end(), {still, lift, floor, crate});
+    const std::vector<Problem> problems = CheckLevel(level, "Level.level.json", Files({}));
+    EXPECT_TRUE(Says(problems, 2, "moves nowhere"));
+    EXPECT_FALSE(Says(problems, 3, "mover"));
+    EXPECT_FALSE(Says(problems, 4, "mover"));
+    EXPECT_TRUE(Says(problems, 5, "hangs from a mover"));
+}

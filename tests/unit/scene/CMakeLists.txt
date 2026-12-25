@@ -23,6 +23,7 @@ dai_add_test(NAME daidalos_scene_tests
         LightAnimationTests.cpp
         MeshPickerTests.cpp
         ModelBatchTests.cpp
+        MoversTests.cpp
         ParticleEffectFileTests.cpp
         ScheduleTests.cpp
         SystemsTests.cpp

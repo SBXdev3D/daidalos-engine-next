@@ -493,8 +493,8 @@ struct Thunder {
     float distance = 0.0f;
 };
 
-/// ECS component: the entity's LocalTransform moves a kinematic body of the scene's physics. The entity
-/// must be at the root of the hierarchy, or under parents that do not move.
+/// ECS component: the entity moves a kinematic body of the scene's physics, and so do its parents when they move, as
+/// a lift moves its doors (ADR-0218).
 struct KinematicBody {
     physics::BodyId id;
 };
@@ -509,6 +509,30 @@ struct Trigger {
     bool once = true;
     bool enabled = true;
     [[nodiscard]] bool operator==(const Trigger&) const = default;
+};
+
+/// A place a mover goes to (ADR-0218), from where the level puts it: meters along its parent's axes, and a turn about
+/// its own.
+struct MoverStop {
+    glm::vec3 offset{0.0f};
+    glm::quat turn{1.0f, 0.0f, 0.0f, 0.0f};
+    [[nodiscard]] bool operator==(const MoverStop&) const = default;
+};
+
+/// ECS component: a thing that goes between places and carries what is on it and under it in the hierarchy (ADR-0218):
+/// a lift, a platform, a bridge, a sliding wall. Its stop 0 is where the level puts it, and it goes straight from each
+/// stop to the next. It stands until it is sent somewhere (SendMover), unless it cycles.
+struct Mover {
+    /// Its stops after the first.
+    std::vector<MoverStop> stops;
+    /// Meters per second, and per second squared: it starts and stops gently, so that nothing on it lifts off.
+    float speed = 1.5f;
+    float acceleration = 1.0f;
+    /// Seconds it stands at a stop if it cycles, and waits for what is in its way before it goes back.
+    float wait = 2.0f;
+    /// It goes by itself, from the first stop to the last and back.
+    bool cycle = false;
+    [[nodiscard]] bool operator==(const Mover&) const = default;
 };
 
 /// What a loose object is (ADR-0073, ADR-0125): a shape that fits in a box of this size, in meters, around a center

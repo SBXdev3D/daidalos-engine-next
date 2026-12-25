@@ -308,6 +308,10 @@ private:
                    unsigned color) const;
     /// Over a game played in the editor (F9): what hunts the player, what it does and where it goes (ADR-0202).
     void DrawHunters(daidalos::app::Application& app);
+    /// A slider that takes a mover along its way while held (ADR-0218).
+    void TryRide(const daidalos::scene::LevelEntity& entity);
+    /// An outline of it at each of its stops, and its way.
+    void DrawStops(ImDrawList* draw, const daidalos::scene::LevelEntity& entity, daidalos::ecs::Entity created);
     /// Collision boxes, the navigation mesh and the openings between rooms, as the Show menu asks.
     void DrawShownExtras();
     /// Builds the navigation mesh from the triangles of the level's models, as the game does from its own.

@@ -1507,9 +1507,8 @@ core::Result<void> InteractableBuilder::AddDoor(ecs::Entity entity, const scene:
             }
         }
         if (low.x <= high.x) {
-            math::Transform transform;
-            transform.translation = door.closedPosition;
-            transform.rotation = world.Get<ecs::LocalTransform>(entity).rotation;
+            math::Transform transform = scene::WorldPose(world, entity);
+            transform.scale = glm::vec3(1.0f);
             const glm::vec3 halfExtents = glm::max((high - low) * 0.5f, glm::vec3(0.05f));
             // The door's box where it stands closed, grown across its thickness to cover the doorway.
             const glm::mat4& doorWorld = world.Get<ecs::WorldTransform>(entity).matrix;
