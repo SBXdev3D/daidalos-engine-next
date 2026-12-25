@@ -70,6 +70,10 @@ public:
     [[nodiscard]] navigation::Crowd* Walkers() { return m_walkers.has_value() ? &*m_walkers : nullptr; }
     [[nodiscard]] audio::SoundWorld& Sounds() { return m_sounds; }
 
+    /// Runs first on every fixed step, for what moves with others on it or against it: floors, lifts, doors. The
+    /// kinematic bodies then get the places they are at after the step, and the characters that the fixed systems move
+    /// go with what carries them in the same step (ADR-0217).
+    [[nodiscard]] ecs::Schedule& CarrierSystems() { return m_carrierSystems; }
     /// Runs on every fixed step (60 Hz by default), for what must not depend on the frame rate.
     [[nodiscard]] ecs::Schedule& FixedSystems() { return m_fixedSystems; }
     /// Runs once per frame.
@@ -288,6 +292,7 @@ private:
     std::vector<CueShot> m_shots;
     audio::SoundWorld m_sounds;
     PhysicsFeedback m_feedback;
+    ecs::Schedule m_carrierSystems;
     ecs::Schedule m_fixedSystems;
     ecs::Schedule m_frameSystems;
     ecs::Entity m_activeCamera;

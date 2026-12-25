@@ -173,6 +173,12 @@ struct Movement {
 struct Player : game::Carrier {
     /// Where the feet were before the last fixed step: the camera draws in between.
     glm::vec3 previousFeet{0.0f};
+    /// How far they went by themselves in it, in meters: what is heard and felt of a walk goes by this, and not by a
+    /// floor that carries them (ADR-0217).
+    glm::vec3 walked{0.0f};
+    /// How far floors have carried them since the level began, now and before the last fixed step.
+    glm::vec3 carried{0.0f};
+    glm::vec3 previousCarried{0.0f};
     float verticalSpeed = 0.0f;
     float eyeHeight = 1.5f;
     bool crouching = false;

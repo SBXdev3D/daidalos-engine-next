@@ -827,7 +827,7 @@ void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, 
     ecs::World& world = scene.World();
     Player& player = world.Get<Player>(entity);
     SoundBank* bank = world.TryGet<SoundBank>(entity);
-    const glm::vec3 moved = player.feet - player.previousFeet;
+    const glm::vec3 moved = player.walked;
     player.previousGait = player.gait;
     if (climbing) {
         if (bank == nullptr) {
@@ -987,6 +987,7 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     player.walkVelocity = WalkVelocity(player.walkVelocity, wish * speed, movement, onGround || climbing, step);
     glm::vec3 velocity = player.walkVelocity;
     if (climbing) {
+        physics.DropCharacterCarry(player.character);
         player.verticalSpeed = forward * kClimbSpeed * (player.pitch < kLookDownOnLadder ? -1.0f : 1.0f);
         // The player waits just above the top, from where they can step off to any side.
         if (player.feet.y >= *top + game::kLadderTopMargin) {
@@ -1011,8 +1012,11 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     physics.MoveCharacter(player.character, velocity, step);
     player.previousFeet = player.feet;
     player.feet = physics.CharacterPosition(player.character);
+    player.walked = physics.CharacterVelocity(player.character) * step;
+    player.previousCarried = player.carried;
+    player.carried += physics.CharacterCarry(player.character) * step;
     // A run a wall stops is no run (ADR-0192): the breath and the view go by the way the feet went, faster than a walk.
-    const glm::vec3 moved = player.feet - player.previousFeet;
+    const glm::vec3 moved = player.walked;
     player.running =
         player.running && glm::length(glm::vec2(moved.x, moved.z)) > movement.walkSpeed * kRunOverWalk * step;
     PlayMovementSounds(scene, entity, climbing, onGround);
@@ -1115,6 +1119,8 @@ void Teleport(scene::Scene& scene, ecs::Entity entity, const glm::vec3& eye) {
     Player& player = scene.World().Get<Player>(entity);
     player.feet = eye - math::kUp * player.eyeHeight;
     player.previousFeet = player.feet;
+    player.walked = glm::vec3(0.0f);
+    player.previousCarried = player.carried;
     player.verticalSpeed = 0.0f;
     scene.Physics().SetCharacterPosition(player.character, player.feet);
     // Its entity too, which moves with it only while it walks: in a cinematic, what follows the entity (the body
@@ -1594,7 +1600,8 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             UpdateUse(scene, entity, world.Get<Player>(entity), rules);
         }
     });
-    fixed.Add("Doors", [&scene, player](ecs::World& world, core::Seconds step) {
+    // Before the player and the dead, as all that moves with others against it.
+    scene.CarrierSystems().Add("Doors", [&scene, player](ecs::World& world, core::Seconds step) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity)) {
             UpdateDoors(scene, entity, world.Get<Player>(entity), ZombiePlaces(scene),
                         static_cast<float>(step.count()));
@@ -1847,7 +1854,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                                      .dead = state.dead},
                                     seconds);
         // Her noise: a shot, a run, a walk, less crouched.
-        const glm::vec3 moved = state.feet - state.previousFeet;
+        const glm::vec3 moved = state.walked;
         const bool walking = glm::dot(glm::vec2(moved.x, moved.z), glm::vec2(moved.x, moved.z)) > 1e-6f;
         house->noise = state.sinceShot < 0.5f ? 1.0f
                        : state.running        ? 0.6f
@@ -1892,7 +1899,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             const glm::vec2 look{state->yaw, state->pitch};
             const glm::vec2 turned = look - state->lastLook;
             state->lastLook = look;
-            const glm::vec3 walk = (state->feet - state->previousFeet) / std::max(seconds, 1e-4f);
+            const glm::vec3 walk = state->walked / std::max(seconds, 1e-4f);
             SwayFlashlight(state->torch, turned.x, turned.y, glm::length(glm::vec2(walk.x, walk.z)), seconds);
             if (state->flashlightOn) {
                 DrainFlashlight(state->torch, seconds, settings.flashlightBattery);

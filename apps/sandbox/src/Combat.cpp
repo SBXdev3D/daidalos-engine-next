@@ -234,6 +234,10 @@ struct Zombie {
     float previousYaw = 0.0f;
     glm::vec3 previousFeet{0.0f};
     glm::vec3 feet{0.0f};
+    /// As the player's (ADR-0217): how far it went by itself in the last fixed step, and how far floors carried it.
+    glm::vec3 walked{0.0f};
+    glm::vec3 carried{0.0f};
+    glm::vec3 previousCarried{0.0f};
     float verticalSpeed = 0.0f;
     float groanTime = 0.0f;
     /// Seconds left of the stagger of a wound, when it does not walk (ADR-0085).
@@ -452,6 +456,8 @@ void StopZombie(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter) {
     zombie.character = {};
     zombie.body = {};
     zombie.previousFeet = zombie.feet;
+    zombie.walked = glm::vec3(0.0f);
+    zombie.previousCarried = zombie.carried;
 }
 
 // Blood particles where a sac bursts, and where a shot finds one.
@@ -535,8 +541,9 @@ constexpr float kPoolSpreads = 12.0f;
 // without one, plays its die clip where it stands. Its weak points burst, what it carried lies where it fell, and
 // its death's sequence plays (ADR-0165).
 void Kill(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* arsenal) {
-    const glm::vec3 velocity =
-        zombie.character.IsNull() ? glm::vec3(0.0f) : scene.Physics().CharacterVelocity(zombie.character);
+    const glm::vec3 velocity = zombie.character.IsNull() ? glm::vec3(0.0f)
+                                                         : scene.Physics().CharacterVelocity(zombie.character) +
+                                                               scene.Physics().CharacterCarry(zombie.character);
     StopZombie(scene, zombie, hunter);
     const ParticleEffects* effects = nullptr;
     scene.World().Each<ParticleEffects>([&effects](ecs::Entity, const ParticleEffects& found) { effects = &found; });
@@ -1488,6 +1495,9 @@ void MoveZombie(physics::PhysicsWorld& physics, Zombie& zombie, glm::vec3 veloci
     physics.MoveCharacter(zombie.character, velocity, step);
     zombie.previousFeet = zombie.feet;
     zombie.feet = physics.CharacterPosition(zombie.character);
+    zombie.walked = physics.CharacterVelocity(zombie.character) * step;
+    zombie.previousCarried = zombie.carried;
+    zombie.carried += physics.CharacterCarry(zombie.character) * step;
 }
 
 /// Its head turns to who it sees or to what it heard, before its body does (ADR-0214).
@@ -1536,7 +1546,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
                                  .yaw = zombie.yaw,
                                  .health = zombie.health,
                                  .body = zombie.body,
-                                 .velocity = Flat(zombie.feet - zombie.previousFeet) / step,
+                                 .velocity = Flat(zombie.walked) / step,
                                  .radius = zombie.breed->radius,
                                  .height = zombie.breed->height,
                                  .turnSpeed = zombie.breed->turnSpeed};
@@ -1688,7 +1698,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
     }
     MoveZombie(physics, zombie, velocity, step);
 
-    const float moved = glm::length(Flat(zombie.feet - zombie.previousFeet)) / step;
+    const float moved = glm::length(Flat(zombie.walked)) / step;
     // Behind others, one that chases waits its turn; the rest go elsewhere in the end.
     const bool waits = stride.held && hunter.state != scene::HunterState::Chasing;
     scene::GiveUpWhenStuck(hunter, body(), walking || waits, moved, walking ? stride.speed : pace, step);
@@ -2449,7 +2459,10 @@ void PlaceZombies(scene::Scene& scene) {
     PlacePieces(scene);
     const float alpha = scene.FixedAlpha();
     scene.World().Each<Zombie, ecs::LocalTransform>(
-        [alpha](ecs::Entity /*entity*/, const Zombie& zombie, ecs::LocalTransform& transform) {
+        [alpha, &scene](ecs::Entity /*entity*/, const Zombie& zombie, ecs::LocalTransform& transform) {
+            if (auto* animator = scene.World().TryGet<animation::Animator>(zombie.model)) {
+                animator->SetCarried(glm::mix(zombie.previousCarried, zombie.carried, alpha));
+            }
             transform.translation = glm::mix(zombie.previousFeet, zombie.feet, alpha);
             const float turned = std::remainder(zombie.yaw - zombie.previousYaw, glm::two_pi<float>());
             transform.rotation = glm::angleAxis(zombie.previousYaw + (turned * alpha), math::kUp);

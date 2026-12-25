@@ -137,6 +137,9 @@ struct Body {
     std::shared_ptr<const animation::ClipSet> clips = Walker();
     glm::vec3 at{0.0f};
     float yaw = 0.0f;
+    /// The speed of the floor it is on, and how far that has carried it.
+    glm::vec3 ride{0.0f};
+    glm::vec3 carried{0.0f};
     /// The most a foot moved over the ground while it was down, in all, from where it was put.
     float slid = 0.0f;
     /// The most a foot went in a frame, and how often each was put down.
@@ -176,6 +179,11 @@ struct Body {
         for (int frame = 0; frame < static_cast<int>(seconds / kFrame); ++frame) {
             yaw += turning * kFrame;
             at += glm::vec3(-std::sin(yaw), 0.0f, -std::cos(yaw)) * speed * kFrame;
+            if (ride != glm::vec3(0.0f)) {
+                at += ride * kFrame;
+                carried += ride * kFrame;
+                Animator().SetCarried(carried);
+            }
             if (probe) {
                 at.y = probe(at + glm::vec3(0.0f, 5.0f, 0.0f), 10.0f)->height;
             }
@@ -189,7 +197,7 @@ struct Body {
             }
             for (std::size_t side = 0; side < 2; ++side) {
                 const Footwork::Print print = Animator().Feet()->Prints()[side];
-                glm::vec3 ball = Ball(side);
+                glm::vec3 ball = Ball(side) - carried;
                 ball.y = 0.0f;
                 if (print.down && !last[side].down) {
                     put[side] = ball;
@@ -270,6 +278,23 @@ TEST(FootworkTest, FeetStandStillInACurve) {
     body.Go(1.0f, 0.9f, 6.0f, "walk");
     body.Go(1.0f, -0.9f, 6.0f, "walk");
     EXPECT_LT(body.slid, 0.02f);
+}
+
+TEST(FootworkTest, FeetStandStillOnAFloorThatMoves) {
+    // As on a floor that does not: the same steps, and the legs as they were.
+    Body still;
+    Body carried;
+    carried.ride = {1.0f, 1.5f, 0.5f};
+    for (Body* body : {&still, &carried}) {
+        body->Go(0.0f, 0.0f, 1.0f, "wait");
+        body->Go(0.8f, 0.3f, 4.0f, "walk");
+        body->Go(0.0f, 0.0f, 1.0f, "wait");
+        EXPECT_LT(body->slid, 0.02f);
+    }
+    EXPECT_EQ(carried.steps, still.steps);
+    for (std::size_t side = 0; side < 2; ++side) {
+        EXPECT_LT(glm::distance(carried.Ball(side) - carried.carried, still.Ball(side)), 0.01f);
+    }
 }
 
 TEST(FootworkTest, StoppingBringsTheFeetTogetherByStepping) {

@@ -191,7 +191,7 @@ void StepBody(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     sandbox::Player& player = world.Get<sandbox::Player>(playerEntity);
     Eyes& eyes = world.Get<Eyes>(playerEntity);
     const bool grounded = scene.Physics().IsOnGround(player.character);
-    const glm::vec3 moved = player.feet - player.previousFeet;
+    const glm::vec3 moved = player.walked;
     eyes.velocity = moved / std::max(step, 1e-4f);
 
     // The speed of the fall as it ended, which the game has set to nothing by now; and a jump as it starts.

@@ -300,6 +300,26 @@ Footwork::Gait Footwork::GaitOf(const Clip* clip) const {
     return std::ranges::find(m_stands, clip->name) != m_stands.end() ? Gait::Standing : Gait::Free;
 }
 
+void Footwork::SetCarried(const glm::vec3& carried) {
+    const glm::vec3 by = carried - std::exchange(m_carried, carried);
+    if (by == glm::vec3(0.0f)) {
+        return;
+    }
+    // All that is remembered of the world goes with the floor.
+    m_place[3] += glm::vec4(by, 0.0f);
+    m_base += by.y;
+    m_rise += by.y;
+    for (Foot& foot : m_feet) {
+        foot.place += by;
+        foot.from += by.y;
+        foot.ground += by.y;
+        foot.height += by.y;
+        if (foot.goal.has_value()) {
+            *foot.goal += by;
+        }
+    }
+}
+
 void Footwork::Follow(const glm::mat4& modelToWorld, float delta, Gait gait) {
     const glm::vec3 way = glm::vec3(modelToWorld * glm::vec4(m_walk.forward, 0.0f));
     const float yaw = std::atan2(-way.x, -way.z);

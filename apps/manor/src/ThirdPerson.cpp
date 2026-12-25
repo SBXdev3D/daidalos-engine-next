@@ -67,6 +67,7 @@ struct Body {
     /// Meters from the head to the camera, which walls shorten at once and which grows back slowly.
     float arm = kArmLength;
     glm::vec3 lastFeet{0.0f};
+    glm::vec3 lastCarried{0.0f};
     bool started = false;
     bool crouched = false;
     bool dead = false;
@@ -128,8 +129,10 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     const physics::BodyId self = physics.CharacterBody(player.character);
     const glm::vec3 eye = world.Get<ecs::LocalTransform>(playerEntity).translation;
     const glm::vec3 feet = eye - (math::kUp * player.eyeHeight);
+    const glm::vec3 carried = glm::mix(player.previousCarried, player.carried, scene.FixedAlpha());
     if (!body.started) {
         body.lastFeet = feet;
+        body.lastCarried = carried;
         body.yaw = player.yaw;
         body.started = true;
     }
@@ -159,8 +162,9 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     player.showCrosshair = false;
 
     // Facing where it goes, turning fast but not at once, or the view while aiming and turning round; speed from what
-    // the capsule moved.
-    const glm::vec3 moved = (feet - body.lastFeet) / delta;
+    // the capsule moved, less what a floor carried it (ADR-0217).
+    const glm::vec3 moved = (feet - body.lastFeet - (carried - body.lastCarried)) / delta;
+    body.lastCarried = carried;
     const float speed = glm::length(glm::vec2(moved.x, moved.z));
     body.speed = glm::mix(body.speed, speed, 1.0f - std::exp(-10.0f * delta));
     if (body.quickTurn > 0.0f) {
@@ -223,6 +227,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     // Its feet are set on the steps by the engine (ADR-0215).
     if (animator != nullptr) {
         animator->SetGrounded(!player.dead);
+        animator->SetCarried(carried);
     }
 
     auto& model = world.Get<ecs::LocalTransform>(body.model);

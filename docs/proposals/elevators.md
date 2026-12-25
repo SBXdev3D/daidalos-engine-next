@@ -23,6 +23,8 @@ Four steps, each one branch, one pull request and one ADR, stacked.
 
 ### 37.1 Floors that carry
 
+*Done (ADR-0217).*
+
 In `engine/physics`, for every game, whatever moves under a body:
 
 - **Characters ride:** standing on a kinematic body, a character moves with the ground's velocity (Jolt's ground velocity, from the body's linear and angular velocity at the point she stands on), plus her own walking. On every character, so the player and the dead alike.

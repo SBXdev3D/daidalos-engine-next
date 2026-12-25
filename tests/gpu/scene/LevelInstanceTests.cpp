@@ -10,6 +10,7 @@
 #include <daidalos/scene/SaveGame.hpp>
 #include <daidalos/scene/Scene.hpp>
 
+#include <glm/geometric.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -584,4 +585,37 @@ TEST_F(LevelInstanceTest, AStateNamesWhatMovedAndNothingElse) {
     float& x = world.Get<ecs::LocalTransform>(hand).translation.x;
     x = std::nextafter(x, 1.0f);
     EXPECT_EQ(changed(), std::vector<std::string>{"Moved"});
+}
+
+TEST_F(LevelInstanceTest, WhatCarriesMovesBeforeWhoIsOnIt) {
+    // A floor moved by a carrier system, and one who stands on it, moved by a fixed system (ADR-0217).
+    physics::PhysicsWorld& physics = m_scene->Physics();
+    ecs::World& world = m_scene->World();
+    const ecs::Entity floor = world.Create();
+    world.Add<ecs::LocalTransform>(floor);
+    core::Result<physics::BodyId> body = physics.AddKinematicBox({2.0f, 0.1f, 2.0f}, {0.0f, -0.1f, 0.0f});
+    ASSERT_TRUE(body.has_value());
+    world.Add<scene::KinematicBody>(floor, *body);
+    const physics::CharacterHandle rider = physics.AddCharacter({}, {0.0f, 0.01f, 0.0f});
+    glm::vec3 speed(0.0f);
+    m_scene->FixedSystems().Add("Rider", [&](ecs::World& /*world*/, core::Seconds step) {
+        const float fall = physics.IsOnGround(rider) ? 0.0f : -1.0f;
+        physics.MoveCharacter(rider, {0.0f, fall, 0.0f}, static_cast<float>(step.count()));
+    });
+    m_scene->CarrierSystems().Add("Floor", [&](ecs::World& systemWorld, core::Seconds step) {
+        speed += glm::vec3(1.0f, -1.0f, 0.0f) * static_cast<float>(step.count());
+        systemWorld.Get<ecs::LocalTransform>(floor).translation += speed * static_cast<float>(step.count());
+    });
+    m_scene->RunFixedStep(core::Seconds(1.0 / 60.0));
+    m_scene->RunFixedStep(core::Seconds(1.0 / 60.0));
+    ASSERT_TRUE(physics.IsOnGround(rider));
+    const auto over = [&] {
+        return physics.CharacterPosition(rider) - world.Get<ecs::LocalTransform>(floor).translation;
+    };
+    const glm::vec3 from = over();
+    for (int step = 0; step < 90; ++step) {
+        m_scene->RunFixedStep(core::Seconds(1.0 / 60.0));
+        EXPECT_LT(glm::distance(over(), from), 0.002f) << step;
+    }
+    EXPECT_GT(world.Get<ecs::LocalTransform>(floor).translation.x, 1.0f);
 }

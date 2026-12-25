@@ -513,6 +513,12 @@ void Animator::Advance(float delta) {
     }
 }
 
+void Animator::SetCarried(const glm::vec3& carried) {
+    if (m_footwork.has_value()) {
+        m_footwork->SetCarried(carried);
+    }
+}
+
 void Animator::SetGrounded(bool grounded) {
     if (m_footwork.has_value()) {
         m_footwork->SetGrounded(grounded);

@@ -173,6 +173,9 @@ public:
     /// Writes the pose into the targets the layers, IK and look-at move. Targets that are gone are skipped.
     /// modelToWorld places the model's space, for the targets of IK and look-at.
     void Apply(ecs::World& world, const glm::mat4& modelToWorld = glm::mat4(1.0f), const GroundProbe& probe = {});
+    /// How far floors have carried its body, in the world, since any one time, as it is drawn now: its feet stay where
+    /// they stand on a floor that moves, and it does not walk for being carried (ADR-0217).
+    void SetCarried(const glm::vec3& carried);
     /// Whether its feet are set on the ground (ADR-0215): not while it falls, leaps or lies.
     void SetGrounded(bool grounded);
 
