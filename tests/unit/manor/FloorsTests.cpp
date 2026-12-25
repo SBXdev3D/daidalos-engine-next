@@ -5,6 +5,8 @@
 #include <daidalos/core/Result.hpp>
 #include <daidalos/scene/Level.hpp>
 
+#include <glm/common.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -26,10 +28,13 @@ bool AreLooseBoards(const scene::LevelEntity& entity) {
     return entity.game.has_value() && entity.game->kind == "creak";
 }
 
-/// Whether a box's floor plan, turned with its entity by quarters at most, holds a point.
+/// Whether a point is under or over a box, however it is turned or tipped: in the level's own axes, what it spans.
 bool Holds(const math::Transform& transform, const glm::vec3& size, const glm::vec3& point) {
-    const glm::vec3 inside = glm::inverse(transform.rotation) * (point - transform.translation);
-    return std::abs(inside.x) <= size.x * 0.5f && std::abs(inside.z) <= size.z * 0.5f;
+    const glm::mat3 turn = glm::mat3_cast(transform.rotation);
+    const glm::vec3 half = size * 0.5f;
+    const glm::vec3 spans = (glm::abs(turn[0]) * half.x) + (glm::abs(turn[1]) * half.y) + (glm::abs(turn[2]) * half.z);
+    const glm::vec3 apart = glm::abs(point - transform.translation);
+    return apart.x <= spans.x && apart.z <= spans.z;
 }
 
 } // namespace
