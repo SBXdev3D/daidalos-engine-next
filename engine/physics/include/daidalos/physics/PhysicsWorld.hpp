@@ -36,6 +36,13 @@ struct JointTag;
 /// A joint between two bodies, or a body and the world (ADR-0126). The default value is no joint.
 using JointHandle = core::Handle<JointTag>;
 
+/// Where a kinematic body is to go.
+struct KinematicMove {
+    BodyId body;
+    glm::vec3 position{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+};
+
 struct RayHit {
     glm::vec3 position{0.0f};
     glm::vec3 normal{0.0f};
@@ -271,6 +278,17 @@ public:
     /// and the transform's scale is ignored.
     [[nodiscard]] core::Result<BodyId> AddKinematicBox(const glm::vec3& halfExtents, const glm::vec3& center = {},
                                                        const math::Transform& transform = {});
+
+    /// The same made of triangles, in its own frame (ADR-0218): the floor and the walls of a lift.
+    [[nodiscard]] core::Result<BodyId> AddKinematicMesh(std::span<const glm::vec3> positions,
+                                                        std::span<const std::uint32_t> indices,
+                                                        const math::Transform& transform = {},
+                                                        const BodyMaterial& material = {0.6f, 0.0f, 0.0f, 0.0f});
+
+    /// What would be crushed if these kinematic bodies went there together, a step's way: the first character or loose
+    /// object they would push that has no room to give way, against the level, another kinematic body, or something
+    /// else that has none (ADR-0218). None if they can go: what only gets pushed along, or rides, is not in the way.
+    [[nodiscard]] BodyId Crushed(std::span<const KinematicMove> moves) const;
 
     /// A box that falls, slides, tumbles and can be pushed (ADR-0073): mass in kilograms, half extents in meters,
     /// around a center in its own frame.

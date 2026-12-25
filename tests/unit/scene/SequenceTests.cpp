@@ -324,3 +324,22 @@ TEST(SequenceTest, EverySequenceOfTheAssetsParses) {
     }
     EXPECT_GE(count, 6U);
 }
+
+TEST(SequenceTest, ARideSendsAMoverOrHaltsIt) {
+    const core::Result<scene::Sequence> sequence = scene::ParseSequence(
+        R"({"cues": [{"at": 0, "ride": {"entity": "lift", "stop": 2}}, {"at": 4, "ride": {"entity": "lift", "halt": true}}]})");
+    ASSERT_TRUE(sequence.has_value()) << core::Format(sequence.error());
+    EXPECT_EQ(sequence->cues[0].kind, scene::Cue::Kind::Ride);
+    EXPECT_EQ(sequence->cues[0].name, "lift");
+    EXPECT_EQ(sequence->cues[0].stop, 2U);
+    EXPECT_TRUE(sequence->cues[0].on);
+    EXPECT_FALSE(sequence->cues[1].on);
+    const core::Result<scene::Sequence> again = scene::ParseSequence(scene::WriteSequence(*sequence));
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(*again, *sequence);
+    for (const char* wrong : {R"({"entity": "lift"})", R"({"entity": "lift", "stop": 1.5})", R"({"stop": 1})",
+                              R"({"entity": "lift", "stop": 1, "halt": true})", R"({"entity": "lift", "stop": -2})"}) {
+        EXPECT_FALSE(scene::ParseSequence(std::string(R"({"cues": [{"at": 0, "ride": )") + wrong + "}]}").has_value())
+            << wrong;
+    }
+}

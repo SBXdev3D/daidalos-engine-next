@@ -314,6 +314,21 @@ bool SequencePanel::DrawCue(scene::Cue& cue, const Context& context) {
         changed |= ImGui::DragFloat3("Velocity (m/s)", &cue.vector.x, 0.05f);
         ImGui::TextDisabled("Falls as a ragdoll, from the .ragdoll.json beside its model");
         break;
+    case scene::Cue::Kind::Ride: {
+        changed |= EntityField("Mover", cue.name, context);
+        bool halt = !cue.on;
+        if (ImGui::Checkbox("Halt where it is", &halt)) {
+            cue.on = !halt;
+            changed = true;
+        }
+        int stop = static_cast<int>(cue.stop);
+        if (cue.on && ImGui::DragInt("Stop", &stop, 0.1f, 0, 64)) {
+            cue.stop = static_cast<std::uint32_t>(std::max(stop, 0));
+            changed = true;
+        }
+        ImGui::TextDisabled("Stop 0 is where the level puts it");
+        break;
+    }
     case scene::Cue::Kind::Break:
     case scene::Cue::Kind::Motor: {
         changed |= EntityField("Loose object", cue.name, context);

@@ -577,3 +577,29 @@ TEST(LevelFileTest, ANumberTooLargeForTheEngineIsRefused) {
     ASSERT_FALSE(refused.has_value());
     EXPECT_NE(refused.error().message.find("out of range"), std::string::npos) << refused.error().message;
 }
+
+TEST(LevelFileTest, AMoverComesBackAsItWent) {
+    scene::Level level;
+    scene::LevelEntity lift{.id = 1, .name = "lift"};
+    lift.mover = scene::Mover{
+        .stops = {{.offset = {0.0f, 3.0f, 0.0f}}, {.offset = {0.0f, 3.0f, 0.0f}, .turn = {0.0f, 0.0f, 1.0f, 0.0f}}},
+        .speed = 0.8f,
+        .wait = 5.0f,
+        .cycle = true};
+    level.entities = {lift};
+    const std::string text = scene::WriteLevel(level);
+    const core::Result<scene::Level> read = scene::ParseLevel(text);
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(*read, level);
+    EXPECT_EQ(scene::WriteLevel(*read), text);
+    for (const char* wrong : {R"({"speed": 0})", R"({"acceleration": -1})", R"({"wait": -1})", R"({"stops": 3})",
+                              R"({"stops": [{"ofset": [0, 1, 0]}]})", R"({"stops": [{"turn": [0, 0, 0, 0]}]})"}) {
+        const std::string file =
+            std::string(R"({"format": "daidalos-level", "version": 1, "entities": [{"id": 1, "mover": )") + wrong +
+            "}]}";
+        const core::Result<scene::Level> refused = scene::ParseLevel(file);
+        ASSERT_FALSE(refused.has_value()) << wrong;
+        EXPECT_NE(core::Format(refused.error()).find("entities[0].mover"), std::string::npos)
+            << core::Format(refused.error());
+    }
+}

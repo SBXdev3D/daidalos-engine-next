@@ -124,7 +124,16 @@ void Scene::RunFixedStep(core::Seconds step) {
         return;
     }
     const auto seconds = static_cast<float>(step.count());
+    m_world.Each<BetweenSteps, ecs::LocalTransform>(
+        [](ecs::Entity, BetweenSteps& between, const ecs::LocalTransform& transform) { between.before = transform; });
     // What carries first, then who is on it, then the simulation (ADR-0217).
+    if (!m_physicsPaused) {
+        UpdateMovers(m_world, m_physics, seconds, m_moverEvents);
+        if (m_moverEvents.size() > kMaxMoverEvents) {
+            m_moverEvents.erase(m_moverEvents.begin(),
+                                m_moverEvents.end() - static_cast<std::ptrdiff_t>(kMaxMoverEvents));
+        }
+    }
     m_carrierSystems.Run(m_world, step);
     if (!m_physicsPaused) {
         SyncKinematicBodies(m_world, m_physics, seconds);
@@ -142,6 +151,8 @@ void Scene::RunFixedStep(core::Seconds step) {
             transform.translation = m_physics.BodyPosition(body.body);
             transform.rotation = m_physics.BodyRotation(body.body);
         });
+    m_world.Each<BetweenSteps, ecs::LocalTransform>(
+        [](ecs::Entity, BetweenSteps& between, const ecs::LocalTransform& transform) { between.after = transform; });
     // And bones where their ragdolls' parts are (ADR-0130).
     UpdateRagdolls(m_world, m_physics, seconds);
     // What they hit, roll and scrape along is heard, and heavy landings raise dust (ADR-0125).
@@ -249,6 +260,27 @@ void Scene::ReloadChangedParticleEffects() {
     }
 }
 
+void Scene::PlaceForDrawing() {
+    std::vector<std::pair<ecs::Entity, math::Transform>> moved;
+    if (!m_physicsPaused) {
+        m_world.Each<BetweenSteps, ecs::LocalTransform>(
+            [&](ecs::Entity entity, const BetweenSteps& between, ecs::LocalTransform& transform) {
+                math::Transform& now = transform;
+                // Unless something else has put it elsewhere since, as a loaded game.
+                if (between.before == between.after || !(now == between.after)) {
+                    return;
+                }
+                moved.emplace_back(entity, now);
+                now.translation = glm::mix(between.before.translation, between.after.translation, m_fixedAlpha);
+                now.rotation = glm::slerp(between.before.rotation, between.after.rotation, m_fixedAlpha);
+            });
+    }
+    ecs::PropagateTransforms(m_world);
+    for (const auto& [entity, transform] : moved) {
+        static_cast<math::Transform&>(m_world.Get<ecs::LocalTransform>(entity)) = transform;
+    }
+}
+
 void Scene::Extract(renderer::SceneView& view) {
     DAI_PROFILE_SCOPE("scene::Extract");
 #if DAI_DEV_TOOLS
@@ -259,7 +291,7 @@ void Scene::Extract(renderer::SceneView& view) {
         ReloadChangedParticleEffects();
     }
 #endif
-    ecs::PropagateTransforms(m_world);
+    PlaceForDrawing();
     AnimateLights(m_world, m_lightClock, m_power);
     {
         // Cloths hang from where their entities are now, and move by the frame's time (ADR-0186): held still, as
@@ -334,6 +366,7 @@ void Scene::Extract(renderer::SceneView& view) {
     UpdateLightning(m_world, m_frameDelta, view, emission, m_thunder);
 
     SyncSoundEmitters(m_world, m_sounds);
+    SyncMovingAcoustics(m_world, m_sounds);
     if (view.camera.has_value()) {
         const glm::mat4 camera = glm::inverse(view.camera->view);
         m_sounds.SetListener(glm::vec3(camera[3]), glm::normalize(-glm::vec3(camera[2])),
@@ -576,6 +609,19 @@ void Scene::RunCue(const Cue& cue) {
     case Cue::Kind::Event:
         m_events.push_back(cue.name);
         break;
+    case Cue::Kind::Ride: {
+        // Among movers only, as below (ADR-0218).
+        ecs::Entity mover;
+        m_world.Each<NodeName, Mover>([&](ecs::Entity named, const NodeName& node, const Mover&) {
+            if (mover.IsNull() && node.value == cue.name) {
+                mover = named;
+            }
+        });
+        if (!(cue.on ? SendMover(m_world, mover, cue.stop) : HaltMover(m_world, mover))) {
+            DAI_LOG_WARNING(kModule, "Sequence: '{}' is no mover, or has no stop {}", cue.name, cue.stop);
+        }
+        break;
+    }
     case Cue::Kind::Subtitle:
         ShowCaption({.text = cue.caption, .speaker = cue.name, .seconds = cue.seconds});
         break;

@@ -256,6 +256,24 @@ core::Result<Cue> ReadCue(std::string_view sequence, simdjson::dom::object cueOb
         cue.kind = Cue::Kind::Release;
         DAI_TRY(reader.Only({"entity"}));
         DAI_TRY(reader.Text("entity", cue.name, true));
+    } else if (kind == "ride") {
+        // ADR-0218.
+        cue.kind = Cue::Kind::Ride;
+        DAI_TRY(reader.Only({"entity", "stop", "halt"}));
+        DAI_TRY(reader.Text("entity", cue.name, true));
+        float stop = -1.0f;
+        bool halt = false;
+        DAI_TRY(reader.Number("stop", stop));
+        DAI_TRY(reader.Flag("halt", halt));
+        if (halt == (stop != -1.0f)) {
+            return reader.Invalid("stop", "must say where it goes, unless \"halt\" is true");
+        }
+        if (!halt && (stop < 0.0f || stop > 1e6f || stop != std::floor(stop))) {
+            return reader.Invalid("stop",
+                                  "must be the place of a stop in the mover's list, 0 where it stands at first");
+        }
+        cue.on = !halt;
+        cue.stop = halt ? 0 : static_cast<std::uint32_t>(stop);
     } else if (kind == "break" || kind == "motor") {
         const bool motor = kind == "motor";
         cue.kind = motor ? Cue::Kind::Motor : Cue::Kind::Break;
@@ -413,6 +431,8 @@ std::string_view CueKindName(Cue::Kind kind) {
         return "shot";
     case Cue::Kind::Ragdoll:
         return "ragdoll";
+    case Cue::Kind::Ride:
+        return "ride";
     }
     return "event";
 }
@@ -502,6 +522,14 @@ std::string WriteSequence(const Sequence& sequence) {
             break;
         case Cue::Kind::Release:
             body.emplace("entity", text(cue->name));
+            break;
+        case Cue::Kind::Ride:
+            body.emplace("entity", text(cue->name));
+            if (cue->on) {
+                body.emplace("stop", Json{static_cast<double>(cue->stop)});
+            } else {
+                body.emplace("halt", Json{true});
+            }
             break;
         case Cue::Kind::Ragdoll:
             body.emplace("entity", text(cue->name));

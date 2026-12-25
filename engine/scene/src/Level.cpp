@@ -11,6 +11,7 @@
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Cloths.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/Movers.hpp>
 #include <daidalos/scene/Scene.hpp>
 
 #include <glm/trigonometric.hpp>
@@ -89,14 +90,11 @@ void LevelInstance::Place(const LevelEntity& entity, ecs::Entity holder) {
     std::vector<std::string> chain = m_chain;
     chain.push_back(path);
     std::unique_ptr<LevelInstance> placed(new LevelInstance(*m_scene, path, std::move(chain)));
-    ecs::World& world = m_scene->World();
+    placed->m_holder = holder;
     // This copy's own changes to the prefab (ADR-0113).
     const Level parts = entity.overrides.empty() ? **prefab : ApplyOverrides(**prefab, entity.overrides);
     for (const LevelEntity* part : CreationOrder(parts)) {
         placed->Make(*part);
-        if (part->parent == 0) {
-            [[maybe_unused]] const core::Result<void> attached = world.SetParent(placed->Find(part->id), holder);
-        }
     }
     placed->Link(parts);
     m_prefabs[entity.id] = std::move(placed);
@@ -284,6 +282,9 @@ LevelSync LevelInstance::Sync(const Level& from, const Level& to) {
             if (moved == *entity) {
                 // Only the transform: move what is there.
                 static_cast<math::Transform&>(world.Get<ecs::LocalTransform>(existing)) = entity->transform;
+                if (MoverState* mover = world.TryGet<MoverState>(existing)) {
+                    *mover = MoverState{.home = entity->transform};
+                }
                 ++sync.moved;
                 continue;
             }
@@ -344,6 +345,11 @@ void LevelInstance::Make(const LevelEntity& entity) {
         if (const ecs::Entity parent = Find(entity.parent); !parent.IsNull()) {
             [[maybe_unused]] const core::Result<void> attached = world.SetParent(created, parent);
         }
+    } else if (!m_holder.IsNull()) {
+        [[maybe_unused]] const core::Result<void> attached = world.SetParent(created, m_holder);
+    }
+    if (entity.mover) {
+        AddMover(world, created, *entity.mover);
     }
     for (const ecs::Entity child : children) {
         [[maybe_unused]] const core::Result<void> attached = world.SetParent(child, created);
@@ -453,7 +459,22 @@ void LevelInstance::Make(const LevelEntity& entity) {
         bodyMaterial.friction = entity.body->friction.value_or(bodyMaterial.friction);
         bodyMaterial.restitution = entity.body->restitution.value_or(bodyMaterial.restitution);
     }
-    if (entity.body && entity.body->mass <= 0.0f) {
+    if (entity.body && entity.body->mass <= 0.0f && !MoverOf(world, created).IsNull()) {
+        // On a mover, the box goes with it (ADR-0218).
+        std::array<glm::vec3, 8> corners{};
+        for (std::size_t corner = 0; corner < corners.size(); ++corner) {
+            const glm::vec3 sign((corner & 1) != 0 ? 0.5f : -0.5f, (corner & 2) != 0 ? 0.5f : -0.5f,
+                                 (corner & 4) != 0 ? 0.5f : -0.5f);
+            corners[corner] = entity.body->center + (sign * entity.body->size);
+        }
+        if (const core::Result<void> carried =
+                AddCarriedMesh(world, m_scene->Physics(), created, corners, kBoxIndices, bodySurface);
+            carried) {
+            world.Add<Body>(created, *entity.body);
+        } else {
+            DAI_LOG_WARNING(kModule, "Level entity {} '{}': {}", entity.id, entity.name, core::Format(carried.error()));
+        }
+    } else if (entity.body && entity.body->mass <= 0.0f) {
         // A static box (ADR-0083), where the entity is in the world, parents included.
         glm::mat4 placement = math::ToMatrix(entity.transform);
         for (ecs::Entity above = world.Parent(created); !above.IsNull(); above = world.Parent(above)) {
@@ -518,6 +539,9 @@ void LevelInstance::Make(const LevelEntity& entity) {
         if (body) {
             world.Add<Body>(created, *entity.body);
             world.Add<RigidBody>(created, *body, bodySurface);
+            if (!world.Has<BetweenSteps>(created)) {
+                world.Add<BetweenSteps>(created, BetweenSteps{entity.transform, entity.transform});
+            }
         } else {
             DAI_LOG_WARNING(kModule, "Level entity {} '{}': {}", entity.id, entity.name, core::Format(body.error()));
         }
@@ -786,6 +810,9 @@ void LevelInstance::Destroy(std::uint64_t id) {
         stack.pop_back();
         if (const RigidBody* body = world.TryGet<RigidBody>(current)) {
             m_scene->Physics().RemoveBody(body->body);
+        }
+        if (const KinematicBody* body = world.TryGet<KinematicBody>(current)) {
+            m_scene->Physics().RemoveBody(body->id);
         }
         if (const StaticBox* box = world.TryGet<StaticBox>(current)) {
             m_scene->Physics().RemoveBody(box->body);

@@ -16,6 +16,7 @@
 #include <daidalos/renderer/SceneView.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Bodies.hpp>
+#include <daidalos/scene/Movers.hpp>
 #include <daidalos/scene/Perception.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
 #include <daidalos/scene/Sequence.hpp>
@@ -70,7 +71,8 @@ public:
     [[nodiscard]] navigation::Crowd* Walkers() { return m_walkers.has_value() ? &*m_walkers : nullptr; }
     [[nodiscard]] audio::SoundWorld& Sounds() { return m_sounds; }
 
-    /// Runs first on every fixed step, for what moves with others on it or against it: floors, lifts, doors. The
+    /// Runs first on every fixed step, after the movers (ADR-0218), for what moves with others on it or against it, as
+    /// doors. The
     /// kinematic bodies then get the places they are at after the step, and the characters that the fixed systems move
     /// go with what carries them in the same step (ADR-0217).
     [[nodiscard]] ecs::Schedule& CarrierSystems() { return m_carrierSystems; }
@@ -153,6 +155,9 @@ public:
     [[nodiscard]] std::size_t PlayingSequences() const { return m_sequences.size(); }
     /// The names of the event cues played since the last call, for the game's code.
     [[nodiscard]] std::vector<std::string> TakeEvents() { return std::exchange(m_events, {}); }
+    /// What the movers did since the last call (ADR-0218), the last kMaxMoverEvents of it.
+    [[nodiscard]] std::vector<MoverEvent> TakeMoverEvents() { return std::exchange(m_moverEvents, {}); }
+    static constexpr std::size_t kMaxMoverEvents = 64;
     /// A shot cue played (ADR-0129): the game fires it, from a point toward a point of a loose object, with a
     /// weapon it knows by name.
     struct CueShot {
@@ -275,6 +280,8 @@ private:
     void UpdateTriggers();
     void RunSequences();
     void RunCue(const Cue& cue);
+    /// The world transforms, with what fixed steps move drawn between the last two (BetweenSteps).
+    void PlaceForDrawing();
     [[nodiscard]] ecs::Entity Named(std::string_view name);
     std::filesystem::path m_assetRoot;
     std::vector<PlayingSequence> m_sequences;
@@ -290,6 +297,7 @@ private:
     std::vector<Caption> m_captions;
     std::vector<std::string> m_events;
     std::vector<CueShot> m_shots;
+    std::vector<MoverEvent> m_moverEvents;
     audio::SoundWorld m_sounds;
     PhysicsFeedback m_feedback;
     ecs::Schedule m_carrierSystems;

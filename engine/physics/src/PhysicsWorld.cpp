@@ -384,6 +384,42 @@ private:
     std::unordered_map<std::uint32_t, JPH::Vec3> m_surfaces;
 };
 
+/// How much something must come at another to push it, as the cosine between its way and theirs.
+constexpr float kPushes = 0.5f;
+/// How far a character is kept from what it touches, and a little more; and what a body at rest may sink.
+constexpr float kCharacterGap = 0.025f;
+constexpr float kBodyGap = 0.002f;
+
+/// What can be pushed: loose objects, and the bodies that follow characters. Jolt does not test triangles against
+/// triangles, so the level must not be asked about a lift's.
+class GivesWay final : public JPH::BodyFilter {
+public:
+    explicit GivesWay(const JPH::BodyFilter& others) : m_others(&others) {}
+    [[nodiscard]] bool ShouldCollide(const JPH::BodyID& body) const override { return m_others->ShouldCollide(body); }
+    [[nodiscard]] bool ShouldCollideLocked(const JPH::Body& body) const override {
+        return body.IsDynamic() || body.GetObjectLayer() == kCharacterLayer;
+    }
+
+private:
+    const JPH::BodyFilter* m_others;
+};
+
+/// A filter's bodies, less one.
+class OthersThan final : public JPH::BodyFilter {
+public:
+    OthersThan(const JPH::BodyFilter& others, JPH::BodyID body) : m_others(&others), m_body(body) {}
+    [[nodiscard]] bool ShouldCollide(const JPH::BodyID& body) const override {
+        return body != m_body && m_others->ShouldCollide(body);
+    }
+    [[nodiscard]] bool ShouldCollideLocked(const JPH::Body& body) const override {
+        return m_others->ShouldCollideLocked(body);
+    }
+
+private:
+    const JPH::BodyFilter* m_others;
+    JPH::BodyID m_body;
+};
+
 /// What is left of the velocity that carries someone through the air, once something in the way took some of theirs:
 /// a wall what goes into it, a ceiling or a floor what goes up or down.
 glm::vec3 LeftOfCarry(glm::vec3 carry, const glm::vec3& lost) {
@@ -454,6 +490,39 @@ struct PhysicsWorld::State {
         }
         controller.UpdateGroundVelocity();
         return ToGlm(controller.GetGroundVelocity());
+    }
+
+    [[nodiscard]] core::Result<BodyId> AddMesh(std::span<const glm::vec3> positions,
+                                               std::span<const std::uint32_t> indices, const math::Transform& transform,
+                                               const BodyMaterial& material, bool kinematic);
+
+    /// Whether a body can go this far along a unit direction before the level or a kinematic body stops it, or another
+    /// that cannot go on itself.
+    [[nodiscard]] bool HasRoom(JPH::BodyID body, JPH::Vec3 direction, float distance, const JPH::BodyFilter& others,
+                               int depth) const {
+        const JPH::BodyInterface& bodies = system.GetBodyInterface();
+        const JPH::RefConst<JPH::Shape> shape = bodies.GetShape(body);
+        const JPH::RShapeCast cast(shape, JPH::Vec3::sOne(), bodies.GetCenterOfMassTransform(body),
+                                   direction * distance);
+        JPH::ShapeCastSettings settings;
+        settings.mReturnDeepestPoint = true;
+        const OthersThan filter(others, body);
+        JPH::AllHitCollisionCollector<JPH::CastShapeCollector> hits;
+        system.GetNarrowPhaseQuery().CastShape(cast, settings, JPH::RVec3::sZero(), hits, {}, {}, filter);
+        for (const JPH::ShapeCastResult& hit : hits.mHits) {
+            // The floor it slides on and the wall beside it do not stop it.
+            if (hit.mPenetrationAxis.NormalizedOr(JPH::Vec3::sZero()).Dot(direction) <= kPushes) {
+                continue;
+            }
+            const bool gives = bodies.GetObjectLayer(hit.mBodyID2) == kCharacterLayer ||
+                               bodies.GetMotionType(hit.mBodyID2) == JPH::EMotionType::Dynamic;
+            // A pile is followed a few things deep, and then taken for a wall.
+            if (!gives || depth >= 3 ||
+                !HasRoom(hit.mBodyID2, direction, distance * (1.0f - hit.mFraction), filter, depth + 1)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// Lets a character down with the floor that sinks under it, to where the floor will be after the step, unless
@@ -564,7 +633,20 @@ PhysicsWorld::~PhysicsWorld() {
 core::Result<BodyId> PhysicsWorld::AddStaticMesh(std::span<const glm::vec3> positions,
                                                  std::span<const std::uint32_t> indices,
                                                  const math::Transform& transform, const BodyMaterial& material) {
-    DAI_PROFILE_SCOPE("physics::AddStaticMesh");
+    return m_state->AddMesh(positions, indices, transform, material, false);
+}
+
+core::Result<BodyId> PhysicsWorld::AddKinematicMesh(std::span<const glm::vec3> positions,
+                                                    std::span<const std::uint32_t> indices,
+                                                    const math::Transform& transform, const BodyMaterial& material) {
+    return m_state->AddMesh(positions, indices, transform, material, true);
+}
+
+core::Result<BodyId> PhysicsWorld::State::AddMesh(std::span<const glm::vec3> positions,
+                                                  std::span<const std::uint32_t> indices,
+                                                  const math::Transform& transform, const BodyMaterial& material,
+                                                  bool kinematic) {
+    DAI_PROFILE_SCOPE("physics::AddMesh");
     JPH::VertexList vertices;
     vertices.reserve(positions.size());
     for (const glm::vec3& position : positions) {
@@ -582,14 +664,63 @@ core::Result<BodyId> PhysicsWorld::AddStaticMesh(std::span<const glm::vec3> posi
                                           std::format("Mesh cannot collide: {}", shape.GetError().c_str())});
     }
     JPH::BodyCreationSettings body(shape.Get(), JPH::RVec3(ToJolt(transform.translation)), ToJolt(transform.rotation),
-                                   JPH::EMotionType::Static, kStaticLayer);
+                                   kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Static,
+                                   kinematic ? kMovingLayer : kStaticLayer);
     body.mFriction = std::max(material.friction, 0.0f);
     body.mRestitution = std::clamp(material.restitution, 0.0f, 1.0f);
-    const JPH::BodyID id = m_state->system.GetBodyInterface().CreateAndAddBody(body, JPH::EActivation::DontActivate);
+    if (kinematic) {
+        // Triangles have no volume to weigh, and nothing asks what a body the game moves weighs.
+        body.mAllowSleeping = false;
+        body.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
+        body.mMassPropertiesOverride.mMass = 1.0f;
+        body.mMassPropertiesOverride.mInertia = JPH::Mat44::sIdentity();
+    }
+    const JPH::BodyID id = system.GetBodyInterface().CreateAndAddBody(body, kinematic ? JPH::EActivation::Activate
+                                                                                      : JPH::EActivation::DontActivate);
     if (id.IsInvalid()) {
         return tl::unexpected(core::Error{core::ErrorCode::InvalidArgument, kModule, "Too many bodies"});
     }
     return BodyId{id.GetIndexAndSequenceNumber()};
+}
+
+BodyId PhysicsWorld::Crushed(std::span<const KinematicMove> moves) const {
+    DAI_PROFILE_SCOPE("physics::Crushed");
+    const JPH::BodyInterface& bodies = m_state->system.GetBodyInterface();
+    // The things that move are in no one's way: they go together.
+    JPH::IgnoreMultipleBodiesFilter others;
+    for (const KinematicMove& move : moves) {
+        others.IgnoreBody(JPH::BodyID(move.body.value));
+    }
+    const GivesWay pushed(others);
+    JPH::CollideShapeSettings settings;
+    // Characters are kept this far from what they touch, and are pushed from there.
+    settings.mMaxSeparationDistance = kCharacterGap;
+    for (const KinematicMove& move : moves) {
+        const JPH::BodyID id(move.body.value);
+        const JPH::RefConst<JPH::Shape> shape = bodies.GetShape(id);
+        const JPH::RMat44 from = bodies.GetWorldTransform(id);
+        const JPH::RMat44 to =
+            JPH::RMat44::sRotationTranslation(ToJolt(move.rotation), JPH::RVec3(ToJolt(move.position)));
+        const JPH::RMat44 back = from * to.InversedRotationTranslation();
+        JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
+        m_state->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sOne(),
+                                                           to.PreTranslated(shape->GetCenterOfMass()), settings,
+                                                           JPH::RVec3::sZero(), hits, {}, {}, pushed);
+        for (const JPH::CollideShapeResult& hit : hits.mHits) {
+            const bool character = bodies.GetObjectLayer(hit.mBodyID2) == kCharacterLayer;
+            // Pushed only by what comes at it.
+            const JPH::Vec3 way = hit.mContactPointOn1 - JPH::Vec3(back * JPH::RVec3(hit.mContactPointOn1));
+            const JPH::Vec3 axis = hit.mPenetrationAxis.NormalizedOr(JPH::Vec3::sZero());
+            if (way.Dot(axis) <= kPushes * way.Length()) {
+                continue;
+            }
+            const float push = hit.mPenetrationDepth + (character ? kCharacterGap : kBodyGap);
+            if (push > 0.0f && !m_state->HasRoom(hit.mBodyID2, axis, push, others, 0)) {
+                return BodyId{hit.mBodyID2.GetIndexAndSequenceNumber()};
+            }
+        }
+    }
+    return {};
 }
 
 core::Result<BodyId> PhysicsWorld::AddKinematicBox(const glm::vec3& halfExtents, const glm::vec3& center,

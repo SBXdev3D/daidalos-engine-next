@@ -37,6 +37,8 @@ In `engine/physics`, for every game, whatever moves under a body:
 
 ### 37.2 Movers
 
+*Done (ADR-0218).*
+
 In `engine/scene`, a component for anything that moves between places and carries what is on it:
 
 - **A `mover` in the level:** its stops (positions, with a rotation for each if it turns), its speed, its acceleration, and how long it waits at a stop. It moves in a straight line from stop to stop, eased so that nothing lifts off (at most 1 m/s² by default).

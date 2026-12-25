@@ -1,0 +1,25 @@
+{
+  "entities": [
+    {
+      "body": {
+        "mass": 0,
+        "size": [
+          2,
+          0.2,
+          2
+        ]
+      },
+      "id": 1,
+      "name": "car floor",
+      "transform": {
+        "translation": [
+          0,
+          0.5,
+          0
+        ]
+      }
+    }
+  ],
+  "format": "daidalos-level",
+  "version": 1
+}

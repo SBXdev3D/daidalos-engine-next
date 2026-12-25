@@ -81,6 +81,9 @@ scene::Cue MakeCue(scene::Cue::Kind kind, float at) {
     case scene::Cue::Kind::Shot:
         cue.path = "handgun";
         break;
+    case scene::Cue::Kind::Ride:
+        cue.stop = 1;
+        break;
     case scene::Cue::Kind::Sound:
     case scene::Cue::Kind::Release:
     case scene::Cue::Kind::Break:
@@ -131,6 +134,8 @@ std::string CueSummary(const scene::Cue& cue) {
         return std::format("shoot {} with the {}", cue.name, cue.path);
     case scene::Cue::Kind::Ragdoll:
         return std::format("{} falls", cue.name);
+    case scene::Cue::Kind::Ride:
+        return cue.on ? std::format("send {} to stop {}", cue.name, cue.stop) : std::format("halt {}", cue.name);
     }
     return {};
 }
@@ -151,6 +156,7 @@ unsigned CueColor(scene::Cue::Kind kind) {
     case scene::Cue::Kind::Mix:
         return Rgba(150, 120, 255);
     case scene::Cue::Kind::Move:
+    case scene::Cue::Kind::Ride:
     case scene::Cue::Kind::Visible:
         return Rgba(120, 220, 140);
     case scene::Cue::Kind::Camera:

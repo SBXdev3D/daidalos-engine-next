@@ -55,6 +55,7 @@ bool NamesEntity(scene::Cue::Kind kind) {
     case scene::Cue::Kind::Motor:
     case scene::Cue::Kind::Shot:
     case scene::Cue::Kind::Ragdoll:
+    case scene::Cue::Kind::Ride:
         return true;
     default:
         return false;
@@ -165,6 +166,20 @@ std::vector<Problem> CheckLevel(const scene::Level& level, const std::string& le
                         error(entity.id, std::format("{}'s sequence cannot be read: {}", Label(entity), path));
                     }
                 }
+            }
+        }
+        if (entity.mover && entity.mover->stops.empty()) {
+            warning(entity.id, std::format("{} moves nowhere: it has no stop but where it stands", Label(entity)));
+        }
+        if (entity.body && entity.body->mass > 0.0f) {
+            // Physics moves a loose object, in the world (ADR-0073).
+            const scene::LevelEntity* above = &entity;
+            for (std::size_t depth = 0; above != nullptr && !above->mover && depth < level.entities.size(); ++depth) {
+                above = above->parent != 0 ? level.Find(above->parent) : nullptr;
+            }
+            if (above != nullptr && above->mover) {
+                error(entity.id,
+                      std::format("{} is a loose object, and hangs from a mover: put it on it instead", Label(entity)));
             }
         }
         if (entity.transform.scale.x == 0.0f || entity.transform.scale.y == 0.0f || entity.transform.scale.z == 0.0f) {

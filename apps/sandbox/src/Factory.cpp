@@ -1234,6 +1234,25 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                 doorShapes.push_back({nodeEntity, placed->model, &node});
                 continue;
             }
+            if (!scene::MoverOf(world, nodeEntity).IsNull()) {
+                // The floor and walls of a lift go with it (ADR-0218); the dead do not walk there.
+                std::vector<glm::vec3> positions;
+                std::vector<std::uint32_t> indices;
+                std::string surface;
+                for (const std::uint32_t index : node.parts) {
+                    const scene::Model::Part& part = placed->model->parts[index];
+                    const auto first = static_cast<std::uint32_t>(positions.size());
+                    positions.insert(positions.end(), part.positions.begin(), part.positions.end());
+                    for (const std::uint32_t vertex : part.indices) {
+                        indices.push_back(first + vertex);
+                    }
+                    if (surface.empty()) {
+                        surface = part.surface;
+                    }
+                }
+                DAI_TRY(scene::AddCarriedMesh(world, physics, nodeEntity, positions, indices, surface));
+                continue;
+            }
             // In world space: the model may be placed anywhere.
             const glm::mat4& placement = world.Get<ecs::WorldTransform>(nodeEntity).matrix;
             for (const std::uint32_t index : node.parts) {
@@ -1256,6 +1275,21 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                 }
             }
         }
+    }
+
+    // What movers carry is heard where it goes, and is made of something.
+    std::vector<ecs::Entity> onMovers;
+    world.Each<scene::CarriedMesh>(
+        [&onMovers](ecs::Entity entity, const scene::CarriedMesh& /*mesh*/) { onMovers.push_back(entity); });
+    for (const ecs::Entity entity : onMovers) {
+        const scene::CarriedMesh& mesh = world.Get<scene::CarriedMesh>(entity);
+        const glm::mat4 placement = world.Get<ecs::WorldTransform>(entity).matrix;
+        const std::size_t heard = scene.Sounds().AddMovableAcousticMesh(
+            mesh.positions, mesh.indices, audio::AcousticMaterialOf(mesh.surface), placement);
+        if (!mesh.surface.empty()) {
+            surfaces.surfaces.emplace(world.Get<scene::KinematicBody>(entity).id.value, mesh.surface);
+        }
+        world.Add<scene::MovingAcoustics>(entity, scene::MovingAcoustics{heard, placement});
     }
 
     // The level's props stand in static boxes (ADR-0083): zombies walk around them, sound meets them, and shots

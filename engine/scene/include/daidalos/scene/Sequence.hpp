@@ -63,6 +63,7 @@ struct Cue {
         Break,     // Break one of a loose object's joints: entity, joint.
         Motor,     // Drive one of its joints: entity, joint, motor.
         Shot,      // Fire at a loose object from an unseen gun (ADR-0129): entity, point, from, weapon.
+        Ride,      // Send a mover to a stop (ADR-0218), or halt it where it is: entity, stop, on.
         Ragdoll,   // Turn the entity's animated model into a ragdoll (ADR-0132): entity, moving at vector.
     };
     float at = 0.0f;
@@ -91,6 +92,8 @@ struct Cue {
     glm::vec3 point{0.0f};
     /// Which of the entity's joints, by its place in the level's list.
     std::uint32_t joint = 0;
+    /// Which stop a mover goes to: 0 is where the level puts it.
+    std::uint32_t stop = 0;
     physics::JointMotor motor;
     audio::MixSnapshot mix;
     [[nodiscard]] bool operator==(const Cue&) const = default;
@@ -101,7 +104,7 @@ struct Cue {
 
 /// A timeline of cues, from a .sequence.json file: {"cues": [{"at": 0.5, "sound": {...}}, ...]}. Each cue is
 /// its time and one kind, named by its key: power, light, sound, particles, move, visible, shake, camera,
-/// mix, event, subtitle, fade, blast, impulse, release, break, motor or shot.
+/// mix, event, subtitle, fade, blast, impulse, release, break, motor, ride, shot or ragdoll.
 struct Sequence {
     std::vector<Cue> cues;
     /// What the sequence is for, for people: the file's "comment".

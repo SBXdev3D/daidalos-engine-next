@@ -333,6 +333,51 @@ core::Result<Trigger> ReadTrigger(Reader reader) {
     return trigger;
 }
 
+core::Result<Mover> ReadMover(Reader reader) {
+    Mover mover;
+    if (const Json* stops = reader.Take("stops")) {
+        const JsonArray* array = std::get_if<JsonArray>(&stops->value);
+        if (array == nullptr) {
+            return Invalid(reader.Where() + ".stops", "must be an array");
+        }
+        for (std::size_t slot = 0; slot < array->size(); ++slot) {
+            const std::string where = std::format("{}.stops[{}]", reader.Where(), slot);
+            const JsonObject* fields = std::get_if<JsonObject>(&(*array)[slot].value);
+            if (fields == nullptr) {
+                return Invalid(where, "must be an object");
+            }
+            Reader stop(*fields, where);
+            MoverStop made;
+            DAI_LEVEL_TRY(stop.Vector("offset", made.offset));
+            glm::vec4 turn(0.0f, 0.0f, 0.0f, 1.0f);
+            DAI_LEVEL_TRY(stop.Vector("turn", turn));
+            const float length = glm::length(turn);
+            if (length < 1e-6f) {
+                return Invalid(where + ".turn", "must not be zero");
+            }
+            turn /= length;
+            made.turn = glm::quat(turn.w, turn.x, turn.y, turn.z);
+            DAI_LEVEL_TRY(stop.Finish());
+            mover.stops.push_back(made);
+        }
+    }
+    DAI_LEVEL_TRY(reader.Number("speed", mover.speed));
+    DAI_LEVEL_TRY(reader.Number("acceleration", mover.acceleration));
+    DAI_LEVEL_TRY(reader.Number("wait", mover.wait));
+    DAI_LEVEL_TRY(reader.Flag("cycle", mover.cycle));
+    if (!(mover.speed > 0.0f)) {
+        return Invalid(reader.Where() + ".speed", "must be more than 0");
+    }
+    if (!(mover.acceleration > 0.0f)) {
+        return Invalid(reader.Where() + ".acceleration", "must be more than 0");
+    }
+    if (!(mover.wait >= 0.0f)) {
+        return Invalid(reader.Where() + ".wait", "must be 0 or more");
+    }
+    DAI_LEVEL_TRY(reader.Finish());
+    return mover;
+}
+
 constexpr std::array<std::string_view, 4> kBlockShapes{"box", "stairs", "ramp", "cylinder"};
 
 core::Result<LevelBlock> ReadBlock(Reader reader) {
@@ -684,6 +729,7 @@ core::Result<LevelEntity> ReadEntity(const JsonObject& object, std::size_t index
     DAI_LEVEL_TRY(component("cell", entity.cell, &ReadCell));
     DAI_LEVEL_TRY(component("trigger", entity.trigger, &ReadTrigger));
     DAI_LEVEL_TRY(component("body", entity.body, &ReadBody));
+    DAI_LEVEL_TRY(component("mover", entity.mover, &ReadMover));
     if (const Json* joints = reader.Take("joints")) {
         const JsonArray* array = std::get_if<JsonArray>(&joints->value);
         if (array == nullptr) {
@@ -934,6 +980,27 @@ Json WriteGrade(const ColorGradeVolume& volume) {
     Put(object, "overlay", volume.overlay, fallback.overlay);
     Put(object, "weight", volume.weight, fallback.weight);
     Put(object, "enabled", volume.enabled, fallback.enabled);
+    return Json{std::move(object)};
+}
+
+Json WriteMover(const Mover& mover) {
+    const Mover fallback;
+    const MoverStop still;
+    JsonObject object;
+    JsonArray stops;
+    for (const MoverStop& stop : mover.stops) {
+        JsonObject fields;
+        Put(fields, "offset", stop.offset, still.offset);
+        if (stop.turn != still.turn) {
+            fields.emplace("turn", Vector(glm::vec4(stop.turn.x, stop.turn.y, stop.turn.z, stop.turn.w)));
+        }
+        stops.push_back(Json{std::move(fields)});
+    }
+    object.emplace("stops", Json{std::move(stops)});
+    Put(object, "speed", mover.speed, fallback.speed);
+    Put(object, "acceleration", mover.acceleration, fallback.acceleration);
+    Put(object, "wait", mover.wait, fallback.wait);
+    Put(object, "cycle", mover.cycle, fallback.cycle);
     return Json{std::move(object)};
 }
 
@@ -1210,6 +1277,9 @@ Json WriteEntity(const LevelEntity& entity) {
     if (entity.grade) {
         object.emplace("grade", WriteGrade(*entity.grade));
     }
+    if (entity.mover) {
+        object.emplace("mover", WriteMover(*entity.mover));
+    }
     if (entity.cloth) {
         object.emplace("cloth", WriteCloth(*entity.cloth));
     }
@@ -1314,7 +1384,8 @@ bool LevelEntity::operator==(const LevelEntity& other) const {
            weather == other.weather && ribbon == other.ribbon && lightning == other.lightning && game == other.game &&
            visibility == other.visibility && decal == other.decal && wet == other.wet && cell == other.cell &&
            trigger == other.trigger && body == other.body && editing == other.editing && overrides == other.overrides &&
-           block == other.block && cloth == other.cloth && sound == other.sound && joints == other.joints;
+           block == other.block && cloth == other.cloth && sound == other.sound && joints == other.joints &&
+           mover == other.mover;
 }
 
 const LevelEntity* Level::Find(std::uint64_t id) const {
