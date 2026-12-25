@@ -1,6 +1,6 @@
 # Recorded sounds
 
-Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
+Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191; the creaks of ADR-0213 by hand, the same way), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
 
 | Sounds | Recording | Author |
 |---|---|---|
@@ -32,6 +32,11 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Surfaces/impact_glass_2.wav`, `Surfaces/impact_glass_3.wav` | [lightbulb_smash.wav](https://freesound.org/s/126465/) | pillonoise |
 | `Surfaces/impact_wood_1.wav`, `Surfaces/impact_wood_2.wav` | [wood impact axe chop real int echo.flac](https://freesound.org/s/454381/) | kyles |
 | `Surfaces/impact_wood_3.wav` | [Wooden Impacts.aiff](https://freesound.org/s/676730/) | obbus |
+| `Surfaces/creak_wood_1.wav` | [Wood Creak Single V1](https://freesound.org/s/502505/) | Rudmer_Rotteveel |
+| `Surfaces/creak_wood_2.wav` | [Wood Creak Single V2](https://freesound.org/s/502504/) | Rudmer_Rotteveel |
+| `Surfaces/creak_wood_3.wav` | [Wood Creak Single V3](https://freesound.org/s/502511/) | Rudmer_Rotteveel |
+| `Surfaces/creak_wood_4.wav` | [Wood Creak Single V10](https://freesound.org/s/506665/) | Rudmer_Rotteveel |
+| `Surfaces/creak_wood_5.wav` | [Creaking Wood 4 Steps](https://freesound.org/s/502507/) | Rudmer_Rotteveel |
 | `Surfaces/impact_flesh_1.wav` | [Bullet Blood 1](https://freesound.org/s/138478/) | JustInvoke |
 | `Surfaces/impact_flesh_2.wav` | [Bullet Blood 2](https://freesound.org/s/138479/) | JustInvoke |
 | `Surfaces/impact_flesh_3.wav` | [Bullet Blood 3](https://freesound.org/s/138480/) | JustInvoke |

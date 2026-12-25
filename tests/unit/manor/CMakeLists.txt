@@ -3,12 +3,13 @@
 # And its balance (ADR-0167): the house played through, as its level holds it, on both difficulties. And its first
 # person (ADR-0177): the head's motion and the weapon's, as numbers. And its controls (ADR-0180): the gamepad's buttons
 # for the inventory and the map. And its electric light (ADR-0183): the switches and the lights its level holds. And its
-# progression (ADR-0208): every room needed on the way to the master.
+# progression (ADR-0208): every room needed on the way to the master. And its loose boards (ADR-0213).
 dai_add_test(NAME daidalos_manor_tests
     SOURCES
         BalanceTests.cpp
         ControlsTests.cpp
         FirstPersonTests.cpp
+        FloorsTests.cpp
         House.cpp
         House.hpp
         LightsTests.cpp

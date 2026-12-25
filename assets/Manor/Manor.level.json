@@ -74849,6 +74849,340 @@
         ],
         "surface": "metal"
       }
+    },
+    {
+      "id": 2842,
+      "name": "Loose boards landing 1",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -2.7,
+          4.0,
+          -13.6
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          1.1
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2843,
+      "name": "Loose boards landing 2",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -5.5,
+          4.0,
+          -14.2
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          0.9
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2844,
+      "name": "Loose boards landing 3",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          3.9,
+          4.0,
+          -14.1
+        ],
+        "scale": [
+          1.0,
+          0.6,
+          0.9
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2845,
+      "name": "Loose boards gallery 1",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -8.9,
+          4.0,
+          -12.9
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          0.8
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2846,
+      "name": "Loose boards gallery 2",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -8.5,
+          4.0,
+          -14.9
+        ],
+        "scale": [
+          0.8,
+          0.6,
+          0.9
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2847,
+      "name": "Loose boards upper corridor 1",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -9.6,
+          4.0,
+          -10.3
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          0.7
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2848,
+      "name": "Loose boards upper corridor 2",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -13.6,
+          4.0,
+          -9.65
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          0.8
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2849,
+      "name": "Loose boards upper corridor 3",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -17.0,
+          4.0,
+          -10.2
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          0.8
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2850,
+      "name": "Loose boards master bedroom 1",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -14.2,
+          4.0,
+          -7.2
+        ],
+        "scale": [
+          1.0,
+          0.6,
+          0.9
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2851,
+      "name": "Loose boards master bedroom 2",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -11.4,
+          4.0,
+          -5.4
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          0.9
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2852,
+      "name": "Loose boards master bedroom 3",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -15.2,
+          4.0,
+          -2.9
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2853,
+      "name": "Loose boards nursery 1",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -14.3,
+          4.0,
+          -13.0
+        ],
+        "scale": [
+          0.9,
+          0.6,
+          0.9
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2854,
+      "name": "Loose boards nursery 2",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -14.2,
+          4.0,
+          -17.6
+        ],
+        "scale": [
+          0.8,
+          0.6,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2855,
+      "name": "Loose boards nursery 3",
+      "editor": {
+        "folder": "Loose boards"
+      },
+      "transform": {
+        "translation": [
+          -16.8,
+          4.0,
+          -19.9
+        ],
+        "scale": [
+          1.0,
+          0.6,
+          0.9
+        ]
+      },
+      "game": {
+        "kind": "creak"
+      }
+    },
+    {
+      "id": 2856,
+      "name": "House creaks the boards",
+      "editor": {
+        "folder": "House"
+      },
+      "transform": {
+        "translation": [
+          -13.0,
+          4.0,
+          -10.0
+        ]
+      },
+      "game": {
+        "kind": "house",
+        "event": "sound",
+        "needs": "watching",
+        "weight": "2",
+        "cooldown": "120",
+        "cost": "0.15",
+        "startle": "0.1",
+        "near": "12",
+        "target": "Loose boards *",
+        "volume": "0.9"
+      }
     }
   ],
   "environment": {

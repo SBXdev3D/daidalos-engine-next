@@ -14,6 +14,7 @@
 #include <daidalos/scene/MeshPicker.hpp>
 #include <daidalos/scene/Perception.hpp>
 
+#include <game/world/CreakingFloors.hpp>
 #include <game/world/Files.hpp>
 #include <game/world/TagValues.hpp>
 #include <glm/common.hpp>
@@ -160,6 +161,8 @@ struct SoundBank {
     std::map<std::string, std::vector<audio::ClipHandle>, std::less<>> surfaceImpacts;
     /// The mix the player's state asks for (ADR-0067): 0 normal, 1 hurt, 2 dead, 3 the house's quiet (ADR-0195).
     int mixState = 0;
+    /// Boards that give underfoot (ADR-0213).
+    std::vector<audio::ClipHandle> creaks;
     audio::ClipHandle jump;
     audio::ClipHandle land;
     audio::ClipHandle ladder;
@@ -183,6 +186,7 @@ struct SoundBank {
     std::vector<audio::ClipHandle> thunder;
     float ladderDistance = 0.0f;
     std::size_t lastStep = 0;
+    std::size_t lastCreak = 0;
     std::minstd_rand random;
 };
 
@@ -272,6 +276,9 @@ SoundBank LoadSounds(scene::Scene& scene) {
             bank.surfaceImpacts[surface].push_back(
                 LoadSound(scene, std::format("Surfaces/impact_{}_{}.wav", surface, n)));
         }
+    }
+    for (int n = 1; n <= game::kCreakSounds; ++n) {
+        bank.creaks.push_back(LoadSound(scene, std::format("Surfaces/creak_wood_{}.wav", n)));
     }
     bank.jump = LoadSound(scene, "jump.wav");
     bank.land = LoadSound(scene, "footstep_fall.wav");
@@ -798,6 +805,22 @@ void UpdateHands(scene::Scene& scene, ecs::Entity entity, float step) {
     physics.SetBodyVelocity(player.held, velocity, glm::vec3(0.0f));
 }
 
+/// Loose boards underfoot (ADR-0213): they creak, never the same way twice in a row, and are heard further than a step.
+void CreakUnderfoot(scene::Scene& scene, ecs::Entity entity, const game::Pace& pace) {
+    ecs::World& world = scene.World();
+    const glm::vec3 feet = world.Get<Player>(entity).feet;
+    const std::optional<game::Creak> creak = game::WalkOverFloors(world, feet, pace);
+    if (!creak.has_value()) {
+        return;
+    }
+    if (SoundBank* bank = world.TryGet<SoundBank>(entity); bank != nullptr && bank->creaks.size() > 1) {
+        const std::size_t count = bank->creaks.size();
+        bank->lastCreak = (bank->lastCreak + 1 + (bank->random() % (count - 1))) % count;
+        scene.Sounds().Play(bank->creaks[bank->lastCreak], {.volume = creak->volume});
+    }
+    scene.MakeNoise({.position = feet, .reach = creak->reach, .maker = entity});
+}
+
 /// Footsteps go by the distance walked, so that they follow the speed of the player: one each stride, where the
 /// player's gait passes a whole step. The gait goes on without sounds, for a view that moves with it (ADR-0177).
 void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, bool grounded) {
@@ -993,6 +1016,13 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     player.running =
         player.running && glm::length(glm::vec2(moved.x, moved.z)) > movement.walkSpeed * kRunOverWalk * step;
     PlayMovementSounds(scene, entity, climbing, onGround);
+    if (onGround && !climbing) {
+        CreakUnderfoot(scene, entity,
+                       {.speed = glm::length(glm::vec2(moved.x, moved.z)) / std::max(step, 1e-4f),
+                        .walk = movement.walkSpeed,
+                        .run = movement.walkSpeed * movement.runFactor,
+                        .crouching = player.crouching});
+    }
 }
 
 /// What the player walks up to, after what a reload took leaves the inventory (ADR-0150) and the room they are in is on

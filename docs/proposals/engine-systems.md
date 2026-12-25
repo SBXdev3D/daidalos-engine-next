@@ -31,6 +31,8 @@ Ten steps, each one branch, one pull request and one ADR, stacked.
 
 ### 36.2 Floors that creak
 
+*Done (ADR-0213). A box of loose boards, not a whole floor or a surface's flag.*
+
 - **A `creak` volume** on a floor (or a surface's flag, as `surface` already sets footsteps' sounds, ADR-0067): walking over it at speed plays a creak and makes a noise (`Noise`, ADR-0070) at the loudness of ADR-0190.
 - Walking slowly makes none; running makes a louder one. The manor's upper floor and the gallery get them by plan.
 - The house's mind may play a creak with no one there (ADR-0195's events).

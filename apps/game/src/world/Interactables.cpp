@@ -10,6 +10,7 @@
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/MeshPicker.hpp>
 
+#include <game/world/CreakingFloors.hpp>
 #include <game/world/Files.hpp>
 #include <game/world/Interactables.hpp>
 #include <game/world/Puzzles.hpp>
@@ -1314,6 +1315,8 @@ core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tag
             room.floors.push_back(0);
         }
         m_carrier.mapRooms.push_back(std::move(room));
+    } else if (tags.kind == "creak") {
+        world.Add<CreakingFloor>(entity, MakeCreakingFloor(world.Get<ecs::WorldTransform>(entity).matrix));
     } else if (tags.kind == "ladder") {
         world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
     } else if (tags.kind == "door" || tags.kind == "door_leaf") {
