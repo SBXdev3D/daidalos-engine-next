@@ -70,6 +70,9 @@ TEST(InventoryTest, EveryItemHasItsModel) {
     EXPECT_EQ(game::FindItem("key.valve")->use, ItemUse::Key);
     // What the way on needs cannot be thrown away (ADR-0208).
     EXPECT_TRUE(game::FindItem("old_box")->kept);
+    // What frees her from a grab (ADR-0222).
+    EXPECT_EQ(game::FindItem("knife")->use, ItemUse::Defend);
+    EXPECT_EQ(game::FindItem("flash_grenade")->use, ItemUse::Defend);
     EXPECT_TRUE(game::FindItem("crest")->kept);
     EXPECT_FALSE(game::FindItem("first_aid")->kept);
     EXPECT_EQ(game::ItemName("key.valve"), "item.key.valve");

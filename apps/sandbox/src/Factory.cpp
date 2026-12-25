@@ -78,6 +78,7 @@ constexpr float kWindUp = 1.5f;
 constexpr float kWindDown = 6.0f;
 constexpr int kHealthBonus = 25;
 constexpr int kArmorBonus = 50;
+constexpr float kHeldPull = 9.0f;      // How fast the view turns to who holds her (ADR-0222), a second.
 constexpr float kDeadEyeHeight = 0.3f; // Above the floor, once the player is down.
 constexpr float kMaxPitch = glm::radians(89.0f);
 constexpr float kStickLookSpeed = 2.5f; // Radians per second.
@@ -549,8 +550,20 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     Player& player = world.Get<Player>(entity);
     ecs::LocalTransform& transform = world.Get<ecs::LocalTransform>(entity);
 
-    player.yaw -= input.MouseDelta().x * settings.mouseSensitivity * player.lookScale;
-    player.pitch -= input.MouseDelta().y * settings.mouseSensitivity * player.lookScale;
+    // Held (ADR-0222), she sees nothing but its face: the view is pulled to it, and is not hers to turn.
+    const bool held = player.grab.has_value() && !player.dead;
+    if (held) {
+        const glm::vec3 to = player.grab->face - transform.translation;
+        const float pull = 1.0f - std::exp(-delta * kHeldPull);
+        const float across = std::hypot(to.x, to.z);
+        if (across > 1e-3f) {
+            player.yaw += std::remainder(std::atan2(-to.x, -to.z) - player.yaw, glm::two_pi<float>()) * pull;
+            player.pitch += (std::atan2(to.y, across) - player.pitch) * pull;
+        }
+    } else {
+        player.yaw -= input.MouseDelta().x * settings.mouseSensitivity * player.lookScale;
+        player.pitch -= input.MouseDelta().y * settings.mouseSensitivity * player.lookScale;
+    }
     float stickYaw = 0.0f;
     float stickPitch = 0.0f;
     // How hard the sticks are pushed, the one that walks or the one that looks, from 0 to 1.
@@ -569,7 +582,10 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     // A gamepad's aim is helped a little onto the dead that are seen (ADR-0192), with a weapon in hand; the mouse's
     // never is, and a view nobody moves stays put.
     AimHelp help;
-    if (settings.aimAssist > 0.0f && activity > 0.0f && !player.dead && !player.holstered) {
+    if (held) {
+        stickYaw = 0.0f;
+        stickPitch = 0.0f;
+    } else if (settings.aimAssist > 0.0f && activity > 0.0f && !player.dead && !player.holstered) {
         const glm::vec3 eye = transform.translation;
         const std::vector<AimTarget> targets = AimTargets(scene, eye, scene.Physics().CharacterBody(player.character));
         help = HelpAim(eye, player.yaw, player.pitch, targets, std::min(activity, 1.0f), settings.aimAssist, delta);
@@ -597,7 +613,8 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
         math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f) * player.view.offset;
 
     player.jumpPressed = player.jumpPressed || actions.WasPressed(input, Jump);
-    player.interactPressed = player.interactPressed || actions.WasPressed(input, Interact);
+    // Held, her hands are not free to use anything.
+    player.interactPressed = !held && (player.interactPressed || actions.WasPressed(input, Interact));
     // The run button switches a run on and off, when it does (ADR-0192).
     if (settings.runMode == RunMode::Toggle && actions.WasPressed(input, Run) && !player.dead) {
         player.runToggled = !player.runToggled;
@@ -1001,6 +1018,10 @@ RunMode RunModeOf(std::string_view value) {
     return value == "always" ? RunMode::Always : RunMode::Hold;
 }
 
+bool IsCleared(const Player& player, bool byKills) {
+    return player.escaped || (byKills && player.zombieCount > 0 && player.kills >= player.zombieCount);
+}
+
 bool Runs(RunMode mode, bool held, bool toggled) {
     switch (mode) {
     case RunMode::Toggle:
@@ -1047,7 +1068,7 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     const glm::quat heading = math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f);
     const float forward = actions.Value(input, MoveForward);
     glm::vec3 wish = heading * glm::vec3(actions.Value(input, MoveRight), 0.0f, -forward);
-    if (player.dead) {
+    if (player.dead || player.grab.has_value()) {
         wish = glm::vec3(0.0f);
         player.jumpPressed = false;
     }
@@ -1835,6 +1856,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
     });
     systems.Add("Weapons", [&, player](ecs::World& world, core::Seconds delta) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity) && !scene.InCinematic()) {
+            ShakeFree(scene, entity, input, actions, settings.holdToEscape, static_cast<float>(delta.count()));
             UpdateWeapons(scene, entity, input, actions, static_cast<float>(delta.count()));
         }
     });

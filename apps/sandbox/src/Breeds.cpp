@@ -13,12 +13,47 @@ namespace {
 // The legacy demo's unit, in metres: the dead's reach was measured in it.
 constexpr float kLegacyUnit = 0.35f;
 
+// One of the dead without a leg (ADR-0222): it drags itself along the floor by its hands, a third as fast, and claws
+// at the ankles.
+constexpr Breed kCrawler{
+    .radius = 0.3f,
+    .height = 0.62f,
+    .eye = 0.35f,
+    .walkSpeed = 0.45f,
+    .walkClipSpeed = 0.45f, // The "crawl" of scripts/make_dead_clips.py: 0.72 m in 1.6 s.
+    .turnSpeed = glm::radians(80.0f),
+    .reach = 1.15f,
+    .damage = 8,
+    .swing = 1.3f,
+    .strikeAt = 0.45f,
+    .cunning = false,
+    .voicePitch = 0.9f,
+    .prone = true,
+    .waits = "crawl_wait",
+    .walks = "crawl",
+    .strikes = "crawl_attack",
+};
+
 constexpr Breed kDead{
     .walkSpeed = 1.3f,
     // The hazmat zombie's walk clip: 1.4 m in 1.333 s, a little more with its stride.
     .walkClipSpeed = 1.4f / 1.333f * 1.1f,
     .reach = 4.0f * kLegacyUnit,
+    // The lunge (ADR-0222): a metre and a half in under half a second, faster than she backs off, after a moment that
+    // shows it coming. The factory's dead have no clip for it, and do not.
+    .leapRange = 2.35f,
+    .leapSpeed = 3.6f,
+    .leapTime = 1.2f,
+    .leapSprings = 0.33f,
+    .leapLands = 0.68f,
+    .leapBiteAt = 0.68f,
+    .leapRest = 5.0f,
+    .chargeFrom = 1.5f,
     .restsFor = 60.0f,
+    .grabs = true,
+    .bite = 7,
+    .bangs = true,
+    .legless = &kCrawler,
 };
 
 // The manor's dogs (ADR-0149): a hound 0.72 m at the shoulder, faster than the investigator runs (4.3 m/s), weaker

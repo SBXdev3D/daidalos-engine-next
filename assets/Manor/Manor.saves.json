@@ -22,6 +22,14 @@
         "Fuse Library#0",
         "Fuse Linen room#0"
       ]
+    },
+    {
+      "comment": "The fight with the dead (ADR-0222): two knives and a flash grenade, which free her from a grab.",
+      "added": [
+        "Knife Kitchen#0",
+        "Knife Cellar workshop#0",
+        "Flash grenade Study#0"
+      ]
     }
   ]
 }

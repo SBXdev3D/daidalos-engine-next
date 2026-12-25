@@ -1,0 +1,9 @@
+# Two shots through a shut door, heard by one of the dead behind it, played by the manor.smoke.door test in the
+# door's gallery: input.script reads it. It comes, bangs on the door until it gives, and goes through (ADR-0222).
+2.0 down MouseLeft
+2.3 up MouseLeft
+9.0 down MouseLeft
+9.3 up MouseLeft
+14.0 down MouseLeft
+14.3 up MouseLeft
+26.0 look 0 0            # the end

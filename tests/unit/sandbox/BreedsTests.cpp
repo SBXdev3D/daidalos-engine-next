@@ -22,8 +22,39 @@ TEST(BreedsTest, AnythingButADogIsOneOfTheDead) {
     EXPECT_EQ(dead.damage, 12);
     EXPECT_EQ(dead.health, 50);
     EXPECT_FLOAT_EQ(dead.runSpeed, 0.0f);
-    EXPECT_FLOAT_EQ(dead.leapRange, 0.0f);
     EXPECT_TRUE(dead.cunning);
+}
+
+TEST(BreedsTest, TheDeadLungeAndTakeHold) {
+    const Breed& dead = sandbox::BreedOf("");
+    ASSERT_TRUE(dead.grabs);
+    // It springs from beyond its arms' reach, and gets to whom it springs at within their reach.
+    EXPECT_GT(dead.leapRange, dead.reach);
+    EXPECT_GE(dead.chargeFrom, dead.reach);
+    EXPECT_LT(dead.chargeFrom, dead.leapRange);
+    const float flies = dead.leapSpeed * dead.leapTime * (dead.leapLands - dead.leapSprings);
+    EXPECT_LT(dead.leapRange - flies, dead.reach);
+    // It is seen coming, and does not do it over and over.
+    EXPECT_GT(dead.leapTime * dead.leapSprings, 0.3f);
+    EXPECT_GE(dead.leapRest, 3.0f);
+    // Neither the hounds nor the house's others hold on.
+    EXPECT_FALSE(sandbox::BreedOf("dog").grabs);
+}
+
+TEST(BreedsTest, OneWithoutALegCrawls) {
+    const Breed& dead = sandbox::BreedOf("");
+    ASSERT_NE(dead.legless, nullptr);
+    const Breed& crawler = *dead.legless;
+    EXPECT_TRUE(crawler.prone);
+    EXPECT_LT(crawler.height, dead.height * 0.5f);
+    EXPECT_LT(crawler.walkSpeed, dead.walkSpeed * 0.5f);
+    EXPECT_LT(crawler.damage, dead.damage);
+    // It neither lunges, holds, bangs on doors nor becomes anything else.
+    EXPECT_FLOAT_EQ(crawler.leapRange, 0.0f);
+    EXPECT_FALSE(crawler.grabs);
+    EXPECT_FALSE(crawler.bangs);
+    EXPECT_EQ(crawler.legless, nullptr);
+    EXPECT_EQ(sandbox::BreedOf("dog").legless, nullptr);
 }
 
 TEST(BreedsTest, DogsOutrunTheInvestigatorAndAreWeaker) {
@@ -44,7 +75,8 @@ TEST(BreedsTest, ALeapFliesOnlyBetweenItsSpringAndItsLanding) {
     EXPECT_FLOAT_EQ(sandbox::LeapPush(dog, 0.9f), 0.0f);
     // The bite lands while it flies, near the end.
     EXPECT_FLOAT_EQ(sandbox::LeapPush(dog, dog.leapBiteAt), 1.0f);
-    EXPECT_FLOAT_EQ(sandbox::LeapPush(sandbox::BreedOf(""), 0.5f), 0.0f);
+    // What crawls does not leap.
+    EXPECT_FLOAT_EQ(sandbox::LeapPush(*sandbox::BreedOf("").legless, 0.5f), 0.0f);
 }
 
 TEST(BreedsTest, ADogsBonesFallInTheirZones) {
@@ -149,7 +181,6 @@ TEST(BreedsTest, TheHousesOthersHaveNoHideAndDoNotChange) {
         EXPECT_TRUE(breed.flinches);
         EXPECT_FALSE(breed.nightSight);
         EXPECT_FALSE(breed.charges);
-        EXPECT_FLOAT_EQ(breed.chargeFrom, 0.0f);
         EXPECT_FLOAT_EQ(breed.leash, 0.0f);
         EXPECT_EQ(&sandbox::BreedAt(breed, 1), &breed);
         EXPECT_EQ(sandbox::ChangesBetween(breed, breed), 0);

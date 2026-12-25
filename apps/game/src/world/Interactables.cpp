@@ -57,6 +57,17 @@ constexpr float kDoorOpenTime = 6.0f; // Seconds before it closes again.
 
 constexpr float kDoorSpeed = 2.3f; // Meters per second.
 
+// Banged on (ADR-0222): seconds the leaf shakes and radians it does, how much faster than a hand it is burst open, and
+// how loud the first blow and the last are.
+constexpr float kBangShakes = 0.35f;
+constexpr float kBangTurns = 0.022f;
+constexpr float kBurstSpeed = 3.0f;
+constexpr float kFirstBang = 0.7f;
+constexpr float kLastBang = 1.8f;
+// How far to the side of a doorway's middle a way may cross it, more than its half width, and how far under or over.
+constexpr float kBangMargin = 0.25f;
+constexpr float kBangFloor = 1.2f;
+
 /// A wooden door opening or closing (ADR-0189): its creak and its thud, spread over a second or two, as loud as the
 /// old motor's sounds were.
 constexpr float kHingedDoorVolume = 2.0f;
@@ -878,6 +889,73 @@ bool InDoorsWay(const Door& door, const glm::vec3& feet) {
     return InLeafsWay(LeafNow(door), feet, kBodyRadius);
 }
 
+ecs::Entity ShutDoorBetween(ecs::World& world, const glm::vec3& from, const glm::vec3& to, float reach) {
+    ecs::Entity found;
+    float nearest = reach;
+    const std::array<glm::vec3, 2> way{from, to};
+    world.Each<Door>([&](ecs::Entity entity, const Door& door) {
+        const glm::vec3 off = door.middle - from;
+        const float distance = glm::length(glm::vec2(off.x, off.z));
+        if (door.swing <= 0.0f || door.open || door.rise > 0.0f || distance > nearest || std::abs(off.y) > kBangFloor ||
+            !GoesThrough(way, door.closedPosition, door.middle, 0.0f)) {
+            return;
+        }
+        found = entity;
+        nearest = distance;
+    });
+    if (!found.IsNull()) {
+        return found;
+    }
+    // A way that crosses the frame's edge still comes to that door.
+    world.Each<Door>([&](ecs::Entity entity, const Door& door) {
+        const glm::vec3 off = door.middle - from;
+        const float distance = glm::length(glm::vec2(off.x, off.z));
+        const glm::vec3 across = door.closedRotation * glm::vec3(0.0f, 0.0f, 1.0f);
+        if (door.swing > 0.0f && !door.open && door.rise <= 0.0f && distance <= nearest &&
+            std::abs(off.y) <= kBangFloor &&
+            glm::dot(from - door.closedPosition, across) * glm::dot(to - door.closedPosition, across) < 0.0f &&
+            GoesThrough(way, door.closedPosition, door.middle, kBangMargin)) {
+            found = entity;
+            nearest = distance;
+        }
+    });
+    return found;
+}
+
+bool BangOnDoor(scene::Scene& scene, ecs::Entity player, ecs::Entity entity, const glm::vec3& from) {
+    ecs::World& world = scene.World();
+    Door* door = world.IsAlive(entity) ? world.TryGet<Door>(entity) : nullptr;
+    if (door == nullptr || door->open) {
+        return false;
+    }
+    const bool gives = !door->locked && !door->sealed;
+    const float worn =
+        std::clamp(1.0f - (static_cast<float>(door->holds - 1) / static_cast<float>(kDoorHolds - 1)), 0.0f, 1.0f);
+    door->shakes = kBangShakes;
+    door->holds = std::max(door->holds - 1, gives ? 0 : 1);
+    if (const InteractionSounds* sounds = world.TryGet<InteractionSounds>(player); sounds != nullptr && sounds->slam) {
+        scene.Sounds().Play(sounds->slam, {.position = door->middle + (math::kUp * 1.2f),
+                                           .volume = glm::mix(kFirstBang, kLastBang, worn),
+                                           .pitch = glm::mix(0.8f, 0.95f, worn)});
+    }
+    const bool bursts = door->holds <= 0;
+    scene.ShowCaption({.text = bursts ? "caption.door_bursts" : "caption.door_banged",
+                       .seconds = 2.0f,
+                       .position = door->middle,
+                       .reach = 20.0f});
+    if (!bursts) {
+        return false;
+    }
+    door->open = true;
+    door->openedForCamera = false;
+    door->burst = true;
+    door->openedFrom = from;
+    door->holds = kDoorHoldsAgain;
+    door->shakes = 0.0f;
+    DAI_LOG_INFO("game", "A door gives at {:.1f} {:.1f} {:.1f}", door->middle.x, door->middle.y, door->middle.z);
+    return true;
+}
+
 bool OnBoltSide(const Door& door, const glm::vec3& point) {
     if (!door.boltedFrom.has_value()) {
         return false;
@@ -1077,7 +1155,9 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             door.wait = std::max(door.wait - delta, 0.0f);
             return;
         }
-        const float step = kDoorSpeed * delta;
+        door.burst = door.burst && door.open;
+        door.shakes = std::max(door.shakes - delta, 0.0f);
+        const float step = kDoorSpeed * delta * (door.burst ? kBurstSpeed : 1.0f);
         const float rise = std::clamp(door.rise + (door.open ? step : -step), 0.0f, kDoorRise);
         // A motor stops; a wooden leaf's recordings end where it does.
         if (rise != door.rise && (rise == 0.0f || rise == kDoorRise) && door.swing <= 0.0f && sounds != nullptr) {
@@ -1090,6 +1170,12 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             }
             door.rise = rise;
             transform.rotation = SwungRotation(door.closedRotation, door.swingSign * door.swing, door.rise / kDoorRise);
+            if (door.shakes > 0.0f) {
+                const float left = door.shakes / kBangShakes;
+                transform.rotation =
+                    transform.rotation *
+                    glm::angleAxis(kBangTurns * left * left * std::sin((kBangShakes - door.shakes) * 60.0f), math::kUp);
+            }
             return;
         }
         door.rise = rise;

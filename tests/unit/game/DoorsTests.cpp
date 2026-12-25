@@ -115,3 +115,25 @@ TEST(DoorsTest, ADoorSavedWithOneLockKeepsThatOneAlone) {
     EXPECT_TRUE(built.locked);
     EXPECT_EQ(built.locks.size(), 2U);
 }
+
+TEST(DoorsTest, TheDoorBangedOnIsTheShutOneInTheWay) {
+    ecs::World world;
+    const auto hang = [&world](float x, float swing) {
+        const ecs::Entity entity = world.Create();
+        world.Add<Door>(entity,
+                        Door{.closedPosition = {x, 0.0f, 0.0f}, .swing = swing, .middle = {x + 0.5f, 0.0f, 0.0f}});
+        return entity;
+    };
+    const ecs::Entity near = hang(0.0f, 1.7f);
+    static_cast<void>(hang(3.0f, 1.7f));
+    const glm::vec3 from{0.5f, 0.0f, -0.8f};
+    const glm::vec3 her{0.6f, 0.0f, 4.0f};
+    EXPECT_EQ(game::ShutDoorBetween(world, from, her, 1.2f), near);
+    // Not from further, not on another floor, not when she is on the same side.
+    EXPECT_TRUE(game::ShutDoorBetween(world, {0.5f, 0.0f, -2.0f}, her, 1.2f).IsNull());
+    EXPECT_TRUE(game::ShutDoorBetween(world, {0.5f, 4.0f, -0.8f}, {0.6f, 4.0f, 4.0f}, 1.2f).IsNull());
+    EXPECT_TRUE(game::ShutDoorBetween(world, from, {0.6f, 0.0f, -4.0f}, 1.2f).IsNull());
+    // An open one stops nobody.
+    world.Get<Door>(near).open = true;
+    EXPECT_TRUE(game::ShutDoorBetween(world, from, her, 1.2f).IsNull());
+}

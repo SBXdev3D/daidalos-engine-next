@@ -16,7 +16,7 @@ Each model's `LICENSE.md` is downloaded with it.
 
 `Shared/` holds what both games and the editor use: weapons, sounds, effects, decals, light profiles, a few props and images, under the terms of [its licence file](Shared/LICENSE.md). `Factory/` and `Manor/` hold what is one game's only, and `Starter/` the small level the editor's archive opens. Each release archive has the shared folders and its own (ADR-0203), so a file of one game never names one of the other's: `scripts/check_asset_case.py` checks it, and what both come to need moves to `Shared/`.
 
-`Items/` holds the things both games take and carry, each of its real size (ADR-0181): the project's own, made by `make_items.py` of the content scripts' repository, under the project's licence.
+`Items/` holds the things both games take and carry, each of its real size (ADR-0181): the project's own, made by `make_items.py` of the content scripts' repository, and the knife and the flash grenade by `scripts/make_defence_items.py`, under the project's licence.
 
 `Fonts/` holds Rajdhani Medium and Bold by the Indian Type Foundry, from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/rajdhani), under the SIL Open Font License 1.1 in [OFL.txt](Fonts/OFL.txt). The game's interface draws with them (ADR-0027).
 

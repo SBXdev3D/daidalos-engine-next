@@ -467,6 +467,8 @@ MenuChoice DrawOptions(ui::Context& ui, ui::Canvas& canvas, const InterfaceAsset
         }
         toggle("options.subtitles", "game.subtitles", true);
         toggle("options.captions", "game.captions", false);
+        // Out of a grab by holding one button, not by left and right in turn (ADR-0222).
+        toggle("options.hold_to_escape", "input.hold_to_escape", false);
         slider("options.text_size", "game.text_size", 0.75f, 2.0f, 0.25f, percent, twoDecimals, 1.0);
         constexpr std::array<std::string_view, 4> kVisions{"normal", "protanopia", "deuteranopia", "tritanopia"};
         constexpr std::array<std::string_view, 4> kVisionNames{
