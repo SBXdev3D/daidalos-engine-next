@@ -64,6 +64,28 @@ set_tests_properties(manor.smoke.fallen PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "One that fell gets up again"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# One of the dead lunges and takes hold of her (ADR-0222): she shakes it off with a button held.
+add_test(NAME manor.smoke.grab
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7 +input.hold_to_escape true
+                 +manor.scene "Manor/GrabGallery.level.json" +sandbox.start "0 1.6 1.2 0 0"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/grab.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.grab PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "The player shakes free"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# One of the dead behind a shut door hears her (ADR-0222): it bangs on it until it gives.
+add_test(NAME manor.smoke.door
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7
+                 +manor.scene "Manor/DoorGallery.level.json" +sandbox.start "0.2 1.6 2.6 0 0"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/door.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.door PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "A door gives at"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The first of the dead (ADR-0166): started inside the hall's trigger, its scene must shut the front door behind
 # her for good, get up who lies there, and have her draw the weapon she came in with put away (ADR-0188), in that
 # order.

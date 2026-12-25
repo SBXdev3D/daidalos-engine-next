@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "Controls.hpp"
+#include "Grab.hpp"
 
 namespace sandbox {
 
@@ -224,6 +225,9 @@ struct Player : game::Carrier {
     /// She has seen one that fell get up again, and said so (ADR-0221).
     bool toldTheyRise = false;
     int zombieCount = 0;
+    /// What holds her now (ADR-0222), and the seconds before anything may again.
+    std::optional<Grab> grab;
+    float grabRest = 0.0f;
     /// The player reached the way out: a sequence's "exit" event (ADR-0084).
     bool escaped = false;
     bool hasFlashlight = false;
@@ -379,6 +383,8 @@ struct Settings {
     float mouseSensitivity = 0.0025f;
     /// How the run button runs (ADR-0192).
     RunMode runMode = RunMode::Hold;
+    /// Out of a grab by a button held, not by left and right in turn (ADR-0222).
+    bool holdToEscape = false;
     /// How much a gamepad's aim is helped onto the dead (ADR-0192), from 0, none, to 1; the mouse's never is.
     float aimAssist = 0.0f;
     /// 1 is the factory's darkness, and 0 shows it much brighter, without its haze.

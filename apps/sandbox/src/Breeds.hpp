@@ -71,6 +71,20 @@ struct Breed {
     /// share of its health (none: what falls stays down).
     float restsFor = 0.0f;
     float risesWith = 0.5f;
+    /// Its leap takes hold of whoever it lands on (ADR-0222), if its body has the clips for it: it holds on, and bites
+    /// for so much at a time.
+    bool grabs = false;
+    int bite = 0;
+    /// It bangs on a door shut in its face until the door gives.
+    bool bangs = false;
+    /// What it is once a leg is shot off it (none: it only limps).
+    const Breed* legless = nullptr;
+    /// It lies along the floor: a shot finds it by its bones, and it stands on no feet.
+    bool prone = false;
+    /// Its clips.
+    std::string_view waits = "wait";
+    std::string_view walks = "walk";
+    std::string_view strikes = "attack";
     /// At this health or under, it becomes another breed (ADR-0165), and the change stops it for a while.
     int turnsAt = 0;
     const Breed* turnsInto = nullptr;

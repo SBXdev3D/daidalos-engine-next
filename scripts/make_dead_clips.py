@@ -289,15 +289,22 @@ class Body:
         self.gltf["accessors"].append(accessor)
         return len(self.gltf["accessors"]) - 1
 
-    def add(self, name, keys, follows):
-        length = keys[-1][0]
+    def add(self, name, keys, follows, loops=None):
+        length = loops or keys[-1][0]
         count = int(round(length * RATE)) + 1
         times = np.linspace(0, length, count)
-        into_at, into_turned = self.sample(follows, 0.0)
+        if loops:
+            keys = round_again(keys, length)
+        else:
+            into_at, into_turned = self.sample(follows, 0.0)
         pelvis = self.index["pelvis"]
         hips, turns = [], []
         for time in times:
             at, turned = self.solve(pose_at(keys, time))
+            if loops:
+                hips.append(at[pelvis])
+                turns.append(turned)
+                continue
             share = np.clip((time - (length - SETTLES)) / SETTLES, 0, 1)
             share = share * share * (3 - 2 * share)
             hips.append(at[pelvis] * (1 - share) + into_at[pelvis] * share)
@@ -368,6 +375,15 @@ def both(name, v):
     return {f"{name}_l": v, f"{name}_r": [-v[0], v[1], v[2]]}
 
 
+def round_again(keys, length):
+    """The keys of a clip that loops, a time before and a time after: its curves go on through its ends."""
+    whole, last = [], {}
+    for when, key in keys:
+        last = {**last, **key}
+        whole.append((when, last))
+    return [(when + again * length, key) for again in (-1, 0, 1) for when, key in whole]
+
+
 def pose_at(keys, time):
     """A key gives only what changes from the one before."""
     whole, last = [], {}
@@ -425,8 +441,155 @@ GET_UP_FRONT = [
     }),
 ]
 
-# Each with the clip that follows it, in whose first pose it ends.
-CLIPS = {"get_up_front": (GET_UP_FRONT, "wait")}
+# The lunge (ADR-0222), in place as the game carries it: it gathers itself, springs with its arms out, and comes down on
+# the other foot. The game springs a third of the way through, and lands two thirds of it.
+LEAP = [
+    (0.0, {
+        "hips": [0, 0.80, 0.10], "hips_turn": [0, 20, 0], "chest_turn": [0, 32, 0], "head_turn": [0, 18, 0],
+        **both("hand", [-0.30, 0.72, -0.20]), **both("fingers", [0.1, -0.7, -0.7]), "palm_l": [0.9, 0, 0.3],
+        "palm_r": [-0.9, 0, 0.3], **both("elbow", [-0.7, -0.2, 0.8]), "foot_l": [-0.17, 0.08, -0.12],
+        "foot_r": [0.19, 0.08, 0.16], "sole_l": [4, 0, 0], "sole_r": [-8, 0, 0], **both("knee", [-0.15, 0.3, -1]),
+    }),
+    (0.36, {
+        "hips": [0, 0.66, 0.20], "hips_turn": [0, 34, 0], "chest_turn": [0, 52, 0], "head_turn": [0, 14, 0],
+        **both("hand", [-0.36, 0.80, 0.08]), **both("elbow", [-0.8, 0.2, 0.9]), "foot_r": [0.19, 0.10, 0.20],
+        "sole_r": [-8, 18, 0],
+    }),
+    (0.56, {
+        "hips": [0, 0.84, -0.04], "hips_turn": [0, 30, 0], "chest_turn": [0, 38, 0], "head_turn": [0, 2, 0],
+        **both("hand", [-0.27, 1.30, -0.50]), **both("fingers", [0.1, 0.1, -1]), "palm_l": [0.4, -0.9, 0],
+        "palm_r": [-0.4, -0.9, 0], **both("elbow", [-0.9, -0.5, 0.2]), "foot_l": [-0.16, 0.20, 0.42],
+        "sole_l": [4, 60, 0], "foot_r": [0.17, 0.22, -0.32], "sole_r": [-6, -8, 0],
+    }),
+    (0.80, {
+        "hips": [0, 0.80, -0.06], "chest_turn": [0, 40, 0], **both("hand", [-0.20, 1.32, -0.62]),
+        "foot_r": [0.17, 0.09, -0.40], "sole_r": [-6, 0, 0], "foot_l": [-0.17, 0.17, 0.34], "sole_l": [4, 48, 0],
+    }),
+    (1.0, {
+        "hips": [0, 0.70, 0.02], "hips_turn": [0, 36, 0], "chest_turn": [0, 56, 0], "head_turn": [0, 24, 0],
+        **both("hand", [-0.28, 0.80, -0.46]), **both("fingers", [0.1, -0.8, -0.5]), "palm_l": [0.9, 0, 0.3],
+        "palm_r": [-0.9, 0, 0.3], "foot_l": [-0.19, 0.12, 0.12], "sole_l": [4, 14, 0],
+    }),
+    (1.2, {"hips": [0, 0.75, 0.10], "hips_turn": [0, 28, 0], "chest_turn": [0, 45, 0], "foot_l": [-0.21, 0.08, -0.10],
+           "sole_l": [0, 0, 0], "foot_r": [0.20, 0.08, 0.20], **both("hand", [-0.28, 0.52, -0.20])}),
+]
+
+# Holding her by the shoulders, her eyes 1.5 m over the floor and 0.7 m before it: it drags her in, shakes her, and its
+# head comes at her once each time round, which the game's bites follow.
+GRAB = [
+    (0.0, {
+        "hips": [0, 0.86, 0.02], "hips_turn": [0, 14, 0], "chest_turn": [0, 20, 0], "head_turn": [0, 4, 0],
+        **both("hand", [-0.19, 1.34, -0.55]), **both("fingers", [0.25, 0.25, -1]), "palm_l": [0.3, -0.95, 0],
+        "palm_r": [-0.3, -0.95, 0], **both("elbow", [-1, -0.6, 0.3]), "foot_l": [-0.18, 0.08, -0.24],
+        "foot_r": [0.20, 0.08, 0.24], "sole_l": [6, 0, 0], "sole_r": [-10, 10, 0], **both("knee", [-0.15, 0.3, -1]),
+    }),
+    (0.30, {
+        "hips": [0.02, 0.85, 0.05], "chest_turn": [7, 14, 5], "head_turn": [10, -8, 14],
+        "hand_l": [-0.20, 1.31, -0.50], "hand_r": [0.18, 1.36, -0.57],
+    }),
+    (0.62, {
+        "hips": [-0.02, 0.86, 0.03], "chest_turn": [-7, 16, -5], "head_turn": [-10, -6, -14],
+        "hand_l": [-0.18, 1.36, -0.57], "hand_r": [0.20, 1.31, -0.50],
+    }),
+    (0.86, {
+        "hips": [0, 0.87, -0.03], "chest_turn": [0, 30, 0], "head_turn": [-6, 8, -12],
+        **both("hand", [-0.19, 1.33, -0.50]),
+    }),
+    (1.0, {"hips": [0, 0.87, -0.02], "chest_turn": [3, 27, 2], "head_turn": [6, 2, 10]}),
+]
+
+PRONE = {
+    "hips": [0, 0.15, 0], "hips_turn": [0, 84, 0], "chest_turn": [0, 66, 0], "head_turn": [0, 12, 0],
+    "hand_l": [-0.26, 0.05, -0.62], "hand_r": [0.26, 0.05, -0.72], **both("fingers", [0.1, 0, -1]), "palm_l": DOWN,
+    "palm_r": DOWN, **both("elbow", [-1, 0.5, 0.4]), "foot_l": [-0.16, 0.10, 0.80], "foot_r": [0.18, 0.10, 0.80],
+    "sole_l": [0, 150, 0], "sole_r": [0, 150, 0], **both("knee", [-1, -0.1, -0.3]),
+}
+
+# A leg gone from under it: the knee gives, the hands go out, and it is down.
+FALL_FRONT = [
+    (0.0, {
+        "hips": [0, 0.78, 0.12], "hips_turn": [0, 24, 0], "chest_turn": [0, 42, 0], "head_turn": [0, 25, 0],
+        "hand_l": [-0.27, 0.52, -0.22], "hand_r": [0.33, 0.58, -0.10], **both("fingers", [0.1, -1, -0.2]),
+        "palm_l": [0.9, 0, 0.4], "palm_r": [-0.9, 0, 0.4], **both("elbow", [-0.7, 0.2, 0.8]),
+        "foot_l": [-0.20, 0.08, -0.08], "foot_r": [0.20, 0.08, 0.22], "sole_l": [0, 0, 0], "sole_r": [0, 0, 0],
+        **both("knee", [-0.15, 0.3, -1]),
+    }),
+    (0.28, {
+        "hips": [0.10, 0.52, 0.10], "hips_turn": [-8, 40, 14], "chest_turn": [-6, 58, 12], "head_turn": [0, 20, 6],
+        "hand_l": [-0.30, 0.42, -0.50], "hand_r": [0.36, 0.30, -0.46], **both("fingers", [0.1, -0.3, -1]),
+        "palm_l": DOWN, "palm_r": DOWN, "foot_l": [-0.20, 0.10, 0.18], "sole_l": [0, 40, 0],
+        "foot_r": [0.22, 0.12, 0.46], "sole_r": [0, 90, 0], **both("knee", [-0.2, -0.3, -1]),
+    }),
+    (0.52, {
+        **PRONE, "hips": [0.04, 0.31, 0.04], "hips_turn": [-4, 66, 6], "chest_turn": [-2, 74, 4],
+        "head_turn": [0, 34, 0], "foot_l": [-0.18, 0.14, 0.60], "foot_r": [0.20, 0.12, 0.72],
+        "sole_l": [0, 118, 0], "sole_r": [0, 130, 0], **both("knee", [-0.4, -1, -0.3]),
+    }),
+    (0.72, {**PRONE, "hips": [0, 0.13, 0], "chest_turn": [0, 82, 0], "head_turn": [0, 58, 0]}),
+    (1.15, PRONE),
+]
+
+CRAWL_WAIT = [
+    (0.0, PRONE),
+    (1.1, {"chest_turn": [5, 63, 3], "head_turn": [14, 8, 6]}),
+    (2.2, {"chest_turn": [-4, 67, -2], "head_turn": [-12, 14, -5]}),
+]
+CRAWLS = 1.6  # Seconds, over which each hand pulls it 0.36 m: Breeds.cpp's kCrawler walks as fast.
+
+
+def crawling():
+    """One hand planted and pulling while the other reaches, the hips swung from side to side."""
+    keys = []
+    for part in range(8):
+        share = part / 8
+        pose = dict(PRONE)
+        swing = np.sin(2 * np.pi * share)
+        for side, sign, late in (("l", -1, 0.0), ("r", 1, 0.5)):
+            at = (share + late) % 1.0
+            if at <= 0.5:
+                pose[f"hand_{side}"] = [sign * 0.25, 0.05, -0.86 + 0.72 * at]
+            else:
+                back = (at - 0.5) * 2
+                pose[f"hand_{side}"] = [
+                    sign * (0.25 + 0.10 * np.sin(np.pi * back)), 0.05 + 0.14 * np.sin(np.pi * back), -0.50 - 0.36 * back
+                ]
+            # A knee comes up as the hand on the other side reaches, and pushes.
+            push = 0.5 - 0.5 * np.cos(2 * np.pi * (at - 0.08))
+            pose[f"foot_{side}"] = [sign * (0.17 + 0.10 * push), 0.10, 0.80 - 0.24 * push]
+        pose["hips"] = [0.03 * swing, 0.15 + 0.02 * abs(swing), 0]
+        pose["hips_turn"] = [9 * swing, 84, 5 * swing]
+        pose["chest_turn"] = [-10 * swing, 66, -8 * swing]
+        pose["head_turn"] = [4 * swing, 12, 4 * swing]
+        keys.append((share * CRAWLS, pose))
+    return keys
+
+
+# Up on one hand, it claws at what is before it. The game's blow lands at 0.45 of it.
+CRAWL_ATTACK = [
+    (0.0, PRONE),
+    (0.36, {
+        "hips": [0.02, 0.17, 0.02], "chest_turn": [-16, 48, -14], "head_turn": [-4, -6, 0],
+        "hand_l": [-0.25, 0.05, -0.50], "hand_r": [0.36, 0.62, -0.42], "fingers_r": [0, 0.7, -0.7],
+        "palm_r": [0, -0.7, -0.7], "elbow_r": [1, 0.2, 0.5],
+    }),
+    (0.58, {
+        "chest_turn": [14, 62, 6], "head_turn": [4, 2, 0], "hand_r": [0.02, 0.22, -0.92], "fingers_r": [-0.3, -0.5, -0.8],
+        "palm_r": [-0.3, -0.8, 0.5],
+    }),
+    (0.86, {"chest_turn": [10, 68, 4], "hand_r": [0.08, 0.06, -0.74], "fingers_r": [0, 0, -1], "palm_r": DOWN}),
+    (1.3, PRONE),
+]
+
+# Each with the clip that follows it, in whose first pose it ends, or the seconds after which it comes round.
+CLIPS = {
+    "crawl": (crawling(), CRAWLS),
+    "crawl_wait": (CRAWL_WAIT, 3.3),
+    "crawl_attack": (CRAWL_ATTACK, "crawl_wait"),
+    "fall_front": (FALL_FRONT, "crawl_wait"),
+    "get_up_front": (GET_UP_FRONT, "wait"),
+    "grab": (GRAB, 1.2),
+    "leap": (LEAP, "wait"),
+}
 
 
 def main():
@@ -446,7 +609,10 @@ def main():
         body.forget()
         lifted = body.lift("get_up")
         for name, (keys, follows) in CLIPS.items():
-            body.add(name, keys, follows)
+            if isinstance(follows, str):
+                body.add(name, keys, follows)
+            else:
+                body.add(name, keys, None, loops=follows)
         body.save()
         print(f"{who}: {', '.join(CLIPS)}; 'get_up' lifted by {lifted * 100:.0f} cm at most")
     return 1 if lacking else 0

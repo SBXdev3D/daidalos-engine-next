@@ -105,6 +105,10 @@ struct Ladder {
 inline constexpr float kDoorRadius = 3.5f; // Opens by itself this close.
 inline constexpr float kDoorRise = 2.3f;   // Meters.
 
+/// The blows a door shut in the face of one of the dead takes before it gives (ADR-0222), and once it gave before.
+inline constexpr int kDoorHolds = 5;
+inline constexpr int kDoorHoldsAgain = 2;
+
 struct Door {
     int id = 0;
     glm::vec3 closedPosition{0.0f};
@@ -159,7 +163,22 @@ struct Door {
     /// seal. The second is the one the level hangs as a door_leaf; the map shows the first.
     bool paired = false;
     bool second = false;
+    /// The blows it still takes from outside before it gives (ADR-0222), the seconds it still shakes from the last, and
+    /// whether one burst it open: it swings faster.
+    int holds = kDoorHolds;
+    float shakes = 0.0f;
+    bool burst = false;
 };
+
+/// The door on hinges that stands shut between two places, seen from above, within reach meters of the first and on
+/// its floor: what is banged on there (ADR-0222). Null without one.
+[[nodiscard]] daidalos::ecs::Entity ShutDoorBetween(daidalos::ecs::World& world, const glm::vec3& from,
+                                                    const glm::vec3& to, float reach);
+/// A blow on a shut door from a place (ADR-0222), heard louder each time, by the sounds a player carries. The door
+/// shakes, and gives with the last one it holds: it bursts open, away from there, and holds fewer once shut again. One
+/// locked or held shut never gives. Whether it gave.
+bool BangOnDoor(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, daidalos::ecs::Entity door,
+                const glm::vec3& from);
 
 /// The first of a door's locks that someone cannot open, or empty when they have what all of them take.
 [[nodiscard]] std::string_view MissingLock(const Door& door, const Carrier& carrier);

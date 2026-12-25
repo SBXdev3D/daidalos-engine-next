@@ -155,6 +155,10 @@ public:
         m_aimAssist = cvars.Obtain<double>(
             "input.aim_assist", sandbox::kAimAssistDefault,
             "How much a gamepad's aim is helped onto the dead (ADR-0192), from 0, none, to 1; the mouse's never is");
+        m_holdToEscape =
+            cvars.Obtain<bool>("input.hold_to_escape", false,
+                               "Shake free of a grab by holding the action button (ADR-0222), instead of pushing left "
+                               "and right in turn");
         m_settings.darkness =
             static_cast<float>(cvars
                                    .Obtain<double>("sandbox.darkness", 1.0,
@@ -354,6 +358,7 @@ public:
     void Update(app::Application& app, float delta) override {
         m_settings.mouseSensitivity = app.MouseSensitivity();
         m_settings.runMode = sandbox::RunModeOf(m_runMode->Get());
+        m_settings.holdToEscape = m_holdToEscape->Get();
         m_settings.aimAssist = std::clamp(static_cast<float>(m_aimAssist->Get()), 0.0f, 1.0f);
         // The prompts name the button of what the player last pressed something on (ADR-0180).
         for (const input::Device device : {input::Device::KeyboardMouse, input::Device::Gamepad}) {
@@ -439,7 +444,7 @@ public:
     [[nodiscard]] bool WantsScreen(app::Application& app, scene::Scene& scene,
                                    const input::ActionMap& /*actions*/) override {
         sandbox::Player* player = FindPlayer(scene);
-        if (player == nullptr || !player->inventory.has_value() || player->dead) {
+        if (player == nullptr || !player->inventory.has_value() || player->dead || player->grab.has_value()) {
             return false;
         }
         // A typewriter (ADR-0152), sat down at.
@@ -785,6 +790,7 @@ private:
     }
 
     std::optional<core::CVar<std::string>> m_runMode;
+    std::optional<core::CVar<bool>> m_holdToEscape;
     std::optional<core::CVar<double>> m_fieldOfView;
     std::optional<core::CVar<double>> m_aimAssist;
     bool m_restlessHouse = false;

@@ -20,7 +20,7 @@ constexpr std::string_view kKeyPrefix = "key.";
 
 // The manor's items (ADR-0150). What is taken and used up is of its real size (ADR-0181): the models of Items/, which
 // the levels lay too.
-const std::array<ItemDef, 9> kItems{{
+const std::array<ItemDef, 11> kItems{{
     {.id = "handgun",
      .name = "item.handgun",
      .use = ItemUse::Weapon,
@@ -53,6 +53,21 @@ const std::array<ItemDef, 9> kItems{{
      .amount = 50,
      .model = "Items/first_aid.gltf",
      .size = 0.3f},
+    // What frees her from a grab (ADR-0222), one use each: a blade left in the neck, and a flash that blinds a room.
+    {.id = "knife",
+     .name = "item.knife",
+     .use = ItemUse::Defend,
+     .amount = 30,
+     .model = "Items/knife.gltf",
+     .size = 0.3f,
+     .turned = -35.0f},
+    {.id = "flash_grenade",
+     .name = "item.flash_grenade",
+     .use = ItemUse::Defend,
+     .model = "Items/flash_grenade.gltf",
+     .size = 0.15f,
+     .turned = -25.0f,
+     .tilt = 15.0f},
     // A box with something under it (ADR-0150): the chapel's crest, and the wine cellar's key beside it (ADR-0208).
     {.id = "old_box",
      .name = "item.old_box",

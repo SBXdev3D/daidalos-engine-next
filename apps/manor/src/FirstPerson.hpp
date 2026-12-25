@@ -75,6 +75,9 @@ struct ViewInput {
     /// The run is held and the body runs.
     bool running = false;
     bool reloading = false;
+    /// Something holds her (ADR-0222), and the side she last pushed to, to shake free: -1, 1, or 0 for none yet.
+    bool grabbed = false;
+    int pushes = 0;
     /// The weapon in hand is held by hands that are seen (ADR-0178): they take it through a reload.
     bool hands = false;
     double gait = 0.0;
@@ -108,6 +111,8 @@ struct ViewState {
     Spring lean;
     Spring hurtRoll;
     Spring hurtPitch;
+    Spring grabbed;
+    Spring pushed;
     Spring fallen;
     /// Which side a dying player falls to.
     float fallSide = 1.0f;

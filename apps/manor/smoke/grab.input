@@ -1,0 +1,5 @@
+# One of the dead lunges at her and takes hold, and she shakes it off with the action button held (the option for it
+# is on), played by the manor.smoke.grab test in the grab's gallery: input.script reads it (ADR-0222).
+2.0 down E
+12.0 up E
+12.5 look 0 0            # the end

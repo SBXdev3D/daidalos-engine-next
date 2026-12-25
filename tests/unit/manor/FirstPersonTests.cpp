@@ -359,6 +359,25 @@ TEST(FirstPersonTest, ABlowKnocksTheHeadAwayFromItAndDeathLaysItDown) {
     EXPECT_LT(Hold(other, dead, 3.0f).view.roll, glm::radians(-35.0f));
 }
 
+TEST(FirstPersonTest, HeldSheIsPulledInAndThrownToTheSideShePushesTo) {
+    manor::ViewState state;
+    manor::ViewInput held;
+    held.grabbed = true;
+    held.pushes = 1;
+    const manor::ViewOutput right = Hold(state, held, 1.0f);
+    held.pushes = -1;
+    const manor::ViewOutput left = Hold(state, held, 1.0f);
+    EXPECT_GT(right.view.offset.x, 0.02f);
+    EXPECT_LT(left.view.offset.x, -0.02f);
+    EXPECT_LT(right.view.roll, 0.0f);
+    EXPECT_GT(left.view.roll, 0.0f);
+    // The weapon is down out of the way, and all of it passes once she is free.
+    EXPECT_LT(right.hold.offset.y, -0.1f);
+    const manor::ViewOutput freed = Hold(state, Standing(), 3.0f);
+    EXPECT_NEAR(freed.view.roll, 0.0f, glm::radians(0.3f));
+    EXPECT_NEAR(freed.view.offset.x, 0.0f, 0.005f);
+}
+
 TEST(FirstPersonTest, AimingRaisesTheWeaponDrawsTheViewInAndSteadiesHeldStill) {
     manor::ViewState state;
     static_cast<void>(Hold(state, Standing(), 0.5f));

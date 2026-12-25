@@ -29,6 +29,8 @@ enum class ItemUse {
     Ammo,
     /// It opens the doors that name it, and is thrown away once none is left locked.
     Key,
+    /// It frees whoever carries it from a grab, by itself, and is spent (ADR-0222).
+    Defend,
 };
 
 /// A side of an item that, turned towards the eye while it is inspected, shows something hidden in it: the item

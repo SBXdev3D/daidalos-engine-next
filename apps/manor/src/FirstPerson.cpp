@@ -242,7 +242,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
 
     const input::InputState& input = *eyes.input;
     const input::ActionMap& actions = *eyes.actions;
-    const bool free = !player.dead && !player.held.IsValid();
+    const bool free = !player.dead && !player.held.IsValid() && !player.grab.has_value();
     const bool wantsFire = actions.IsDown(input, sandbox::Fire) || actions.Value(input, sandbox::FireTrigger) > 0.5f;
     eyes.aiming = free && (eyes.holdAim || actions.IsDown(input, Aim) || actions.Value(input, AimTrigger) > 0.5f);
     // The weapon put away (ADR-0188): aiming draws it first.
@@ -279,6 +279,10 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     told.aiming = eyes.aiming && player.switching >= 0.3f;
     told.running = running;
     told.reloading = player.reloading;
+    if (player.grab.has_value()) {
+        told.grabbed = true;
+        told.pushes = player.grab->struggle.side;
+    }
     Hands* hands = world.TryGet<Hands>(playerEntity);
     told.hands = hands != nullptr && player.weapon == sandbox::WeaponKind::Handgun && !player.holstered;
     told.gait = glm::mix(player.previousGait, player.gait, static_cast<double>(scene.FixedAlpha()));
@@ -470,6 +474,18 @@ ViewOutput StepView(ViewState& state, const ViewInput& input, float delta) {
     out.view.roll += state.hurtRoll.value * blow;
     out.view.pitch += state.hurtPitch.value * blow;
 
+    // Held (ADR-0222): pulled in to it, thrown to the side she pushes to, shaken all the while, and the weapon down.
+    state.grabbed.Step(input.grabbed ? 1.0f : 0.0f, 2.6f, 0.75f, delta);
+    state.pushed.Step(input.grabbed ? static_cast<float>(input.pushes) : 0.0f, 3.2f, 0.5f, delta);
+    const float grabbed = std::clamp(state.grabbed.value, 0.0f, 1.0f);
+    const float tremble = std::sin(state.time * 31.0f) + (0.6f * std::sin((state.time * 47.0f) + 1.3f));
+    out.view.offset.z -= 0.05f * grabbed;
+    out.view.offset.x += 0.05f * state.pushed.value * shake;
+    out.view.offset.y -= 0.04f * grabbed;
+    out.view.roll -= glm::radians(5.0f) * state.pushed.value * shake;
+    out.view.yaw -= glm::radians(3.5f) * state.pushed.value * shake;
+    out.view.pitch += glm::radians(0.35f) * tremble * grabbed * shake;
+
     // Dying, the head goes over to the side the last blow sent it.
     state.fallen.Step(input.dead ? 1.0f : 0.0f, 1.4f, 0.8f, delta);
     out.view.roll += state.fallSide * glm::radians(42.0f) * state.fallen.value;
@@ -541,6 +557,9 @@ ViewOutput StepView(ViewState& state, const ViewInput& input, float delta) {
         out.hold.offset += glm::vec3(-0.035f, 0.1f, 0.02f) * reload;
         out.hold.turn += glm::vec3(glm::radians(34.0f), glm::radians(8.0f), glm::radians(-14.0f)) * reload;
     }
+
+    out.hold.offset += glm::vec3(-0.03f, -0.16f, 0.06f) * grabbed;
+    out.hold.turn.x += glm::radians(-22.0f) * grabbed;
 
     // A shot twists it in the hand, never twice the same; a blow shakes it.
     state.sinceShot += delta;

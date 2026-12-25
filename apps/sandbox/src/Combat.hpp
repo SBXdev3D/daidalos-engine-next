@@ -87,6 +87,11 @@ void DrawWeapon(Player& player);
 /// The game lets the weapon put away go and brings it up (ADR-0191): a scene's "draw", the first zombie that hunts.
 void FreeWeapon(Player& player);
 
+/// How she shakes free of what holds her (ADR-0222), on every frame, so that no push is missed: left and right in turn,
+/// or the action button held.
+void ShakeFree(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, const daidalos::input::InputState& input,
+               const daidalos::input::ActionMap& actions, bool byHolding, float delta);
+
 /// Firing, reloading and switching, on every frame, so that no press is missed. A weapon put away is drawn by a
 /// pull of the trigger, which fires nothing.
 void UpdateWeapons(daidalos::scene::Scene& scene, daidalos::ecs::Entity player,

@@ -1,0 +1,17 @@
+{
+  "format": "daidalos-level",
+  "version": 1,
+  "entities": [
+    {"id": 1, "name": "Player start", "transform": {"translation": [0, 0.1, 1.2]}, "game": {"kind": "player"}},
+    {"id": 2, "name": "Floor", "transform": {"translation": [0, -0.2, 0]}, "block": {"shape": "box", "size": [9, 0.2, 9], "color": [0.4, 0.36, 0.31], "surface": "wood"}},
+    {"id": 3, "name": "Ceiling", "transform": {"translation": [0, 3.2, 0]}, "block": {"shape": "box", "size": [9, 0.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 4, "name": "Wall south", "transform": {"translation": [0, 0, 4.6]}, "block": {"shape": "box", "size": [9.4, 3.2, 0.2], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 5, "name": "Wall north", "transform": {"translation": [0, 0, -4.6]}, "block": {"shape": "box", "size": [9.4, 3.2, 0.2], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 6, "name": "Wall west", "transform": {"translation": [-4.6, 0, 0]}, "block": {"shape": "box", "size": [0.2, 3.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 7, "name": "Wall east", "transform": {"translation": [4.6, 0, 0]}, "block": {"shape": "box", "size": [0.2, 3.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 8, "name": "Lamp 1", "transform": {"translation": [-1.5, 2.8, 1.0]}, "light": {"type": "point", "color": [1.0, 0.86, 0.68], "intensity": 30.0, "range": 14.0, "radius": 0.05}},
+    {"id": 9, "name": "Lamp 2", "transform": {"translation": [1.8, 2.8, -1.5]}, "light": {"type": "point", "color": [1.0, 0.86, 0.68], "intensity": 30.0, "range": 14.0, "radius": 0.05}},
+    {"id": 11, "name": "One who never wakes, so that the level goes on", "model": "Characters/butler/butler.gltf", "transform": {"translation": [-4, 0, -4]}, "game": {"kind": "zombie", "wakes": "never"}},
+    {"id": 10, "name": "Who lunges and takes hold", "model": "Characters/butler/butler.gltf", "transform": {"translation": [0, 0, -3.0], "rotation": [0, 1, 0, 0]}, "game": {"kind": "zombie", "rests": "0"}}
+  ]
+}
