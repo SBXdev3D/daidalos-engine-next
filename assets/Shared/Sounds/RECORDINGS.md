@@ -1,6 +1,6 @@
 # Recorded sounds
 
-Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191; the creaks of ADR-0213 by hand, the same way), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
+Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191; the creaks of ADR-0213 and the lifts' of ADR-0219 by hand, the same way), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
 
 | Sounds | Recording | Author |
 |---|---|---|
@@ -24,6 +24,8 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Doors/unlock_1.wav` | [double door lock](https://freesound.org/s/397314/) | DesignDean |
 | `Doors/unlock_2.wav` | [Door_Unlocking.wav](https://freesound.org/s/422852/) | IPaddeh |
 | `Doors/slam.wav` | [Doorslam.wav](https://freesound.org/s/216872/) | CastIronCarousel |
+| `Lifts/motor.wav`, `Lifts/stop.wav` | [Industrial Hydraulic Elevator Door Open / Close](https://freesound.org/s/845142/) | DanJFilms |
+| `Lifts/button.wav` | [Industrial Switch With Spring](https://freesound.org/s/556635/) | cookies+policy |
 | `handgun_reload.wav`, `handgun_reload_empty.wav` | [Browning Hi-Power handgun being reloaded while empty. Full sequence](https://freesound.org/s/674569/) | serøutōnin//deprivəd |
 | `Surfaces/impact_concrete_1.wav`, `Surfaces/impact_concrete_2.wav`, `Surfaces/impact_concrete_3.wav`, `Physics/hit_concrete_heavy_2.wav`, `Physics/hit_concrete_heavy_3.wav` | [Rock Smash](https://freesound.org/s/512243/) | NeoSpica |
 | `Surfaces/impact_metal_1.wav`, `Surfaces/impact_metal_2.wav`, `Surfaces/impact_metal_3.wav` | [Foley bullet hit metal 02.wav](https://freesound.org/s/182263/) | martian |

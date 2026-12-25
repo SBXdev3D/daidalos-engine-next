@@ -100,6 +100,7 @@
   "map.unvisited": "Not visited",
   "map.no_power": "No power",
   "map.fuse_box": "Fuse box",
+  "map.lift": "Lift",
   "map.up": "Floor up",
   "map.down": "Floor down",
   "inventory.map": "Map",

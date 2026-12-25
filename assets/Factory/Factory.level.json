@@ -2717,7 +2717,7 @@
       "parent": 202,
       "transform": {
         "rotation": [0, -0.0511929, 0, 0.9986888],
-        "translation": [34.375, -0.0046373634, -46.738]
+        "translation": [39.0, -0.0046373634, -46.738]
       }
     },
     {
@@ -2732,7 +2732,7 @@
       "parent": 202,
       "transform": {
         "rotation": [0, -0.0414837, 0, 0.9991392],
-        "translation": [35.375, -0.0046373634, -46.738]
+        "translation": [39.7, -0.0046373634, -46.738]
       }
     },
     {
@@ -2747,7 +2747,7 @@
       "parent": 202,
       "transform": {
         "rotation": [0, 0.0465567, 0, 0.9989157],
-        "translation": [36.375, -0.0046373634, -46.738]
+        "translation": [40.4, -0.0046373634, -46.738]
       }
     },
     {
@@ -5237,6 +5237,112 @@
       "name": "Fill: basement",
       "transform": {
         "translation": [0, -4.3, -34]
+      }
+    },
+    {
+      "id": 425,
+      "name": "Workshop lift"
+    },
+    {
+      "game": {
+        "kind": "lift"
+      },
+      "id": 426,
+      "model": "Props/lift_platform.gltf",
+      "mover": {
+        "acceleration": 0.8,
+        "speed": 1.0,
+        "stops": [
+          {
+            "offset": [0, -2.755, 0]
+          }
+        ],
+        "wait": 1.0
+      },
+      "name": "Lift platform",
+      "parent": 425,
+      "transform": {
+        "translation": [35, 2.84, -46.2]
+      }
+    },
+    {
+      "body": {
+        "center": [0, 0.61, 0],
+        "mass": 0,
+        "size": [0.14, 1.22, 0.08]
+      },
+      "id": 427,
+      "model": "Props/lift_switch.gltf",
+      "name": "Lift switch",
+      "parent": 426,
+      "transform": {
+        "rotation": [0, 1, 0, 0],
+        "translation": [0.8, 0, 0.98]
+      }
+    },
+    {
+      "game": {
+        "kind": "lift_button"
+      },
+      "id": 432,
+      "name": "Lift switch button",
+      "parent": 427,
+      "transform": {
+        "translation": [0, 1.095, 0.14]
+      }
+    },
+    {
+      "game": {
+        "kind": "lift_button",
+        "lift": "Lift platform",
+        "stop": "0"
+      },
+      "id": 428,
+      "name": "Lift call upstairs",
+      "parent": 425,
+      "transform": {
+        "translation": [33.25, 3.895, -47.65]
+      }
+    },
+    {
+      "game": {
+        "kind": "lift_button",
+        "lift": "Lift platform",
+        "stop": "1"
+      },
+      "id": 429,
+      "name": "Lift call downstairs",
+      "parent": 425,
+      "transform": {
+        "translation": [33.25, 1.095, -45.36]
+      }
+    },
+    {
+      "block": {
+        "color": [0.2, 0.2, 0.21],
+        "shape": "box",
+        "size": [0.08, 2.8, 0.1],
+        "surface": "metal"
+      },
+      "id": 430,
+      "name": "Lift rail west",
+      "parent": 425,
+      "transform": {
+        "translation": [33.9, 0, -47.2]
+      }
+    },
+    {
+      "block": {
+        "color": [0.2, 0.2, 0.21],
+        "shape": "box",
+        "size": [0.08, 2.8, 0.1],
+        "surface": "metal"
+      },
+      "id": 431,
+      "name": "Lift rail east",
+      "parent": 425,
+      "transform": {
+        "translation": [36.1, 0, -47.2]
       }
     }
   ],

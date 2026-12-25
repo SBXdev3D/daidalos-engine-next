@@ -119,6 +119,7 @@
   "message.saved": "Game saved",
   "message.checkpoint": "Checkpoint",
   "message.door_blocked": "Something is in the way.",
+  "message.no_power": "Nothing. There is no power.",
   "message.search.nothing": "Nothing in there.",
 
   "prompt.open": "Open",
@@ -133,9 +134,15 @@
   "prompt.turn": "Turn",
   "prompt.examine": "Look",
   "prompt.read": "Read",
+  "prompt.call_lift": "Call the lift",
+  "prompt.ride_lift": "Start the lift",
   "prompt.lift": "Lift",
   "prompt.drop": "Put down",
   "prompt.named": "{}: {}",
+
+  "lift.floor_0": "Ground floor",
+  "lift.floor_1": "First floor",
+  "lift.floor_2": "Second floor",
 
   "speaker.you": "You",
 
@@ -152,6 +159,8 @@
   "caption.door_close": "A door closes",
   "caption.door_locked": "Locked door rattles",
   "caption.door_unlock": "A key turns in a lock",
+  "caption.lift_moves": "A lift's motor starts",
+  "caption.lift_arrives": "A lift stops, with a chime",
   "caption.stinger": "Tense music",
   "caption.power_out": "Power cuts out",
   "caption.thunder": "Thunder",

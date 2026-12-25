@@ -160,6 +160,20 @@ TEST_F(MoversTest, HaltsBetweenStopsAndGoesOnWhenSent) {
     EXPECT_LT(m_hardest, 1.6f);
 }
 
+TEST_F(MoversTest, IsHeldAtAStopUntilItIsLetGo) {
+    Make(Lift());
+    m_world.Get<MoverState>(m_mover).held = true;
+    scene::SendMover(m_world, m_mover, 1);
+    Run(2.0f);
+    EXPECT_EQ(scene::StopStoodAt(m_world.Get<scene::Mover>(m_mover), State()), 0U);
+    EXPECT_EQ(State().to, 1U);
+    m_world.Get<MoverState>(m_mover).held = false;
+    Run(1.0f);
+    EXPECT_FALSE(scene::StopStoodAt(m_world.Get<scene::Mover>(m_mover), State()).has_value());
+    RunToAStand();
+    EXPECT_EQ(scene::StopStoodAt(m_world.Get<scene::Mover>(m_mover), State()), 1U);
+}
+
 TEST_F(MoversTest, StandsAtACornerAndTurns) {
     const glm::quat quarter = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     Make({.stops = {{.offset = {0.0f, 2.0f, 0.0f}},

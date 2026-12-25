@@ -8,6 +8,7 @@
 #include <game/Menus.hpp>
 #include <game/world/FuseBox.hpp>
 #include <game/world/Interactables.hpp>
+#include <game/world/Lifts.hpp>
 #include <game/world/MapScreen.hpp>
 #include <glm/common.hpp>
 
@@ -33,6 +34,7 @@ constexpr glm::vec4 kPlayerMark{1.0f, 0.95f, 0.4f, 1.0f};
 // A room whose wing has no power (ADR-0216) is barred with dark lines, and the box that feeds it is marked.
 constexpr glm::vec4 kNoPower{0.0f, 0.0f, 0.0f, 0.55f};
 constexpr glm::vec4 kFuseBox{0.98f, 0.7f, 0.2f, 1.0f};
+constexpr glm::vec4 kLift{0.85f, 0.85f, 0.95f, 1.0f};
 constexpr float kBar = 4.0f;
 constexpr float kBarsApart = 11.0f;
 constexpr float kEdgeWidth = 2.0f;
@@ -171,6 +173,18 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
             canvas.FillRect({at - glm::vec2(7.0f), glm::vec2(14.0f)}, kFuseBox);
             fuseBox = true;
         });
+    // The lifts, on each floor they stop at, in the rooms seen.
+    bool lifts = false;
+    for (const glm::vec3& landing : LiftLandings(scene.World())) {
+        const glm::vec3 place = landing + glm::vec3(0.0f, 0.5f, 0.0f);
+        if (std::ranges::any_of(shown, [&](const MapRoom* room) { return Inside(*room, place, kDoorReach); })) {
+            const glm::vec2 at = view.ToScreen(place.x, place.z);
+            canvas.FillRect({at - glm::vec2(11.0f), glm::vec2(22.0f)}, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+            canvas.FillRect({at - glm::vec2(9.0f, 8.0f), glm::vec2(18.0f, 7.0f)}, kLift);
+            canvas.FillRect({at + glm::vec2(-9.0f, 1.0f), glm::vec2(18.0f, 7.0f)}, kLift);
+            lifts = true;
+        }
+    }
     // The player, on their floor: a mark, and a smaller one the way they face.
     if (FloorAt(rooms, carrier.feet + glm::vec3(0.0f, 0.5f, 0.0f)) == floor) {
         const glm::vec2 at = view.ToScreen(carrier.feet.x, carrier.feet.z);
@@ -188,6 +202,9 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
     }
     if (fuseBox) {
         keys.emplace_back(kFuseBox, "map.fuse_box");
+    }
+    if (lifts) {
+        keys.emplace_back(kLift, "map.lift");
     }
     float x = (size.x * 0.5f) - (150.0f * static_cast<float>(keys.size()));
     for (const auto& [color, label] : keys) {

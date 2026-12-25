@@ -166,6 +166,9 @@ void MoveOne(ecs::World& world, const physics::PhysicsWorld& physics, ecs::Entit
     const Mover& mover = world.Get<Mover>(entity);
     MoverState& state = world.Get<MoverState>(entity);
     const std::vector<float> stops = StopsAlong(mover);
+    if (state.held && state.speed == 0.0f && StandsAt(stops, state.along).has_value()) {
+        return;
+    }
     Wait(mover, state, stops, step);
     if (!state.to.has_value() && state.speed == 0.0f) {
         return;
@@ -271,6 +274,10 @@ math::Transform MoverAt(const Mover& mover, const math::Transform& home, float a
     transform.translation += at.offset;
     transform.rotation = glm::normalize(home.rotation * at.turn);
     return transform;
+}
+
+std::optional<std::uint32_t> StopStoodAt(const Mover& mover, const MoverState& state) {
+    return state.speed == 0.0f ? StandsAt(StopsAlong(mover), state.along) : std::nullopt;
 }
 
 void AddMover(ecs::World& world, ecs::Entity entity, const Mover& mover) {

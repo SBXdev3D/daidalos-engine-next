@@ -119,6 +119,7 @@
   "message.saved": "Partie sauvegardée",
   "message.checkpoint": "Point de sauvegarde",
   "message.door_blocked": "Quelque chose gêne.",
+  "message.no_power": "Rien. Il n'y a pas de courant.",
   "message.search.nothing": "Rien là-dedans.",
 
   "prompt.open": "Ouvrir",
@@ -134,8 +135,14 @@
   "prompt.examine": "Regarder",
   "prompt.read": "Lire",
   "prompt.lift": "Soulever",
+  "prompt.call_lift": "Appeler l'ascenseur",
+  "prompt.ride_lift": "Mettre en marche l'ascenseur",
   "prompt.drop": "Poser",
   "prompt.named": "{} : {}",
+
+  "lift.floor_0": "Rez-de-chaussée",
+  "lift.floor_1": "Premier étage",
+  "lift.floor_2": "Deuxième étage",
 
   "speaker.you": "Vous",
 
@@ -152,6 +159,8 @@
   "caption.door_close": "Une porte se ferme",
   "caption.door_locked": "Une porte verrouillée tremble",
   "caption.door_unlock": "Une clé tourne dans une serrure",
+  "caption.lift_moves": "Le moteur d'un ascenseur démarre",
+  "caption.lift_arrives": "Un ascenseur s'arrête, avec un tintement",
   "caption.stinger": "Musique angoissante",
   "caption.power_out": "Le courant saute",
   "caption.thunder": "Tonnerre",

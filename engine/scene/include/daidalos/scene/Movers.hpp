@@ -38,6 +38,8 @@ struct MoverState {
     bool blocked = false;
     /// Seconds it has waited, at a stop or for what is in its way.
     float waited = 0.0f;
+    /// Kept at the stop it stands at, wherever it is sent, until this is let go: a lift whose doors are open.
+    bool held = false;
     /// A cycling mover's way: back to the first stop.
     bool back = false;
 };
@@ -87,6 +89,9 @@ struct BetweenSteps {
 [[nodiscard]] std::vector<float> StopsAlong(const Mover& mover);
 /// Where it stands so far along its way, in its parent's frame.
 [[nodiscard]] math::Transform MoverAt(const Mover& mover, const math::Transform& home, float along);
+
+/// The stop it stands at, or none: it is on its way, or stands between two.
+[[nodiscard]] std::optional<std::uint32_t> StopStoodAt(const Mover& mover, const MoverState& state);
 
 /// Makes an entity a mover that stands where it is.
 void AddMover(ecs::World& world, ecs::Entity entity, const Mover& mover);

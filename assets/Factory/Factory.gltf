@@ -538,14 +538,6 @@
     },
     {
      "attributes": {
-      "POSITION": 147,
-      "NORMAL": 148,
-      "TEXCOORD_0": 149
-     },
-     "material": 25
-    },
-    {
-     "attributes": {
       "POSITION": 150,
       "NORMAL": 151,
       "TEXCOORD_0": 152

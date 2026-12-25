@@ -16,6 +16,7 @@
 
 #include <game/world/CreakingFloors.hpp>
 #include <game/world/Files.hpp>
+#include <game/world/Lifts.hpp>
 #include <game/world/TagValues.hpp>
 #include <glm/common.hpp>
 #include <glm/ext/quaternion_trigonometric.hpp>
@@ -1164,6 +1165,16 @@ ecs::Entity LightLyingFlashlight(ecs::World& world, ecs::Entity pickup, const Pl
     return beam;
 }
 
+/// Whether an entity is a leaf of a lift's doors, or hangs from one.
+bool OfLiftDoor(const ecs::World& world, ecs::Entity entity) {
+    for (; !entity.IsNull(); entity = world.Parent(entity)) {
+        if (const scene::Tags* tags = world.TryGet<scene::Tags>(entity); tags != nullptr && tags->kind == "lift_door") {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& level, std::string_view levelPath,
@@ -1234,8 +1245,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                 doorShapes.push_back({nodeEntity, placed->model, &node});
                 continue;
             }
-            if (!scene::MoverOf(world, nodeEntity).IsNull()) {
-                // The floor and walls of a lift go with it (ADR-0218); the dead do not walk there.
+            if (!scene::MoverOf(world, nodeEntity).IsNull() || OfLiftDoor(world, nodeEntity)) {
+                // The floor and walls of a lift go with it (ADR-0218), as its landings' doors slide (ADR-0219); the
+                // dead do not walk there.
                 std::vector<glm::vec3> positions;
                 std::vector<std::uint32_t> indices;
                 std::string surface;
@@ -1385,6 +1397,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     body.height = kStandHeight;
     world.Get<Player>(playerEntity).character = physics.AddCharacter(body, eye - math::kUp * kEyeHeight);
     world.Add<game::InteractionSounds>(playerEntity, game::LoadInteractionSounds(scene, kSounds));
+    world.Add<game::LiftSounds>(playerEntity, game::LoadLiftSounds(scene, kSounds));
     const SoundBank& bank = world.Add<SoundBank>(playerEntity, LoadSounds(scene));
     const physics::BodyId playerBody = physics.CharacterBody(world.Get<Player>(playerEntity).character);
 
@@ -1641,6 +1654,13 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                         static_cast<float>(step.count()));
         }
         game::UpdateDoorways(scene);
+    });
+    scene.CarrierSystems().Add("Lifts", [&scene, player](ecs::World& world, core::Seconds step) {
+        if (const ecs::Entity entity = player(); world.IsAlive(entity)) {
+            std::vector<glm::vec3> standing = ZombiePlaces(scene);
+            standing.push_back(world.Get<Player>(entity).feet);
+            game::UpdateLifts(scene, entity, standing, static_cast<float>(step.count()));
+        }
     });
 
     ecs::Schedule& systems = scene.FrameSystems();

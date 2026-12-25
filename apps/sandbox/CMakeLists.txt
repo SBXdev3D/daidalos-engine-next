@@ -64,6 +64,15 @@ add_test(NAME sandbox.smoke.showcase
 set_tests_properties(sandbox.smoke.showcase PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# A lift called and ridden from the ground floor to the second (ADR-0219), where the player steps out.
+add_test(NAME sandbox.smoke.lift
+         COMMAND sandbox ${DAI_SMOKE_ARGS} +renderer.validation true +sandbox.menu false +sandbox.scene "Factory/LiftGallery.level.json"
+                 +sandbox.start "0.1 1.6 2.7 -12 -8" +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/lift.input" +input.script_quit true
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:sandbox>)
+set_tests_properties(sandbox.smoke.lift PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "Player's feet at [^ ]+ 6[.]40 [2-7]"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The factory's run played again (ADR-0205): its zombies come for the player.
 add_test(NAME sandbox.smoke.record
          COMMAND sandbox ${DAI_SMOKE_ARGS} +sandbox.menu false +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/shots.input"

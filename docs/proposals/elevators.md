@@ -54,6 +54,8 @@ In `engine/scene`, a component for anything that moves between places and carrie
 
 ### 37.3 Elevators
 
+*Done (ADR-0219).*
+
 In `apps/game`, for every game, after A1 has moved the doors there:
 
 - **A car:** a mover with doors on it (37.2), the shaft's doors at each landing (the doors of A1 that slide), and the rule that both open only where the car stands level with a landing. A car with no doors (a platform, a cage with a gate) is the same with fewer parts.

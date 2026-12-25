@@ -38,6 +38,9 @@ enum class UseKind : std::uint8_t {
     Turn,
     Examine,
     Read,
+    /// A lift, called to a landing, and one sent from inside (ADR-0219).
+    CallLift,
+    RideLift,
     /// A loose object, lifted, and the one held, put down (ADR-0073).
     Lift,
     Drop,
