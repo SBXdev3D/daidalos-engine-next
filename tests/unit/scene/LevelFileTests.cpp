@@ -603,3 +603,34 @@ TEST(LevelFileTest, AMoverComesBackAsItWent) {
             << core::Format(refused.error());
     }
 }
+
+TEST(LevelFileTest, ALadderComesBackAsItWent) {
+    scene::Level level;
+    scene::LevelEntity shelf{.id = 1, .name = "shelf ladder"};
+    shelf.ladder = scene::Ladder{.foot = {0.0f, 0.0f, 0.67f},
+                                 .lean = glm::radians(11.0f),
+                                 .first = 0.28f,
+                                 .spacing = 0.28f,
+                                 .rungs = 10,
+                                 .floor = 0.0f,
+                                 .surface = "metal"};
+    level.entities = {shelf, scene::LevelEntity{.id = 2, .name = "plain", .ladder = scene::Ladder{}}};
+    const std::string text = scene::WriteLevel(level);
+    const core::Result<scene::Level> read = scene::ParseLevel(text);
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    ASSERT_TRUE(read->entities[0].ladder.has_value());
+    EXPECT_EQ(read->entities[0].ladder->floor, 0.0f);
+    EXPECT_NEAR(read->entities[0].ladder->lean, glm::radians(11.0f), 1e-5f);
+    EXPECT_EQ(read->entities[1], level.entities[1]);
+    EXPECT_EQ(scene::WriteLevel(*read), text);
+    for (const char* wrong : {R"({"spacing": 0})", R"({"rungs": 1})", R"({"rungs": 2.5})", R"({"width": 0})",
+                              R"({"first": -1})", R"({"lean": 60})", R"({"rung": 3})"}) {
+        const std::string file =
+            std::string(R"({"format": "daidalos-level", "version": 1, "entities": [{"id": 1, "ladder": )") + wrong +
+            "}]}";
+        const core::Result<scene::Level> refused = scene::ParseLevel(file);
+        ASSERT_FALSE(refused.has_value()) << wrong;
+        EXPECT_NE(core::Format(refused.error()).find("entities[0].ladder"), std::string::npos)
+            << core::Format(refused.error());
+    }
+}

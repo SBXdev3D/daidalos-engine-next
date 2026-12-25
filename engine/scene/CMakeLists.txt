@@ -2,6 +2,7 @@
 dai_add_module(NAME scene
     SOURCES
         include/daidalos/animation/Animation.hpp
+        include/daidalos/animation/Climbing.hpp
         include/daidalos/animation/Footwork.hpp
         include/daidalos/animation/Pose.hpp
         include/daidalos/ecs/ComponentPool.hpp
@@ -17,6 +18,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/EffectDocument.hpp
         include/daidalos/scene/GltfMaterials.hpp
         include/daidalos/scene/ImportSettings.hpp
+        include/daidalos/scene/Ladders.hpp
         include/daidalos/scene/Level.hpp
         include/daidalos/scene/MeshPicker.hpp
         include/daidalos/scene/ModelBatch.hpp
@@ -34,6 +36,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/Scene.hpp
         include/daidalos/scene/Systems.hpp
         src/Animation.cpp
+        src/Climbing.cpp
         src/Footwork.cpp
         src/Pose.cpp
         src/AssetLibrary.cpp
@@ -42,6 +45,7 @@ dai_add_module(NAME scene
         src/Bodies.cpp
         src/Decals.cpp
         src/EffectDocument.cpp
+        src/Ladders.cpp
         src/Level.cpp
         src/Hunters.cpp
         src/Perception.cpp

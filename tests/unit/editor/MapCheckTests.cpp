@@ -134,3 +134,26 @@ TEST(MapCheckTest, MoversGoSomewhereAndCarryNoLooseObjectsInTheHierarchy) {
     EXPECT_FALSE(Says(problems, 4, "mover"));
     EXPECT_TRUE(Says(problems, 5, "hangs from a mover"));
 }
+
+TEST(MapCheckTest, ALadderIsOneThatPeopleCanClimb) {
+    scene::Level level;
+    level.entities.push_back(Player(1));
+    scene::LevelEntity good{.id = 2, .name = "Good"};
+    good.ladder = scene::Ladder{.floor = 3.1f};
+    scene::LevelEntity high{.id = 3, .name = "High"};
+    high.ladder = scene::Ladder{.first = 1.2f};
+    scene::LevelEntity far{.id = 4, .name = "Far"};
+    far.ladder = scene::Ladder{.spacing = 0.6f};
+    scene::LevelEntity narrow{.id = 5, .name = "Narrow"};
+    narrow.ladder = scene::Ladder{.width = 0.2f};
+    scene::LevelEntity shortOne{.id = 6, .name = "Short"};
+    shortOne.ladder = scene::Ladder{.rungs = 5, .floor = 4.0f};
+    level.entities.insert(level.entities.end(), {good, high, far, narrow, shortOne});
+    const std::vector<Problem> problems = CheckLevel(level, "Level.level.json", Files({}));
+    EXPECT_FALSE(Says(problems, 2, "rung"));
+    EXPECT_FALSE(Says(problems, 2, "floor"));
+    EXPECT_TRUE(Says(problems, 3, "first rung"));
+    EXPECT_TRUE(Says(problems, 4, "between its rungs"));
+    EXPECT_TRUE(Says(problems, 5, "between its rails"));
+    EXPECT_TRUE(Says(problems, 6, "far from its floor"));
+}

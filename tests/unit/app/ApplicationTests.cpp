@@ -504,10 +504,11 @@ public:
         place += static_cast<double>(m_seeds.Next() % 1000) / 1000.0;
         steps += time.fixedSteps;
         held += app.Input().IsDown(platform::Key::W) ? 1U : 0U;
-        if (jolt && frame == 30) {
-            place += 1.0;
+        if (frame == 30) {
+            place += jolt ? 1.0 : 0.0;
+            m_stepsAtJolt = steps;
         }
-        if (frame == quitAt) {
+        if (frame >= quitAt && steps >= m_stepsAtJolt + stepsAfter) {
             app.RequestQuit();
         }
     }
@@ -527,6 +528,8 @@ public:
 
     std::uint32_t beginsAt = 2;
     std::uint32_t quitAt = 200;
+    /// Fixed steps it goes on for after its thirtieth frame, however quick its frames are.
+    std::uint32_t stepsAfter = 0;
     bool records = true;
     bool keys = false;
     bool jolt = false;
@@ -536,6 +539,7 @@ public:
 
 private:
     std::uint32_t m_updates = 0;
+    std::uint32_t m_stepsAtJolt = 0;
     core::SeedSequence m_seeds{0};
 };
 
@@ -547,7 +551,9 @@ protected:
     void Record(PlayedHandler& handler) {
         ApplicationConfig config = m_config;
         config.arguments = {"+run.record", m_file.string(), "+input.mouse_sensitivity", "0.125"};
-        // Each frame is several fixed steps long, so that a second of the game's is a few frames.
+        // Each frame is several fixed steps long, so that a second of the game's is a few frames. The state is looked
+        // at once a second: three of them follow what a test changes.
+        handler.stepsAfter = 180;
         config.frameTimer.fixedStep = core::Seconds(1e-5);
         Application app(config);
         const core::Result<void> result = app.Run(handler);

@@ -26,6 +26,8 @@ Two steps, each one branch, one pull request and one ADR, stacked.
 
 ### 38.1 Ladders, and a climb any body can do
 
+*Done (ADR-0220). No CC0 library has a ladder, so the climb is IK alone, and no clip is fitted.*
+
 In `engine/scene`, for every game and every character:
 
 - **A `ladder` component** on a level entity, whose model is the ladder:

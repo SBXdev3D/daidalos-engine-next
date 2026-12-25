@@ -5,6 +5,7 @@ dai_add_test(NAME daidalos_scene_tests
         PoseTests.cpp
         BlocksTests.cpp
         BodiesTests.cpp
+        ClimbingTests.cpp
         ClothsTests.cpp
         DamagedFilesTests.cpp
         DecalsTests.cpp
@@ -19,6 +20,7 @@ dai_add_test(NAME daidalos_scene_tests
         SaveMigrationTests.cpp
         SequenceTests.cpp
         HierarchyTests.cpp
+        LaddersTests.cpp
         LevelFileTests.cpp
         LightAnimationTests.cpp
         MeshPickerTests.cpp

@@ -329,11 +329,16 @@ bool Animator::SetFootwork(const FootworkOptions& options) {
     return m_footwork.has_value();
 }
 
+bool Animator::SetClimber(const ClimberNames& names, float scale) {
+    m_climber = ClimberRig::Make(*m_clips, names, scale);
+    return m_climber.has_value();
+}
+
 void Animator::Follow(const glm::mat4& modelToWorld, float delta) {
     if (!m_footwork.has_value()) {
         return;
     }
-    const Footwork::Gait ground = m_footwork->GaitOf(Current());
+    const Footwork::Gait ground = Climbs() ? Footwork::Gait::Free : m_footwork->GaitOf(Current());
     m_footwork->Follow(modelToWorld, delta, ground);
     if (ground == Footwork::Gait::Walking) {
         Track& walk = m_layers.front().current;
@@ -597,6 +602,10 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
         m_footwork->Place(m_pose, m_parents, phase, m_moved, probe);
     }
 
+    if (Climbs()) {
+        m_climber->Apply(m_pose, m_parents, m_climb, glm::inverse(modelToWorld), m_moved);
+    }
+
     // IK and the look-at, in the model's space, towards targets in the world.
     const bool bending = std::ranges::any_of(m_chains, [](const TwoBone& chain) { return chain.weight > 0.0f; }) ||
                          (!m_lookChain.empty() && m_lookWeight > 0.0f);
@@ -642,8 +651,9 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
 void UpdateAnimators(ecs::World& world, float delta, const GroundProbe& probe) {
     DAI_PROFILE_SCOPE("animation::UpdateAnimators");
     world.Each<Animator>([&world, &probe, delta](ecs::Entity entity, Animator& animator) {
-        if (animator.Feet() != nullptr) {
-            // Feet stand still in the world: they need the body where it is now, and not where it was last drawn.
+        if (animator.Feet() != nullptr || animator.Climbs()) {
+            // Feet stand still in the world, and hands hold what is there: they need the body where it is now, and not
+            // where it was last drawn.
             glm::mat4 place(1.0f);
             for (ecs::Entity node = entity; !node.IsNull(); node = world.Parent(node)) {
                 if (const auto* local = world.TryGet<ecs::LocalTransform>(node)) {
