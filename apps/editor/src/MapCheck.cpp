@@ -171,6 +171,26 @@ std::vector<Problem> CheckLevel(const scene::Level& level, const std::string& le
         if (entity.mover && entity.mover->stops.empty()) {
             warning(entity.id, std::format("{} moves nowhere: it has no stop but where it stands", Label(entity)));
         }
+        if (entity.ladder) {
+            const scene::Ladder& ladder = *entity.ladder;
+            const float top = scene::RailsOf(ladder) * std::cos(ladder.lean);
+            if (ladder.first > 0.6f) {
+                warning(entity.id, std::format("{} has its first rung {:.2f} m up: nobody reaches it from the floor",
+                                               Label(entity), ladder.first));
+            }
+            if (ladder.spacing > 0.45f) {
+                warning(entity.id, std::format("{} has {:.2f} m between its rungs: too far for a step", Label(entity),
+                                               ladder.spacing));
+            }
+            if (ladder.width < 0.3f) {
+                warning(entity.id, std::format("{} has {:.2f} m between its rails: too narrow for two feet",
+                                               Label(entity), ladder.width));
+            }
+            if (ladder.floor && std::abs(*ladder.floor - ladder.foot.y - top) > 1.2f) {
+                warning(entity.id, std::format("{} ends {:.2f} m up, far from its floor at {:.2f} m", Label(entity),
+                                               ladder.foot.y + top, *ladder.floor));
+            }
+        }
         if (entity.body && entity.body->mass > 0.0f) {
             // Physics moves a loose object, in the world (ADR-0073).
             const scene::LevelEntity* above = &entity;

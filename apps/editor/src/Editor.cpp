@@ -11,6 +11,7 @@
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/platform/Platform.hpp>
 #include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Ladders.hpp>
 
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -50,10 +51,11 @@ namespace editor {
 namespace {
 
 constexpr std::string_view kModule = "editor";
-constexpr float kMarkerRadius = 7.0f;  // Interface pixels.
-constexpr float kPickDistance = 12.0f; // How close a click must be to a marker.
-constexpr float kLookSpeed = 0.0035f;  // Radians per pixel of mouse motion.
-constexpr float kMarkerReach = 60.0f;  // Meters beyond which markers of unselected entities are hidden.
+constexpr float kStandingHeight = 1.7f; // Meters: room for who climbs onto a floor.
+constexpr float kMarkerRadius = 7.0f;   // Interface pixels.
+constexpr float kPickDistance = 12.0f;  // How close a click must be to a marker.
+constexpr float kLookSpeed = 0.0035f;   // Radians per pixel of mouse motion.
+constexpr float kMarkerReach = 60.0f;   // Meters beyond which markers of unselected entities are hidden.
 constexpr std::string_view kLevelExtension = ".level.json";
 constexpr std::string_view kPrefabExtension = ".prefab.json";
 
@@ -3440,6 +3442,9 @@ void Editor::DrawMarkers() {
         if (entity.mover && selected) {
             DrawStops(draw, entity, created);
         }
+        if (entity.ladder && selected) {
+            DrawLadder(draw, *entity.ladder, matrix);
+        }
         const glm::vec3 position(matrix[3]);
         if (entity.light && entity.light->type != renderer::LightType::Point) {
             const glm::vec3 axis = glm::normalize(glm::vec3(matrix * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f)));
@@ -3510,6 +3515,32 @@ void Editor::DrawStops(ImDrawList* draw, const scene::LevelEntity& entity, ecs::
         }
         last = at;
         first = false;
+    }
+}
+
+void Editor::DrawLadder(ImDrawList* draw, const scene::Ladder& ladder, const glm::mat4& matrix) {
+    // Its rails and rungs, and where one stands to get on it (ADR-0220): red where there is no room.
+    const animation::LadderLine line = scene::LadderInWorld(ladder, matrix);
+    const glm::vec3 side = glm::cross(line.along, line.toward) * (0.5f * line.width);
+    constexpr ImU32 kGood = IM_COL32(120, 220, 140, 220);
+    constexpr ImU32 kBad = IM_COL32(240, 80, 60, 240);
+    for (const float way : {-1.0f, 1.0f}) {
+        const glm::vec3 foot = line.foot + (side * way);
+        Line3D(draw, foot, foot + (line.along * line.rails), kGood, 1.5f);
+    }
+    for (std::uint32_t rung = 0; rung < line.rungs; ++rung) {
+        const glm::vec3 middle = line.Rung(static_cast<float>(rung));
+        Line3D(draw, middle - side, middle + side, kGood, 2.0f);
+    }
+    const animation::Climb climb(line, {}, animation::Climb::End::Bottom, {line.foot, -line.toward});
+    for (const auto end : {animation::Climb::End::Bottom, animation::Climb::End::Top}) {
+        if (end == animation::Climb::End::Top && !line.floor.has_value()) {
+            continue;
+        }
+        const animation::Standing at = climb.StandingAt(end);
+        const bool room = scene::RoomToStand(m_scene->Physics(), at.feet, kStandingHeight);
+        const glm::mat4 placed = glm::translate(glm::mat4(1.0f), at.feet);
+        Box3D(draw, placed, {-0.2f, 0.0f, -0.2f}, {0.2f, kStandingHeight, 0.2f}, room ? kGood : kBad, 1.5f);
     }
 }
 

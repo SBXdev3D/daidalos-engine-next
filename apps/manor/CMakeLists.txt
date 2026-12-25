@@ -44,6 +44,15 @@ set_tests_properties(manor.smoke.boss PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "'wake boss' wakes 1 creature"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# Two ladders (ADR-0220), a mannequin climbing each: the leaning one is climbed to the floor at its top.
+add_test(NAME manor.smoke.ladders
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.frames 900
+                 +manor.scene "Manor/LadderGallery.level.json"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.ladders PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "Climbed 'Library ladder' to its top"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The first of the dead (ADR-0166): started inside the hall's trigger, its scene must shut the front door behind
 # her for good, get up who lies there, and have her draw the weapon she came in with put away (ADR-0188), in that
 # order.

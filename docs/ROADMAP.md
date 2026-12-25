@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218) and J3 (ADR-0219). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219) and B4 (ADR-0220). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -68,7 +68,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **B1. 31.7** Her: breath by fear, heartbeat, her body's sounds, her voice | 1,200, and the voice lines | — |
 | **B2. 31.8 + 36.6** Her hands, and things moved by hand: the flashlight in view, hands that reach, drawers and cupboards, doors pushed with her body, things held; a heavy thing pushed only where the level asks, once, to reveal a hidden door or for a puzzle (answer 10) | 2,100, clips and furniture parts | A1 |
 | **B3. 31.10 + 35.1** Her body, in mirrors and shadows, then her legs | 1,500 | 33.2 (F1) |
-| **B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, clips fitted by IK, anchors to get on and off | 900 | — |
+| ~~**B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, anchors to get on and off~~ Done (ADR-0220), by IK alone: the CC0 libraries have no ladder | 900 | — |
 | **B5. 38.2** Her climb: on with the action button (answer 18), off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes; the first ladder is the manor library's (answer 19) | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
 | **B6. 31.12** Hands on the rifle, as the handgun's (ADR-0178): the hold solved from its shape, the bolt worked by hand after each shot, the stripper-clip reload (answer 21), the light clipped to her chest (answer 20) | 400, the Blender scripts | — |
 
@@ -176,7 +176,7 @@ Put aside by the owner's answers; kept in their proposals.
 Six waves. Within a wave, steps of different tracks can be stacked in any order their **Waits on** allows; the waves are the order between them. The reasons: what lowers the risk first, then what the player feels in every room, then the engine's depth.
 
 1. **Foundations.** A0 first, then A1, A2, A3, then A4 and A5. A6 at any time after A1, and before F3, which packs the assets by level. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
-2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B4 and B5 here too, with CC0 clips or IK alone (answer 17); B4 waits on nothing and can go earlier. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
+2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B5 here too, by IK alone (answer 17); B4, which it uses, is done. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, F7, G1, G2, G3, H7. F7 moves earlier if A3 shows the 8 GB card running out of memory.

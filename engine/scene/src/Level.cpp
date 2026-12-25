@@ -351,6 +351,9 @@ void LevelInstance::Make(const LevelEntity& entity) {
     if (entity.mover) {
         AddMover(world, created, *entity.mover);
     }
+    if (entity.ladder) {
+        world.Add<Ladder>(created, *entity.ladder);
+    }
     for (const ecs::Entity child : children) {
         [[maybe_unused]] const core::Result<void> attached = world.SetParent(child, created);
     }

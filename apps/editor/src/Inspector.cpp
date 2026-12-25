@@ -668,6 +668,44 @@ bool InspectMover(scene::Mover& mover) {
     return changed;
 }
 
+/// A ladder's rungs, its lean and its top (ADR-0220).
+bool InspectLadder(scene::Ladder& ladder) {
+    bool changed = false;
+    changed |= ImGui::DragFloat3("Foot (m)", &ladder.foot.x, 0.005f, -50.0f, 50.0f, "%.3f");
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("The middle of the line its rungs are on, at its foot. One climbs it on its +Z side");
+    }
+    changed |= ImGui::SliderAngle("Lean", &ladder.lean, -30.0f, 45.0f, "%.1f deg");
+    changed |= ImGui::DragFloat("Between the rails (m)", &ladder.width, 0.005f, 0.15f, 2.0f, "%.3f");
+    changed |= ImGui::DragFloat("First rung (m)", &ladder.first, 0.005f, 0.0f, 2.0f, "%.3f");
+    changed |= ImGui::DragFloat("Between rungs (m)", &ladder.spacing, 0.002f, 0.1f, 0.6f, "%.3f");
+    int rungs = static_cast<int>(ladder.rungs);
+    if (ImGui::DragInt("Rungs", &rungs, 0.1f, 2, 1000)) {
+        ladder.rungs = static_cast<std::uint32_t>(std::clamp(rungs, 2, 1000));
+        changed = true;
+    }
+    changed |= ImGui::DragFloat("Rails (m)", &ladder.rails, 0.01f, 0.0f, 500.0f, ladder.rails > 0.0f ? "%.2f" : "auto");
+    bool floor = ladder.floor.has_value();
+    if (ImGui::Checkbox("A floor at its top", &floor)) {
+        ladder.floor = floor ? std::optional(scene::RailsOf(ladder) * std::cos(ladder.lean)) : std::nullopt;
+        changed = true;
+    }
+    if (ladder.floor.has_value()) {
+        changed |= ImGui::DragFloat("Its height (m)", &*ladder.floor, 0.01f, -500.0f, 500.0f, "%.2f");
+        changed |= ImGui::DragFloat("One stands behind (m)", &ladder.landing, 0.01f, 0.2f, 3.0f, "%.2f");
+    }
+    if (ImGui::BeginCombo("Surface", ladder.surface.c_str())) {
+        for (const std::string_view surface : scene::kBodySurfaces) {
+            if (ImGui::Selectable(std::string(surface).c_str(), ladder.surface == surface)) {
+                ladder.surface = surface;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
 /// A cloth's size, folds and look (ADR-0186).
 bool InspectCloth(scene::LevelCloth& cloth) {
     bool changed = false;
@@ -731,6 +769,7 @@ bool InspectComponents(scene::LevelEntity& entity, const std::string& shared, co
     changed |= Section("Loose object", entity.body, [model](scene::Body& body) { return InspectBody(body, model); });
     changed |= InspectJoints(entity.joints);
     changed |= Section("Mover", entity.mover, InspectMover);
+    changed |= Section("Ladder", entity.ladder, InspectLadder);
 
     ImGui::Separator();
     if (ImGui::Button("Add a component")) {
@@ -759,6 +798,10 @@ bool InspectComponents(scene::LevelEntity& entity, const std::string& shared, co
         }
         if (!entity.mover && ImGui::MenuItem("Mover")) {
             entity.mover = scene::Mover{.stops = {scene::MoverStop{.offset = {0.0f, 3.0f, 0.0f}}}};
+            changed = true;
+        }
+        if (!entity.ladder && ImGui::MenuItem("Ladder")) {
+            entity.ladder = scene::Ladder{};
             changed = true;
         }
         if (!entity.trigger && ImGui::MenuItem("Trigger")) {

@@ -312,6 +312,8 @@ private:
     void TryRide(const daidalos::scene::LevelEntity& entity);
     /// An outline of it at each of its stops, and its way.
     void DrawStops(ImDrawList* draw, const daidalos::scene::LevelEntity& entity, daidalos::ecs::Entity created);
+    /// A ladder's rungs, and room to stand at its ends (ADR-0220).
+    void DrawLadder(ImDrawList* draw, const daidalos::scene::Ladder& ladder, const glm::mat4& matrix);
     /// Collision boxes, the navigation mesh and the openings between rooms, as the Show menu asks.
     void DrawShownExtras();
     /// Builds the navigation mesh from the triangles of the level's models, as the game does from its own.

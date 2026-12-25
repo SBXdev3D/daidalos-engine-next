@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/animation/Climbing.hpp>
 #include <daidalos/animation/Footwork.hpp>
 #include <daidalos/animation/Pose.hpp>
 #include <daidalos/ecs/World.hpp>
@@ -147,6 +148,12 @@ public:
     bool SetFootwork(const FootworkOptions& options);
     /// The body's feet, or null without SetFootwork.
     [[nodiscard]] const Footwork* Feet() const { return m_footwork ? &*m_footwork : nullptr; }
+    /// The body it climbs ladders with (ADR-0220). False when the model lacks its nodes.
+    bool SetClimber(const ClimberNames& names = {}, float scale = 1.0f);
+    [[nodiscard]] const ClimberRig* Climber() const { return m_climber ? &*m_climber : nullptr; }
+    /// Where a climb has the body, in the world, over whatever its layers play: as much as its weight, 0 for none.
+    void SetClimb(const ClimbPose& climb) { m_climb = climb; }
+    [[nodiscard]] bool Climbs() const { return m_climber.has_value() && m_climb.weight > 0.0f; }
     /// Tells the feet where the model is as it is about to be posed. Before Advance.
     void Follow(const glm::mat4& modelToWorld, float delta);
 
@@ -236,6 +243,8 @@ private:
     std::vector<std::string> m_passed;
     std::vector<TwoBone> m_chains;
     std::optional<Footwork> m_footwork;
+    std::optional<ClimberRig> m_climber;
+    ClimbPose m_climb;
     std::vector<LookJoint> m_lookChain;
     glm::vec3 m_lookForward{0.0f, 0.0f, 1.0f};
     float m_lookMaxAngle = 1.0f;

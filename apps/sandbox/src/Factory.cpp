@@ -10,8 +10,10 @@
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Ladders.hpp>
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/MeshPicker.hpp>
+#include <daidalos/scene/Movers.hpp>
 #include <daidalos/scene/Perception.hpp>
 
 #include <game/world/CreakingFloors.hpp>
@@ -822,6 +824,92 @@ void CreakUnderfoot(scene::Scene& scene, ecs::Entity entity, const game::Pace& p
     scene.MakeNoise({.position = feet, .reach = creak->reach, .maker = entity});
 }
 
+/// Who climbs a ladder up and down for ever (ADR-0220): a mannequin with a "ladder", for a look at the climb.
+struct ShowClimber {
+    std::string ladder;
+    ecs::Entity model;
+    /// Seconds it still rests, on the floor or halfway.
+    float rests = 0.0f;
+    bool rested = false;
+    animation::Climb::End from = animation::Climb::End::Bottom;
+};
+
+constexpr float kShowClimbSpeed = 0.5f; // Meters a second.
+constexpr float kShowRest = 1.5f;
+constexpr float kRungVolume = 0.5f; // Of a walking step's: a hand's, and a foot's.
+constexpr float kHandOnRung = 0.3f;
+
+/// A hand or a foot on a rung or a floor sounds as a step does on what it is of (ADR-0189).
+void PlayClimbContact(scene::Scene& scene, SoundBank& bank, const animation::ClimbContact& contact,
+                      const std::string& surface) {
+    const auto steps = bank.surfaceSteps.find(surface);
+    if (steps == bank.surfaceSteps.end() || steps->second.empty()) {
+        return;
+    }
+    const bool hand = contact.limb == animation::Limb::LeftHand || contact.limb == animation::Limb::RightHand;
+    scene.Sounds().Play(steps->second[bank.random() % steps->second.size()],
+                        {.position = contact.at, .volume = kStepVolume * (hand ? kHandOnRung : kRungVolume)});
+}
+
+void UpdateShowClimbers(scene::Scene& scene, ecs::Entity player, float delta) {
+    ecs::World& world = scene.World();
+    std::vector<ecs::Entity> ready;
+    world.Each<ShowClimber>([&](ecs::Entity entity, ShowClimber& show) {
+        show.rests = std::max(show.rests - delta, 0.0f);
+        auto* climber = world.TryGet<scene::Climber>(entity);
+        if (climber == nullptr) {
+            if (show.rests <= 0.0f) {
+                ready.push_back(entity);
+            }
+            return;
+        }
+        animation::Climb& climb = climber->climb;
+        const float way = show.from == animation::Climb::End::Bottom ? 1.0f : -1.0f;
+        // Halfway it rests a moment, all four on their rungs.
+        if (!show.rested && climb.Where() == animation::Climb::Phase::Climbing &&
+            climb.Rung() == climb.HighestRung() / 2) {
+            show.rested = true;
+            show.rests = kShowRest;
+        }
+        climber->wanted = show.rests > 0.0f ? 0.0f : way * kShowClimbSpeed;
+        SoundBank* bank = world.IsAlive(player) ? world.TryGet<SoundBank>(player) : nullptr;
+        const scene::Ladder* ladder = world.TryGet<scene::Ladder>(climber->ladder);
+        for (const animation::ClimbContact& contact : climb.TakeContacts()) {
+            if (bank != nullptr && ladder != nullptr && contact.hold != animation::Hold::Floor) {
+                PlayClimbContact(scene, *bank, contact, ladder->surface);
+            }
+        }
+        if (climb.Where() == animation::Climb::Phase::Done) {
+            show.from = climb.At();
+            DAI_LOG_INFO("sandbox", "Climbed '{}' to its {}", show.ladder,
+                         show.from == animation::Climb::End::Top ? "top" : "foot");
+            show.rests = kShowRest;
+            show.rested = false;
+            ready.push_back(entity);
+        }
+    });
+    for (const ecs::Entity entity : ready) {
+        if (world.Has<scene::Climber>(entity)) {
+            world.Remove<scene::Climber>(entity);
+            continue;
+        }
+        const ShowClimber& show = world.Get<ShowClimber>(entity);
+        ecs::Entity ladder;
+        world.Each<scene::NodeName, scene::Ladder>(
+            [&](ecs::Entity named, const scene::NodeName& name, const scene::Ladder&) {
+                if (name.value == show.ladder) {
+                    ladder = named;
+                }
+            });
+        const math::Transform pose = scene::WorldPose(world, entity);
+        if (ladder.IsNull() || !scene::StartClimbing(world, entity, show.model, {ladder, show.from},
+                                                     {pose.translation, pose.rotation * math::kForward})) {
+            DAI_LOG_WARNING("sandbox", "No ladder '{}' for a mannequin to climb", show.ladder);
+            world.Remove<ShowClimber>(entity);
+        }
+    }
+}
+
 /// Footsteps go by the distance walked, so that they follow the speed of the player: one each stride, where the
 /// player's gait passes a whole step. The gait goes on without sounds, for a view that moves with it (ADR-0177).
 void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, bool grounded) {
@@ -1495,6 +1583,9 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                     world.Has<scene::NodeName>(entity) ? world.Get<scene::NodeName>(entity).value
                                                                        : std::string());
                 }
+                if (const std::string_view ladder = tags.Value("ladder"); !ladder.empty() && animator->SetClimber()) {
+                    world.Add<ShowClimber>(entity, ShowClimber{.ladder = std::string(ladder), .model = placed->root});
+                }
             }
         } else if (tags.kind == "fan" && placed != nullptr) {
             PlayForever(world, placed->root, random);
@@ -1748,6 +1839,9 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
         }
     });
     systems.Add("Zombie positions", [&scene](ecs::World& /*world*/, core::Seconds /*delta*/) { PlaceZombies(scene); });
+    systems.Add("Show climbers", [&scene, player](ecs::World& /*world*/, core::Seconds delta) {
+        UpdateShowClimbers(scene, player(), static_cast<float>(delta.count()));
+    });
     systems.Add("Pickups", [&scene, player, rules](ecs::World& world, core::Seconds delta) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity)) {
             UpdatePickups(scene, entity, rules, static_cast<float>(delta.count()));

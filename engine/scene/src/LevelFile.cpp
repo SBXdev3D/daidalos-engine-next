@@ -17,6 +17,7 @@
 #include <format>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <set>
@@ -378,6 +379,43 @@ core::Result<Mover> ReadMover(Reader reader) {
     return mover;
 }
 
+core::Result<Ladder> ReadLadder(Reader reader) {
+    Ladder ladder;
+    DAI_LEVEL_TRY(reader.Vector("foot", ladder.foot));
+    DAI_LEVEL_TRY(reader.Angle("lean", ladder.lean));
+    DAI_LEVEL_TRY(reader.Number("width", ladder.width));
+    DAI_LEVEL_TRY(reader.Number("first", ladder.first));
+    DAI_LEVEL_TRY(reader.Number("spacing", ladder.spacing));
+    float rungs = static_cast<float>(ladder.rungs);
+    DAI_LEVEL_TRY(reader.Number("rungs", rungs));
+    DAI_LEVEL_TRY(reader.Number("rails", ladder.rails));
+    float floor = std::numeric_limits<float>::quiet_NaN();
+    DAI_LEVEL_TRY(reader.Number("floor", floor));
+    if (!std::isnan(floor)) {
+        ladder.floor = floor;
+    }
+    DAI_LEVEL_TRY(reader.Number("landing", ladder.landing));
+    DAI_LEVEL_TRY(reader.Text("surface", ladder.surface));
+    if (!(ladder.width > 0.0f)) {
+        return Invalid(reader.Where() + ".width", "must be more than 0");
+    }
+    if (!(ladder.first >= 0.0f)) {
+        return Invalid(reader.Where() + ".first", "must be 0 or more");
+    }
+    if (!(ladder.spacing >= 0.1f)) {
+        return Invalid(reader.Where() + ".spacing", "must be 0.1 or more");
+    }
+    if (!(rungs >= 2.0f) || rungs > 1000.0f || rungs != std::floor(rungs)) {
+        return Invalid(reader.Where() + ".rungs", "must be a whole number from 2 to 1000");
+    }
+    if (!(std::abs(ladder.lean) <= glm::radians(45.0f))) {
+        return Invalid(reader.Where() + ".lean", "must be 45 degrees at most: steeper is no ladder");
+    }
+    ladder.rungs = static_cast<std::uint32_t>(rungs);
+    DAI_LEVEL_TRY(reader.Finish());
+    return ladder;
+}
+
 constexpr std::array<std::string_view, 4> kBlockShapes{"box", "stairs", "ramp", "cylinder"};
 
 core::Result<LevelBlock> ReadBlock(Reader reader) {
@@ -730,6 +768,7 @@ core::Result<LevelEntity> ReadEntity(const JsonObject& object, std::size_t index
     DAI_LEVEL_TRY(component("trigger", entity.trigger, &ReadTrigger));
     DAI_LEVEL_TRY(component("body", entity.body, &ReadBody));
     DAI_LEVEL_TRY(component("mover", entity.mover, &ReadMover));
+    DAI_LEVEL_TRY(component("ladder", entity.ladder, &ReadLadder));
     if (const Json* joints = reader.Take("joints")) {
         const JsonArray* array = std::get_if<JsonArray>(&joints->value);
         if (array == nullptr) {
@@ -1001,6 +1040,26 @@ Json WriteMover(const Mover& mover) {
     Put(object, "acceleration", mover.acceleration, fallback.acceleration);
     Put(object, "wait", mover.wait, fallback.wait);
     Put(object, "cycle", mover.cycle, fallback.cycle);
+    return Json{std::move(object)};
+}
+
+Json WriteLadder(const Ladder& ladder) {
+    const Ladder fallback;
+    JsonObject object;
+    Put(object, "foot", ladder.foot, fallback.foot);
+    PutAngle(object, "lean", ladder.lean, fallback.lean);
+    Put(object, "width", ladder.width, fallback.width);
+    Put(object, "first", ladder.first, fallback.first);
+    Put(object, "spacing", ladder.spacing, fallback.spacing);
+    if (ladder.rungs != fallback.rungs) {
+        object.emplace("rungs", Json{static_cast<double>(ladder.rungs)});
+    }
+    Put(object, "rails", ladder.rails, fallback.rails);
+    if (ladder.floor.has_value()) {
+        object.emplace("floor", Number(*ladder.floor));
+    }
+    Put(object, "landing", ladder.landing, fallback.landing);
+    Put(object, "surface", ladder.surface, fallback.surface);
     return Json{std::move(object)};
 }
 
@@ -1280,6 +1339,9 @@ Json WriteEntity(const LevelEntity& entity) {
     if (entity.mover) {
         object.emplace("mover", WriteMover(*entity.mover));
     }
+    if (entity.ladder) {
+        object.emplace("ladder", WriteLadder(*entity.ladder));
+    }
     if (entity.cloth) {
         object.emplace("cloth", WriteCloth(*entity.cloth));
     }
@@ -1385,7 +1447,7 @@ bool LevelEntity::operator==(const LevelEntity& other) const {
            visibility == other.visibility && decal == other.decal && wet == other.wet && cell == other.cell &&
            trigger == other.trigger && body == other.body && editing == other.editing && overrides == other.overrides &&
            block == other.block && cloth == other.cloth && sound == other.sound && joints == other.joints &&
-           mover == other.mover;
+           mover == other.mover && ladder == other.ladder;
 }
 
 const LevelEntity* Level::Find(std::uint64_t id) const {

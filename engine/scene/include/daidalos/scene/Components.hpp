@@ -535,6 +535,37 @@ struct Mover {
     [[nodiscard]] bool operator==(const Mover&) const = default;
 };
 
+/// ECS component: a ladder one can climb (ADR-0220), whose entity's model is what is seen of it. Who climbs it is on
+/// its +Z side, facing -Z. Meters along it are up its rails.
+struct Ladder {
+    /// The middle of the line its rungs are on, at its foot, in the entity's frame.
+    glm::vec3 foot{0.0f};
+    /// Radians its top is away from who climbs, on top of the entity's own turn.
+    float lean = 0.0f;
+    /// Between its rails.
+    float width = 0.4f;
+    /// Its first rung, along it, how far each is from the last, and how many it has.
+    float first = 0.3f;
+    float spacing = 0.3f;
+    std::uint32_t rungs = 10;
+    /// How long its rails are; 0 ends them a hand over the last rung.
+    float rails = 0.0f;
+    /// The height of the floor one climbs onto at its top, over the entity; none when it ends against a wall. What is
+    /// shut over it, as a hatch, stops the climb.
+    std::optional<float> floor;
+    /// How far behind the ladder one stands on that floor.
+    float landing = 0.5f;
+    /// What it is made of, for its sounds.
+    std::string surface = "wood";
+    [[nodiscard]] bool operator==(const Ladder&) const = default;
+};
+/// How long a ladder's rails are.
+[[nodiscard]] inline float RailsOf(const Ladder& ladder) {
+    return ladder.rails > 0.0f
+               ? ladder.rails
+               : ladder.first + (ladder.spacing * static_cast<float>(ladder.rungs)) - (0.5f * ladder.spacing);
+}
+
 /// What a loose object is (ADR-0073, ADR-0125): a shape that fits in a box of this size, in meters, around a center
 /// in the entity's frame, and its mass in kilograms. A level entity with one falls, rolls, tumbles, and can be
 /// pushed, picked up and thrown.
