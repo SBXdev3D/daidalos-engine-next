@@ -88,6 +88,10 @@ std::string_view PromptOf(UseKind kind) {
         return "prompt.examine";
     case UseKind::Read:
         return "prompt.read";
+    case UseKind::CallLift:
+        return "prompt.call_lift";
+    case UseKind::RideLift:
+        return "prompt.ride_lift";
     case UseKind::Lift:
         return "prompt.lift";
     case UseKind::Drop:

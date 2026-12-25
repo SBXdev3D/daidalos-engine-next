@@ -16,6 +16,7 @@ dai_add_test(NAME daidalos_game_tests
         HouseTests.cpp
         InterfaceTests.cpp
         InventoryTests.cpp
+        LiftsTests.cpp
         MapTests.cpp
         PlaytestTests.cpp
         PuzzlesTests.cpp

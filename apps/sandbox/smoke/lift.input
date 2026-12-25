@@ -1,0 +1,12 @@
+# A ride in the lift gallery (ADR-0219), from before its doors at the ground floor: called, entered, sent to the second
+# floor, and left there. Seconds, then down, up or tap and a control, or look and the mouse's counts.
+0.3 tap E                # the call button, beside the doors
+0.6 look -73 0 0.2       # to the doors
+2.6 down W               # in, once they are open
+3.4 up W
+3.6 look -860 0 0.4      # round, to the buttons beside the doors
+4.4 tap E                # the second floor
+4.8 look -230 0 0.3      # to the doors
+14.5 down W              # out
+15.6 up W
+16.0 look 0 0            # the end

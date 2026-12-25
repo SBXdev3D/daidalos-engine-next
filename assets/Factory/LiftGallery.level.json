@@ -1,0 +1,999 @@
+{
+  "entities": [
+    {
+      "game": {
+        "kind": "player"
+      },
+      "id": 1,
+      "name": "Player",
+      "transform": {
+        "translation": [0, 1.6, 4.5]
+      }
+    },
+    {
+      "block": {
+        "color": [0.3, 0.29, 0.28],
+        "shape": "box",
+        "size": [2.8, 0.2, 2.8],
+        "surface": "concrete"
+      },
+      "id": 2,
+      "name": "Pit floor",
+      "transform": {
+        "translation": [0.0, -0.5, 0.0]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 9.9, 2.8],
+        "surface": "concrete"
+      },
+      "id": 3,
+      "name": "Shaft west",
+      "transform": {
+        "translation": [-1.2999999999999998, -0.3, 0.0]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 9.9, 2.8],
+        "surface": "concrete"
+      },
+      "id": 4,
+      "name": "Shaft east",
+      "transform": {
+        "translation": [1.2999999999999998, -0.3, 0.0]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [2.4, 9.9, 0.2],
+        "surface": "concrete"
+      },
+      "id": 5,
+      "name": "Shaft north",
+      "transform": {
+        "translation": [0.0, -0.3, -1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [2.8, 0.2, 2.8],
+        "surface": "concrete"
+      },
+      "id": 6,
+      "name": "Shaft roof",
+      "transform": {
+        "translation": [0.0, 9.600000000000001, 0.0]
+      }
+    },
+    {
+      "game": {
+        "kind": "lift",
+        "wait": "4"
+      },
+      "id": 7,
+      "mover": {
+        "acceleration": 1.0,
+        "speed": 1.5,
+        "stops": [
+          {
+            "offset": [0, 3.2, 0]
+          },
+          {
+            "offset": [0, 6.4, 0]
+          }
+        ],
+        "wait": 1.0
+      },
+      "name": "Lift car",
+      "transform": {
+        "translation": [0, 0, 0]
+      }
+    },
+    {
+      "block": {
+        "color": [0.25, 0.25, 0.27],
+        "shape": "box",
+        "size": [2.2, 0.1, 2.2],
+        "surface": "metal"
+      },
+      "id": 8,
+      "name": "Car floor",
+      "parent": 7,
+      "transform": {
+        "translation": [0.0, -0.1, 0.0]
+      }
+    },
+    {
+      "block": {
+        "color": [0.45, 0.46, 0.48],
+        "shape": "box",
+        "size": [2.2, 0.05, 2.2],
+        "surface": "metal"
+      },
+      "id": 9,
+      "name": "Car roof",
+      "parent": 7,
+      "transform": {
+        "translation": [0.0, 2.4, 0.0]
+      }
+    },
+    {
+      "block": {
+        "color": [0.45, 0.46, 0.48],
+        "shape": "box",
+        "size": [0.05, 2.4, 2.1],
+        "surface": "metal"
+      },
+      "id": 10,
+      "name": "Car west",
+      "parent": 7,
+      "transform": {
+        "translation": [-1.0750000000000002, 0, -0.050000000000000044]
+      }
+    },
+    {
+      "block": {
+        "color": [0.45, 0.46, 0.48],
+        "shape": "box",
+        "size": [0.05, 2.4, 2.1],
+        "surface": "metal"
+      },
+      "id": 11,
+      "name": "Car east",
+      "parent": 7,
+      "transform": {
+        "translation": [1.0750000000000002, 0, -0.050000000000000044]
+      }
+    },
+    {
+      "block": {
+        "color": [0.45, 0.46, 0.48],
+        "shape": "box",
+        "size": [2.1, 2.4, 0.05],
+        "surface": "metal"
+      },
+      "id": 12,
+      "name": "Car north",
+      "parent": 7,
+      "transform": {
+        "translation": [0.0, 0, -1.0750000000000002]
+      }
+    },
+    {
+      "block": {
+        "color": [0.45, 0.46, 0.48],
+        "shape": "box",
+        "size": [0.45, 2.4, 0.05],
+        "surface": "metal"
+      },
+      "id": 13,
+      "name": "Car front west",
+      "parent": 7,
+      "transform": {
+        "translation": [-0.825, 0, 0.975]
+      }
+    },
+    {
+      "block": {
+        "color": [0.45, 0.46, 0.48],
+        "shape": "box",
+        "size": [0.45, 2.4, 0.05],
+        "surface": "metal"
+      },
+      "id": 14,
+      "name": "Car front east",
+      "parent": 7,
+      "transform": {
+        "translation": [0.825, 0, 0.975]
+      }
+    },
+    {
+      "block": {
+        "color": [0.45, 0.46, 0.48],
+        "shape": "box",
+        "size": [1.2, 0.3, 0.05],
+        "surface": "metal"
+      },
+      "id": 15,
+      "name": "Car front top",
+      "parent": 7,
+      "transform": {
+        "translation": [0.0, 2.1, 0.975]
+      }
+    },
+    {
+      "id": 16,
+      "light": {
+        "color": [1, 0.95, 0.85],
+        "intensity": 60,
+        "range": 5,
+        "radius": 0.05,
+        "type": "point"
+      },
+      "name": "Car light",
+      "parent": 7,
+      "transform": {
+        "translation": [0, 2.3, 0]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "travel": "-0.55,0,0"
+      },
+      "id": 17,
+      "name": "Car door west",
+      "parent": 7,
+      "transform": {
+        "translation": [-0.3, 0.01, 1.0550000000000002]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "travel": "0.55,0,0"
+      },
+      "id": 18,
+      "name": "Car door east",
+      "parent": 7,
+      "transform": {
+        "translation": [0.3, 0.01, 1.0550000000000002]
+      }
+    },
+    {
+      "block": {
+        "color": [0.1, 0.1, 0.1],
+        "shape": "box",
+        "size": [0.2, 0.55, 0.015],
+        "surface": "metal"
+      },
+      "id": 19,
+      "name": "Car panel",
+      "parent": 7,
+      "transform": {
+        "translation": [-0.85, 0.95, 0.9425]
+      }
+    },
+    {
+      "block": {
+        "color": [0.8, 0.7, 0.3],
+        "shape": "box",
+        "size": [0.06, 0.06, 0.02],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_button",
+        "label": "lift.floor_0",
+        "stop": "0"
+      },
+      "id": 20,
+      "light": {
+        "color": [1, 0.6, 0.2],
+        "enabled": false,
+        "intensity": 0.5,
+        "range": 1,
+        "radius": 0.02,
+        "type": "point"
+      },
+      "name": "Car button 0",
+      "parent": 7,
+      "transform": {
+        "translation": [-0.85, 1.02, 0.925]
+      }
+    },
+    {
+      "block": {
+        "color": [0.8, 0.7, 0.3],
+        "shape": "box",
+        "size": [0.06, 0.06, 0.02],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_button",
+        "label": "lift.floor_1",
+        "stop": "1"
+      },
+      "id": 21,
+      "light": {
+        "color": [1, 0.6, 0.2],
+        "enabled": false,
+        "intensity": 0.5,
+        "range": 1,
+        "radius": 0.02,
+        "type": "point"
+      },
+      "name": "Car button 1",
+      "parent": 7,
+      "transform": {
+        "translation": [-0.85, 1.18, 0.925]
+      }
+    },
+    {
+      "block": {
+        "color": [0.8, 0.7, 0.3],
+        "shape": "box",
+        "size": [0.06, 0.06, 0.02],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_button",
+        "label": "lift.floor_2",
+        "stop": "2"
+      },
+      "id": 22,
+      "light": {
+        "color": [1, 0.6, 0.2],
+        "enabled": false,
+        "intensity": 0.5,
+        "range": 1,
+        "radius": 0.02,
+        "type": "point"
+      },
+      "name": "Car button 2",
+      "parent": 7,
+      "transform": {
+        "translation": [-0.85, 1.34, 0.925]
+      }
+    },
+    {
+      "id": 23,
+      "name": "Floor 0"
+    },
+    {
+      "block": {
+        "color": [0.3, 0.29, 0.28],
+        "shape": "box",
+        "size": [8, 0.2, 6.6],
+        "surface": "concrete"
+      },
+      "id": 24,
+      "name": "Floor 0 slab",
+      "parent": 23,
+      "transform": {
+        "translation": [0.0, -0.2, 4.7]
+      }
+    },
+    {
+      "block": {
+        "color": [0.3, 0.29, 0.28],
+        "shape": "box",
+        "size": [2.4, 0.2, 0.3],
+        "surface": "concrete"
+      },
+      "id": 25,
+      "name": "Floor 0 sill",
+      "parent": 23,
+      "transform": {
+        "translation": [0.0, -0.2, 1.25]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [3.4, 3.0, 0.2],
+        "surface": "concrete"
+      },
+      "id": 26,
+      "name": "Floor 0 front west",
+      "parent": 23,
+      "transform": {
+        "translation": [-2.3, 0.0, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [3.4, 3.0, 0.2],
+        "surface": "concrete"
+      },
+      "id": 27,
+      "name": "Floor 0 front east",
+      "parent": 23,
+      "transform": {
+        "translation": [2.3, 0.0, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [1.2, 0.9, 0.2],
+        "surface": "concrete"
+      },
+      "id": 28,
+      "name": "Floor 0 front top",
+      "parent": 23,
+      "transform": {
+        "translation": [0.0, 2.1, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 3.2, 7.0],
+        "surface": "concrete"
+      },
+      "id": 29,
+      "name": "Floor 0 west",
+      "parent": 23,
+      "transform": {
+        "translation": [-4.1, -0.2, 4.699999999999999]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 3.2, 7.0],
+        "surface": "concrete"
+      },
+      "id": 30,
+      "name": "Floor 0 east",
+      "parent": 23,
+      "transform": {
+        "translation": [4.1, -0.2, 4.699999999999999]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [8, 3.2, 0.2],
+        "surface": "concrete"
+      },
+      "id": 31,
+      "name": "Floor 0 south",
+      "parent": 23,
+      "transform": {
+        "translation": [0.0, -0.2, 8.1]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "lift": "Lift car",
+        "stop": "0",
+        "travel": "-0.55,0,0"
+      },
+      "id": 32,
+      "name": "Floor 0 door west",
+      "parent": 23,
+      "transform": {
+        "translation": [-0.3, 0.01, 1.145]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "lift": "Lift car",
+        "stop": "0",
+        "travel": "0.55,0,0"
+      },
+      "id": 33,
+      "name": "Floor 0 door east",
+      "parent": 23,
+      "transform": {
+        "translation": [0.3, 0.01, 1.145]
+      }
+    },
+    {
+      "block": {
+        "color": [0.8, 0.7, 0.3],
+        "shape": "box",
+        "size": [0.06, 0.06, 0.02],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_button",
+        "lift": "Lift car",
+        "stop": "0"
+      },
+      "id": 34,
+      "light": {
+        "color": [1, 0.6, 0.2],
+        "enabled": false,
+        "intensity": 0.5,
+        "range": 1,
+        "radius": 0.02,
+        "type": "point"
+      },
+      "name": "Floor 0 call button",
+      "parent": 23,
+      "transform": {
+        "translation": [0.95, 1.07, 1.41]
+      }
+    },
+    {
+      "id": 35,
+      "light": {
+        "color": [1, 0.85, 0.65],
+        "intensity": 250,
+        "range": 12,
+        "radius": 0.08,
+        "type": "point"
+      },
+      "name": "Floor 0 light",
+      "parent": 23,
+      "transform": {
+        "translation": [0, 2.8, 4.5]
+      }
+    },
+    {
+      "id": 36,
+      "name": "Floor 1"
+    },
+    {
+      "block": {
+        "color": [0.3, 0.29, 0.28],
+        "shape": "box",
+        "size": [8, 0.2, 6.6],
+        "surface": "concrete"
+      },
+      "id": 37,
+      "name": "Floor 1 slab",
+      "parent": 36,
+      "transform": {
+        "translation": [0.0, 3.0, 4.7]
+      }
+    },
+    {
+      "block": {
+        "color": [0.3, 0.29, 0.28],
+        "shape": "box",
+        "size": [2.4, 0.2, 0.3],
+        "surface": "concrete"
+      },
+      "id": 38,
+      "name": "Floor 1 sill",
+      "parent": 36,
+      "transform": {
+        "translation": [0.0, 3.0, 1.25]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [3.4, 3.0, 0.2],
+        "surface": "concrete"
+      },
+      "id": 39,
+      "name": "Floor 1 front west",
+      "parent": 36,
+      "transform": {
+        "translation": [-2.3, 3.2, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [3.4, 3.0, 0.2],
+        "surface": "concrete"
+      },
+      "id": 40,
+      "name": "Floor 1 front east",
+      "parent": 36,
+      "transform": {
+        "translation": [2.3, 3.2, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [1.2, 0.9, 0.2],
+        "surface": "concrete"
+      },
+      "id": 41,
+      "name": "Floor 1 front top",
+      "parent": 36,
+      "transform": {
+        "translation": [0.0, 5.300000000000001, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 3.2, 7.0],
+        "surface": "concrete"
+      },
+      "id": 42,
+      "name": "Floor 1 west",
+      "parent": 36,
+      "transform": {
+        "translation": [-4.1, 3.0, 4.699999999999999]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 3.2, 7.0],
+        "surface": "concrete"
+      },
+      "id": 43,
+      "name": "Floor 1 east",
+      "parent": 36,
+      "transform": {
+        "translation": [4.1, 3.0, 4.699999999999999]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [8, 3.2, 0.2],
+        "surface": "concrete"
+      },
+      "id": 44,
+      "name": "Floor 1 south",
+      "parent": 36,
+      "transform": {
+        "translation": [0.0, 3.0, 8.1]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "lift": "Lift car",
+        "stop": "1",
+        "travel": "-0.55,0,0"
+      },
+      "id": 45,
+      "name": "Floor 1 door west",
+      "parent": 36,
+      "transform": {
+        "translation": [-0.3, 3.21, 1.145]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "lift": "Lift car",
+        "stop": "1",
+        "travel": "0.55,0,0"
+      },
+      "id": 46,
+      "name": "Floor 1 door east",
+      "parent": 36,
+      "transform": {
+        "translation": [0.3, 3.21, 1.145]
+      }
+    },
+    {
+      "block": {
+        "color": [0.8, 0.7, 0.3],
+        "shape": "box",
+        "size": [0.06, 0.06, 0.02],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_button",
+        "lift": "Lift car",
+        "stop": "1"
+      },
+      "id": 47,
+      "light": {
+        "color": [1, 0.6, 0.2],
+        "enabled": false,
+        "intensity": 0.5,
+        "range": 1,
+        "radius": 0.02,
+        "type": "point"
+      },
+      "name": "Floor 1 call button",
+      "parent": 36,
+      "transform": {
+        "translation": [0.95, 4.2700000000000005, 1.41]
+      }
+    },
+    {
+      "id": 48,
+      "light": {
+        "color": [0.7, 0.85, 1],
+        "intensity": 250,
+        "range": 12,
+        "radius": 0.08,
+        "type": "point"
+      },
+      "name": "Floor 1 light",
+      "parent": 36,
+      "transform": {
+        "translation": [0, 6.0, 4.5]
+      }
+    },
+    {
+      "id": 49,
+      "name": "Floor 2"
+    },
+    {
+      "block": {
+        "color": [0.3, 0.29, 0.28],
+        "shape": "box",
+        "size": [8, 0.2, 6.6],
+        "surface": "concrete"
+      },
+      "id": 50,
+      "name": "Floor 2 slab",
+      "parent": 49,
+      "transform": {
+        "translation": [0.0, 6.2, 4.7]
+      }
+    },
+    {
+      "block": {
+        "color": [0.3, 0.29, 0.28],
+        "shape": "box",
+        "size": [2.4, 0.2, 0.3],
+        "surface": "concrete"
+      },
+      "id": 51,
+      "name": "Floor 2 sill",
+      "parent": 49,
+      "transform": {
+        "translation": [0.0, 6.2, 1.25]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [3.4, 3.0, 0.2],
+        "surface": "concrete"
+      },
+      "id": 52,
+      "name": "Floor 2 front west",
+      "parent": 49,
+      "transform": {
+        "translation": [-2.3, 6.4, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [3.4, 3.0, 0.2],
+        "surface": "concrete"
+      },
+      "id": 53,
+      "name": "Floor 2 front east",
+      "parent": 49,
+      "transform": {
+        "translation": [2.3, 6.4, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [1.2, 0.9, 0.2],
+        "surface": "concrete"
+      },
+      "id": 54,
+      "name": "Floor 2 front top",
+      "parent": 49,
+      "transform": {
+        "translation": [0.0, 8.5, 1.2999999999999998]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 3.2, 7.0],
+        "surface": "concrete"
+      },
+      "id": 55,
+      "name": "Floor 2 west",
+      "parent": 49,
+      "transform": {
+        "translation": [-4.1, 6.2, 4.699999999999999]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [0.2, 3.2, 7.0],
+        "surface": "concrete"
+      },
+      "id": 56,
+      "name": "Floor 2 east",
+      "parent": 49,
+      "transform": {
+        "translation": [4.1, 6.2, 4.699999999999999]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [8, 3.2, 0.2],
+        "surface": "concrete"
+      },
+      "id": 57,
+      "name": "Floor 2 south",
+      "parent": 49,
+      "transform": {
+        "translation": [0.0, 6.2, 8.1]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "lift": "Lift car",
+        "stop": "2",
+        "travel": "-0.55,0,0"
+      },
+      "id": 58,
+      "name": "Floor 2 door west",
+      "parent": 49,
+      "transform": {
+        "translation": [-0.3, 6.41, 1.145]
+      }
+    },
+    {
+      "block": {
+        "color": [0.55, 0.5, 0.4],
+        "shape": "box",
+        "size": [0.6, 2.1, 0.05],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_door",
+        "lift": "Lift car",
+        "stop": "2",
+        "travel": "0.55,0,0"
+      },
+      "id": 59,
+      "name": "Floor 2 door east",
+      "parent": 49,
+      "transform": {
+        "translation": [0.3, 6.41, 1.145]
+      }
+    },
+    {
+      "block": {
+        "color": [0.8, 0.7, 0.3],
+        "shape": "box",
+        "size": [0.06, 0.06, 0.02],
+        "surface": "metal"
+      },
+      "game": {
+        "kind": "lift_button",
+        "lift": "Lift car",
+        "stop": "2"
+      },
+      "id": 60,
+      "light": {
+        "color": [1, 0.6, 0.2],
+        "enabled": false,
+        "intensity": 0.5,
+        "range": 1,
+        "radius": 0.02,
+        "type": "point"
+      },
+      "name": "Floor 2 call button",
+      "parent": 49,
+      "transform": {
+        "translation": [0.95, 7.470000000000001, 1.41]
+      }
+    },
+    {
+      "id": 61,
+      "light": {
+        "color": [1, 0.6, 0.5],
+        "intensity": 250,
+        "range": 12,
+        "radius": 0.08,
+        "type": "point"
+      },
+      "name": "Floor 2 light",
+      "parent": 49,
+      "transform": {
+        "translation": [0, 9.2, 4.5]
+      }
+    },
+    {
+      "block": {
+        "color": [0.5, 0.49, 0.46],
+        "shape": "box",
+        "size": [8.4, 0.2, 7.0],
+        "surface": "concrete"
+      },
+      "id": 62,
+      "name": "Roof",
+      "transform": {
+        "translation": [0.0, 9.400000000000002, 4.699999999999999]
+      }
+    },
+    {
+      "body": {
+        "mass": 15,
+        "size": [0.6, 0.6, 0.6]
+      },
+      "id": 63,
+      "model": "Props/crate.gltf",
+      "name": "Loose crate",
+      "transform": {
+        "translation": [-2.2, 0.31, 3.2]
+      }
+    }
+  ],
+  "environment": {
+    "exposure": {
+      "auto": true,
+      "ev100": 3.0,
+      "max": 2.5,
+      "min": 0.5
+    },
+    "fog": {
+      "albedo": [0.8, 0.82, 0.85],
+      "anisotropy": 0.3
+    },
+    "sky": {
+      "faces": "Sky/sky1",
+      "intensity": 9.6,
+      "yaw": 180.0
+    }
+  },
+  "format": "daidalos-level",
+  "version": 1
+}

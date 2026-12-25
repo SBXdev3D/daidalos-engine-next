@@ -19,6 +19,7 @@ add_library(game STATIC
     include/game/world/Interactables.hpp
     include/game/world/Inventory.hpp
     include/game/world/InventoryScreen.hpp
+    include/game/world/Lifts.hpp
     include/game/world/Map.hpp
     include/game/world/MapScreen.hpp
     include/game/world/Puzzles.hpp
@@ -44,6 +45,7 @@ add_library(game STATIC
     src/world/Interactables.cpp
     src/world/Inventory.cpp
     src/world/InventoryScreen.cpp
+    src/world/Lifts.cpp
     src/world/Map.cpp
     src/world/MapScreen.cpp
     src/world/Puzzles.cpp

@@ -100,6 +100,7 @@
   "map.unvisited": "Pas visitée",
   "map.no_power": "Sans courant",
   "map.fuse_box": "Tableau électrique",
+  "map.lift": "Ascenseur",
   "map.up": "Étage au-dessus",
   "map.down": "Étage en dessous",
   "inventory.map": "Plan",

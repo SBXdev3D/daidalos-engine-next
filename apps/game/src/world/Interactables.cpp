@@ -14,6 +14,7 @@
 #include <game/world/Files.hpp>
 #include <game/world/FuseBox.hpp>
 #include <game/world/Interactables.hpp>
+#include <game/world/Lifts.hpp>
 #include <game/world/Puzzles.hpp>
 #include <game/world/TagValues.hpp>
 #include <glm/common.hpp>
@@ -366,6 +367,8 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
         Use use{.kind = thing.kind, .entity = thing.entity, .name = {}, .place = thing.place};
         if (const Pickup* pickup = thing.kind == UseKind::Take ? world.TryGet<Pickup>(thing.entity) : nullptr) {
             use.name = NameOf(*pickup);
+        } else if (const LiftButton* button = world.TryGet<LiftButton>(thing.entity)) {
+            use.name = button->label;
         }
         return use;
     }
@@ -576,6 +579,15 @@ std::vector<Usable> ThingsToUse(scene::Scene& scene, const Carrier& carrier) {
                               .radius = 0.25f,
                               .entity = entity});
         });
+    // A lift's buttons (ADR-0219).
+    world.Each<LiftButton, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const LiftButton& button, const ecs::WorldTransform& placed) {
+            things.push_back({.kind = button.inside ? UseKind::RideLift : UseKind::CallLift,
+                              .place = placeOf(placed),
+                              .reach = kTakeReach,
+                              .radius = kTakeRadius,
+                              .entity = entity});
+        });
     // The doors used by hand: on the leaf, at its handle, where it stands now (ADR-0199), never on the frame of a
     // doorway it stands open from; each leaf of a pair on its own. One that rises or slides closes by itself.
     world.Each<Door>([&](ecs::Entity entity, const Door& door) {
@@ -701,6 +713,23 @@ std::optional<ItemStack> ItemOf(const Pickup& pickup) {
     }
 }
 
+void UseLiftButton(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, ecs::Entity button) {
+    ecs::World& world = scene.World();
+    if (const LiftSounds* sounds = world.TryGet<LiftSounds>(entity); sounds != nullptr && sounds->button) {
+        scene.Sounds().Play(sounds->button, {.volume = kClickVolume});
+    }
+    switch (PressLiftButton(world, button, carrier, scene.Power())) {
+    case LiftAnswer::NoPower:
+        Say(carrier, "message.no_power");
+        break;
+    case LiftAnswer::Locked:
+        Say(carrier, "message.locked." + world.Get<Lift>(world.Get<LiftButton>(button).lift).key);
+        break;
+    case LiftAnswer::Called:
+        break;
+    }
+}
+
 /// The action button (ADR-0180): finds what it would be used on, for the prompt, and on a press does it.
 void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const InteractionRules& rules) {
     ecs::World& world = scene.World();
@@ -751,6 +780,10 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
     case UseKind::Close:
         // The doors' step opens it or closes it.
         carrier.usedDoor = use.entity;
+        break;
+    case UseKind::CallLift:
+    case UseKind::RideLift:
+        UseLiftButton(scene, entity, carrier, use.entity);
         break;
     case UseKind::Lift: {
         const ecs::LocalTransform& view = world.Get<ecs::LocalTransform>(entity);
@@ -1268,6 +1301,9 @@ void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
     world.Each<FuseBox, scene::SaveKey>([&data](ecs::Entity, const FuseBox& box, const scene::SaveKey& key) {
         data.Put("fuses." + key.value, static_cast<double>(box.fuses));
     });
+    world.Each<Lift, scene::SaveKey>([&data](ecs::Entity, const Lift& lift, const scene::SaveKey& key) {
+        SaveLift(lift, "lift." + key.value, data);
+    });
     // The furniture already searched (ADR-0182).
     world.Each<Searchable, scene::SaveKey>(
         [&data](ecs::Entity, const Searchable& furniture, const scene::SaveKey& key) {
@@ -1299,6 +1335,8 @@ void LoadInteractables(scene::Scene& scene, const scene::SaveData& data) {
     }
     world.Each<Door, scene::SaveKey>(
         [&data](ecs::Entity, Door& door, const scene::SaveKey& key) { LoadDoor(door, "door." + key.value, data); });
+    world.Each<Lift, scene::SaveKey>(
+        [&data](ecs::Entity, Lift& lift, const scene::SaveKey& key) { LoadLift(lift, "lift." + key.value, data); });
     world.Each<PuzzleDial, scene::SaveKey>([&](ecs::Entity entity, PuzzleDial& dial, const scene::SaveKey& key) {
         if (const std::optional<double> position = data.Number("dial." + key.value)) {
             SetDial(world, entity, dial, static_cast<int>(*position));
@@ -1420,6 +1458,10 @@ core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tag
             room.floors.push_back(0);
         }
         m_carrier.mapRooms.push_back(std::move(room));
+    } else if (AddLiftPart(world, entity, tags)) {
+        if (world.Has<Lift>(entity)) {
+            world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+        }
     } else if (tags.kind == "creak") {
         world.Add<CreakingFloor>(entity, MakeCreakingFloor(world.Get<ecs::WorldTransform>(entity).matrix));
     } else if (tags.kind == "ladder") {
@@ -1569,6 +1611,7 @@ void InteractableBuilder::LayPickups() {
 }
 
 void InteractableBuilder::Finish() {
+    JoinLifts(m_scene.World());
     ecs::World& world = m_scene.World();
     // The rooms whose light is off as the game starts (ADR-0183); the others' switches stand at on.
     std::vector<std::string> allCircuits;
