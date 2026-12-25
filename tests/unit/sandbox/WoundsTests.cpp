@@ -21,7 +21,7 @@ TEST(WoundsTest, BonesOfBothRigsFallInTheirZones) {
     EXPECT_EQ(sandbox::ZoneOfBone("mixamorig:LeftUpLeg_55"), BodyZone::Leg);
     EXPECT_EQ(sandbox::ZoneOfBone("mixamorig:Spine1_03"), BodyZone::Torso);
     EXPECT_EQ(sandbox::ZoneOfBone("head"), BodyZone::Head);
-    EXPECT_EQ(sandbox::ZoneOfBone("clavicle_l"), BodyZone::Arm);
+    EXPECT_EQ(sandbox::ZoneOfBone("clavicle_l"), BodyZone::Torso) << "It lies in the chest";
     EXPECT_EQ(sandbox::ZoneOfBone("calf_r"), BodyZone::Leg);
     EXPECT_EQ(sandbox::ZoneOfBone("ball_l"), BodyZone::Leg);
     EXPECT_EQ(sandbox::ZoneOfBone("pelvis"), BodyZone::Torso);
@@ -103,4 +103,19 @@ TEST(WoundsTest, APartTakesWhatHangsFromIt) {
               (std::vector{sandbox::BodyPart::UpperArmLeft, sandbox::BodyPart::ForearmLeft}));
     EXPECT_EQ(sandbox::PartsFrom(sandbox::BodyPart::ShinRight), std::vector{sandbox::BodyPart::ShinRight});
     EXPECT_GT(sandbox::SeverDamage(sandbox::BodyPart::Head), sandbox::SeverDamage(sandbox::BodyPart::ForearmLeft));
+}
+
+TEST(WoundsTest, AShotFindsTheJointItGoesThrough) {
+    // One who walks bent, the head held 25 cm before the chest, shot from in front: the outline is met before both.
+    const std::array joints{glm::vec3(0.0f, 1.45f, 0.25f), glm::vec3(0.0f, 1.2f, 0.0f), glm::vec3(0.0f, 0.9f, 0.0f),
+                            glm::vec3(0.25f, 1.1f, 0.05f)};
+    const glm::vec3 along(0.0f, 0.0f, -1.0f);
+    const glm::vec3 met(0.0f, 1.25f, 0.4f);
+    EXPECT_EQ(sandbox::NearestJoint(joints, met), 0) << "Nearest where the shot meets it, the head";
+    EXPECT_EQ(sandbox::JointShot(joints, met, along), 1);
+    EXPECT_EQ(sandbox::JointShot(joints, glm::vec3(0.02f, 1.47f, 0.4f), along), 0);
+    EXPECT_EQ(sandbox::JointShot(joints, glm::vec3(0.0f, 0.8f, 0.4f), along), 2);
+    // Across the body, the arm that is in the way, not what is behind it at the same height.
+    EXPECT_EQ(sandbox::JointShot(joints, glm::vec3(0.4f, 1.13f, 0.03f), glm::vec3(-1.0f, 0.0f, 0.0f)), 3);
+    EXPECT_EQ(sandbox::JointShot({}, met, along), -1);
 }

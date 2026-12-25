@@ -18,6 +18,7 @@ constexpr Breed kDead{
     // The hazmat zombie's walk clip: 1.4 m in 1.333 s, a little more with its stride.
     .walkClipSpeed = 1.4f / 1.333f * 1.1f,
     .reach = 4.0f * kLegacyUnit,
+    .restsFor = 60.0f,
 };
 
 // The manor's dogs (ADR-0149): a hound 0.72 m at the shoulder, faster than the investigator runs (4.3 m/s), weaker

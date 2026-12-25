@@ -681,6 +681,7 @@ core::Result<void> KeepGame(scene::Scene& scene, scene::SaveData& data) {
     data.Put("player.flashlight_on", player.flashlightOn);
     data.Put("player.battery", static_cast<double>(player.torch.battery));
     data.Put("player.kills", static_cast<double>(player.kills));
+    data.Put("player.told_they_rise", player.toldTheyRise);
     game::SaveCarrier(player, data);
     // Whether the house has woken, and how much it wants her (ADR-0194). Her fear and its rests start anew.
     if (const House* house = world.TryGet<House>(playerEntity)) {
@@ -737,6 +738,7 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     player.flashlightOn = data.Flag("player.flashlight_on").value_or(player.flashlightOn);
     player.torch.battery = static_cast<float>(data.Number("player.battery").value_or(player.torch.battery));
     player.kills = static_cast<int>(data.Number("player.kills").value_or(player.kills));
+    player.toldTheyRise = data.Flag("player.told_they_rise").value_or(player.toldTheyRise);
     if (game::LoadCarrier(player, data)) {
         ReadInventory(player);
     }
@@ -1550,7 +1552,10 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                   .dropsLift = game::Number(tags, "drops_lift", 0.05f),
                                   .dies = std::string(tags.Value("dies")),
                                   .lies = tags.Value("lies") == "true",
-                                  .risesWithin = game::Number(tags, "rises_within", 0.0f)});
+                                  .risesWithin = game::Number(tags, "rises_within", 0.0f),
+                                  .rests = tags.Value("rests").empty()
+                                               ? std::nullopt
+                                               : std::optional<float>(game::Number(tags, "rests", 0.0f))});
             world.Add<scene::SaveKey>(entity, names.Of(world, entity));
             ++world.Get<Player>(playerEntity).zombieCount;
         } else if (tags.kind == "house") {

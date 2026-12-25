@@ -100,9 +100,11 @@ constexpr sandbox::PlayStyle kSteady{};
 constexpr sandbox::PlayStyle kMarksman{.accuracy = 0.9f, .heads = 0.5f, .weakPoints = 0.9f, .blows = 0.15f};
 constexpr sandbox::PlayStyle kPoor{.accuracy = 0.55f, .heads = 0.0f, .weakPoints = 0.4f, .blows = 0.6f};
 
-// Who leaves one of the dead in two alone.
+// Who leaves one of the dead in two alone, and spends some of the rounds it saves on stopping for good those she
+// fells (ADR-0221).
 constexpr sandbox::PlayStyle Avoiding(sandbox::PlayStyle style) {
     style.fought = 0.5f;
+    style.finishes = 1.0f;
     return style;
 }
 

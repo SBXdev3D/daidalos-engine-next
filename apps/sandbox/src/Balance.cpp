@@ -38,6 +38,7 @@ struct Walk {
     float owed = 0.0f;
     // The dead not yet walked round, likewise.
     float avoiding = 0.0f;
+    float finishing = 0.0f;
 
     void Heal(int worstBlow) {
         const int under = std::max(style.healsAt, BlowTaken(worstBlow, hard));
@@ -71,6 +72,36 @@ struct Walk {
         result.firstAid += room.firstAid;
     }
 
+    // One of the dead lies with its head on, which its shots dealt this much to: she stops it for good, or meets it
+    // again (ADR-0221).
+    [[nodiscard]] bool Leave(const Breed& breed, float headTaken) {
+        finishing += style.finishes;
+        if (finishing >= 1.0f - 1.0e-4f) {
+            float left = SeverDamage(BodyPart::Head) - headTaken;
+            while (left > 0.0f) {
+                const bool rifle = result.handgunRounds == 0;
+                if (rifle && (!hasRifle || result.rifleRounds == 0)) {
+                    break; // Nothing to stop it with: it is left there, and the next one is the one to finish.
+                }
+                left -= static_cast<float>(NumbersOf(rifle ? WeaponKind::Rifle : WeaponKind::Handgun).damage) *
+                        ZoneDamage(BodyZone::Head);
+                --(rifle ? result.rifleRounds : result.handgunRounds);
+                ++(rifle ? result.rifleShots : result.handgunShots);
+            }
+            if (left <= 0.0f) {
+                finishing -= 1.0f;
+                ++result.stopped;
+                return true;
+            }
+        }
+        owed += style.blows * kAvoidedBlows;
+        if (!TakeBlows(breed.damage)) {
+            result.end = Playthrough::End::Dead;
+            return false;
+        }
+        return true;
+    }
+
     // Fights a creature to its end; false when the playthrough ends there.
     [[nodiscard]] bool Fight(const RoomCreature& creature) {
         const Breed& breed = *creature.breed;
@@ -80,6 +111,7 @@ struct Walk {
         const float blows = style.blows * (hide ? kHideBlows : fast ? kFastBlows : 1.0f);
         const auto whole = static_cast<float>(std::max(creature.health, 1));
         float left = static_cast<float>(creature.health);
+        float headTaken = 0.0f;
         ++result.fought;
         while (left > 0.0f) {
             const bool rifle = hasRifle && result.rifleRounds > 0 && (hide || result.handgunRounds == 0);
@@ -93,6 +125,7 @@ struct Walk {
                 dealt *= (style.weakPoints * breed.weakDamage) + ((1.0f - style.weakPoints) * breed.hide);
             } else if (!rifle && !fast) {
                 dealt *= 1.0f + ((ZoneDamage(BodyZone::Head) - 1.0f) * style.heads);
+                headTaken += damage * ZoneDamage(BodyZone::Head) * style.heads * aim;
             }
             const float before = left;
             left -= dealt * aim;
@@ -119,6 +152,10 @@ struct Walk {
                 result.end = Playthrough::End::Dead;
                 return false;
             }
+        }
+        const bool risesAgain = breed.restsFor > 0.0f && headTaken < SeverDamage(BodyPart::Head);
+        if (risesAgain && !Leave(breed, headTaken)) {
+            return false;
         }
         result.fewestRounds = std::min(result.fewestRounds, result.handgunRounds + result.rifleRounds);
         return true;

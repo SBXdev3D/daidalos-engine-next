@@ -75,6 +75,8 @@ constexpr std::size_t kTempMemory = 32 * 1024 * 1024;
 constexpr JPH::ObjectLayer kStaticLayer = 0;
 constexpr JPH::ObjectLayer kMovingLayer = 1;
 constexpr JPH::ObjectLayer kCharacterLayer = 2;
+/// Bodies inside another body, which only meet each other (ADR-0221).
+constexpr JPH::ObjectLayer kApartLayer = 3;
 constexpr JPH::BroadPhaseLayer kStaticBroadPhase{0};
 constexpr JPH::BroadPhaseLayer kMovingBroadPhase{1};
 
@@ -104,8 +106,17 @@ public:
         if (first == kCharacterLayer || second == kCharacterLayer) {
             return false;
         }
+        if (first == kApartLayer || second == kApartLayer) {
+            return first == second;
+        }
         return first == kMovingLayer || second == kMovingLayer;
     }
+};
+
+/// What a query of the world meets: everything but the bodies inside others (ADR-0221).
+class NotApart final : public JPH::ObjectLayerFilter {
+public:
+    [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer layer) const override { return layer != kApartLayer; }
 };
 
 void Trace(const char* format, ...) {
@@ -280,6 +291,10 @@ public:
         // A ragdoll's parts have a group filter, which Jolt has already asked: only neighbouring parts pass
         // through each other (ADR-0130).
         const JPH::CollisionGroup::GroupID group = first.GetCollisionGroup().GetGroupID();
+        // One inside a body meets its own parts, not those inside the next body (ADR-0221).
+        if (first.GetObjectLayer() == kApartLayer && group != second.GetCollisionGroup().GetGroupID()) {
+            return JPH::ValidateResult::RejectAllContactsForThisBodyPair;
+        }
         const bool grouped = group != JPH::CollisionGroup::cInvalidGroup &&
                              group == second.GetCollisionGroup().GetGroupID() &&
                              first.GetCollisionGroup().GetGroupFilter() == nullptr &&
@@ -333,7 +348,8 @@ public:
 
 private:
     void Add(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold& manifold, bool fresh) {
-        if (manifold.mRelativeContactPointsOn1.empty()) {
+        // What is inside a body makes no sound.
+        if (manifold.mRelativeContactPointsOn1.empty() || first.GetObjectLayer() == kApartLayer) {
             return;
         }
         // The middle of the points where they touch.
@@ -508,7 +524,7 @@ struct PhysicsWorld::State {
         settings.mReturnDeepestPoint = true;
         const OthersThan filter(others, body);
         JPH::AllHitCollisionCollector<JPH::CastShapeCollector> hits;
-        system.GetNarrowPhaseQuery().CastShape(cast, settings, JPH::RVec3::sZero(), hits, {}, {}, filter);
+        system.GetNarrowPhaseQuery().CastShape(cast, settings, JPH::RVec3::sZero(), hits, {}, NotApart(), filter);
         for (const JPH::ShapeCastResult& hit : hits.mHits) {
             // The floor it slides on and the wall beside it do not stop it.
             if (hit.mPenetrationAxis.NormalizedOr(JPH::Vec3::sZero()).Dot(direction) <= kPushes) {
@@ -705,7 +721,7 @@ BodyId PhysicsWorld::Crushed(std::span<const KinematicMove> moves) const {
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
         m_state->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sOne(),
                                                            to.PreTranslated(shape->GetCenterOfMass()), settings,
-                                                           JPH::RVec3::sZero(), hits, {}, {}, pushed);
+                                                           JPH::RVec3::sZero(), hits, {}, NotApart(), pushed);
         for (const JPH::CollideShapeResult& hit : hits.mHits) {
             const bool character = bodies.GetObjectLayer(hit.mBodyID2) == kCharacterLayer;
             // Pushed only by what comes at it.
@@ -1203,7 +1219,7 @@ core::Result<RagdollHandle> PhysicsWorld::AddRagdoll(const RagdollDesc& desc, st
         body.mPosition = JPH::RVec3(ToJolt(rest[index].position));
         body.mRotation = ToJolt(glm::normalize(rest[index].rotation));
         body.mMotionType = JPH::EMotionType::Dynamic;
-        body.mObjectLayer = kMovingLayer;
+        body.mObjectLayer = desc.apart ? kApartLayer : kMovingLayer;
         body.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
         body.mMassPropertiesOverride.mMass = std::max(part.mass, 0.01f);
         body.mFriction = std::max(material.friction, 0.0f);
@@ -1308,11 +1324,17 @@ void PhysicsWorld::SetRagdollVelocity(RagdollHandle ragdoll, const glm::vec3& li
 }
 
 void PhysicsWorld::DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPartPose> target, float strength) {
+    const std::vector<float> strengths(target.size(), strength);
+    DriveRagdoll(ragdoll, target, strengths);
+}
+
+void PhysicsWorld::DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPartPose> target,
+                                std::span<const float> strengths, float frequency) {
     State::Ragdoll* found = m_state->ragdolls.TryGet(ragdoll);
-    if (found == nullptr || target.size() != found->parts.size()) {
+    if (found == nullptr || target.size() != found->parts.size() || strengths.size() != target.size()) {
         return;
     }
-    const JPH::EMotorState state = strength > 0.0f ? JPH::EMotorState::Position : JPH::EMotorState::Off;
+    const JPH::SpringSettings spring(JPH::ESpringMode::FrequencyAndDamping, frequency, 1.0f);
     const JPH::RagdollSettings& settings = *found->ragdoll->GetRagdollSettings();
     for (std::size_t index = 0; index < target.size(); ++index) {
         const int constraint = settings.GetConstraintIndexForBodyIndex(static_cast<int>(index));
@@ -1320,6 +1342,8 @@ void PhysicsWorld::DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPa
         if (constraint < 0 || parent < 0) {
             continue;
         }
+        const float strength = strengths[index];
+        const JPH::EMotorState state = strength > 0.0f ? JPH::EMotorState::Position : JPH::EMotorState::Off;
         // Jolt wants the part's rotation in its parent's frame: R2 = R1 * relative.
         const glm::quat relative =
             glm::normalize(glm::inverse(target[static_cast<std::size_t>(parent)].rotation) * target[index].rotation);
@@ -1328,6 +1352,8 @@ void PhysicsWorld::DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPa
             auto* swing = static_cast<JPH::SwingTwistConstraint*>(joint);
             swing->GetSwingMotorSettings().SetTorqueLimit(std::max(strength, 0.0f));
             swing->GetTwistMotorSettings().SetTorqueLimit(std::max(strength, 0.0f));
+            swing->GetSwingMotorSettings().mSpringSettings = spring;
+            swing->GetTwistMotorSettings().mSpringSettings = spring;
             swing->SetSwingMotorState(state);
             swing->SetTwistMotorState(state);
             if (strength > 0.0f) {
@@ -1336,14 +1362,25 @@ void PhysicsWorld::DriveRagdoll(RagdollHandle ragdoll, std::span<const RagdollPa
         } else if (joint->GetSubType() == JPH::EConstraintSubType::Hinge) {
             auto* hinge = static_cast<JPH::HingeConstraint*>(joint);
             hinge->GetMotorSettings().SetTorqueLimit(std::max(strength, 0.0f));
+            hinge->GetMotorSettings().mSpringSettings = spring;
             hinge->SetMotorState(state);
             if (strength > 0.0f) {
                 hinge->SetTargetOrientationBS(ToJolt(relative));
             }
         }
     }
-    if (strength > 0.0f) {
+    if (std::ranges::any_of(strengths, [](float strength) { return strength > 0.0f; })) {
         found->ragdoll->Activate();
+    }
+}
+
+void PhysicsWorld::HoldRagdoll(RagdollHandle ragdoll, std::span<const std::uint8_t> held) {
+    JPH::BodyInterface& bodies = m_state->system.GetBodyInterface();
+    const std::span<const BodyId> parts = RagdollParts(ragdoll);
+    for (std::size_t index = 0; index < std::min(parts.size(), held.size()); ++index) {
+        bodies.SetMotionType(JPH::BodyID(parts[index].value),
+                             held[index] != 0 ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic,
+                             JPH::EActivation::Activate);
     }
 }
 
@@ -1363,7 +1400,8 @@ std::vector<BodyOutline> PhysicsWorld::Outlines(const glm::vec3& center, float r
     const JPH::BodyLockInterface& locks = m_state->system.GetBodyLockInterface();
     for (const JPH::BodyID id : near.mHits) {
         const JPH::BodyLockRead lock(locks, id);
-        if (!lock.Succeeded() || lock.GetBody().GetObjectLayer() == kCharacterLayer) {
+        if (!lock.Succeeded() || lock.GetBody().GetObjectLayer() == kCharacterLayer ||
+            lock.GetBody().GetObjectLayer() == kApartLayer) {
             continue;
         }
         const JPH::Body& body = lock.GetBody();
@@ -1407,7 +1445,8 @@ std::optional<RayHit> PhysicsWorld::CastRay(const glm::vec3& origin, const glm::
     const JPH::NarrowPhaseQuery& query = m_state->system.GetNarrowPhaseQuery();
     const JPH::IgnoreSingleBodyFilter skip(JPH::BodyID(ignore.value));
     const JPH::BodyFilter all;
-    if (!query.CastRay(ray, result, {}, {}, ignore.IsValid() ? static_cast<const JPH::BodyFilter&>(skip) : all)) {
+    if (!query.CastRay(ray, result, {}, NotApart(),
+                       ignore.IsValid() ? static_cast<const JPH::BodyFilter&>(skip) : all)) {
         return std::nullopt;
     }
     RayHit hit;
@@ -1435,7 +1474,7 @@ std::vector<Barrier> PhysicsWorld::Barriers(const glm::vec3& from, const glm::ve
     JPH::RayCastSettings settings;
     settings.SetBackFaceMode(JPH::EBackFaceMode::CollideWithBackFaces);
     JPH::AllHitCollisionCollector<JPH::CastRayCollector> hits;
-    m_state->system.GetNarrowPhaseQuery().CastRay(ray, settings, hits);
+    m_state->system.GetNarrowPhaseQuery().CastRay(ray, settings, hits, {}, NotApart());
     std::vector<Barrier> barriers;
     barriers.reserve(hits.mHits.size());
     for (const JPH::RayCastResult& hit : hits.mHits) {

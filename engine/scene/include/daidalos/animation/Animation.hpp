@@ -11,6 +11,7 @@
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/resources/ModelData.hpp>
 
+#include <glm/gtc/quaternion.hpp>
 #include <glm/mat4x4.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
@@ -89,6 +90,15 @@ struct LayerOptions {
     bool additive = false;
 };
 
+/// A node turned by something else than the clips (ADR-0221): how it is turned against a node above it, over the pose
+/// the clips give it, by its weight.
+struct TurnedNode {
+    std::uint32_t node = 0;
+    std::uint32_t against = 0;
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    float weight = 0.0f;
+};
+
 /// How the root of the motion moved since it was last taken, in the model's space.
 struct RootMotion {
     glm::vec3 translation{0.0f};
@@ -156,6 +166,17 @@ public:
     [[nodiscard]] bool Climbs() const { return m_climber.has_value() && m_climb.weight > 0.0f; }
     /// Tells the feet where the model is as it is about to be posed. Before Advance.
     void Follow(const glm::mat4& modelToWorld, float delta);
+
+    /// Starts from a pose, one transform per node in the order of the rest pose, and goes to what its layers play over
+    /// seconds: a body that lay as the physics left it gets up (ADR-0221).
+    void LeavePose(std::vector<math::Transform> pose, float seconds);
+    /// Nodes the physics turns, over all the rest, from the next Apply until it is told others: those nearest the root
+    /// first.
+    void SetTurned(std::vector<TurnedNode> turned) { m_turned = std::move(turned); }
+    /// The pose last applied before the physics turned it, in the model's space: what its body tries to hold.
+    [[nodiscard]] std::span<const glm::mat4> HeldModelPose() const {
+        return m_held.empty() ? std::span<const glm::mat4>(m_model) : std::span<const glm::mat4>(m_held);
+    }
 
     [[nodiscard]] const ClipSet& Clips() const { return *m_clips; }
     [[nodiscard]] const std::shared_ptr<const ClipSet>& ClipsShared() const { return m_clips; }
@@ -250,6 +271,10 @@ private:
     float m_lookMaxAngle = 1.0f;
     glm::vec3 m_lookTarget{0.0f};
     float m_lookWeight = 0.0f;
+    std::vector<math::Transform> m_left;
+    float m_leaves = 0.0f;
+    float m_leaving = 0.0f;
+    std::vector<TurnedNode> m_turned;
     // Reused from frame to frame.
     std::vector<math::Transform> m_pose;
     std::vector<math::Transform> m_layerPose;
@@ -262,6 +287,7 @@ private:
     std::vector<float> m_layerMask;
     std::vector<glm::mat4> m_model;
     std::vector<glm::mat4> m_animated;
+    std::vector<glm::mat4> m_held;
 };
 
 /// Advances every Animator and applies its pose. Run it before the world transforms are computed.

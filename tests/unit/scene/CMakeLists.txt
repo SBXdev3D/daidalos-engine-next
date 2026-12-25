@@ -16,6 +16,7 @@ dai_add_test(NAME daidalos_scene_tests
         HuntersTests.cpp
         PerceptionTests.cpp
         RagdollsTests.cpp
+        ReactionsTests.cpp
         SaveGameTests.cpp
         SaveMigrationTests.cpp
         SequenceTests.cpp

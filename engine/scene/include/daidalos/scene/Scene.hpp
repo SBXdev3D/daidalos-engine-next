@@ -102,6 +102,12 @@ public:
     /// .ragdoll.json file relative to the asset root, read the first time. Its bones fall where its parts do, and
     /// freeze once they settle.
     core::Result<void> StartRagdoll(ecs::Entity model, std::string_view file, const glm::vec3& velocity = {});
+    /// A blow on a model that lives, at a point in the world, with its .ragdoll.json file: it bends where it is struck
+    /// and its clips take it back (Strike, ADR-0221).
+    core::Result<void> StrikeBody(ecs::Entity model, std::string_view file, const glm::vec3& point,
+                                  const glm::vec3& impulse);
+    /// A limb of a model that lives hangs from now on (LetHang, ADR-0221).
+    core::Result<void> LetLimbHang(ecs::Entity model, std::string_view file, std::string_view bone);
 
     void SpawnParticles(renderer::ParticleEffectHandle effect, const glm::vec3& position, const glm::vec3& direction,
                         std::uint32_t count);
@@ -286,6 +292,8 @@ private:
     std::filesystem::path m_assetRoot;
     std::vector<PlayingSequence> m_sequences;
     std::map<std::string, std::shared_ptr<const Sequence>, std::less<>> m_sequenceFiles;
+    /// A .ragdoll.json file, read the first time.
+    core::Result<const RagdollFile*> RagdollOf(std::string_view file);
     std::map<std::string, RagdollFile, std::less<>> m_ragdollFiles;
     std::vector<Moving> m_moving;
     std::optional<Cinematic> m_cinematic;

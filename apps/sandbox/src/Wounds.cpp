@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <limits>
 #include <string>
 
@@ -26,8 +27,9 @@ BodyZone ZoneOfBone(std::string_view name) {
     if (std::ranges::any_of(kLeg, has)) {
         return BodyZone::Leg;
     }
-    constexpr std::array<std::string_view, 11> kArm{"arm",    "hand", "shoulder", "clavicle", "thumb", "index",
-                                                    "middle", "ring", "pinky",    "wrist",    "finger"};
+    // Not the collarbones, "clavicle" and Mixamo's "Shoulder": they lie in the chest (ADR-0221).
+    constexpr std::array<std::string_view, 9> kArm{"arm",  "hand",  "thumb", "index", "middle",
+                                                   "ring", "pinky", "wrist", "finger"};
     if (std::ranges::any_of(kArm, has)) {
         return BodyZone::Arm;
     }
@@ -73,6 +75,22 @@ std::int64_t NearestJoint(std::span<const glm::vec3> joints, const glm::vec3& po
         }
     }
     return nearest;
+}
+
+std::int64_t JointShot(std::span<const glm::vec3> joints, const glm::vec3& point, const glm::vec3& direction) {
+    constexpr float kDepth = 0.25f; // What a metre further along the line counts, beside a metre off it.
+    std::int64_t found = -1;
+    float least = std::numeric_limits<float>::max();
+    for (std::size_t index = 0; index < joints.size(); ++index) {
+        const glm::vec3 to = joints[index] - point;
+        const float along = glm::dot(to, direction);
+        const float away = glm::length(to - (direction * along)) + (std::abs(along) * kDepth);
+        if (away < least) {
+            least = away;
+            found = static_cast<std::int64_t>(index);
+        }
+    }
+    return found;
 }
 
 std::optional<std::size_t> WeakPointShot(std::span<const WeakPoint> points, const glm::vec3& from,

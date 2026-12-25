@@ -56,6 +56,9 @@ struct PlayStyle {
     /// The share of the dead that are fought: the others are walked round. What runs faster than the player, and
     /// what has a hide, is always fought.
     float fought = 1.0f;
+    /// Of the dead felled with their head on, which get up again (ADR-0221), the share she stops for good, with a shot
+    /// to the head as they lie. Each of the others gets up once in her way: it is walked round.
+    float finishes = 0.5f;
     /// First aid is used at this health or under, or when the next blow of what is fought would kill.
     int healsAt = 40;
 };
@@ -98,6 +101,8 @@ struct Playthrough {
     int blows = 0;
     int fought = 0;
     int avoided = 0;
+    /// The dead stopped for good as they lay.
+    int stopped = 0;
     [[nodiscard]] bool Finished() const { return end == End::Finished; }
 };
 
