@@ -16,6 +16,7 @@ The dead walked up and struck. Backing off always worked, a shut door ended any 
 - **What frees her at once.** A knife is left in its neck (30 damage), and a flash grenade blinds everything within 5 m for five seconds. Each is used by itself 0.4 s into a grab, once. The grenade is kept for when others are near, unless there is no knife. The manor has two knives and one grenade.
 - **Crawling.** One that loses a leg goes down on its front and drags itself on by its hands, a third as fast, clawing for 8. It takes no hold, does not lunge and opens no door. It is shot by its bones, since its capsule lies nowhere near them. A save keeps which parts it lost.
 - **Banging on doors.** One that follows her to a shut door on hinges, or goes to a noise behind it, stops before it and bangs, louder each time, with a caption. A door gives after five blows and bursts open; shut again, it holds two. For a noise alone it strikes three times and turns away, but what it wore stays worn. A locked or sealed door never gives. The house's refuges are left alone as before (ADR-0152).
+- **Older saves** find the three things lying in the house: `Manor.saves.json` says they are new (ADR-0204).
 - **Six clips,** made by `scripts/make_dead_clips.py` for each of the manor's six, by IK from key poses as `get_up_front` was: `leap`, `grab`, `fall_front`, `crawl_wait`, `crawl`, `crawl_attack`. A character without them neither lunges nor crawls: the factory's dead fight as they did, and its doors slide.
 
 ## Balance

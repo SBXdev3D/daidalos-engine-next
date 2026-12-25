@@ -1,0 +1,301 @@
+dial.Clock hand#0
+dial.Portrait 1#0
+dial.Portrait 2#0
+dial.Portrait 3#0
+dial.Portrait 4#0
+dial.Valve 1#0
+dial.Valve 2#0
+dial.Valve 3#0
+door.Door Boiler room - Chapel (second leaf)#0
+door.Door Boiler room - Chapel#0
+door.Door Cellar corridor - Boiler room#0
+door.Door Cellar corridor - Cellar workshop#0
+door.Door Cellar corridor - Wine cellar#0
+door.Door Cellar stairs - Cellar corridor#0
+door.Door Chapel - Tunnel (second leaf)#0
+door.Door Chapel - Tunnel#0
+door.Door Conservatory - Garden (second leaf)#0
+door.Door Conservatory - Garden#0
+door.Door Dining room - Servants' corridor#0
+door.Door Drawing room - East corridor#0
+door.Door East corridor - Library (second leaf)#0
+door.Door East corridor - Library#0
+door.Door East corridor - Study#0
+door.Door Entrance hall - Dining room (second leaf)#0
+door.Door Entrance hall - Dining room#0
+door.Door Entrance hall - Drawing room (second leaf)#0
+door.Door Entrance hall - Drawing room#0
+door.Door Entrance hall - Portrait gallery#0
+door.Door Front court - Entrance hall (second leaf)#0
+door.Door Front court - Entrance hall#0
+door.Door Garden - Garden stairs#0
+door.Door Garden - Kennels#0
+door.Door Garden stairs - Cellar corridor#0
+door.Door Kitchen - Cellar stairs#0
+door.Door Master bedroom - Bathroom#0
+door.Door Pantry - Groundskeeper's office#0
+door.Door Portrait gallery - Linen room#0
+door.Door Portrait gallery - Upper corridor#0
+door.Door Servants' corridor - Kitchen#0
+door.Door Servants' corridor - Pantry#0
+door.Door Study - Conservatory#0
+door.Door Tunnel - Boathouse (second leaf)#0
+door.Door Tunnel - Boathouse#0
+door.Door Upper corridor - Master bedroom#0
+door.Door Upper corridor - Nursery#0
+entity.1006 Hearth light
+entity.1014 Lantern -1.7
+entity.1015 Lantern +1.7
+entity.1049 Gallery picture light 1
+entity.1050 Gallery picture light 2
+entity.1051 Gallery picture light 3
+entity.1052 Gallery picture light 4
+entity.1083 Hall fire light #31
+entity.1096 Hall sconce east light #44
+entity.1100 Hall sconce east light #48
+entity.1106 Hall oil lamp light #54
+entity.1112 Hall sconce west light #60
+entity.1116 Hall sconce west light #64
+entity.1122 Hall sconce west light #70
+entity.1126 Hall sconce south light #74
+entity.1130 Hall sconce south light #78
+entity.1143 Hall candle stand light #91
+entity.1147 Hall candle stand light #95
+entity.1151 Hall candle stand light #99
+entity.1159 Hall sconce north light #107
+entity.1163 Hall sconce north light #111
+entity.1199 Dining fire light #147
+entity.1214 Dining sconce light #162
+entity.1218 Dining sconce light #166
+entity.1224 Corridor sconce light #172
+entity.1228 Corridor sconce light #176
+entity.1232 Corridor sconce light #180
+entity.1271 Kitchen table lamp light #219
+entity.1273 Kitchen work lamp light #221
+entity.1314 Gallery sconce light #258
+entity.1318 Gallery sconce light #262
+entity.1327 Court lantern light #271
+entity.1331 Court lantern light #275
+entity.1335 Gate lantern light #279
+entity.1339 Gate lantern light #283
+entity.1345 Drawing chandelier light #3
+entity.1357 Drawing sconce east light #15
+entity.1361 Drawing sconce east light #19
+entity.1372 Drawing oil lamp light #30
+entity.1384 Drawing sconce north light #42
+entity.1388 Drawing sconce north light #46
+entity.1431 East corridor sconce light #89
+entity.1435 East corridor sconce light #93
+entity.1452 Library fire table light #110
+entity.1456 Library reading lamp light #114
+entity.1478 Library nook lamp light #136
+entity.1483 Library candle stand light #141
+entity.1487 Library candle stand light #145
+entity.1508 Study fire light #166
+entity.1514 Study mantel light #172
+entity.1531 Study sconce light #189
+entity.1535 Study sconce light #193
+entity.1562 Conservatory wall lantern light #220
+entity.1592 Garden lamp post light #250
+entity.1594 Garden lamp post light #252
+entity.1599 Garden door lantern light #257
+entity.1606 Kennels door lantern light #264
+entity.1690 Kennels lantern light #348
+entity.1702 Kennels cage lantern light #360
+entity.1711 Kennels table lantern light #369
+entity.1735 Garden stairs foot lantern light #393
+entity.1744 Cellar stairs foot lantern light #402
+entity.1761 Upper corridor sconce light #16
+entity.1779 Bedroom night light #34
+entity.1789 Bedroom fire light #44
+entity.1795 Bedroom mantel light #50
+entity.1807 Bedroom dressing table light #62
+entity.1830 Bathroom stool light #85
+entity.1878 Nursery table light #133
+entity.1888 Nursery oil lamp light #143
+entity.1893 Nursery sconce light #148
+entity.1916 Linen sconce light #171
+entity.1921 Office oil lamp light #176
+entity.1942 Attic lantern light #197
+entity.1994 Cellar corridor lantern light #13
+entity.2015 Cellar corridor wet #34
+entity.2038 Wine cellar table light #57
+entity.2048 Wine cellar lantern light #67
+entity.2051 Wine cellar lantern light #70
+entity.2092 Boiler room lamp light #111
+entity.2115 Workshop hung lantern light #134
+entity.2148 Chapel altar light #167
+entity.2152 Chapel stand light #171
+entity.2156 Chapel stand light #175
+entity.2200 Chapel wet #219
+entity.2211 Tunnel lantern light #230
+entity.2220 Tunnel wet #239
+entity.2232 Boathouse lantern afloat light #251
+entity.2255 Boathouse lantern light #274
+entity.2259 Boathouse lantern light #278
+entity.2263 Boathouse wet #282
+entity.2264 Boathouse wet #283
+entity.2833 House red behind the altar
+entity.2834 House red at the tunnel's end
+entity.2835 House red at the upper corridor's end
+entity.837 Lamp Entrance hall 1
+entity.838 Lamp Entrance hall 2
+entity.839 Lamp Dining room 1
+entity.840 Lamp Servants' corridor 1
+entity.841 Lamp Kitchen 1
+entity.842 Lamp Pantry 1
+entity.843 Lamp Groundskeeper's office 1
+entity.844 Lamp Drawing room 1
+entity.845 Lamp East corridor 1
+entity.846 Lamp Library 1
+entity.847 Lamp Library 2
+entity.848 Lamp Study 1
+entity.849 Lamp Conservatory 1
+entity.850 Lamp Kennels 1
+entity.851 Lamp Portrait gallery 1
+entity.852 Lamp Upper corridor 1
+entity.853 Lamp Master bedroom 1
+entity.854 Lamp Bathroom 1
+entity.855 Lamp Nursery 1
+entity.856 Lamp Linen room 1
+entity.857 Lamp Attic 1
+entity.858 Lamp Cellar stairs 1
+entity.859 Lamp Garden stairs 1
+entity.860 Lamp Cellar corridor 1
+entity.861 Lamp Cellar corridor 2
+entity.862 Lamp Wine cellar 1
+entity.863 Lamp Boiler room 1
+entity.864 Lamp Cellar workshop 1
+entity.865 Lamp Chapel 1
+entity.866 Lamp Chapel 2
+entity.867 Lamp Tunnel 1
+entity.868 Lamp Boathouse 1
+entity.869 Lamp Boathouse 2
+entity.870 Moon
+entity.981 Trigger first
+entity.985 Trigger conservatory window
+entity.989 Trigger boss
+entity.995 Trigger wardrobe
+entity.998 Trigger escape
+fuses.Fuse box#0
+pickup.Flash grenade Study#0
+pickup.Flashlight Entrance hall#0
+pickup.Fuse Kitchen#0
+pickup.Fuse Library#0
+pickup.Fuse Linen room#0
+pickup.Handgun ammo Bathroom#0
+pickup.Handgun ammo Boiler room#0
+pickup.Handgun ammo Cellar corridor#0
+pickup.Handgun ammo Chapel#0
+pickup.Handgun ammo Conservatory#0
+pickup.Handgun ammo Dining room#0
+pickup.Handgun ammo Drawing room#0
+pickup.Handgun ammo Entrance hall 2#0
+pickup.Handgun ammo Entrance hall#0
+pickup.Handgun ammo Garden#0
+pickup.Handgun ammo Kitchen#0
+pickup.Handgun ammo Library#0
+pickup.Handgun ammo Master bedroom#0
+pickup.Handgun ammo Nursery#0
+pickup.Handgun ammo Pantry#0
+pickup.Handgun ammo Study#0
+pickup.Handgun ammo Wine cellar#0
+pickup.Health Cellar workshop#0
+pickup.Health Chapel#0
+pickup.Health Conservatory#0
+pickup.Health Dining room#0
+pickup.Health Groundskeeper's office#0
+pickup.Health Library#0
+pickup.Health Linen room#0
+pickup.Ink ribbon Cellar workshop +0.35#0
+pickup.Ink ribbon Cellar workshop -0.35#0
+pickup.Ink ribbon Groundskeeper's office +0.35#0
+pickup.Ink ribbon Groundskeeper's office -0.35#0
+pickup.Ink ribbon Linen room +0.35#0
+pickup.Ink ribbon Linen room -0.35#0
+pickup.Item Attic#0
+pickup.Key Chapel#0
+pickup.Key Garden stairs#0
+pickup.Key Groundskeeper's office#0
+pickup.Key Kennels#0
+pickup.Key Kitchen#0
+pickup.Key Linen room#0
+pickup.Knife Cellar workshop#0
+pickup.Knife Kitchen#0
+pickup.Map Cellar corridor#0
+pickup.Map Entrance hall#0
+pickup.Map Portrait gallery#0
+pickup.Pouch Nursery#0
+pickup.Pouch Pantry#0
+pickup.Rifle Library#0
+pickup.Rifle ammo Cellar workshop#0
+pickup.Rifle ammo Chapel#0
+pickup.Rifle ammo Kennels#0
+pickup.Rifle ammo Portrait gallery#0
+puzzle.Puzzle clock#0
+puzzle.Puzzle portraits#0
+puzzle.Puzzle valves#0
+search.Attic box trunk #200#0
+search.Attic chest #214#0
+search.Attic suitcase #205#0
+search.Attic suitcase #218#0
+search.Attic suitcase #219#0
+search.Attic trunk #201#0
+search.Attic trunk #204#0
+search.Bathroom cupboard #91#0
+search.Bedroom cabinet #70#0
+search.Bedroom commode #63#0
+search.Bedroom dressing table #58#0
+search.Bedroom foot trunk #36#0
+search.Bedroom night table #27#0
+search.Bedroom night table #28#0
+search.Bedroom suitcase #38#0
+search.Bedroom suitcase #39#0
+search.Dining commode #154#0
+search.Dining display #158#0
+search.Drawing cabinet #36#0
+search.Drawing commode #53#0
+search.Drawing console #47#0
+search.Drawing long clock #52#0
+search.Hall cabinet#0
+search.Hall console#0
+search.Hall grandfather clock #65#0
+search.Hall suitcase #101#0
+search.Kitchen dresser#0
+search.Nursery drawers #140#0
+search.Nursery night table #111#0
+search.Office trunk #186#0
+search.Study cabinet #179#0
+search.Study desk #153#0
+search.Upper corridor clock #8#0
+search.Workshop case #143#0
+zombie.Dog 14 (Garden)#0
+zombie.Dog 15 (Garden)#0
+zombie.Dog 16 (Garden)#0
+zombie.Dog 17 (Kennels)#0
+zombie.Dog 18 (Kennels)#0
+zombie.Dog through the window#0
+zombie.Maid in the wardrobe#0
+zombie.The master#0
+zombie.Zombie 1 (Entrance hall)#0
+zombie.Zombie 10 (East corridor)#0
+zombie.Zombie 11 (Library)#0
+zombie.Zombie 12 (Library)#0
+zombie.Zombie 13 (Conservatory)#0
+zombie.Zombie 19 (Upper corridor)#0
+zombie.Zombie 2 (Dining room)#0
+zombie.Zombie 20 (Master bedroom)#0
+zombie.Zombie 21 (Nursery)#0
+zombie.Zombie 22 (Attic)#0
+zombie.Zombie 23 (Cellar corridor)#0
+zombie.Zombie 24 (Cellar corridor)#0
+zombie.Zombie 25 (Wine cellar)#0
+zombie.Zombie 26 (Wine cellar)#0
+zombie.Zombie 27 (Boiler room)#0
+zombie.Zombie 3 (Dining room)#0
+zombie.Zombie 4 (Servants' corridor)#0
+zombie.Zombie 5 (Kitchen)#0
+zombie.Zombie 6 (Kitchen)#0
+zombie.Zombie 7 (Pantry)#0
+zombie.Zombie 8 (Drawing room)#0
+zombie.Zombie 9 (Drawing room)#0

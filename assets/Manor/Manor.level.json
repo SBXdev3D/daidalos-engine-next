@@ -75351,6 +75351,84 @@
         "item": "fuse",
         "glint": "0.02"
       }
+    },
+    {
+      "id": 2864,
+      "name": "Knife Kitchen",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          -15.05,
+          0.81,
+          -17.15
+        ],
+        "rotation": [
+          0,
+          0.258819,
+          0,
+          0.965926
+        ]
+      },
+      "model": "../Items/knife.gltf",
+      "game": {
+        "kind": "item",
+        "item": "knife",
+        "glint": "0.02"
+      }
+    },
+    {
+      "id": 2865,
+      "name": "Flash grenade Study",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          17.38,
+          1.23,
+          -13.93
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "model": "../Items/flash_grenade.gltf",
+      "game": {
+        "kind": "item",
+        "item": "flash_grenade",
+        "glint": "0.02"
+      }
+    },
+    {
+      "id": 2866,
+      "name": "Knife Cellar workshop",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          10.067,
+          -3.6,
+          -31.398
+        ],
+        "rotation": [
+          0,
+          0.970296,
+          0,
+          -0.241922
+        ]
+      },
+      "model": "../Items/knife.gltf",
+      "game": {
+        "kind": "item",
+        "item": "knife",
+        "glint": "0.02"
+      }
     }
   ],
   "environment": {
