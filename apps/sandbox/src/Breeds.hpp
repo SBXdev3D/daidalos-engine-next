@@ -83,6 +83,8 @@ struct Breed {
     /// a ladder, in metres a second.
     daidalos::navigation::NavWays ways = daidalos::navigation::kNoWays;
     float climbSpeed = 0.45f;
+    /// Newtons it pushes light things aside with as it walks (ADR-0225): a chair, never a table.
+    float strength = 150.0f;
     /// What it is once a leg is shot off it (none: it only limps).
     const Breed* legless = nullptr;
     /// It lies along the floor: a shot finds it by its bones, and it stands on no feet.

@@ -1,0 +1,5 @@
+# She opens a door and turns away, played by the manor.smoke.push test in the things' gallery: input.script reads it. One
+# of the dead comes through a row of chairs, round a crate, and pushes the open leaf shut that closes its way (ADR-0225).
+0.6 tap E
+1.6 tap X
+34.0 look 0 0            # the end

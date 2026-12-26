@@ -41,6 +41,8 @@ struct FactoryOptions {
     bool inventory = false;
     /// What lies in the level is taken with the action button (ADR-0180): the factory's pace takes it in passing.
     bool takeByHand = false;
+    /// A light loose object is lifted with the action button, and thrown (ADR-0073).
+    bool liftObjects = true;
     /// The gamepad's Back opens the menu, as Start does. A game with a screen of its own for it binds it there.
     bool backOpensMenu = true;
     /// The flashlight's candela on a full battery, for a game whose levels are exposed otherwise than the factory's;

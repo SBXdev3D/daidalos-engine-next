@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) on 2026-12-26. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223) and D8 (ADR-0224). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223) and D8 (ADR-0224). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -95,7 +95,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | ~~**D9. 39.1** Paths walked as curves: the crowd's corridor, steering ahead, slowing before turns and doorways~~ Done (ADR-0212); to be played | 600 | D3 |
 | ~~**D10. 39.2** Feet that carry the body: root motion, stride warping, starts, stops and turns, leaning; the manor's dead first (answer 24)~~ Done (ADR-0214); to be played | 900 | A1, D9 |
 | ~~**D11. 39.3** Stairs and slopes: her feet on steps moved into the engine for any body, stairs as an area, strides on the treads~~ Done (ADR-0215); to be played | 500 | A1 |
-| **D12. 39.4** Things in the way: light things pushed, silently (answer 23), heavy ones walked round, furniture cut by its footprint; open door leaves too, and a pair with one leaf shut (ADR-0209) | 500 | D9, D8 |
+| ~~**D12. 39.4** Things in the way: light things pushed, silently (answer 23), heavy ones walked round, furniture cut by its footprint; open door leaves too, and a pair with one leaf shut (ADR-0209)~~ Done (ADR-0225); to be played | 500 | D9, D8 |
 | **D13. 41.1** One of the dead that looks like a zombie, finished: the butler, his head remade, teeth and gums behind a jaw that opens, dead eyes, 2048 textures with relief, torn clothes; judged by the owner before the others | 500 of scripts, the model | Questions 26 to 29 |
 | **D14. 41.2 + 41.3** The other five by the same way, each with its own decay, and variants so that no two met are alike | 200, five models | D13 |
 | **D15. 41.4** The master and the dogs, to the same quality | the models | D13 |

@@ -31,6 +31,11 @@ constexpr float kAmbushTime = 10.0f;
 // One that walks at less than this share of its pace for that long is against something.
 constexpr float kStuckSpeed = 0.3f;
 constexpr float kStuckTime = 1.5f;
+// Sooner than that it steps so many metres away, for so long at most, and not again for a while.
+constexpr float kAwayAfter = 1.0f;
+constexpr float kAwayBy = 0.9f;
+constexpr float kAwayFor = 1.6f;
+constexpr float kAwayRest = 8.0f;
 // Among others it stops when they leave it less than the first share of the speed it wants, and walks again over the
 // second: no clip that starts and stops as the room before it comes and goes. That share is followed at so much a
 // second.
@@ -364,6 +369,18 @@ HunterStride WalkAmongOthers(Hunter& hunter, const HunterBody& body, const std::
         hunter.striding = false;
         return Steer(hunter, body, std::nullopt, 0.0f, pace, step);
     }
+    if (hunter.away > 0.0f) {
+        hunter.away -= step;
+        const float left = glm::length(Flat(hunter.awayTo - body.feet));
+        if (left > 0.2f && hunter.away > 0.0f) {
+            if (among) {
+                crowd->Stop(hunter.crowd);
+            }
+            return Steer(hunter, body, hunter.awayTo, pace, pace, step);
+        }
+        hunter.away = 0.0f;
+        hunter.path.clear();
+    }
     // One that chases runs into who it chases; the others stop where they go.
     const bool stops = hunter.state != HunterState::Chasing;
     const float left = glm::length(Flat(*target - body.feet));
@@ -401,6 +418,18 @@ HunterStride WalkAmongOthers(Hunter& hunter, const HunterBody& body, const std::
 
 void GiveUpWhenStuck(Hunter& hunter, const HunterBody& body, bool walking, float moved, float pace, float step) {
     hunter.stuck = (walking && moved < kStuckSpeed * pace) ? hunter.stuck + step : 0.0f;
+    hunter.awayAgain = std::max(hunter.awayAgain - step, 0.0f);
+    if (hunter.stuck >= kAwayAfter && hunter.away <= 0.0f && hunter.awayAgain <= 0.0f &&
+        hunter.state != HunterState::Patrolling) {
+        // To one side of straight back, another each time.
+        hunter.seed = (hunter.seed * 1664525u) + 1013904223u;
+        const float aside = (hunter.seed & 0x10000u) != 0 ? 0.7f : -0.7f;
+        hunter.awayTo = body.feet - (Facing(body.yaw + aside) * kAwayBy);
+        hunter.away = kAwayFor;
+        hunter.awayAgain = kAwayRest;
+        hunter.stuck = 0.0f;
+        return;
+    }
     if (hunter.stuck < kStuckTime) {
         return;
     }

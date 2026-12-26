@@ -28,6 +28,7 @@
 #include <cmath>
 #include <format>
 #include <limits>
+#include <map>
 #include <sstream>
 
 namespace game {
@@ -362,7 +363,8 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
 
     std::vector<Usable> things = ThingsToUse(scene, carrier);
     // A loose object in front of the eyes, light enough to lift (ADR-0073).
-    if (const std::optional<physics::RayHit> hit = physics.CastRay(eye, look, kLiftReach, self);
+    if (const std::optional<physics::RayHit> hit =
+            carrier.liftsObjects ? physics.CastRay(eye, look, kLiftReach, self) : std::nullopt;
         hit.has_value() && physics.IsDynamic(hit->body) && physics.BodyMass(hit->body) <= kMostLifted) {
         things.push_back(
             {.kind = UseKind::Lift, .place = hit->position, .reach = kLiftReach, .radius = 0.1f, .entity = {}});
@@ -922,6 +924,63 @@ ecs::Entity ShutDoorBetween(ecs::World& world, const glm::vec3& from, const glm:
     return found;
 }
 
+LeafInTheWay LeafStands(const Door& door, bool pairOpen) {
+    if (door.swing <= 0.0f) {
+        return LeafInTheWay::Not;
+    }
+    if (door.rise >= kDoorRise) {
+        return door.swingSign >= 0.0f ? LeafInTheWay::OpenOneWay : LeafInTheWay::OpenTheOther;
+    }
+    if (door.rise <= 0.0f) {
+        // Both shut, the doorway itself is.
+        return door.paired && pairOpen ? LeafInTheWay::Shut : LeafInTheWay::Not;
+    }
+    return door.navLeafIs;
+}
+
+navigation::NavObstacle LeafObstacle(const Door& door, LeafInTheWay stands) {
+    constexpr float kHalfThick = 0.03f;
+    constexpr float kTall = 1.8f;
+    const float turned = stands == LeafInTheWay::OpenOneWay     ? door.swing
+                         : stands == LeafInTheWay::OpenTheOther ? -door.swing
+                                                                : 0.0f;
+    const OpenLeaf leaf = LeafOf(door.closedPosition, door.middle, door.leafLength, turned);
+    const glm::vec3 along = glm::angleAxis(leaf.turned, math::kUp) * leaf.shut;
+    const glm::vec3 across = glm::cross(math::kUp, along) * kHalfThick;
+    const glm::vec3 end = leaf.hinge + (along * leaf.length);
+    const float floor = door.middle.y;
+    std::array<glm::vec3, 4> corners{leaf.hinge - across, leaf.hinge + across, end + across, end - across};
+    navigation::NavObstacle obstacle = navigation::NavObstacle::Around(corners);
+    obstacle.low = floor;
+    obstacle.high = floor + kTall;
+    obstacle.gives = true;
+    return obstacle;
+}
+
+bool PushLeafShut(ecs::World& world, const glm::vec3& feet, float reach) {
+    Door* found = nullptr;
+    float nearest = reach;
+    world.Each<Door>([&](ecs::Entity, Door& door) {
+        if (door.swing <= 0.0f || door.radius >= 0.0f || !door.open || door.rise < kDoorRise ||
+            std::abs(door.middle.y - feet.y) > kBangFloor || InDoorsWay(door, feet)) {
+            return;
+        }
+        const OpenLeaf leaf = LeafNow(door);
+        const glm::vec3 along = glm::angleAxis(leaf.turned, math::kUp) * leaf.shut;
+        glm::vec3 from = feet - leaf.hinge;
+        from.y = 0.0f;
+        const float at = std::clamp(glm::dot(from, along), 0.0f, leaf.length);
+        if (const float distance = glm::length(from - (along * at)); distance < nearest) {
+            nearest = distance;
+            found = &door;
+        }
+    });
+    if (found != nullptr) {
+        found->houseWants = false;
+    }
+    return found != nullptr;
+}
+
 bool BangOnDoor(scene::Scene& scene, ecs::Entity player, ecs::Entity entity, const glm::vec3& from) {
     ecs::World& world = scene.World();
     Door* door = world.IsAlive(entity) ? world.TryGet<Door>(entity) : nullptr;
@@ -1195,12 +1254,40 @@ void UpdateDoorways(scene::Scene& scene) {
     ecs::World& world = scene.World();
     // An open door lets those who walk through (ADR-0069).
     if (navigation::NavMesh* mesh = scene.Navigation()) {
-        world.Each<Door, ecs::LocalTransform>([mesh](ecs::Entity, Door& door, const ecs::LocalTransform& transform) {
-            const bool shut = door.swing > 0.0f ? door.rise < kDoorRise * 0.5f
+        // How far each leaf of a pair stands open.
+        std::map<std::pair<int, bool>, float> leaves;
+        world.Each<Door>([&leaves](ecs::Entity, const Door& door) {
+            if (door.paired) {
+                leaves[{door.id, door.second}] = door.rise;
+            }
+        });
+        const auto othersRise = [&leaves](const Door& door) {
+            const auto other = door.paired ? leaves.find({door.id, !door.second}) : leaves.end();
+            return other != leaves.end() ? other->second : 0.0f;
+        };
+        world.Each<Door, ecs::LocalTransform>([&](ecs::Entity, Door& door, const ecs::LocalTransform& transform) {
+            // A pair's doorway is shut while both its leaves are.
+            const bool shut = door.swing > 0.0f ? std::max(door.rise, othersRise(door)) < kDoorRise * 0.5f
                                                 : glm::distance(transform.translation, door.closedPosition) < 0.3f;
             if (door.navBox.has_value() && shut != door.navShut) {
                 door.navShut = shut;
                 mesh->SetBlocked(door.navBox->low, door.navBox->high, shut);
+            }
+        });
+        // An open leaf stands in the way, and so does the shut one of a pair whose other is open (ADR-0225).
+        world.Each<Door>([&](ecs::Entity, Door& door) {
+            const bool pairOpen = othersRise(door) > 0.0f;
+            const LeafInTheWay stands = door.navBox.has_value() ? LeafStands(door, pairOpen) : LeafInTheWay::Not;
+            if (stands == door.navLeafIs) {
+                return;
+            }
+            door.navLeafIs = stands;
+            if (door.navLeaf != 0) {
+                mesh->RemoveObstacle(door.navLeaf);
+                door.navLeaf = 0;
+            }
+            if (stands != LeafInTheWay::Not) {
+                door.navLeaf = mesh->AddObstacle(LeafObstacle(door, stands));
             }
         });
     }

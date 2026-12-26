@@ -74,6 +74,8 @@ In `engine/scene` (animation) and `engine/navigation`, for any body, hers includ
 
 ### 39.4 Things in the way
 
+**Done (ADR-0225),** without the stumble; the footprint turned out to be five plants' boxes.
+
 In `engine/scene` (the AI) and `engine/physics`, beside D8:
 
 - **What is small is pushed:** a loose object lighter than the breed's strength (a chair, a bucket, a box) is pushed aside as the body walks through it, by the character's push on what it touches (Jolt's virtual character pushes dynamic bodies with a strength it is given), with a stumble clip on the body when it is heavy. It is silent (answer 1): a chair knocked over by the dead makes no noise for her or for the other dead, and is only seen.

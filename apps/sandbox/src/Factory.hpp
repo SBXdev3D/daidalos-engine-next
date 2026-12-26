@@ -444,6 +444,8 @@ struct BuildOptions {
     bool hard = false;
     /// What lies in the level is taken with the action button (ADR-0180), not by walking up to it.
     bool takeByHand = false;
+    /// A light loose object is lifted with the action button (ADR-0073), or only pushed.
+    bool liftObjects = true;
     /// The flashlight's candela on a full battery; 0 for the factory's, made for its exposure (ADR-0187).
     float flashlightCandela = 0.0f;
     /// The lux in which who is hunted is plain to see, for a level lit and exposed otherwise than the factory's

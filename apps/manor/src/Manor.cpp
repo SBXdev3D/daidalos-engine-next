@@ -65,6 +65,7 @@ public:
                                                            // with her hand (ADR-0180).
                                                            .inventory = true,
                                                            .takeByHand = true,
+                                                           .liftObjects = false,
                                                            .backOpensMenu = false,
                                                            .flashlightCandela = kFlashlightCandela,
                                                            // Its lamps give a lux or less (ADR-0216): five, as

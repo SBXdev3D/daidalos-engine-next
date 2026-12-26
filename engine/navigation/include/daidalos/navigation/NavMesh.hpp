@@ -72,6 +72,9 @@ struct NavObstacle {
     std::vector<glm::vec2> outline;
     float low = 0.0f;
     float high = 0.0f;
+    /// Whether whoever has no other way pushes it aside, as a door's open leaf (ADR-0225): walkers go round it if that
+    /// is not much longer, and up to it if nothing leads round.
+    bool gives = false;
     /// Around the corners of a box, however it lies, or of anything else.
     [[nodiscard]] static NavObstacle Around(std::span<const glm::vec3> corners);
 };
@@ -102,7 +105,7 @@ public:
                                                   NavWays ways = kNoWays) const;
     /// The same as if every door were open: where a sound goes, muffled by those that are not (ADR-0211).
     [[nodiscard]] std::vector<glm::vec3> FindPathThroughDoors(const glm::vec3& from, const glm::vec3& to) const;
-    /// The nearest point of the mesh, within a reach across and up.
+    /// The nearest point of the mesh where a walker may stand, within a reach across and up: under nothing that gives.
     [[nodiscard]] std::optional<glm::vec3> NearestPoint(const glm::vec3& point,
                                                         const glm::vec3& reach = {2.0f, 4.0f, 2.0f}) const;
     /// Shuts or opens the door polygons whose centers are in a box: a door given to Build, closed or open.

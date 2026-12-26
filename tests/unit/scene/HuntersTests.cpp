@@ -240,6 +240,34 @@ TEST(HuntersTest, AgainstAWallItGivesUp) {
     EXPECT_EQ(hunt.hunter.nextPoint, 1U);
 }
 
+TEST(HuntersTest, HeldASecondItStepsAwayBeforeItGivesUp) {
+    Hunt hunt;
+    hunt.hunter.state = HunterState::Chasing;
+    hunt.hunter.lastSeen = {0.0f, 0.0f, -9.0f};
+    scene::GiveUpWhenStuck(hunt.hunter, hunt.body, true, 0.0f, 1.0f, 0.9f);
+    EXPECT_FLOAT_EQ(hunt.hunter.away, 0.0f);
+    scene::GiveUpWhenStuck(hunt.hunter, hunt.body, true, 0.0f, 1.0f, 0.2f);
+    EXPECT_GT(hunt.hunter.away, 0.0f);
+    // Behind it, to one side; and who it is after is still who it is after.
+    EXPECT_GT(hunt.hunter.awayTo.z - hunt.body.feet.z, 0.4f);
+    EXPECT_GT(std::abs(hunt.hunter.awayTo.x - hunt.body.feet.x), 0.4f);
+    EXPECT_FLOAT_EQ(hunt.hunter.lastSeen.z, -9.0f);
+    // It walks there, and then goes on.
+    const scene::HunterStride back =
+        scene::WalkAmongOthers(hunt.hunter, hunt.body, hunt.hunter.lastSeen, 1.0f, nullptr, nullptr, 1.0f / 60.0f);
+    ASSERT_TRUE(back.target.has_value());
+    EXPECT_GT(back.target->z, hunt.body.feet.z);
+    hunt.body.feet = hunt.hunter.awayTo;
+    const scene::HunterStride on =
+        scene::WalkAmongOthers(hunt.hunter, hunt.body, hunt.hunter.lastSeen, 1.0f, nullptr, nullptr, 1.0f / 60.0f);
+    EXPECT_FLOAT_EQ(hunt.hunter.away, 0.0f);
+    ASSERT_TRUE(on.target.has_value());
+    EXPECT_LT(on.target->z, hunt.body.feet.z);
+    // Held again at once, it does not step away for ever: it gives up.
+    scene::GiveUpWhenStuck(hunt.hunter, hunt.body, true, 0.0f, 1.0f, 1.6f);
+    EXPECT_FLOAT_EQ(hunt.hunter.lastSeen.z, hunt.body.feet.z);
+}
+
 TEST(HuntersTest, AShotBringsItButNotWhileItStrikes) {
     scene::Hunter hunter;
     hunter.state = HunterState::Attacking;

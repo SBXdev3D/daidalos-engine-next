@@ -641,6 +641,8 @@ struct RigidBody {
     physics::BodyId body;
     /// What it is made of, as the level or its model says, for the sounds of what it hits (ADR-0125).
     std::string surface;
+    /// Seconds it is still not heard for, counted while it lies still (ADR-0225): pushed by who makes no sound.
+    float hush = 0.0f;
 };
 
 /// ECS component: the joints a level entity's `joints` made (ADR-0126), in the level's order; the entity has the body

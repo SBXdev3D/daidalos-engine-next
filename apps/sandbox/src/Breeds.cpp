@@ -29,6 +29,7 @@ constexpr Breed kCrawler{
     .cunning = false,
     .voicePitch = 0.9f,
     .ways = daidalos::navigation::WayBit(daidalos::navigation::NavWay::Crawl),
+    .strength = 60.0f,
     .prone = true,
     .waits = "crawl_wait",
     .walks = "crawl",

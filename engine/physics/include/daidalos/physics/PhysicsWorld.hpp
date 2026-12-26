@@ -248,6 +248,8 @@ struct CharacterConfig {
     float stepHeight = 0.4f;
     /// How far down the character stays stuck to the floor, for walking down stairs and slopes.
     float stickToFloor = 0.4f;
+    /// Newtons it pushes loose objects with as it walks into them: what rubs harder on the floor stops it (ADR-0225).
+    float strength = 100.0f;
 };
 
 /// A character as what stands there: where its feet are, how tall it is now, and how wide.
@@ -419,6 +421,8 @@ public:
     /// together, call MoveKinematic for the floor first, then this, then Step.
     void MoveCharacter(CharacterHandle character, const glm::vec3& velocity, float step);
     void SetCharacterPosition(CharacterHandle character, const glm::vec3& position);
+    /// The loose objects it pushed in its last move (ADR-0225).
+    [[nodiscard]] std::vector<BodyId> CharacterPushes(CharacterHandle character) const;
     /// The body that follows the character, which rays hit. It collides with nothing, so
     /// characters only push each other through their own test.
     [[nodiscard]] BodyId CharacterBody(CharacterHandle character) const;

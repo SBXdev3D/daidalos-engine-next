@@ -137,3 +137,49 @@ TEST(DoorsTest, TheDoorBangedOnIsTheShutOneInTheWay) {
     world.Get<Door>(near).open = true;
     EXPECT_TRUE(game::ShutDoorBetween(world, from, her, 1.2f).IsNull());
 }
+
+TEST(DoorsTest, AnOpenLeafStandsInTheWayAndSoDoesTheShutOneOfItsPair) {
+    using game::LeafInTheWay;
+    Door door{.closedPosition = {0.0f, 1.0f, 0.0f}, .swing = 1.5f, .middle = {0.5f, 0.0f, 0.0f}, .leafLength = 1.0f};
+    EXPECT_EQ(game::LeafStands(door, false), LeafInTheWay::Not);
+    EXPECT_EQ(game::LeafStands(door, true), LeafInTheWay::Not) << "alone, its doorway is shut";
+    door.paired = true;
+    EXPECT_EQ(game::LeafStands(door, true), LeafInTheWay::Shut);
+    door.rise = game::kDoorRise;
+    EXPECT_EQ(game::LeafStands(door, false), LeafInTheWay::OpenOneWay);
+    door.swingSign = -1.0f;
+    EXPECT_EQ(game::LeafStands(door, false), LeafInTheWay::OpenTheOther);
+    // Half way it is as it was.
+    door.rise = game::kDoorRise * 0.5f;
+    EXPECT_EQ(game::LeafStands(door, false), LeafInTheWay::Not);
+
+    const auto reaches = [&door](LeafInTheWay stands) {
+        const daidalos::navigation::NavObstacle leaf = game::LeafObstacle(door, stands);
+        glm::vec2 far(0.0f);
+        for (const glm::vec2& corner : leaf.outline) {
+            far = glm::length(corner) > glm::length(far) ? corner : far;
+        }
+        EXPECT_FLOAT_EQ(leaf.low, 0.0f);
+        return far;
+    };
+    EXPECT_NEAR(reaches(LeafInTheWay::Shut).x, 1.0f, 0.05f);
+    EXPECT_NEAR(std::abs(reaches(LeafInTheWay::OpenOneWay).y), 1.0f, 0.05f);
+    EXPECT_LT(reaches(LeafInTheWay::OpenOneWay).y * reaches(LeafInTheWay::OpenTheOther).y, 0.0f);
+}
+
+TEST(DoorsTest, WhoIsHeldByAnOpenLeafPushesItShutFromBehind) {
+    ecs::World world;
+    const ecs::Entity entity = world.Create();
+    world.Add<Door>(entity, Door{.radius = -1.0f,
+                                 .open = true,
+                                 .rise = game::kDoorRise,
+                                 .swing = 1.5707963f,
+                                 .middle = {0.5f, 0.0f, 0.0f},
+                                 .leafLength = 1.0f});
+    // Open, it stands along -Z from its hinge; its sweep is over +X.
+    EXPECT_FALSE(game::PushLeafShut(world, {0.4f, 0.0f, -0.6f}, 0.6f)) << "in its sweep";
+    EXPECT_FALSE(game::PushLeafShut(world, {-1.5f, 0.0f, -0.6f}, 0.6f)) << "too far";
+    EXPECT_FALSE(game::PushLeafShut(world, {-0.45f, 4.0f, -0.6f}, 0.6f)) << "a floor above";
+    EXPECT_TRUE(game::PushLeafShut(world, {-0.45f, 0.0f, -0.6f}, 0.6f));
+    EXPECT_EQ(world.Get<Door>(entity).houseWants, std::optional(false));
+}

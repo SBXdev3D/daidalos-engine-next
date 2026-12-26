@@ -18,10 +18,12 @@
 
 namespace daidalos::navigation {
 
-// Polygon flags: walkable, shut by a door, and from kFirstWay on, one for each way off the mesh.
+// Polygon flags: walkable, shut by a door, and from kFirstWay on, one for each way off the mesh; and under something
+// that gives.
 inline constexpr unsigned short kWalk = 1;
 inline constexpr unsigned short kShut = 2;
 inline constexpr unsigned short kFirstWay = 4;
+inline constexpr unsigned short kGives = 1U << 15U;
 
 /// The flags of the polygons that a body which can take these ways goes over.
 [[nodiscard]] constexpr unsigned short FlagsOf(NavWays ways) {
@@ -67,6 +69,8 @@ struct NavMesh::Impl {
     dtNavMesh* mesh = nullptr;
     dtNavMeshQuery* query = nullptr;
     dtQueryFilter filter;
+    /// The same, and never through what gives: what is seen to be clear ahead.
+    dtQueryFilter roundAll;
     /// The same, through the shut doors too.
     dtQueryFilter throughDoors;
 

@@ -15,6 +15,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -108,9 +109,11 @@ private:
     };
 
     [[nodiscard]] std::optional<Goal> Choose(daidalos::scene::Scene& scene, const Carrier& carrier) const;
-    /// Where to stand to use a thing, of the places a way leads to, and how long the way is.
-    [[nodiscard]] std::optional<std::pair<glm::vec3, float>>
-    StandFor(daidalos::scene::Scene& scene, const Carrier& carrier, const Usable& thing) const;
+    /// Where to stand to use a thing, among all there are, of the places a way leads to, and how long the way is.
+    [[nodiscard]] std::optional<std::pair<glm::vec3, float>> StandFor(daidalos::scene::Scene& scene,
+                                                                      const Carrier& carrier,
+                                                                      std::span<const Usable> all,
+                                                                      const Usable& thing) const;
     /// The leaf beside it that holds it, to open or to close.
     [[nodiscard]] std::optional<Goal> LeafInTheWay(daidalos::scene::Scene& scene, const Carrier& carrier) const;
     /// The goal failed from here: it is tried from elsewhere, a few times.
