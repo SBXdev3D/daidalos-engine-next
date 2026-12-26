@@ -7,6 +7,8 @@ A clip is a list of key poses: where the hips, the hands and the feet are, how t
 which way the elbows and the knees bend, at the butler's size. The poses between them are solved for each character's
 own bones by two-bone IK, so that one list serves them all. It also lifts "get_up", whose body lay under the floor.
 
+Whoever has a jaw (scripts/make_dead_look.py, ADR-0226) has it turned in every clip.
+
 A clip this script made before is replaced. Run it again after a character is made anew by its own script. With
 --check it writes nothing, and exits 1 when a character lacks a clip. Needs numpy.
 """
@@ -262,6 +264,12 @@ class Body:
 
     def forget(self):
         """Takes away what an earlier run added, which is at the end."""
+        jaw = self.index.get("jaw", -1)
+        for clip in self.gltf["animations"]:
+            keyed = [one for one in clip["channels"] if one["target"]["node"] == jaw]
+            if keyed and clip.get("extras", {}).get("by") != MARK:  # The last channel, with its own sampler.
+                clip["channels"] = [one for one in clip["channels"] if one["target"]["node"] != jaw]
+                del clip["samplers"][min(one["sampler"] for one in keyed):]
         made = [clip["extras"] for clip in self.gltf["animations"] if clip.get("extras", {}).get("by") == MARK]
         if not made:
             return
@@ -335,6 +343,26 @@ class Body:
                 channel(node, "rotation", turns[:, node], "VEC4")
         self.gltf["animations"].append(clip)
         self.gltf["animations"].sort(key=lambda one: one["name"])
+
+    def gape(self, name, keys):
+        """The jaw's turn through a clip, from (share of the clip, degrees open): for those whose model has a jaw."""
+        clip = self.clip(name)
+        jaw = self.index["jaw"]
+        length = max(self.numbers(sampler["input"])[-1, 0] for sampler in clip["samplers"])
+        count = max(int(round(length * RATE)) + 1, 2)
+        shares = np.linspace(0, 1, count)
+        when, open_ = zip(*keys)
+        rest = self.rest[self.parent[jaw]][:3, :3]
+        turns = []
+        for share in shares:
+            a = np.radians(-float(smooth(when, np.array(open_, float)[:, None], share)[0]))
+            about_x = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+            turns.append(quaternion_of(rest.T @ about_x @ rest))
+        kept = [one for one in clip["channels"] if one["target"]["node"] != jaw]
+        when = self.store(shares * length, "SCALAR")
+        clip["samplers"].append({"input": when, "interpolation": "LINEAR", "output": self.store(turns, "VEC4")})
+        kept.append({"sampler": len(clip["samplers"]) - 1, "target": {"node": jaw, "path": "rotation"}})
+        clip["channels"] = kept
 
     def lift(self, name):
         """A clip whose body goes under the floor is raised by as much as it does."""
@@ -666,6 +694,30 @@ CLIPS = {
     "leap": (LEAP, "wait"),
 }
 
+# How far the jaw hangs through each clip, by its share of it, in degrees; what is not here hangs as in "wait". It gapes
+# as one lunges and shuts on the bite, and is slack once down. One that comes round ends as it began, and one that is
+# followed by another ends as that begins.
+HANGS = 5
+GAPES = {
+    "wait": [(0, HANGS), (0.35, 9), (0.7, 6), (1, HANGS)],
+    "walk": [(0, HANGS), (0.2, 11), (0.5, 7), (0.75, 13), (1, HANGS)],
+    "attack": [(0, HANGS), (0.22, 24), (0.42, 27), (0.52, 1), (0.7, 8), (1, HANGS)],
+    "leap": [(0, HANGS), (0.3, 12), (0.5, 30), (0.85, 28), (1, HANGS)],
+    "grab": [(0, 26), (0.2, 3), (0.34, 1), (0.52, 24), (0.70, 2), (0.82, 5), (1, 26)],
+    "crawl": [(0, 8), (0.3, 16), (0.55, 9), (0.8, 15), (1, 8)],
+    "crawl_wait": [(0, 8), (0.4, 14), (0.75, 7), (1, 8)],
+    "crawl_attack": [(0, 8), (0.3, 27), (0.42, 25), (0.52, 1), (0.75, 9), (1, 8)],
+    "hit": [(0, HANGS), (0.3, 19), (1, HANGS)],
+    "hit_head": [(0, HANGS), (0.25, 24), (0.6, 14), (1, HANGS)],
+    "hit_knockback": [(0, HANGS), (0.3, 22), (1, HANGS)],
+    "die": [(0, HANGS), (0.2, 23), (0.6, 12), (1, 17)],
+    "fall": [(0, 20), (0.5, 26), (1, 20)],
+    "fall_front": [(0, HANGS), (0.4, 22), (0.75, 4), (1, 8)],
+    "land": [(0, 20), (0.1, 2), (0.3, 14), (1, HANGS)],
+    "get_up": [(0, 17), (0.4, 9), (0.7, 16), (1, HANGS)],
+    "get_up_front": [(0, 14), (0.3, 7), (0.7, 17), (1, HANGS)],
+}
+
 
 def main():
     names = [name for name in sys.argv[1:] if not name.startswith("-")] or WHO
@@ -688,6 +740,9 @@ def main():
                 body.add(name, keys, follows)
             else:
                 body.add(name, keys, None, loops=follows)
+        if "jaw" in body.index:
+            for clip in body.gltf["animations"]:
+                body.gape(clip["name"], GAPES.get(clip["name"], GAPES["wait"]))
         body.save()
         print(f"{who}: {', '.join(CLIPS)}; 'get_up' lifted by {lifted * 100:.0f} cm at most")
     return 1 if lacking else 0

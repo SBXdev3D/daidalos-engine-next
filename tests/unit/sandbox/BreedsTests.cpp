@@ -89,6 +89,8 @@ TEST(BreedsTest, ADogsBonesFallInTheirZones) {
     EXPECT_EQ(sandbox::ZoneOfBone("Bone_WH_Thigh_R_99"), BodyZone::Leg);
     EXPECT_EQ(sandbox::ZoneOfBone("Bone_WH_Spine2_3"), BodyZone::Torso);
     EXPECT_EQ(sandbox::ZoneOfBone("Bone_WH_Tail_2_96"), BodyZone::Torso);
+    // The dead's jaws are bones of their own (ADR-0226).
+    EXPECT_EQ(sandbox::ZoneOfBone("jaw"), BodyZone::Head);
 }
 
 TEST(BreedsTest, TheBossIsThreeBreedsOneAfterTheOther) {

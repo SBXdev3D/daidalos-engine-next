@@ -64,6 +64,8 @@ There are more dead in the house than models. Each of the six gets two or three 
 
 ## Questions for the owner
 
+Answered on 2026-12-26: scripts (a), a few weeks, wanted but on only a few, the hazmat zombie left. 41.1 is made (ADR-0226) and waits for the owner's judgement.
+
 1. **Where does the sculpted head come from?**
    - **a.** Made by Blender scripts from today's MakeHuman heads: free, CC0, repeatable, the least good up close.
    - **b.** A free model whose licence allows commercial use (CC0, or CC-BY with credit) as the base of the head and its textures, fitted to the rig. *Recommended, if one good enough is found; a list is shown first.*

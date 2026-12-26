@@ -19,7 +19,7 @@ BodyZone ZoneOfBone(std::string_view name) {
     std::string lower(name);
     std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     const auto has = [&lower](std::string_view part) { return lower.find(part) != std::string::npos; };
-    if (has("head") || has("neck")) {
+    if (has("head") || has("neck") || has("jaw")) {
         return BodyZone::Head;
     }
     // A dog's ankles and paws are its legs' too (ADR-0149).
@@ -126,7 +126,7 @@ std::optional<BodyPart> PartOfBone(std::string_view bone) {
     // The side: the mannequin's suffix, or Mixamo's prefix.
     const bool left = lower.ends_with("_l") || has(":left") || lower.starts_with("left");
     const bool right = lower.ends_with("_r") || has(":right") || lower.starts_with("right");
-    if (has("head") || has("neck")) {
+    if (has("head") || has("neck") || has("jaw")) {
         return BodyPart::Head;
     }
     if (!left && !right) {
