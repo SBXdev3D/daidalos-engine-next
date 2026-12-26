@@ -302,8 +302,8 @@ struct Zombie {
 // seconds before anything takes hold of her again.
 constexpr float kGrabReach = 1.25f;
 constexpr float kGrabFacing = 0.7f;
-constexpr float kHoldsAt = 0.7f;
-constexpr float kHoldsPull = 3.0f;
+constexpr float kHoldsAt = 0.62f; // Against her: the two bodies touch at 0.6.
+constexpr float kHoldsPull = 5.0f;
 constexpr float kGrabRest = 4.0f;
 // Thrown off it goes back, and staggers: long enough to run, or for two shots. When it lets go by itself, less.
 constexpr float kThrownFor = 0.35f;
@@ -1818,7 +1818,7 @@ void TakeHold(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie) {
     zombie.holds = true;
     zombie.leaping = false;
     zombie.struck = true;
-    Play(world, zombie.model, "grab", {.fade = 0.15f, .restart = true});
+    Play(world, zombie.model, "grab", {.fade = 0.25f, .restart = true});
     Kick(player, 1.0f, 0.6f, 0.3f);
     if (const Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity)) {
         scene.Sounds().Play(arsenal->moan, {.position = zombie.feet + (math::kUp * zombie.breed->eye),
@@ -1956,7 +1956,9 @@ void HoldHer(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scen
     MoveZombie(scene.Physics(), zombie, velocity, step);
     const auto* head =
         world.IsAlive(player.grab->head) ? world.TryGet<ecs::WorldTransform>(player.grab->head) : nullptr;
-    player.grab->face = head != nullptr ? glm::vec3(head->matrix[3]) + (math::kUp * 0.08f)
+    // Between its eyes and its mouth: before the bone, which is at the top of the neck.
+    const glm::vec3 ahead = distance > 0.05f ? to / distance * 0.09f : glm::vec3(0.0f);
+    player.grab->face = head != nullptr ? glm::vec3(head->matrix[3]) + (math::kUp * 0.02f) + ahead
                                         : zombie.feet + (math::kUp * zombie.breed->eye);
     const int bites = BitesBetween(before, player.grab->held);
     for (int bite = 0; bite < bites; ++bite) {

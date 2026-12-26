@@ -1,0 +1,21 @@
+{
+  "format": "daidalos-level",
+  "version": 1,
+  "entities": [
+    {"id": 1, "name": "Player start", "transform": {"translation": [0, 0.1, 1.0]}, "game": {"kind": "player"}},
+    {"id": 2, "name": "Floor", "transform": {"translation": [0, -0.2, 0]}, "block": {"shape": "box", "size": [9, 0.2, 9], "color": [0.4, 0.36, 0.31], "surface": "wood"}},
+    {"id": 3, "name": "Ceiling", "transform": {"translation": [0, 3.2, 0]}, "block": {"shape": "box", "size": [9, 0.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 4, "name": "Wall south", "transform": {"translation": [0, 0, 4.6]}, "block": {"shape": "box", "size": [9.4, 3.2, 0.2], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 5, "name": "Wall north", "transform": {"translation": [0, 0, -4.6]}, "block": {"shape": "box", "size": [9.4, 3.2, 0.2], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 6, "name": "Wall west", "transform": {"translation": [-4.6, 0, 0]}, "block": {"shape": "box", "size": [0.2, 3.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 7, "name": "Wall east", "transform": {"translation": [4.6, 0, 0]}, "block": {"shape": "box", "size": [0.2, 3.2, 9], "color": [0.6, 0.57, 0.52], "surface": "plaster"}},
+    {"id": 8, "name": "Lamp", "transform": {"translation": [-1.4, 2.3, 1.6]}, "light": {"type": "point", "color": [1.0, 0.84, 0.64], "intensity": 26.0, "range": 14.0, "radius": 0.05}},
+    {"id": 9, "name": "Moon", "transform": {"translation": [2.6, 2.6, -1.8]}, "light": {"type": "point", "color": [0.62, 0.76, 1.0], "intensity": 14.0, "range": 14.0, "radius": 0.05}},
+    {"id": 10, "name": "Who waits", "model": "Characters/butler/butler.gltf", "transform": {"translation": [-0.95, 0, -0.55], "rotation": [0, 1, 0, 0]}, "game": {"kind": "mannequin", "clip": "wait", "root_motion": "Root"}},
+    {"id": 11, "name": "Who bites", "model": "Characters/butler/butler.gltf", "transform": {"translation": [0.0, 0, -0.35], "rotation": [0, 1, 0, 0]}, "game": {"kind": "mannequin", "clip": "grab", "root_motion": "Root"}},
+    {"id": 12, "name": "Who claws", "model": "Characters/butler/butler.gltf", "transform": {"translation": [0.95, 0, -0.55], "rotation": [0, 1, 0, 0]}, "game": {"kind": "mannequin", "clip": "attack", "root_motion": "Root"}},
+    {"id": 13, "name": "Who walks", "model": "Characters/butler/butler.gltf", "transform": {"translation": [-1.9, 0, -1.4], "rotation": [0, 1, 0, 0]}, "game": {"kind": "mannequin", "clip": "walk", "root_motion": "Root"}},
+    {"id": 14, "name": "Who crawls", "model": "Characters/butler/butler.gltf", "transform": {"translation": [1.9, 0, -1.2], "rotation": [0, 1, 0, 0]}, "game": {"kind": "mannequin", "clip": "crawl", "root_motion": "Root"}},
+    {"id": 20, "name": "One who never wakes, so that the level goes on", "model": "Characters/butler/butler.gltf", "transform": {"translation": [-4, 0, -4]}, "game": {"kind": "zombie", "wakes": "never"}}
+  ]
+}

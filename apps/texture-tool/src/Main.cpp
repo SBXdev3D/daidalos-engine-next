@@ -28,6 +28,10 @@
 // simulates and renders a flipbook (ADR-0053) and writes <out>.ktx2, its color and coverage, and
 // <out>_lp.ktx2 and <out>_ln.ktx2, its six-way light maps, then prints the grid an effect file gives them.
 // With --preview 1, it also writes the three as PNG files, to look at.
+//
+//     texture-tool unpack <file.ktx2> <out.png>
+//
+// writes a texture's full size as a PNG file again, to paint on (ADR-0226).
 
 #include <daidalos/core/Result.hpp>
 #include <daidalos/resources/ImageData.hpp>
@@ -67,7 +71,8 @@ constexpr std::string_view kUsage =
     "       texture-tool [--compare] metallic-roughness <roughness> [<metallic>] <file.ktx2>\n"
     "       texture-tool relief <roughness> <metallic|-> <height> <file.ktx2> [--depth N] [--albedo <albedo>]\n"
     "       texture-tool flipbook fire|smoke|explosion <out> [--frames N] [--size N] [--grid N] [--seed N]\n"
-    "                    [--preview 1]\n";
+    "                    [--preview 1]\n"
+    "       texture-tool unpack <file.ktx2> <out.png>\n";
 
 // The image without its mip levels larger than maxSize on either side: a smaller texture for a small prop
 // (ADR-0082). Its levels were averaged from the full image, so nothing is resampled again.
@@ -286,8 +291,14 @@ double Angle(const std::array<double, 3>& n, const std::array<double, 3>& m) {
     return std::acos(std::clamp(cosine, -1.0, 1.0)) * 180.0 / std::numbers::pi;
 }
 
-// Compares the full-size level of a KTX2 file, decoded, with the image it was encoded from.
-core::Result<std::string> Compare(const ImageData& source, const std::filesystem::path& path, TextureUse use) {
+void Destroy(ktxTexture2* texture) {
+    ktxTexture_Destroy(ktxTexture(texture));
+}
+
+using Texture = std::unique_ptr<ktxTexture2, decltype(&Destroy)>;
+
+// A KTX2 file, its levels decoded to eight bits a channel.
+core::Result<Texture> Decode(const std::filesystem::path& path) {
     ktxTexture2* created = nullptr;
     const ktx_error_code_e opened =
         ktxTexture2_CreateFromNamedFile(path.string().c_str(), KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT, &created);
@@ -295,18 +306,47 @@ core::Result<std::string> Compare(const ImageData& source, const std::filesystem
         return core::MakeError(core::ErrorCode::ParseError, "texture-tool",
                                std::format("'{}': {}", path.string(), ktxErrorString(opened)));
     }
-    const auto destroy = [](ktxTexture2* texture) { ktxTexture_Destroy(ktxTexture(texture)); };
-    const std::unique_ptr<ktxTexture2, decltype(destroy)> texture(created, destroy);
+    Texture texture(created, &Destroy);
     if (ktxTexture2_NeedsTranscoding(texture.get()) &&
         ktxTexture2_TranscodeBasis(texture.get(), KTX_TTF_RGBA32, 0) != KTX_SUCCESS) {
         return core::MakeError(core::ErrorCode::ParseError, "texture-tool", "Cannot decode the KTX2 file");
     }
+    return texture;
+}
+
+const ktx_uint8_t* FullSize(const Texture& texture) {
+    ktx_size_t offset = 0;
+    ktxTexture_GetImageOffset(ktxTexture(texture.get()), 0, 0, 0, &offset);
+    return ktxTexture_GetData(ktxTexture(texture.get())) + offset;
+}
+
+// texture-tool unpack: the arguments after the mode.
+int Unpack(std::span<char* const> arguments) {
+    if (arguments.size() != 2) {
+        std::fputs(kUsage.data(), stderr);
+        return 2;
+    }
+    const core::Result<Texture> texture = Decode(arguments[0]);
+    if (!texture) {
+        std::fputs(std::format("{}\n", core::Format(texture.error())).c_str(), stderr);
+        return 1;
+    }
+    const int width = static_cast<int>((*texture)->baseWidth);
+    const int height = static_cast<int>((*texture)->baseHeight);
+    if (stbi_write_png(arguments[1], width, height, 4, FullSize(*texture), width * 4) == 0) {
+        std::fputs(std::format("Cannot write '{}'\n", arguments[1]).c_str(), stderr);
+        return 1;
+    }
+    return 0;
+}
+
+// Compares the full-size level of a KTX2 file, decoded, with the image it was encoded from.
+core::Result<std::string> Compare(const ImageData& source, const std::filesystem::path& path, TextureUse use) {
+    DAI_TRY_ASSIGN(const Texture texture, Decode(path));
     if (texture->baseWidth != source.width || texture->baseHeight != source.height) {
         return core::MakeError(core::ErrorCode::InvalidArgument, "texture-tool", "The sizes differ");
     }
-    ktx_size_t offset = 0;
-    ktxTexture_GetImageOffset(ktxTexture(texture.get()), 0, 0, 0, &offset);
-    const ktx_uint8_t* decoded = ktxTexture_GetData(ktxTexture(texture.get())) + offset;
+    const ktx_uint8_t* decoded = FullSize(texture);
     const auto* original = reinterpret_cast<const std::uint8_t*>(source.pixels.data());
 
     const std::size_t texels = std::size_t{source.width} * source.height;
@@ -437,6 +477,9 @@ int main(int argc, char** argv) {
     }
     if (argc > 1 && std::string_view(arguments[1]) == "relief") {
         return MakeRelief(arguments.subspan(2));
+    }
+    if (argc > 1 && std::string_view(arguments[1]) == "unpack") {
+        return Unpack(arguments.subspan(2));
     }
     const bool comparing = argc > 1 && std::string_view(arguments[1]) == "--compare";
     if (comparing) {

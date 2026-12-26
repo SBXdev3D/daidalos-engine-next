@@ -109,7 +109,8 @@ The engine runs what every level needs: physics, particles, lights and their ani
 ## 5. Content pipeline
 
 - **Models:** glTF 2.0, `.gltf` or `.glb`. Materials use `KHR_materials_*` (clear coat, sheen, transmission, volume, IOR, emissive strength). The engine's own values go in the material's extras: `surface`, `porosity`, `height`, `light`.
-- **Textures:** `texture-tool` converts images to KTX2 (UASTC, transcoded to BC7 or BC5 at load), packs relief into the metallic-roughness alpha, and builds flipbooks (ADR-0046, ADR-0064).
+- **Textures:** `texture-tool` converts images to KTX2 (UASTC, transcoded to BC7 or BC5 at load), packs relief into the metallic-roughness alpha, and builds flipbooks (ADR-0046, ADR-0064). `texture-tool unpack <file.ktx2> <out.png>` writes one as a picture again (ADR-0226).
+- **The dead's look (ADR-0226):** `scripts/make_dead_look.py` makes the butler's model and textures; `--draft <folder>` writes PNG files quickly, to look at. Run `scripts/make_dead_clips.py` after it. `Manor/LookGallery.level.json` shows him.
 - **Effects:** `.effect.json` and `.ribbon.json` files, read again when they change while the game runs (ADR-0053).
 - **Not done yet**, and why:
   - Mesh optimization (meshoptimizer): the factory's 23,000 triangles cost under a tenth of a millisecond to rasterize, so there is nothing to gain yet.

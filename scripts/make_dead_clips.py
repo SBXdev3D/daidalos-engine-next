@@ -7,6 +7,8 @@ A clip is a list of key poses: where the hips, the hands and the feet are, how t
 which way the elbows and the knees bend, at the butler's size. The poses between them are solved for each character's
 own bones by two-bone IK, so that one list serves them all. It also lifts "get_up", whose body lay under the floor.
 
+Whoever has a jaw (scripts/make_dead_look.py, ADR-0226) has it turned in every clip.
+
 A clip this script made before is replaced. Run it again after a character is made anew by its own script. With
 --check it writes nothing, and exits 1 when a character lacks a clip. Needs numpy.
 """
@@ -262,6 +264,12 @@ class Body:
 
     def forget(self):
         """Takes away what an earlier run added, which is at the end."""
+        jaw = self.index.get("jaw", -1)
+        for clip in self.gltf["animations"]:
+            keyed = [one for one in clip["channels"] if one["target"]["node"] == jaw]
+            if keyed and clip.get("extras", {}).get("by") != MARK:  # The last channel, with its own sampler.
+                clip["channels"] = [one for one in clip["channels"] if one["target"]["node"] != jaw]
+                del clip["samplers"][min(one["sampler"] for one in keyed):]
         made = [clip["extras"] for clip in self.gltf["animations"] if clip.get("extras", {}).get("by") == MARK]
         if not made:
             return
@@ -335,6 +343,26 @@ class Body:
                 channel(node, "rotation", turns[:, node], "VEC4")
         self.gltf["animations"].append(clip)
         self.gltf["animations"].sort(key=lambda one: one["name"])
+
+    def gape(self, name, keys):
+        """The jaw's turn through a clip, from (share of the clip, degrees open): for those whose model has a jaw."""
+        clip = self.clip(name)
+        jaw = self.index["jaw"]
+        length = max(self.numbers(sampler["input"])[-1, 0] for sampler in clip["samplers"])
+        count = max(int(round(length * RATE)) + 1, 2)
+        shares = np.linspace(0, 1, count)
+        when, open_ = zip(*keys)
+        rest = self.rest[self.parent[jaw]][:3, :3]
+        turns = []
+        for share in shares:
+            a = np.radians(-float(smooth(when, np.array(open_, float)[:, None], share)[0]))
+            about_x = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+            turns.append(quaternion_of(rest.T @ about_x @ rest))
+        kept = [one for one in clip["channels"] if one["target"]["node"] != jaw]
+        when = self.store(shares * length, "SCALAR")
+        clip["samplers"].append({"input": when, "interpolation": "LINEAR", "output": self.store(turns, "VEC4")})
+        kept.append({"sampler": len(clip["samplers"]) - 1, "target": {"node": jaw, "path": "rotation"}})
+        clip["channels"] = kept
 
     def lift(self, name):
         """A clip whose body goes under the floor is raised by as much as it does."""
@@ -441,8 +469,8 @@ GET_UP_FRONT = [
     }),
 ]
 
-# The lunge (ADR-0222), in place as the game carries it: it gathers itself, springs with its arms out, and comes down on
-# the other foot. The game springs a third of the way through, and lands two thirds of it.
+# The lunge (ADR-0222), in place as the game carries it: it gathers itself, springs with its arms wide open, to close
+# them round her and not before her eyes, and comes down on the other foot. The game springs a third of the way through, and lands two thirds of it.
 LEAP = [
     (0.0, {
         "hips": [0, 0.80, 0.10], "hips_turn": [0, 20, 0], "chest_turn": [0, 32, 0], "head_turn": [0, 18, 0],
@@ -457,12 +485,14 @@ LEAP = [
     }),
     (0.56, {
         "hips": [0, 0.84, -0.04], "hips_turn": [0, 30, 0], "chest_turn": [0, 38, 0], "head_turn": [0, 2, 0],
-        **both("hand", [-0.27, 1.30, -0.50]), **both("fingers", [0.1, 0.1, -1]), "palm_l": [0.4, -0.9, 0],
-        "palm_r": [-0.4, -0.9, 0], **both("elbow", [-0.9, -0.5, 0.2]), "foot_l": [-0.16, 0.20, 0.42],
+        "hand_l": [-0.58, 1.28, -0.34], "hand_r": [0.60, 1.16, -0.32], **both("fingers", [-0.35, 0.25, -0.9]),
+        "palm_l": [0.9, 0, -0.35], "palm_r": [-0.9, 0, -0.35], **both("elbow", [-0.8, -0.5, 0.6]), "foot_l": [-0.16, 0.20, 0.42],
         "sole_l": [4, 60, 0], "foot_r": [0.17, 0.22, -0.32], "sole_r": [-6, -8, 0],
     }),
     (0.80, {
-        "hips": [0, 0.80, -0.06], "chest_turn": [0, 40, 0], **both("hand", [-0.20, 1.32, -0.62]),
+        "hips": [0, 0.80, -0.06], "chest_turn": [0, 40, 0], "hand_l": [-0.42, 1.25, -0.56],
+        "hand_r": [0.44, 1.14, -0.54], **both("fingers", [0.45, 0.1, -0.9]), "palm_l": [0.9, 0, 0.45],
+        "palm_r": [-0.9, 0, 0.45],
         "foot_r": [0.17, 0.09, -0.40], "sole_r": [-6, 0, 0], "foot_l": [-0.17, 0.17, 0.34], "sole_l": [4, 48, 0],
     }),
     (1.0, {
@@ -474,29 +504,44 @@ LEAP = [
            "sole_l": [0, 0, 0], "foot_r": [0.20, 0.08, 0.20], **both("hand", [-0.28, 0.52, -0.20])}),
 ]
 
-# Holding her by the shoulders, her eyes 1.5 m over the floor and 0.7 m before it: it drags her in, shakes her, and its
-# head comes at her once each time round, which the game's bites follow.
+# Holding her against it, her eyes 1.5 m over the floor and 0.62 m before its feet: it leans on her, its arms go under
+# hers and round her back, where she sees no hand, and its head comes at her face and her neck once each time round,
+# which the game's bites follow.
 GRAB = [
     (0.0, {
-        "hips": [0, 0.86, 0.02], "hips_turn": [0, 14, 0], "chest_turn": [0, 20, 0], "head_turn": [0, 4, 0],
-        **both("hand", [-0.19, 1.34, -0.55]), **both("fingers", [0.25, 0.25, -1]), "palm_l": [0.3, -0.95, 0],
-        "palm_r": [-0.3, -0.95, 0], **both("elbow", [-1, -0.6, 0.3]), "foot_l": [-0.18, 0.08, -0.24],
-        "foot_r": [0.20, 0.08, 0.24], "sole_l": [6, 0, 0], "sole_r": [-10, 10, 0], **both("knee", [-0.15, 0.3, -1]),
+        "hips": [0, 0.88, -0.14], "hips_turn": [0, 10, 0], "chest_turn": [0, 16, 0], "head_turn": [0, 4, 0],
+        "hand_l": [-0.24, 1.22, -0.80], "hand_r": [0.24, 1.10, -0.80], "fingers_l": [0.75, 0.1, -0.65],
+        "fingers_r": [-0.75, 0.1, -0.65], "palm_l": [0.65, 0, 0.75],
+        "palm_r": [-0.65, 0, 0.75], **both("elbow", [-1, -0.5, 0.1]),
+        "foot_l": [-0.18, 0.08, -0.26], "foot_r": [0.20, 0.08, 0.26], "sole_l": [4, 0, 0], "sole_r": [-10, 16, 0],
+        **both("knee", [-0.15, 0.3, -1]),
     }),
     (0.30, {
-        "hips": [0.02, 0.85, 0.05], "chest_turn": [7, 14, 5], "head_turn": [10, -8, 14],
-        "hand_l": [-0.20, 1.31, -0.50], "hand_r": [0.18, 1.36, -0.57],
+        "hips": [0.02, 0.87, -0.12], "chest_turn": [6, 12, 5], "head_turn": [8, -6, 14],
+        "hand_l": [-0.22, 1.20, -0.78], "hand_r": [0.25, 1.13, -0.80],
     }),
     (0.62, {
-        "hips": [-0.02, 0.86, 0.03], "chest_turn": [-7, 16, -5], "head_turn": [-10, -6, -14],
-        "hand_l": [-0.18, 1.36, -0.57], "hand_r": [0.20, 1.31, -0.50],
+        "hips": [-0.02, 0.88, -0.13], "chest_turn": [-6, 13, -5], "head_turn": [-8, -4, -14],
+        "hand_l": [-0.25, 1.24, -0.80], "hand_r": [0.22, 1.08, -0.78],
     }),
     (0.86, {
-        "hips": [0, 0.87, -0.03], "chest_turn": [0, 30, 0], "head_turn": [-6, 8, -12],
-        **both("hand", [-0.19, 1.33, -0.50]),
+        "hips": [0, 0.89, -0.18], "chest_turn": [0, 19, 0], "head_turn": [-6, 8, -14],
+        "hand_l": [-0.23, 1.22, -0.79], "hand_r": [0.23, 1.11, -0.79],
     }),
-    (1.0, {"hips": [0, 0.87, -0.02], "chest_turn": [3, 27, 2], "head_turn": [6, 2, 10]}),
+    (1.0, {"hips": [0, 0.89, -0.17], "chest_turn": [3, 17, 2], "head_turn": [6, 2, 10]}),
 ]
+
+def to_her_face(keys, size):
+    """The hold for one of this size: the tall stoop, the short stretch, and what is left the head makes up."""
+    level = 1.50  # Where the butler's head is, before her eyes.
+    lower = np.clip(level / size - level, -0.13, 0.07)
+    looks = np.degrees(np.arctan2(level - size * (level + lower), 0.35)) * 0.6
+    made = []
+    for at, pose in keys:
+        (x, y, z), (yaw, pitch, roll) = pose["hips"], pose["head_turn"]
+        made.append((at, {**pose, "hips": [x, y + lower, z], "head_turn": [yaw, pitch - looks, roll]}))
+    return made
+
 
 PRONE = {
     "hips": [0, 0.15, 0], "hips_turn": [0, 84, 0], "chest_turn": [0, 66, 0], "head_turn": [0, 12, 0],
@@ -666,6 +711,30 @@ CLIPS = {
     "leap": (LEAP, "wait"),
 }
 
+# How far the jaw hangs through each clip, by its share of it, in degrees; what is not here hangs as in "wait". It gapes
+# as one lunges and shuts on the bite, and is slack once down. One that comes round ends as it began, and one that is
+# followed by another ends as that begins.
+HANGS = 5
+GAPES = {
+    "wait": [(0, HANGS), (0.35, 9), (0.7, 6), (1, HANGS)],
+    "walk": [(0, HANGS), (0.2, 11), (0.5, 7), (0.75, 13), (1, HANGS)],
+    "attack": [(0, HANGS), (0.22, 24), (0.42, 27), (0.52, 1), (0.7, 8), (1, HANGS)],
+    "leap": [(0, HANGS), (0.3, 12), (0.5, 30), (0.85, 28), (1, HANGS)],
+    "grab": [(0, 26), (0.2, 3), (0.34, 1), (0.52, 24), (0.70, 2), (0.82, 5), (1, 26)],
+    "crawl": [(0, 8), (0.3, 16), (0.55, 9), (0.8, 15), (1, 8)],
+    "crawl_wait": [(0, 8), (0.4, 14), (0.75, 7), (1, 8)],
+    "crawl_attack": [(0, 8), (0.3, 27), (0.42, 25), (0.52, 1), (0.75, 9), (1, 8)],
+    "hit": [(0, HANGS), (0.3, 19), (1, HANGS)],
+    "hit_head": [(0, HANGS), (0.25, 24), (0.6, 14), (1, HANGS)],
+    "hit_knockback": [(0, HANGS), (0.3, 22), (1, HANGS)],
+    "die": [(0, HANGS), (0.2, 23), (0.6, 12), (1, 17)],
+    "fall": [(0, 20), (0.5, 26), (1, 20)],
+    "fall_front": [(0, HANGS), (0.4, 22), (0.75, 4), (1, 8)],
+    "land": [(0, 20), (0.1, 2), (0.3, 14), (1, HANGS)],
+    "get_up": [(0, 17), (0.4, 9), (0.7, 16), (1, HANGS)],
+    "get_up_front": [(0, 14), (0.3, 7), (0.7, 17), (1, HANGS)],
+}
+
 
 def main():
     names = [name for name in sys.argv[1:] if not name.startswith("-")] or WHO
@@ -684,10 +753,15 @@ def main():
         body.forget()
         lifted = body.lift("get_up")
         for name, (keys, follows) in CLIPS.items():
+            if name == "grab":
+                keys = to_her_face(keys, body.size)
             if isinstance(follows, str):
                 body.add(name, keys, follows)
             else:
                 body.add(name, keys, None, loops=follows)
+        if "jaw" in body.index:
+            for clip in body.gltf["animations"]:
+                body.gape(clip["name"], GAPES.get(clip["name"], GAPES["wait"]))
         body.save()
         print(f"{who}: {', '.join(CLIPS)}; 'get_up' lifted by {lifted * 100:.0f} cm at most")
     return 1 if lacking else 0
