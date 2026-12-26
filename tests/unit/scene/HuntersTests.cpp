@@ -10,9 +10,11 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -493,4 +495,71 @@ TEST(HuntersTest, WithNoCrowdItFollowsItsPath) {
     walker.Step(nullptr, mesh);
     EXPECT_FALSE(walker.stride.target.has_value());
     EXPECT_TRUE(walker.hunter.path.empty());
+}
+
+namespace {
+
+/// A floor with a second one over a part of it, and the ways up.
+navigation::NavMesh TwoFloors(std::span<const navigation::NavLink> links) {
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    const auto slab = [&](float low, float high, float y) {
+        const auto first = static_cast<std::uint32_t>(positions.size());
+        positions.insert(positions.end(), {{low, y, -2.0f}, {high, y, -2.0f}, {high, y, 2.0f}, {low, y, 2.0f}});
+        for (const std::uint32_t corner : {0u, 2u, 1u, 0u, 3u, 2u}) {
+            indices.push_back(first + corner);
+        }
+    };
+    slab(-6.0f, 6.0f, 0.0f);
+    slab(1.0f, 6.0f, 3.0f);
+    return std::move(*navigation::NavMesh::Build(positions, indices, {}, {}, links));
+}
+
+} // namespace
+
+TEST(HuntersTest, WhoClimbsGoesUpToWhomItIsUnder) {
+    const std::array<navigation::NavLink, 1> ladder{
+        {{.from = {0.4f, 0.0f, 0.0f}, .to = {1.7f, 3.0f, 0.0f}, .way = navigation::NavWay::Ladder}}};
+    navigation::NavMesh mesh = TwoFloors(ladder);
+    // Its prey is right over it.
+    const glm::vec3 prey(4.0f, 3.0f, 0.0f);
+    for (const bool climbs : {false, true}) {
+        const scene::HunterBody body{.feet = {4.0f, 0.0f, 0.0f},
+                                     .ways =
+                                         climbs ? navigation::WayBit(navigation::NavWay::Ladder) : navigation::kNoWays};
+        scene::Hunter hunter;
+        scene::Alert(hunter, prey);
+        const scene::HunterMove move = scene::WhereToGo(hunter, {}, body, {}, &mesh, kStep);
+        EXPECT_EQ(move.target.has_value(), climbs);
+        if (!climbs) {
+            continue;
+        }
+        navigation::Crowd crowd = std::move(*navigation::Crowd::Create(mesh));
+        Body walker(body, prey);
+        walker.hunter = hunter;
+        bool crosses = false;
+        for (int step = 0; step < 60 * 10 && !crosses; ++step) {
+            walker.Step(&crowd, mesh);
+            crowd.Step(kStep);
+            crosses = walker.stride.crosses.has_value();
+        }
+        ASSERT_TRUE(crosses) << walker.at.feet.x;
+        EXPECT_LT(glm::distance(walker.at.feet, ladder[0].from), 0.6f);
+        EXPECT_FALSE(walker.stride.crosses->backwards);
+        EXPECT_EQ(walker.stride.crosses->link, 0u);
+    }
+}
+
+TEST(HuntersTest, WhomNothingLeadsToIsGivenUp) {
+    navigation::NavMesh mesh = TwoFloors({});
+    navigation::Crowd crowd = std::move(*navigation::Crowd::Create(mesh));
+    Body walker({.feet = {-2.0f, 0.0f, 0.0f}, .ways = navigation::kEveryWay}, glm::vec3(4.0f, 3.0f, 0.0f));
+    scene::Alert(walker.hunter, *walker.goal);
+    for (int step = 0; step < 60 * 20; ++step) {
+        walker.Step(&crowd, mesh);
+        crowd.Step(kStep);
+    }
+    // It waits below, where it lost its prey.
+    EXPECT_LT(std::abs(walker.hunter.lastSeen.y), 0.5f);
+    EXPECT_FALSE(walker.stride.crosses.has_value());
 }

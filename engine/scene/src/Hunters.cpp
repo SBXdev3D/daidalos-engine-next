@@ -53,6 +53,18 @@ glm::vec3 Flat(const glm::vec3& vector) {
     return {vector.x, 0.0f, vector.z};
 }
 
+/// Whether a place is on the floor a body is on.
+bool OnItsFloor(const HunterBody& body, const glm::vec3& place) {
+    constexpr float kOneFloor = 1.2f;
+    return std::abs(place.y - body.feet.y) < kOneFloor;
+}
+
+/// Whether it is at a place: under it, one that can climb there is not (ADR-0224).
+bool IsAt(const HunterBody& body, const glm::vec3& place, float within) {
+    return glm::length(Flat(place - body.feet)) <= within &&
+           (body.ways == navigation::kNoWays || OnItsFloor(body, place));
+}
+
 glm::vec3 Facing(float yaw) {
     return {-std::sin(yaw), 0.0f, -std::cos(yaw)};
 }
@@ -210,7 +222,7 @@ HunterMove WhereToGo(Hunter& hunter, const HunterChoice& choice, const HunterBod
         }
         break;
     case HunterState::Investigating:
-        if (hunter.heard.has_value() && glm::length(Flat(*hunter.heard - body.feet)) > 0.8f) {
+        if (hunter.heard.has_value() && !IsAt(body, *hunter.heard, 0.8f)) {
             move.target = hunter.heard;
         } else {
             // Nothing there: it looks around.
@@ -234,7 +246,7 @@ HunterMove WhereToGo(Hunter& hunter, const HunterChoice& choice, const HunterBod
         }
         break;
     case HunterState::Chasing:
-        if (glm::length(Flat(hunter.lastSeen - body.feet)) > 0.5f) {
+        if (!IsAt(body, hunter.lastSeen, 0.5f)) {
             move.target = hunter.lastSeen;
         } else {
             move.facePrey = hunter.sees;
@@ -245,7 +257,7 @@ HunterMove WhereToGo(Hunter& hunter, const HunterChoice& choice, const HunterBod
             // The last corner on the way to the noise: a doorway, a turn, where its prey comes from.
             std::vector<glm::vec3> way;
             if (mesh != nullptr) {
-                way = mesh->FindPath(body.feet, *hunter.heard);
+                way = mesh->FindPath(body.feet, *hunter.heard, body.ways);
             }
             hunter.goal = way.size() >= 3 ? way[way.size() - 2] : *hunter.heard;
             hunter.goalTime = kAmbushTime;
@@ -314,13 +326,35 @@ std::optional<glm::vec3> FollowPath(Hunter& hunter, const HunterBody& body, cons
     return hunter.path.empty() ? target : hunter.path.front();
 }
 
+namespace {
+
+/// Where it goes is out of its reach.
+void GiveUp(Hunter& hunter, const HunterBody& body) {
+    hunter.stuck = 0.0f;
+    if (hunter.state == HunterState::Patrolling) {
+        hunter.nextPoint = (hunter.nextPoint + 1) % hunter.patrol.size();
+        hunter.state = HunterState::Waiting;
+        hunter.timer = kPatrolWait;
+    } else if (hunter.state == HunterState::Chasing) {
+        // Where it saw its prey last is out of reach: it waits there for them to show.
+        hunter.lastSeen = body.feet;
+    } else {
+        // A goal out of reach: another one.
+        hunter.goalTime = 0.0f;
+        hunter.heard.reset();
+    }
+}
+
+} // namespace
+
 HunterStride WalkAmongOthers(Hunter& hunter, const HunterBody& body, const std::optional<glm::vec3>& target, float pace,
                              navigation::Crowd* crowd, const navigation::NavMesh* mesh, float step) {
     using State = navigation::CrowdStride::State;
-    const bool among =
-        crowd != nullptr &&
-        crowd->Place(hunter.crowd,
-                     {.feet = body.feet, .velocity = body.velocity, .radius = body.radius, .height = body.height});
+    const bool among = crowd != nullptr && crowd->Place(hunter.crowd, {.feet = body.feet,
+                                                                       .velocity = body.velocity,
+                                                                       .radius = body.radius,
+                                                                       .height = body.height,
+                                                                       .ways = body.ways});
     if (!target.has_value()) {
         if (among) {
             crowd->Stop(hunter.crowd);
@@ -336,7 +370,17 @@ HunterStride WalkAmongOthers(Hunter& hunter, const HunterBody& body, const std::
     const float arriving = stops ? std::min(pace, std::sqrt(2.0f * left * pace / kStops)) : pace;
     if (among && crowd->GoTo(hunter.crowd, *target, pace, stops)) {
         const navigation::CrowdStride stride = crowd->StrideOf(hunter.crowd);
+        if (stride.crosses.has_value()) {
+            // It stands before it for the moment the game needs, and is not stuck.
+            HunterStride waits = Steer(hunter, body, std::nullopt, 0.0f, pace, step);
+            waits.crosses = stride.crosses;
+            return waits;
+        }
         if (stride.state == State::Arrived) {
+            if (!OnItsFloor(body, *target)) {
+                GiveUp(hunter, body); // Nothing leads to that floor.
+                return Steer(hunter, body, std::nullopt, 0.0f, pace, step);
+            }
             // The mesh ends here: what is left of the way is straight.
             return Steer(hunter, body, target, arriving, pace, step);
         }
@@ -360,19 +404,7 @@ void GiveUpWhenStuck(Hunter& hunter, const HunterBody& body, bool walking, float
     if (hunter.stuck < kStuckTime) {
         return;
     }
-    hunter.stuck = 0.0f;
-    if (hunter.state == HunterState::Patrolling) {
-        hunter.nextPoint = (hunter.nextPoint + 1) % hunter.patrol.size();
-        hunter.state = HunterState::Waiting;
-        hunter.timer = kPatrolWait;
-    } else if (hunter.state == HunterState::Chasing) {
-        // Where it saw its prey last is out of reach: it waits there for them to show.
-        hunter.lastSeen = body.feet;
-    } else {
-        // A goal out of reach: another one.
-        hunter.goalTime = 0.0f;
-        hunter.heard.reset();
-    }
+    GiveUp(hunter, body);
 }
 
 void Alert(Hunter& hunter, const glm::vec3& preyFeet) {

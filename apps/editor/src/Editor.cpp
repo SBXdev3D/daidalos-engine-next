@@ -12,6 +12,7 @@
 #include <daidalos/platform/Platform.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Ladders.hpp>
+#include <daidalos/scene/Links.hpp>
 
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -3445,6 +3446,16 @@ void Editor::DrawMarkers() {
         if (entity.ladder && selected) {
             DrawLadder(draw, *entity.ladder, matrix);
         }
+        if (entity.link) {
+            // The way it is, over what one climbs on it (ADR-0224).
+            const glm::vec3 from(matrix[3]);
+            const glm::vec3 to = math::TransformPoint(matrix, entity.link->to);
+            const glm::vec3 over = math::kUp * std::max(entity.link->sill, 0.1f);
+            const ImU32 way = selected ? IM_COL32(120, 220, 140, 240) : IM_COL32(120, 220, 140, 140);
+            Line3D(draw, from, from + over, way, 1.5f);
+            Line3D(draw, from + over, to + over, way, 1.5f);
+            Line3D(draw, to + over, to, way, 1.5f);
+        }
         const glm::vec3 position(matrix[3]);
         if (entity.light && entity.light->type != renderer::LightType::Point) {
             const glm::vec3 axis = glm::normalize(glm::vec3(matrix * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f)));
@@ -3642,13 +3653,16 @@ void Editor::BuildNavigation() {
             }
         }
     });
-    core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(positions, indices);
+    const std::vector<scene::WayOff> ways = scene::WaysOff(world);
+    core::Result<navigation::NavMesh> mesh =
+        navigation::NavMesh::Build(positions, indices, {}, {}, scene::NavLinksOf(ways));
     if (!mesh) {
         m_status = core::Format(mesh.error());
         return;
     }
     m_navigationEdges = mesh->Edges();
-    m_status = std::format("Navigation: {} polygons in {:.0f} ms", mesh->PolygonCount(), mesh->BuildSeconds() * 1000.0);
+    m_status = std::format("Navigation: {} polygons in {:.0f} ms, {} of {} ways off it joined", mesh->PolygonCount(),
+                           mesh->BuildSeconds() * 1000.0, mesh->JoinedLinks().size(), ways.size());
     m_navigation = std::move(*mesh);
 }
 

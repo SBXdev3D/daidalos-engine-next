@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 namespace daidalos::navigation {
 
@@ -26,6 +27,16 @@ struct CrowdBody {
     glm::vec3 velocity{0.0f};
     float radius = 0.3f;
     float height = 1.8f;
+    /// The ways off the mesh it can take (ADR-0224).
+    NavWays ways = kNoWays;
+};
+
+/// A link its way goes by, which it is at.
+struct CrowdCrossing {
+    /// Its place in the list given to NavMesh::Build.
+    std::uint32_t link = 0;
+    /// It is at the link's end, and goes to where the link comes from.
+    bool backwards = false;
 };
 
 /// What the crowd says to a body.
@@ -43,6 +54,9 @@ struct CrowdStride {
     glm::vec3 velocity{0.0f};
     /// The speed it would have here with nobody in its way.
     float wanted = 0.0f;
+    /// Set once it stands where a link starts. Whoever moves the body takes it over the link, or has it wait its turn;
+    /// not placed meanwhile, it enters the crowd again on the other side.
+    std::optional<CrowdCrossing> crosses;
 };
 
 /// Bodies that go their ways on a navigation mesh and keep out of each other's (ADR-0210): Detour's crowd, which gives

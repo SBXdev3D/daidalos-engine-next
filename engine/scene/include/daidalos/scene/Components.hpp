@@ -6,6 +6,7 @@
 
 #include <daidalos/audio/Audio.hpp>
 #include <daidalos/ecs/Entity.hpp>
+#include <daidalos/navigation/NavMesh.hpp>
 #include <daidalos/physics/PhysicsWorld.hpp>
 #include <daidalos/renderer/SceneView.hpp>
 #include <daidalos/scene/LightAnimation.hpp>
@@ -578,6 +579,19 @@ struct Ladder {
                : ladder.first + (ladder.spacing * static_cast<float>(ladder.rungs)) - (0.5f * ladder.spacing);
 }
 
+/// ECS component: a way off the navigation mesh (ADR-0224), from the entity to another place, for those who can take
+/// it. A ladder with a floor at its top is one without this.
+struct Link {
+    navigation::NavWay way = navigation::NavWay::Window;
+    /// Where it leads, in the entity's frame: on the floor, as the entity is.
+    glm::vec3 to{0.0f, 0.0f, -1.4f};
+    /// Whether it is taken back too. Nobody falls up: a drop never is.
+    bool both = true;
+    /// The sill or the rail one climbs over on the way, over the entity; 0 for none.
+    float sill = 0.9f;
+    [[nodiscard]] bool operator==(const Link&) const = default;
+};
+
 /// What a loose object is (ADR-0073, ADR-0125): a shape that fits in a box of this size, in meters, around a center
 /// in the entity's frame, and its mass in kilograms. A level entity with one falls, rolls, tumbles, and can be
 /// pushed, picked up and thrown.
@@ -604,6 +618,9 @@ struct Body {
     glm::vec3 conveyor{0.0f};
     /// Loose objects of the same group never touch one another (ADR-0128): a chain's links and what hangs from it.
     std::string group;
+    /// Walkers go round it where it lies (ADR-0224): the navigation mesh is cut round it once it is still. For what is
+    /// too heavy to be pushed out of the way.
+    bool blocks = false;
     [[nodiscard]] bool operator==(const Body&) const = default;
 };
 

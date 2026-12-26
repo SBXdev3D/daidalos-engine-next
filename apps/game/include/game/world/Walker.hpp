@@ -53,6 +53,17 @@ private:
     float m_seconds = 0.0f;
 };
 
+/// The doors that stood open once: the house may shut one behind whoever came through it (ADR-0194), which then has
+/// nothing left to show.
+class OpenedDoors {
+public:
+    void Look(daidalos::ecs::World& world);
+    [[nodiscard]] bool Contains(daidalos::ecs::Entity door) const;
+
+private:
+    std::set<std::uint64_t> m_doors;
+};
+
 /// Walks a level whole (ADR-0209), as someone who explores it would: along the navigation mesh to what can be used,
 /// using it as the action button does, what it carries opening what takes it, until no way leads to anything new. What
 /// is then left is the level's problem: a room it did not come to, a key it did not find, a puzzle it could not solve.
@@ -122,6 +133,7 @@ private:
     /// The doors it closed, held by their leaf, and how many times.
     std::set<std::uint64_t> m_shut;
     std::map<std::uint64_t, int> m_shutTimes;
+    OpenedDoors m_opened;
     std::set<std::string, std::less<>> m_roomsGivenUp;
     /// Seconds with nowhere to go: a door may be let go, or a sequence end.
     float m_waiting = 0.0f;

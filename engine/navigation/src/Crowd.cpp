@@ -27,13 +27,19 @@ namespace {
 constexpr std::string_view kModule = "navigation";
 // The widest body: Detour sizes its grid by it.
 constexpr float kWidest = 1.0f;
+// What Detour is told of a body's width: within twice that of a link, it would take the body over it itself. It divides
+// by it, so it is not none.
+constexpr float kNoRadius = 1e-3f;
 // The walls near a body it keeps off: as many as Detour looks up.
 constexpr int kMostWalls = 8;
 // A body this far from where the crowd thinks it is, or this far above or below, was put elsewhere: it enters again.
 constexpr float kPutElsewhere = 1.0f;
 constexpr float kOtherFloor = 2.0f;
 // From the end of its way, across the ground, a body has arrived.
-constexpr float kArrived = 0.4f;
+// A little more than it keeps off the walls (kOffWalls): the end of a way that cannot go further is against one.
+constexpr float kArrived = 0.45f;
+// From where a link starts, it is at it.
+constexpr float kAtLink = 0.55f;
 // A target that moves drags the end of the way along. Once it is this far from where the way was asked to, another way
 // is looked for; not sooner than so many seconds after the last, or a long one would never be found.
 constexpr float kTargetMoved = 1.0f;
@@ -126,11 +132,13 @@ struct Crowd::Impl {
         std::uint32_t entry = 0;
         bool used = false;
         bool placed = false;
-        /// Where it was asked to go, how long ago, and the doors as they were.
+        /// Where it was asked to go, how long ago, and the mesh as it was.
         std::optional<glm::vec3> asked;
         float sinceAsked = 0.0f;
-        std::uint32_t doors = 0;
+        std::uint32_t changes = 0;
         bool stops = true;
+        /// How wide it is, which Detour is not told (kNoRadius).
+        float radius = 0.0f;
     };
 
     [[nodiscard]] bool Holds(const CrowdMember& member) const {
@@ -146,13 +154,16 @@ struct Crowd::Impl {
     }
     [[nodiscard]] static dtCrowdAgentParams Parameters(const CrowdBody& body) {
         dtCrowdAgentParams parameters{};
-        parameters.radius = std::min(body.radius, kWidest);
+        const float radius = std::min(body.radius, kWidest);
+        parameters.radius = kNoRadius;
         parameters.height = body.height;
         // Detour goes on with the speed the body has: where to, and how fast, is Steer's and Avoid's.
         parameters.maxAcceleration = 0.0f;
-        parameters.collisionQueryRange = parameters.radius * 12.0f;
-        parameters.pathOptimizationRange = parameters.radius * 30.0f;
+        parameters.collisionQueryRange = radius * 12.0f;
+        parameters.pathOptimizationRange = radius * 30.0f;
         parameters.obstacleAvoidanceType = 0;
+        // A filter for each set of ways (Create).
+        parameters.queryFilterType = body.ways & kEveryWay;
         // Not its avoidance, which has to know where Steer goes: Avoid asks it. And not its separation: that pushes
         // away from anyone within the range above, and whoever has to walk past another slows down to nothing.
         parameters.updateFlags = DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO;
@@ -168,8 +179,10 @@ struct Crowd::Impl {
     float OffWalls(glm::vec3& point, float most) const;
     /// The velocity it would have alone, along its way.
     [[nodiscard]] glm::vec3 Steer(const dtCrowdAgent& agent, bool stops) const;
+    /// The link it stands at, if its way goes by one next.
+    [[nodiscard]] std::optional<CrowdCrossing> CrossingOf(const dtCrowdAgent& agent) const;
     /// The same, out of the others' way.
-    void Avoid(dtCrowdAgent& agent);
+    void Avoid(dtCrowdAgent& agent, float radius);
 
     NavMesh::Impl* mesh = nullptr;
     dtObstacleAvoidanceQuery avoidance;
@@ -296,15 +309,33 @@ glm::vec3 Crowd::Impl::Steer(const dtCrowdAgent& agent, bool stops) const {
     return Direction(feet, ahead) * speed;
 }
 
-void Crowd::Impl::Avoid(dtCrowdAgent& agent) {
+std::optional<CrowdCrossing> Crowd::Impl::CrossingOf(const dtCrowdAgent& agent) const {
+    // The corners stop at a link.
+    const int last = agent.ncorners - 1;
+    if (last < 0 || (agent.cornerFlags[last] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) == 0) {
+        return std::nullopt;
+    }
+    const glm::vec3 start = Point(&agent.cornerVerts[last * 3]);
+    const glm::vec3 off = start - Point(agent.npos);
+    const dtOffMeshConnection* link = mesh->mesh->getOffMeshConnectionByRef(agent.cornerPolys[last]);
+    if (link == nullptr || Across(off) > kAtLink || std::abs(off.y) > kOtherFloor) {
+        return std::nullopt;
+    }
+    return CrowdCrossing{.link = link->userId,
+                         .backwards =
+                             glm::distance(start, Point(&link->pos[3])) < glm::distance(start, Point(link->pos))};
+}
+
+void Crowd::Impl::Avoid(dtCrowdAgent& agent, float radius) {
     if (agent.nneis == 0 || agent.desiredSpeed <= 0.0f) {
         std::copy_n(agent.dvel, 3, agent.nvel);
         return;
     }
     avoidance.reset();
     for (int index = 0; index < agent.nneis; ++index) {
-        const dtCrowdAgent& other = *crowd->getAgent(agent.neis[index].idx);
-        avoidance.addCircle(other.npos, other.params.radius, other.vel, other.dvel);
+        const int neighbour = agent.neis[index].idx;
+        const dtCrowdAgent& other = *crowd->getAgent(neighbour);
+        avoidance.addCircle(other.npos, slots[static_cast<std::size_t>(neighbour)].radius, other.vel, other.dvel);
     }
     for (int index = 0; index < agent.boundary.getSegmentCount(); ++index) {
         const float* segment = agent.boundary.getSegment(index);
@@ -312,8 +343,8 @@ void Crowd::Impl::Avoid(dtCrowdAgent& agent) {
             avoidance.addSegment(segment, segment + 3);
         }
     }
-    avoidance.sampleVelocityAdaptive(agent.npos, agent.params.radius, agent.desiredSpeed, agent.vel, agent.dvel,
-                                     agent.nvel, crowd->getObstacleAvoidanceParams(0));
+    avoidance.sampleVelocityAdaptive(agent.npos, radius, agent.desiredSpeed, agent.vel, agent.dvel, agent.nvel,
+                                     crowd->getObstacleAvoidanceParams(0));
 }
 
 Crowd::Crowd(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
@@ -329,7 +360,10 @@ core::Result<Crowd> Crowd::Create(NavMesh& mesh, int most) {
         !impl->avoidance.init(DT_CROWDAGENT_MAX_NEIGHBOURS, kMostWalls)) {
         return tl::unexpected(Fail("Cannot start the crowd"));
     }
-    *impl->crowd->getEditableFilter(0) = impl->mesh->filter;
+    static_assert(kEveryWay < DT_CROWD_MAX_QUERY_FILTER_TYPE);
+    for (unsigned ways = 0; ways <= kEveryWay; ++ways) {
+        *impl->crowd->getEditableFilter(static_cast<int>(ways)) = NavMesh::Impl::FilterFor(static_cast<NavWays>(ways));
+    }
     impl->slots.resize(static_cast<std::size_t>(most));
     return Crowd(std::move(impl));
 }
@@ -339,7 +373,10 @@ bool Crowd::Place(CrowdMember& member, const CrowdBody& body) {
     if (impl.Holds(member)) {
         const dtCrowdAgent& agent = *impl.crowd->getAgent(member.slot);
         const glm::vec3 off = body.feet - Point(agent.npos);
-        if (Across(off) > kPutElsewhere || std::abs(off.y) > kOtherFloor) {
+        // Or the mesh under it is no longer the one it stood on.
+        if (Across(off) > kPutElsewhere || std::abs(off.y) > kOtherFloor ||
+            agent.state != DT_CROWDAGENT_STATE_WALKING ||
+            !impl.mesh->mesh->isValidPolyRef(agent.corridor.getFirstPoly())) {
             impl.Remove(member.slot);
         }
     }
@@ -365,7 +402,10 @@ bool Crowd::Place(CrowdMember& member, const CrowdBody& body) {
     const glm::vec3 velocity(body.velocity.x, 0.0f, body.velocity.z);
     std::copy_n(&at.x, 3, agent.npos);
     std::copy_n(&velocity.x, 3, agent.vel);
-    impl.SlotOf(member).placed = true;
+    agent.params.queryFilterType = body.ways & kEveryWay;
+    Impl::Slot& slot = impl.SlotOf(member);
+    slot.radius = std::min(body.radius, kWidest);
+    slot.placed = true;
     return true;
 }
 
@@ -384,7 +424,7 @@ bool Crowd::GoTo(const CrowdMember& member, const glm::vec3& target, float speed
     const float moved = slot.asked.has_value() ? glm::distance(*slot.asked, target) : 0.0f;
     const bool again = slot.asked.has_value() && slot.sinceAsked >= kAskAgain &&
                        (failed || ((found || slot.sinceAsked >= kGiveUpAsking) &&
-                                   (moved > kTargetMoved || slot.doors != impl.mesh->doors)));
+                                   (moved > kTargetMoved || slot.changes != impl.mesh->changes)));
     if (!slot.asked.has_value() || again) {
         constexpr std::array<float, 3> kReach{2.0f, 4.0f, 2.0f};
         dtPolyRef polygon = 0;
@@ -396,7 +436,7 @@ bool Crowd::GoTo(const CrowdMember& member, const glm::vec3& target, float speed
         }
         slot.asked = target;
         slot.sinceAsked = 0.0f;
-        slot.doors = impl.mesh->doors;
+        slot.changes = impl.mesh->changes;
         return true;
     }
     if (found && !agent.partial && moved > 0.0f) {
@@ -434,12 +474,15 @@ CrowdStride Crowd::StrideOf(const CrowdMember& member) const {
         // The first stretch of the way is known before the rest.
         return {.state = State::Asking, .velocity = velocity, .wanted = agent.desiredSpeed};
     }
-    if (Across(Point(agent.corridor.getTarget()) - Point(agent.npos)) < kArrived &&
-        agent.corridor.getPathCount() <= 3) {
+    const glm::vec3 left = Point(agent.corridor.getTarget()) - Point(agent.npos);
+    if (Across(left) < kArrived && std::abs(left.y) < kOtherFloor && agent.corridor.getPathCount() <= 3) {
         return {.state = State::Arrived, .velocity = velocity, .wanted = agent.desiredSpeed};
     }
     const bool held = Across(velocity) < kHeld * agent.desiredSpeed;
-    return {.state = held ? State::Held : State::Walking, .velocity = velocity, .wanted = agent.desiredSpeed};
+    return {.state = held ? State::Held : State::Walking,
+            .velocity = velocity,
+            .wanted = agent.desiredSpeed,
+            .crosses = impl.CrossingOf(agent)};
 }
 
 void Crowd::Step(float seconds) {
@@ -469,7 +512,7 @@ void Crowd::Step(float seconds) {
     for (std::size_t index = 0; index < impl.slots.size(); ++index) {
         dtCrowdAgent& agent = *impl.crowd->getEditableAgent(static_cast<int>(index));
         if (impl.slots[index].used && agent.state == DT_CROWDAGENT_STATE_WALKING) {
-            impl.Avoid(agent);
+            impl.Avoid(agent, impl.slots[index].radius);
         }
     }
 }

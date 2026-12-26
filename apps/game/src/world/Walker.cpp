@@ -247,6 +247,18 @@ float StillWatch::Update(float left, float delta) {
     return m_seconds;
 }
 
+void OpenedDoors::Look(ecs::World& world) {
+    world.Each<Door>([this](ecs::Entity entity, const Door& door) {
+        if (door.open) {
+            m_doors.insert(KeyOf(entity));
+        }
+    });
+}
+
+bool OpenedDoors::Contains(ecs::Entity door) const {
+    return m_doors.contains(KeyOf(door));
+}
+
 namespace {
 
 // Whether two places are on the same side of a leaf, as it stands open.
@@ -454,6 +466,7 @@ Walker::Moves Walker::Step(scene::Scene& scene, ecs::Entity entity, Carrier& car
         return moves;
     }
     m_seconds += delta;
+    m_opened.Look(scene.World());
     if (m_last.has_value()) {
         m_metres += glm::distance(*m_last, carrier.feet);
     }
@@ -626,8 +639,10 @@ void Walker::Conclude(scene::Scene& scene, const Carrier& carrier) {
         const std::string keeps = WhatKeeps(world, carrier, thing);
         const bool looked = thing.kind == UseKind::Examine && m_looked.contains(KeyOf(thing.entity));
         const Door* door = world.TryGet<Door>(thing.entity);
-        // A door that a scene holds shut behind her was opened before; what is left of the others is said.
-        if (looked || thing.kind == UseKind::Close || (door != nullptr && door->sealed) ||
+        // A door that a scene holds shut behind her was opened before, as was one that the house shut as she left; what
+        // is left of the others is said.
+        if (looked || thing.kind == UseKind::Close ||
+            (door != nullptr && (door->sealed || m_opened.Contains(thing.entity))) ||
             (keeps.empty() && !ToBeUsed(world, carrier, thing, carrier.feet + (math::kUp * kEyes)))) {
             continue;
         }

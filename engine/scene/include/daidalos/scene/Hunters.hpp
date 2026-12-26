@@ -83,6 +83,8 @@ struct HunterBody {
     float height = 1.8f;
     /// Radians a second it turns, at most.
     float turnSpeed = 2.0f;
+    /// The ways off the mesh it can take (ADR-0224).
+    navigation::NavWays ways = navigation::kNoWays;
 };
 
 /// Who is hunted.
@@ -195,6 +197,8 @@ struct HunterStride {
     float speed = 0.0f;
     /// It would walk, and others leave it no room: it waits for them.
     bool held = false;
+    /// It is where a link of its way starts. The game takes it over, or has it wait while another is on it.
+    std::optional<navigation::CrowdCrossing> crosses;
 };
 /// Its way to a move's target at a pace, out of the others' way (ADR-0210), as a curve (ADR-0212): it turns while it
 /// walks, slower the more it has to turn, and on the spot only when it stands and its way is behind it; it does not

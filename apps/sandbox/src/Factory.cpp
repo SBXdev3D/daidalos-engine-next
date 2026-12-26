@@ -870,7 +870,21 @@ void PlayClimbContact(scene::Scene& scene, SoundBank& bank, const animation::Cli
                         {.position = contact.at, .volume = kStepVolume * (hand ? kHandOnRung : kRungVolume)});
 }
 
-void UpdateShowClimbers(scene::Scene& scene, ecs::Entity player, float delta) {
+/// Whoever is on a ladder is heard on its rungs: the mannequins and the dead (ADR-0224).
+void PlayClimbSounds(scene::Scene& scene, ecs::Entity player) {
+    ecs::World& world = scene.World();
+    SoundBank* bank = world.IsAlive(player) ? world.TryGet<SoundBank>(player) : nullptr;
+    world.Each<scene::Climber>([&](ecs::Entity /*entity*/, scene::Climber& climber) {
+        const scene::Ladder* ladder = world.TryGet<scene::Ladder>(climber.ladder);
+        for (const animation::ClimbContact& contact : climber.climb.TakeContacts()) {
+            if (bank != nullptr && ladder != nullptr && contact.hold != animation::Hold::Floor) {
+                PlayClimbContact(scene, *bank, contact, ladder->surface);
+            }
+        }
+    });
+}
+
+void UpdateShowClimbers(scene::Scene& scene, float delta) {
     ecs::World& world = scene.World();
     std::vector<ecs::Entity> ready;
     world.Each<ShowClimber>([&](ecs::Entity entity, ShowClimber& show) {
@@ -891,13 +905,6 @@ void UpdateShowClimbers(scene::Scene& scene, ecs::Entity player, float delta) {
             show.rests = kShowRest;
         }
         climber->wanted = show.rests > 0.0f ? 0.0f : way * kShowClimbSpeed;
-        SoundBank* bank = world.IsAlive(player) ? world.TryGet<SoundBank>(player) : nullptr;
-        const scene::Ladder* ladder = world.TryGet<scene::Ladder>(climber->ladder);
-        for (const animation::ClimbContact& contact : climb.TakeContacts()) {
-            if (bank != nullptr && ladder != nullptr && contact.hold != animation::Hold::Floor) {
-                PlayClimbContact(scene, *bank, contact, ladder->surface);
-            }
-        }
         if (climb.Where() == animation::Climb::Phase::Done) {
             show.from = climb.At();
             DAI_LOG_INFO("sandbox", "Climbed '{}' to its {}", show.ladder,
@@ -1640,15 +1647,25 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
         MakeAllStages(scene);
     }
     things.Finish();
-    // Where zombies can walk (ADR-0069): doors cut the mesh, and shut it while they are closed.
+    // Where zombies can walk (ADR-0069): doors cut the mesh, and shut it while they are closed. And the ways off it
+    // (ADR-0224): the ladders, and the level's links.
+    std::vector<scene::WayOff> ways = scene::WaysOff(world);
     if (core::Result<navigation::NavMesh> mesh =
-            navigation::NavMesh::Build(walkPositions, walkIndices, things.DoorBoxes())) {
+            navigation::NavMesh::Build(walkPositions, walkIndices, things.DoorBoxes(), {}, scene::NavLinksOf(ways))) {
+        const std::vector<std::uint32_t> joined = mesh->JoinedLinks();
+        for (std::uint32_t index = 0; index < ways.size(); ++index) {
+            if (std::ranges::find(joined, index) == joined.end()) {
+                const scene::NodeName* name = world.TryGet<scene::NodeName>(ways[index].entity);
+                DAI_LOG_WARNING("sandbox", "The way '{}' has an end off the navigation mesh: nobody takes it",
+                                name != nullptr ? name->value : std::string());
+            }
+        }
         DAI_LOG_INFO("sandbox", "Navigation mesh: {} polygons in {:.0f} ms", mesh->PolygonCount(),
                      mesh->BuildSeconds() * 1000.0);
         for (const navigation::NavBox& box : things.DoorBoxes()) {
             mesh->SetBlocked(box.low, box.high, true);
         }
-        scene.SetNavigation(std::move(*mesh));
+        scene.SetNavigation(std::move(*mesh), std::move(ways));
     } else {
         DAI_LOG_WARNING("sandbox", "No navigation mesh: {}", core::Format(mesh.error()));
     }
@@ -1867,7 +1884,8 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
     });
     systems.Add("Zombie positions", [&scene](ecs::World& /*world*/, core::Seconds /*delta*/) { PlaceZombies(scene); });
     systems.Add("Show climbers", [&scene, player](ecs::World& /*world*/, core::Seconds delta) {
-        UpdateShowClimbers(scene, player(), static_cast<float>(delta.count()));
+        PlayClimbSounds(scene, player());
+        UpdateShowClimbers(scene, static_cast<float>(delta.count()));
     });
     systems.Add("Pickups", [&scene, player, rules](ecs::World& world, core::Seconds delta) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity)) {

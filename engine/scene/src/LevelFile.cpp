@@ -4,7 +4,9 @@
 
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/Links.hpp>
 
+#include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -269,6 +271,7 @@ core::Result<Body> ReadBody(Reader reader) {
     DAI_LEVEL_TRY(reader.Flag("held", body.held));
     DAI_LEVEL_TRY(reader.Vector("conveyor", body.conveyor));
     DAI_LEVEL_TRY(reader.Text("group", body.group));
+    DAI_LEVEL_TRY(reader.Flag("blocks", body.blocks));
     DAI_LEVEL_TRY(reader.Finish());
     return body;
 }
@@ -379,6 +382,35 @@ core::Result<Mover> ReadMover(Reader reader) {
     }
     DAI_LEVEL_TRY(reader.Finish());
     return mover;
+}
+
+core::Result<Link> ReadLink(Reader reader) {
+    Link link;
+    std::string way(LinkWayName(link.way));
+    DAI_LEVEL_TRY(reader.Text("way", way));
+    if (const std::optional<navigation::NavWay> known = LinkWayOf(way)) {
+        link.way = *known;
+    } else {
+        return Invalid(reader.Where() + ".way", std::format("'{}' is no way: window, drop or crawl", way));
+    }
+    if (link.way != navigation::NavWay::Window) {
+        link.sill = 0.0f;
+    }
+    link.both = link.way != navigation::NavWay::Drop;
+    DAI_LEVEL_TRY(reader.Vector("to", link.to));
+    DAI_LEVEL_TRY(reader.Flag("both", link.both));
+    DAI_LEVEL_TRY(reader.Number("sill", link.sill));
+    if (!(glm::length(link.to) >= 0.5f)) {
+        return Invalid(reader.Where() + ".to", "must be half a metre away at least");
+    }
+    if (!(link.sill >= 0.0f)) {
+        return Invalid(reader.Where() + ".sill", "must be 0 or more");
+    }
+    if (link.way == navigation::NavWay::Drop && link.both) {
+        return Invalid(reader.Where() + ".both", "must be false: nobody falls up");
+    }
+    DAI_LEVEL_TRY(reader.Finish());
+    return link;
 }
 
 core::Result<Ladder> ReadLadder(Reader reader) {
@@ -777,6 +809,7 @@ core::Result<LevelEntity> ReadEntity(const JsonObject& object, std::size_t index
     DAI_LEVEL_TRY(component("body", entity.body, &ReadBody));
     DAI_LEVEL_TRY(component("mover", entity.mover, &ReadMover));
     DAI_LEVEL_TRY(component("ladder", entity.ladder, &ReadLadder));
+    DAI_LEVEL_TRY(component("link", entity.link, &ReadLink));
     if (const Json* joints = reader.Take("joints")) {
         const JsonArray* array = std::get_if<JsonArray>(&joints->value);
         if (array == nullptr) {
@@ -1051,6 +1084,15 @@ Json WriteMover(const Mover& mover) {
     return Json{std::move(object)};
 }
 
+Json WriteLink(const Link& link) {
+    JsonObject object;
+    object.emplace("way", Json{std::string(LinkWayName(link.way))});
+    Put(object, "to", link.to, Link{}.to);
+    Put(object, "both", link.both, link.way != navigation::NavWay::Drop);
+    Put(object, "sill", link.sill, link.way == navigation::NavWay::Window ? Link{}.sill : 0.0f);
+    return Json{std::move(object)};
+}
+
 Json WriteLadder(const Ladder& ladder) {
     const Ladder fallback;
     JsonObject object;
@@ -1315,6 +1357,7 @@ Json WriteEntity(const LevelEntity& entity) {
         Put(body, "held", entity.body->held, fallback.held);
         Put(body, "conveyor", entity.body->conveyor, fallback.conveyor);
         Put(body, "group", entity.body->group, fallback.group);
+        Put(body, "blocks", entity.body->blocks, fallback.blocks);
         object.emplace("body", Json{std::move(body)});
     }
     if (entity.decal) {
@@ -1353,6 +1396,9 @@ Json WriteEntity(const LevelEntity& entity) {
     }
     if (entity.ladder) {
         object.emplace("ladder", WriteLadder(*entity.ladder));
+    }
+    if (entity.link) {
+        object.emplace("link", WriteLink(*entity.link));
     }
     if (entity.cloth) {
         object.emplace("cloth", WriteCloth(*entity.cloth));
@@ -1459,7 +1505,7 @@ bool LevelEntity::operator==(const LevelEntity& other) const {
            visibility == other.visibility && decal == other.decal && wet == other.wet && cell == other.cell &&
            trigger == other.trigger && body == other.body && editing == other.editing && overrides == other.overrides &&
            block == other.block && cloth == other.cloth && sound == other.sound && joints == other.joints &&
-           mover == other.mover && ladder == other.ladder;
+           mover == other.mover && ladder == other.ladder && link == other.link;
 }
 
 const LevelEntity* Level::Find(std::uint64_t id) const {

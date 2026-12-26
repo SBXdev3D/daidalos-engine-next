@@ -132,3 +132,107 @@ TEST(NavMeshTest, EdgesOutlineTheFloor) {
         EXPECT_LE(std::abs(point.z), 10.0f);
     }
 }
+
+TEST(NavMeshTest, SomethingInTheWayIsGoneRound) {
+    const Level level;
+    core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(level.positions, level.indices);
+    ASSERT_TRUE(mesh.has_value()) << core::Format(mesh.error());
+    const glm::vec3 from{-6.0f, 0.0f, -5.0f};
+    const glm::vec3 to{6.0f, 0.0f, -5.0f};
+    const float straight = Length(mesh->FindPath(from, to));
+    EXPECT_NEAR(straight, 12.0f, 0.2f);
+
+    // A wardrobe turned a little, from the wall into the room, leaves a way at its end only.
+    const auto wardrobe = [](float x) {
+        std::vector<glm::vec3> corners;
+        for (int corner = 0; corner < 8; ++corner) {
+            const float across = (corner & 1) != 0 ? 0.4f : -0.4f;
+            const float along = (corner & 2) != 0 ? 0.0f : -7.0f;
+            corners.emplace_back(x + across + (0.1f * along), (corner & 4) != 0 ? 2.0f : 0.0f, along);
+        }
+        return navigation::NavObstacle::Around(corners);
+    };
+    EXPECT_EQ(wardrobe(0.0f).outline.size(), 4u);
+    const navigation::NavObstacleId id = mesh->AddObstacle(wardrobe(0.0f));
+    EXPECT_NEAR(Length(mesh->FindPath(from, to)), straight, 0.01f) << "before its tiles are built again";
+    while (mesh->Rebuild() > 0) {
+    }
+    const std::vector<glm::vec3> round = mesh->FindPath(from, to);
+    EXPECT_GT(Length(round), straight + 0.5f);
+    EXPECT_LT(glm::distance(round.back(), to), 0.3f);
+    for (const glm::vec3& corner : round) {
+        // Its end, and the room a walker needs off it.
+        EXPECT_TRUE(std::abs(corner.x + 0.7f) > 0.65f || corner.z < -7.25f) << corner.x << ' ' << corner.z;
+    }
+
+    // Taken away, it is as if it had never been.
+    mesh->MoveObstacle(id, wardrobe(4.0f));
+    EXPECT_GT(mesh->Rebuild(1), 0u) << "it was in more tiles than one";
+    mesh->RemoveObstacle(id);
+    EXPECT_EQ(mesh->Rebuild(100), 0u);
+    EXPECT_NEAR(Length(mesh->FindPath(from, to)), straight, 0.01f);
+}
+
+TEST(NavMeshTest, WhatIsLowIsSteppedOverAndWhatIsHighGoneUnder) {
+    const Level level;
+    core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(level.positions, level.indices);
+    ASSERT_TRUE(mesh.has_value());
+    const auto across = [](float low, float high) {
+        return navigation::NavObstacle{
+            .outline = {{5.0f, -1.0f}, {5.0f, 1.0f}, {9.0f, 1.0f}, {9.0f, -1.0f}}, .low = low, .high = high};
+    };
+    const auto passes = [&mesh] {
+        mesh->Rebuild(100);
+        return mesh->FindPath({0.0f, 0.0f, -5.0f}, {0.0f, 0.0f, 5.0f}).back().z > 4.5f;
+    };
+    const navigation::NavObstacleId id = mesh->AddObstacle(across(0.0f, 0.3f));
+    EXPECT_TRUE(passes());
+    mesh->MoveObstacle(id, across(2.2f, 3.0f));
+    EXPECT_TRUE(passes());
+    mesh->MoveObstacle(id, across(0.0f, 1.0f));
+    EXPECT_FALSE(passes());
+}
+
+TEST(NavMeshTest, ADoorStaysShutWhenItsTileIsBuiltAgain) {
+    const Level level;
+    const std::array<navigation::NavBox, 1> door{{{{5.8f, -1.0f, -0.6f}, {8.2f, 2.0f, 0.6f}}}};
+    core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(level.positions, level.indices, door);
+    ASSERT_TRUE(mesh.has_value());
+    const auto ends = [&mesh] { return mesh->FindPath({0.0f, 0.0f, -5.0f}, {0.0f, 0.0f, 5.0f}).back().z; };
+    mesh->SetBlocked(door[0].low, door[0].high, true);
+    static_cast<void>(mesh->AddObstacle(
+        {.outline = {{4.0f, 2.0f}, {4.0f, 3.0f}, {5.0f, 3.0f}, {5.0f, 2.0f}}, .low = 0.0f, .high = 1.0f}));
+    EXPECT_EQ(mesh->Rebuild(100), 0u);
+    EXPECT_LT(ends(), 0.0f);
+    mesh->SetBlocked(door[0].low, door[0].high, false);
+    EXPECT_GT(ends(), 4.5f);
+}
+
+TEST(NavMeshTest, ALinkIsTakenByThoseWhoCan) {
+    // Two floors with nothing between them, the upper with no other way to it, and a link that leads nowhere.
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    AddBox(positions, indices, {-10.0f, -0.2f, -10.0f}, {10.0f, 0.0f, 10.0f});
+    AddBox(positions, indices, {2.0f, 3.0f, -4.0f}, {8.0f, 3.2f, 4.0f});
+    const std::array<navigation::NavLink, 3> links{{
+        {.from = {1.6f, 0.0f, 0.0f}, .to = {2.7f, 3.2f, 0.0f}, .way = navigation::NavWay::Ladder},
+        {.from = {5.0f, 0.0f, 0.0f}, .to = {30.0f, 0.0f, 0.0f}, .way = navigation::NavWay::Window},
+        {.from = {7.5f, 3.2f, 0.0f}, .to = {8.6f, 0.0f, 0.0f}, .way = navigation::NavWay::Drop, .both = false},
+    }};
+    const core::Result<navigation::NavMesh> mesh = navigation::NavMesh::Build(positions, indices, {}, {}, links);
+    ASSERT_TRUE(mesh.has_value()) << core::Format(mesh.error());
+    EXPECT_EQ(mesh->JoinedLinks(), (std::vector<std::uint32_t>{0, 2}));
+
+    const glm::vec3 below{-5.0f, 0.0f, 0.0f};
+    const glm::vec3 above{5.0f, 3.2f, 2.0f};
+    using navigation::NavWay;
+    EXPECT_LT(mesh->FindPath(below, above).back().y, 1.0f);
+    EXPECT_LT(mesh->FindPath(below, above, navigation::WayBit(NavWay::Drop)).back().y, 1.0f) << "it leads down only";
+    EXPECT_GT(mesh->FindPath(below, above, navigation::WayBit(NavWay::Ladder)).back().y, 3.0f);
+    EXPECT_GT(mesh->FindPath(above, below).back().y, 3.0f);
+    EXPECT_LT(mesh->FindPath(above, below, navigation::kEveryWay).back().y, 0.5f);
+    // Down on the far side, the drop is the shorter; without it, the ladder.
+    const glm::vec3 beside{9.3f, 0.0f, 0.0f};
+    const float dropped = Length(mesh->FindPath(above, beside, navigation::kEveryWay));
+    EXPECT_LT(dropped, Length(mesh->FindPath(above, beside, navigation::WayBit(NavWay::Ladder))) - 4.0f);
+}

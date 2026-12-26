@@ -6,6 +6,7 @@
 
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Bodies.hpp>
+#include <daidalos/scene/Links.hpp>
 
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
@@ -307,6 +308,11 @@ bool InspectBody(scene::Body& body, const scene::Model* model) {
             ImGui::SetTooltip("Swept each step, so that it does not fly through thin walls");
         }
         changed |= ImGui::Checkbox("Held until released", &body.held);
+        changed |= ImGui::Checkbox("Walkers go round it", &body.blocks);
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+                "Where it lies still, the navigation mesh is cut round it: for what is too heavy to push");
+        }
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("Stays where it is until a sequence's release or impulse cue lets it go");
         }
@@ -718,6 +724,34 @@ bool InspectLadder(scene::Ladder& ladder) {
     return changed;
 }
 
+/// A way off the navigation mesh (ADR-0224): a window, a drop or a hole one crawls through.
+bool InspectLink(scene::Link& link) {
+    using navigation::NavWay;
+    bool changed = false;
+    if (ImGui::BeginCombo("Way", std::string(scene::LinkWayName(link.way)).c_str())) {
+        for (const NavWay way : {NavWay::Window, NavWay::Drop, NavWay::Crawl}) {
+            if (ImGui::Selectable(std::string(scene::LinkWayName(way)).c_str(), link.way == way) && link.way != way) {
+                link.way = way;
+                link.both = way != NavWay::Drop;
+                link.sill = way == NavWay::Window ? scene::Link{}.sill : 0.0f;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    changed |= ImGui::DragFloat3("Leads to (m)", &link.to.x, 0.01f, -50.0f, 50.0f, "%.2f");
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("On the floor, in the entity's frame. The entity is on the floor where the way starts");
+    }
+    if (link.way != NavWay::Drop) {
+        changed |= ImGui::Checkbox("Both ways", &link.both);
+    }
+    if (link.way != NavWay::Crawl) {
+        changed |= ImGui::DragFloat("Sill or rail (m)", &link.sill, 0.01f, 0.0f, 2.0f, "%.2f");
+    }
+    return changed;
+}
+
 /// A cloth's size, folds and look (ADR-0186).
 bool InspectCloth(scene::LevelCloth& cloth) {
     bool changed = false;
@@ -782,6 +816,7 @@ bool InspectComponents(scene::LevelEntity& entity, const std::string& shared, co
     changed |= InspectJoints(entity.joints);
     changed |= Section("Mover", entity.mover, InspectMover);
     changed |= Section("Ladder", entity.ladder, InspectLadder);
+    changed |= Section("Link", entity.link, InspectLink);
 
     ImGui::Separator();
     if (ImGui::Button("Add a component")) {
@@ -814,6 +849,10 @@ bool InspectComponents(scene::LevelEntity& entity, const std::string& shared, co
         }
         if (!entity.ladder && ImGui::MenuItem("Ladder")) {
             entity.ladder = scene::Ladder{};
+            changed = true;
+        }
+        if (!entity.link && ImGui::MenuItem("Link")) {
+            entity.link = scene::Link{};
             changed = true;
         }
         if (!entity.trigger && ImGui::MenuItem("Trigger")) {

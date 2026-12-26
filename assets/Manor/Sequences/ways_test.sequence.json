@@ -1,0 +1,9 @@
+{
+  "comment": "The ways gallery: one of the dead hears of her, and comes by a drop, a window, a vent and a ladder (ADR-0224).",
+  "cues": [
+    {
+      "at": 1.0,
+      "event": "wake ways"
+    }
+  ]
+}

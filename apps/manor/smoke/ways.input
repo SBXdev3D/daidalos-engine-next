@@ -1,0 +1,18 @@
+# She shoots now and then, for one of the dead to hear where she is: it comes down from a balcony, through a window and a
+# vent, round a bookcase that fell, and up a ladder to her. Played by the manor.smoke.ways test: input.script reads it
+# (ADR-0224).
+6.0 down MouseLeft
+6.2 up MouseLeft
+11.0 down MouseLeft
+11.2 up MouseLeft
+16.0 down MouseLeft
+16.2 up MouseLeft
+21.0 down MouseLeft
+21.2 up MouseLeft
+26.0 down MouseLeft
+26.2 up MouseLeft
+31.0 down MouseLeft
+31.2 up MouseLeft
+36.0 down MouseLeft
+36.2 up MouseLeft
+46.0 look 0 0            # the end

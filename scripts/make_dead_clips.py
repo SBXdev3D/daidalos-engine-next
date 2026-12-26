@@ -580,14 +580,89 @@ CRAWL_ATTACK = [
     (1.3, PRONE),
 ]
 
+STANDS = {
+    "hips": [0, 0.78, 0.10], "hips_turn": [0, 24, 0], "chest_turn": [0, 40, 0], "head_turn": [0, 24, 0],
+    "hand_l": [-0.28, 0.52, -0.22], "hand_r": [0.32, 0.56, -0.12], **both("fingers", [0.1, -1, -0.2]),
+    "palm_l": [0.9, 0, 0.4], "palm_r": [-0.9, 0, 0.4], **both("elbow", [-0.7, 0.2, 0.8]),
+    "foot_l": [-0.20, 0.08, -0.08], "foot_r": [0.20, 0.08, 0.18], "sole_l": [0, 0, 0], "sole_r": [0, 0, 0],
+    **both("knee", [-0.15, 0.3, -1]),
+}
+
+# Over a sill 0.9 m high (ADR-0224: Links.hpp's kClipSill), in place as the game carries it, evenly, from 0.7 m before
+# it to 0.7 m behind it: its hands go down on the sill, it lies over it on its belly, a leg comes across, the other is
+# dragged after it, and it stumbles off. OVER is by its share of the way.
+OVER_TIME = 2.6
+OVER = [
+    (0.0, STANDS),
+    (0.18, {  # The sill is 0.45 before it.
+        "hips": [0, 0.80, 0.02], "hips_turn": [0, 30, 0], "chest_turn": [0, 46, 0], "head_turn": [0, 14, 0],
+        **both("hand", [-0.24, 0.99, -0.43]), **both("fingers", [0.1, -0.2, -1]), "palm_l": DOWN, "palm_r": DOWN,
+        **both("elbow", [-0.8, 0.3, 0.7]), "foot_r": [0.19, 0.08, 0.02],
+    }),
+    (0.34, {  # 0.22 before it: up on its arms, the right knee rises beside it.
+        "hips": [-0.03, 1.02, 0.02], "hips_turn": [6, 50, -8], "chest_turn": [4, 62, -6], "head_turn": [0, 30, 0],
+        **both("hand", [-0.25, 0.97, -0.24]), "foot_l": [-0.17, 0.26, 0.24], "sole_l": [0, 45, 0],
+        "foot_r": [0.32, 0.86, 0.20], "sole_r": [-20, 40, 0], "knee_r": [0.9, 0.7, -0.6],
+    }),
+    (0.48, {  # Astride it.
+        "hips": [-0.02, 1.15, 0.02], "hips_turn": [10, 56, -10], "chest_turn": [6, 74, -8], "head_turn": [0, 42, 0],
+        **both("hand", [-0.24, 0.97, -0.08]), "foot_l": [-0.18, 0.52, 0.46], "sole_l": [0, 70, 0],
+        "foot_r": [0.30, 0.86, -0.30], "sole_r": [-16, 10, 0], "knee_r": [0.8, 0.6, -0.8],
+    }),
+    (0.64, {  # 0.2 behind it: the right foot is down, the left drags over.
+        "hips": [0.04, 0.92, -0.04], "hips_turn": [4, 42, 8], "chest_turn": [0, 66, 6], "head_turn": [0, 40, 0],
+        "hand_l": [-0.26, 0.98, 0.18], "hand_r": [0.34, 0.62, -0.34], "fingers_r": [0.1, -0.7, -0.7],
+        "foot_r": [0.20, 0.09, -0.24], "sole_r": [-8, 0, 0], "knee_r": [0.2, 0.3, -1],
+        "foot_l": [-0.24, 1.02, 0.36], "sole_l": [10, 70, 0], "knee_l": [-0.9, 0.4, -0.5],
+    }),
+    (0.80, {  # 0.4 behind it.
+        "hips": [0.04, 0.74, -0.02], "hips_turn": [0, 34, 6], "chest_turn": [-6, 58, 4], "head_turn": [0, 34, 0],
+        "hand_l": [-0.34, 0.60, -0.20], "fingers_l": [0.1, -0.8, -0.5], "foot_r": [0.19, 0.08, -0.02],
+        "foot_l": [-0.22, 0.26, 0.10], "sole_l": [6, 30, 0], "knee_l": [-0.3, 0.4, -1],
+    }),
+    (1.0, STANDS),
+]
+
+# Down through the air, its arms up and its legs loose, and how it takes the floor: in its knees, then on its hands.
+FALLS = [
+    (0.0, {
+        **STANDS, "hips": [0, 0.92, 0.04], "hips_turn": [0, 10, 0], "chest_turn": [0, 20, 0], "head_turn": [0, 26, 0],
+        **both("hand", [-0.50, 1.30, -0.20]), **both("fingers", [-0.5, 0.6, -0.4]), **both("elbow", [-0.8, -0.5, 0.6]),
+        "foot_l": [-0.17, 0.16, -0.06], "foot_r": [0.18, 0.22, 0.20], "sole_l": [0, 22, 0], "sole_r": [0, 34, 0],
+    }),
+    (0.3, {"hand_l": [-0.54, 1.18, -0.10], "hand_r": [0.48, 1.38, -0.24], "foot_r": [0.18, 0.18, 0.12]}),
+]
+LANDS = [
+    (0.0, FALLS[0][1]),
+    (0.12, {
+        "hips": [0, 0.52, 0.18], "hips_turn": [0, 44, 0], "chest_turn": [0, 66, 0], "head_turn": [0, 30, 0],
+        **both("hand", [-0.36, 0.34, -0.36]), **both("fingers", [0, -0.5, -1]), "palm_l": DOWN, "palm_r": DOWN,
+        "foot_l": [-0.20, 0.08, -0.08], "foot_r": [0.20, 0.08, 0.10], "sole_l": [4, 0, 0], "sole_r": [-4, 6, 0],
+    }),
+    (0.26, {
+        "hips": [0.02, 0.42, 0.22], "hips_turn": [0, 58, 0], "chest_turn": [4, 84, 0], "head_turn": [0, 56, 0],
+        **both("hand", [-0.30, 0.06, -0.42]), "foot_r": [0.20, 0.10, 0.14], "sole_r": [-4, 24, 0],
+    }),
+    (0.62, {"hips": [0.02, 0.45, 0.20], "chest_turn": [-3, 80, 0], "head_turn": [6, 40, 0]}),
+    (1.05, {
+        "hips": [0.02, 0.64, 0.14], "hips_turn": [0, 40, 3], "chest_turn": [-4, 60, 4], "head_turn": [0, 32, 0],
+        "hand_l": [-0.28, 0.40, -0.34], "hand_r": [0.32, 0.46, -0.28], **both("fingers", [0.1, -1, -0.2]),
+        "palm_l": [0.9, 0, 0.4], "palm_r": [-0.9, 0, 0.4],
+    }),
+    (1.5, STANDS),
+]
+
 # Each with the clip that follows it, in whose first pose it ends, or the seconds after which it comes round.
 CLIPS = {
+    "climb_over": ([(share * OVER_TIME, pose) for share, pose in OVER], "wait"),
     "crawl": (crawling(), CRAWLS),
     "crawl_wait": (CRAWL_WAIT, 3.3),
     "crawl_attack": (CRAWL_ATTACK, "crawl_wait"),
+    "fall": (FALLS, 0.6),
     "fall_front": (FALL_FRONT, "crawl_wait"),
     "get_up_front": (GET_UP_FRONT, "wait"),
     "grab": (GRAB, 1.2),
+    "land": (LANDS, "wait"),
     "leap": (LEAP, "wait"),
 }
 

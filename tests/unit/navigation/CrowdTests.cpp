@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <utility>
 #include <vector>
 
 using namespace daidalos;
@@ -299,4 +300,68 @@ TEST(CrowdTest, TheSameWalkTwiceIsTheSame) {
         return feet;
     };
     EXPECT_EQ(run(), run());
+}
+
+TEST(CrowdTest, ItSaysWhenItsWayGoesByALink) {
+    // A room, and a floor over its end, by a ladder at its edge.
+    Floors floors;
+    floors.Add(-3.0f, -8.0f, 3.0f, 0.0f);
+    floors.Add(-3.0f, 1.0f, 3.0f, 6.0f, 3.0f);
+    const navigation::NavLink ladder{.from = {0.0f, 0.0f, -0.4f}, .to = {0.0f, 3.0f, 1.4f}};
+    navigation::NavMesh mesh =
+        std::move(*navigation::NavMesh::Build(floors.positions, floors.indices, {}, {}, {&ladder, 1}));
+    ASSERT_EQ(mesh.JoinedLinks().size(), 1u);
+    navigation::Crowd crowd = std::move(*navigation::Crowd::Create(mesh));
+    const auto walk = [&crowd](glm::vec3 feet, const glm::vec3& goal, navigation::NavWays ways) {
+        navigation::CrowdMember member;
+        navigation::CrowdStride stride;
+        glm::vec3 velocity{0.0f};
+        for (float time = 0.0f; time < 15.0f && !stride.crosses.has_value(); time += kStep) {
+            crowd.Place(member, {.feet = feet, .velocity = velocity, .radius = kRadius, .ways = ways});
+            crowd.GoTo(member, goal, 1.0f);
+            stride = crowd.StrideOf(member);
+            velocity = stride.velocity;
+            feet += velocity * kStep;
+            crowd.Step(kStep);
+        }
+        return std::pair{stride, feet};
+    };
+    const glm::vec3 below{1.0f, 0.0f, -6.0f};
+    const glm::vec3 above{-1.0f, 3.0f, 5.0f};
+    const navigation::NavWays climbs = navigation::WayBit(navigation::NavWay::Ladder);
+
+    const auto [up, foot] = walk(below, above, climbs);
+    ASSERT_TRUE(up.crosses.has_value());
+    EXPECT_EQ(up.crosses->link, 0u);
+    EXPECT_FALSE(up.crosses->backwards);
+    EXPECT_LT(glm::distance(foot, ladder.from), 0.7f);
+    const auto [down, top] = walk(above, below, climbs);
+    ASSERT_TRUE(down.crosses.has_value());
+    EXPECT_TRUE(down.crosses->backwards);
+    EXPECT_LT(glm::distance(top, ladder.to), 0.7f);
+    // Who climbs none goes as near as it can.
+    const auto [cannot, stays] = walk(below, above, navigation::kNoWays);
+    EXPECT_FALSE(cannot.crosses.has_value());
+    EXPECT_EQ(cannot.state, State::Arrived);
+}
+
+TEST(CrowdTest, TheyGoRoundWhatFallsInTheirWay) {
+    Floors floors;
+    floors.Add(-4.0f, -10.0f, 4.0f, 10.0f);
+    Walk walk(std::move(*navigation::NavMesh::Build(floors.positions, floors.indices)));
+    walk.walkers = {{.feet = {0.0f, 0.0f, -9.0f}, .goal = glm::vec3(0.0f, 0.0f, 9.0f)}, {.feet = {0.0f, 0.0f, 1.0f}}};
+    walk.Run(3.0f);
+    // A bookcase across the room, over the one that stands, with a way left at one end.
+    static_cast<void>(walk.mesh.AddObstacle(
+        {.outline = {{-4.0f, 0.5f}, {-4.0f, 1.5f}, {2.0f, 1.5f}, {2.0f, 0.5f}}, .low = 0.0f, .high = 1.0f}));
+    float furthest = 0.0f;
+    for (int step = 0; step < 60 * 22; ++step) {
+        walk.mesh.Rebuild();
+        walk.Step();
+        const glm::vec3& at = walk.walkers[0].feet;
+        EXPECT_FALSE(at.x < 2.0f && at.z > 0.5f && at.z < 1.5f) << at.x << ' ' << at.z;
+        furthest = std::max(furthest, at.x);
+    }
+    EXPECT_GT(furthest, 2.2f);
+    EXPECT_LT(glm::distance(walk.walkers[0].feet, *walk.walkers[0].goal), 0.5f);
 }
