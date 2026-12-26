@@ -16,6 +16,7 @@
 #include <daidalos/renderer/SceneView.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Bodies.hpp>
+#include <daidalos/scene/Links.hpp>
 #include <daidalos/scene/Movers.hpp>
 #include <daidalos/scene/Perception.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
@@ -66,7 +67,9 @@ public:
     [[nodiscard]] physics::PhysicsWorld& Physics() { return m_physics; }
     /// Where walkers can go (ADR-0069), once the game has built it from the level; null before.
     [[nodiscard]] navigation::NavMesh* Navigation() { return m_navigation.has_value() ? &*m_navigation : nullptr; }
-    void SetNavigation(navigation::NavMesh mesh);
+    /// The mesh, and the ways off it that it was built with (ADR-0224).
+    void SetNavigation(navigation::NavMesh mesh, std::vector<WayOff> ways = {});
+    [[nodiscard]] const std::vector<WayOff>& Ways() const { return m_ways; }
     /// Those that walk on it, out of each other's way (ADR-0210); null with no mesh.
     [[nodiscard]] navigation::Crowd* Walkers() { return m_walkers.has_value() ? &*m_walkers : nullptr; }
     [[nodiscard]] audio::SoundWorld& Sounds() { return m_sounds; }
@@ -255,6 +258,7 @@ private:
     bool m_physicsPaused = false;
     physics::PhysicsWorld m_physics;
     std::optional<navigation::NavMesh> m_navigation;
+    std::vector<WayOff> m_ways;
     std::optional<navigation::Crowd> m_walkers; // After the mesh it is on.
     std::vector<Noise> m_noises;
     std::uint64_t m_noisesMade = 0;

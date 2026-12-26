@@ -11,6 +11,7 @@
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Cloths.hpp>
 #include <daidalos/scene/Level.hpp>
+#include <daidalos/scene/Links.hpp>
 #include <daidalos/scene/Movers.hpp>
 #include <daidalos/scene/Scene.hpp>
 
@@ -354,6 +355,9 @@ void LevelInstance::Make(const LevelEntity& entity) {
     if (entity.ladder) {
         world.Add<Ladder>(created, *entity.ladder);
     }
+    if (entity.link) {
+        world.Add<scene::Link>(created, *entity.link);
+    }
     for (const ecs::Entity child : children) {
         [[maybe_unused]] const core::Result<void> attached = world.SetParent(child, created);
     }
@@ -542,6 +546,21 @@ void LevelInstance::Make(const LevelEntity& entity) {
         if (body) {
             world.Add<Body>(created, *entity.body);
             world.Add<RigidBody>(created, *body, bodySurface);
+            if (entity.body->blocks) {
+                Blocker blocker;
+                if (desc.shape.kind == physics::ShapeKind::Hull) {
+                    blocker.low = desc.shape.points.front();
+                    blocker.high = blocker.low;
+                    for (const glm::vec3& point : desc.shape.points) {
+                        blocker.low = glm::min(blocker.low, point);
+                        blocker.high = glm::max(blocker.high, point);
+                    }
+                } else {
+                    blocker.low = desc.shape.center - (desc.shape.size * 0.5f);
+                    blocker.high = desc.shape.center + (desc.shape.size * 0.5f);
+                }
+                world.Add<Blocker>(created, blocker);
+            }
             if (!world.Has<BetweenSteps>(created)) {
                 world.Add<BetweenSteps>(created, BetweenSteps{entity.transform, entity.transform});
             }

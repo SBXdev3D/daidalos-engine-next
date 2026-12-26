@@ -97,6 +97,19 @@ set_tests_properties(manor.smoke.door PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "A door gives at"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# One of the dead takes every way off the navigation mesh to her (ADR-0224), over a balcony, through a window and a vent,
+# and up a ladder.
+add_test(NAME manor.smoke.ways
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7
+                 +manor.scene "Manor/WaysGallery.level.json" +sandbox.start "0 4.6 4.6 0 -15"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/ways.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.ways PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION
+        "takes 'Balcony drop'[^`]*takes 'Window'[^`]*takes 'Vent'[^`]*takes 'Iron ladder'[^`]*off the ladder, at its top"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The first of the dead (ADR-0166): started inside the hall's trigger, its scene must shut the front door behind
 # her for good, get up who lies there, and have her draw the weapon she came in with put away (ADR-0188), in that
 # order.

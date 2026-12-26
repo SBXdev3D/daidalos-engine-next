@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <daidalos/navigation/NavMesh.hpp>
+
 #include <string_view>
 
 namespace sandbox {
@@ -77,6 +79,10 @@ struct Breed {
     int bite = 0;
     /// It bangs on a door shut in its face until the door gives.
     bool bangs = false;
+    /// The ways off the navigation mesh it takes (ADR-0224), if its body has the clips for them, and how fast it climbs
+    /// a ladder, in metres a second.
+    daidalos::navigation::NavWays ways = daidalos::navigation::kNoWays;
+    float climbSpeed = 0.45f;
     /// What it is once a leg is shot off it (none: it only limps).
     const Breed* legless = nullptr;
     /// It lies along the floor: a shot finds it by its bones, and it stands on no feet.

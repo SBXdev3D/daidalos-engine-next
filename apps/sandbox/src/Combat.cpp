@@ -12,6 +12,8 @@
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Hunters.hpp>
+#include <daidalos/scene/Ladders.hpp>
+#include <daidalos/scene/Links.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
 
 #include <glm/common.hpp>
@@ -288,6 +290,12 @@ struct Zombie {
     float bang = 0.0f;
     bool banged = false;
     int blows = 0;
+    /// The ways off the mesh its body can take (ADR-0224); whether it is on one now, and where that one starts: a save
+    /// made meanwhile has it there. On a ladder, whether it goes up.
+    navigation::NavWays ways = navigation::kNoWays;
+    bool crossing = false;
+    glm::vec3 crossesFrom{0.0f};
+    bool goesUp = true;
 };
 
 // The grab (ADR-0222): from how near it takes hold, how near it stands holding, how fast it comes that near, and the
@@ -351,6 +359,8 @@ struct Arsenal {
     audio::ClipHandle breath;
     audio::VoiceHandle breathing;
     audio::ClipHandle moan;
+    /// A body that drops from above onto the floor (ADR-0224).
+    audio::ClipHandle land;
     std::array<audio::ClipHandle, 3> groans;
     std::array<ecs::Entity, kWeaponKinds> models;
     /// Emits the smoke of a hot barrel at the muzzle of the weapon in hand, as the camera's child.
@@ -607,9 +617,12 @@ bool Crawls(const ecs::World& world, const Zombie& zombie) {
     return legless != nullptr && animator != nullptr && animator->Clips().Find(legless->walks).has_value();
 }
 
+navigation::NavWays WaysFor(ecs::World& world, const Zombie& zombie);
+
 /// It goes down on its hands, and is another breed from here on.
 void GoDown(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter) {
     zombie.breed = zombie.breed->legless;
+    zombie.ways = WaysFor(scene.World(), zombie);
     zombie.lying = false;
     zombie.leaping = false;
     zombie.holds = false;
@@ -640,6 +653,43 @@ bool GetsUpAgain(const ecs::World& world, const Zombie& zombie) {
     return animator != nullptr && std::ranges::all_of(kWaysUp, [animator](std::string_view clip) {
                return animator->Clips().Find(clip).has_value();
            });
+}
+
+/// The ways its breed takes that its body has the bones and the clips for (ADR-0224).
+navigation::NavWays WaysFor(ecs::World& world, const Zombie& zombie) {
+    using navigation::NavWay;
+    auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    if (animator == nullptr || zombie.breed->ways == navigation::kNoWays) {
+        return navigation::kNoWays;
+    }
+    const auto has = [animator](std::initializer_list<std::string_view> clips) {
+        return std::ranges::all_of(
+            clips, [animator](std::string_view clip) { return animator->Clips().Find(clip).has_value(); });
+    };
+    navigation::NavWays able = navigation::kNoWays;
+    able |= animator->Climber() != nullptr || animator->SetClimber() ? navigation::WayBit(NavWay::Ladder) : 0;
+    able |= has({"climb_over"}) ? navigation::WayBit(NavWay::Window) : 0;
+    able |= has({"climb_over", "fall", "land"}) ? navigation::WayBit(NavWay::Drop) : 0;
+    able |= has({"fall_front", "crawl", "get_up_front"}) ? navigation::WayBit(NavWay::Crawl) : 0;
+    return able & zombie.breed->ways;
+}
+
+/// It is on no link any more: it stands, or falls, where it is.
+void LeaveLink(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
+    ecs::World& world = scene.World();
+    if (world.Has<scene::Climber>(entity)) {
+        world.Remove<scene::Climber>(entity);
+        if (auto* animator = world.TryGet<animation::Animator>(zombie.model)) {
+            animator->SetClimb({});
+        }
+    }
+    if (world.Has<scene::Crosser>(entity)) {
+        world.Remove<scene::Crosser>(entity);
+        if (!zombie.character.IsNull()) {
+            static_cast<void>(scene.Physics().SetCharacterHeight(zombie.character, zombie.breed->height));
+        }
+    }
+    zombie.crossing = false;
 }
 
 // The body falls as a ragdoll, going on as it went (ADR-0131), heard as it hits what it falls on; or, for a model
@@ -1692,8 +1742,8 @@ void LookTowards(ecs::World& world, Zombie& zombie, const scene::Hunter& hunter,
     if (animator == nullptr) {
         return;
     }
-    animator->SetGrounded(hunter.state != scene::HunterState::Dying && !zombie.leaping && !zombie.lying &&
-                          !zombie.breed->prone);
+    animator->SetGrounded(!zombie.crossing && hunter.state != scene::HunterState::Dying && !zombie.leaping &&
+                          !zombie.lying && !zombie.breed->prone);
     std::optional<glm::vec3> at;
     if (zombie.holds || zombie.breed->prone) {
         // Its clips turn its head.
@@ -1963,8 +2013,169 @@ bool BangsOnDoor(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, 
     return true;
 }
 
-void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene::Hunter& hunter, float step,
-           float exposure) {
+/// The clips of a body on a link, as each step of its way begins (ADR-0224).
+constexpr float kOverTime = 2.6f;
+constexpr float kLandTime = 1.5f;
+constexpr float kLowerTime = 1.15f;
+constexpr float kRiseTime = 2.2f;
+constexpr float kLandNoise = 9.0f;
+constexpr float kLinkFade = 0.2f;
+// Metres between its feet and hers, up or down, within which it can strike her.
+constexpr float kStrikesWithin = 1.4f;
+
+void PlayStep(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, const scene::Crossing& crossing) {
+    ecs::World& world = scene.World();
+    const auto once = [&](std::string_view clip, float seconds, float fade) {
+        Play(world, zombie.model, clip,
+             {.loop = false,
+              .speed = std::max(ClipLength(world, zombie.model, clip) / seconds, 0.01f),
+              .fade = fade,
+              .restart = true});
+    };
+    switch (crossing.Step()) {
+    case scene::CrossingStep::Nears:
+        Play(world, zombie.model, zombie.breed->walks, {.fade = kZombieFade});
+        break;
+    case scene::CrossingStep::Over:
+        once("climb_over", kOverTime, kLinkFade);
+        break;
+    case scene::CrossingStep::Falls:
+        Play(world, zombie.model, "fall", {.fade = kLinkFade});
+        break;
+    case scene::CrossingStep::Lands:
+        once("land", kLandTime, 0.05f);
+        if (const Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity)) {
+            scene.Sounds().Play(arsenal->land, {.position = zombie.feet, .minDistance = 2.0f, .maxDistance = 25.0f});
+        }
+        scene.ShowCaption({.text = "caption.zombie_lands", .seconds = 2.5f, .position = zombie.feet, .reach = 15.0f});
+        scene.MakeNoise({.position = zombie.feet, .reach = kLandNoise});
+        break;
+    case scene::CrossingStep::Lowers:
+        if (zombie.breed->legless != nullptr) {
+            once("fall_front", kLowerTime, kLinkFade);
+            static_cast<void>(scene.Physics().SetCharacterHeight(zombie.character, zombie.breed->legless->height));
+        }
+        break;
+    case scene::CrossingStep::Crawls:
+        Play(world, zombie.model, "crawl", {.fade = kLinkFade});
+        break;
+    case scene::CrossingStep::Rises:
+        if (!zombie.breed->prone) {
+            static_cast<void>(scene.Physics().SetCharacterHeight(zombie.character, zombie.breed->height));
+            once("get_up_front", kRiseTime, kLinkFade);
+        }
+        break;
+    case scene::CrossingStep::Done:
+        break;
+    }
+}
+
+/// It gets on a link or a ladder it stands at, if nobody is on it.
+bool TakeLink(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zombie& zombie, scene::Hunter& hunter,
+              const navigation::CrowdCrossing& at) {
+    ecs::World& world = scene.World();
+    if (at.link >= scene.Ways().size() || zombie.flinch > 0.0f) {
+        return false;
+    }
+    const scene::WayOff& way = scene.Ways()[at.link];
+    if (scene::IsTaken(world, way.entity, entity)) {
+        return false;
+    }
+    const animation::Standing standing{.feet = zombie.feet,
+                                       .facing = {-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw)}};
+    if (way.link.way == navigation::NavWay::Ladder) {
+        using End = animation::Climb::End;
+        if (!scene::StartClimbing(world, entity, zombie.model, {way.entity, at.backwards ? End::Top : End::Bottom},
+                                  standing, zombie.character)) {
+            return false;
+        }
+        zombie.goesUp = !at.backwards;
+        Play(world, zombie.model, zombie.breed->waits, {.fade = kZombieFade});
+    } else {
+        // One without a leg is down on its hands already.
+        const bool prone = zombie.breed->prone;
+        const Breed& crawls = zombie.breed->legless != nullptr ? *zombie.breed->legless : *zombie.breed;
+        const scene::Crossing crossing(way, at.backwards, standing,
+                                       {.walks = zombie.breed->walkSpeed,
+                                        .over = kOverTime,
+                                        .lands = kLandTime,
+                                        .lowers = prone ? 0.0f : kLowerTime,
+                                        .crawls = crawls.walkSpeed,
+                                        .rises = prone ? 0.0f : kRiseTime});
+        world.Add<scene::Crosser>(entity, scene::Crosser{.link = way.entity, .crossing = crossing});
+        PlayStep(scene, playerEntity, zombie, crossing);
+    }
+    zombie.crossing = true;
+    zombie.crossesFrom = at.backwards ? way.link.to : way.link.from;
+    hunter.path.clear();
+    hunter.stride = 0.0f;
+    hunter.stuck = 0.0f;
+    const scene::NodeName* name = world.TryGet<scene::NodeName>(way.entity);
+    DAI_LOG_INFO("sandbox", "One of the dead takes '{}' at {:.1f} {:.1f} {:.1f}",
+                 name != nullptr ? std::string_view(name->value) : std::string_view("a link"), zombie.feet.x,
+                 zombie.feet.y, zombie.feet.z);
+    return true;
+}
+
+/// A step of one that is on a link or a ladder (ADR-0224). False once it is on none.
+bool StayOnLink(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zombie& zombie,
+                const scene::Hunter& hunter, float step) {
+    ecs::World& world = scene.World();
+    const auto place = [&](const animation::Standing& at) {
+        zombie.previousFeet = zombie.feet;
+        zombie.feet = at.feet;
+        zombie.yaw = YawOf(at.facing);
+        zombie.walked = glm::vec3(0.0f);
+        zombie.previousCarried = zombie.carried;
+        zombie.verticalSpeed = 0.0f;
+        scene.Physics().SetCharacterPosition(zombie.character, at.feet);
+    };
+    zombie.flinch = std::max(zombie.flinch - step, 0.0f);
+    if (auto* climber = world.TryGet<scene::Climber>(entity)) {
+        if ((zombie.ways & navigation::WayBit(navigation::NavWay::Ladder)) == 0) {
+            LeaveLink(scene, entity, zombie); // It cannot hold on.
+            return false;
+        }
+        const animation::Climb& climb = climber->climb;
+        place(climb.Place());
+        if (climb.Where() == animation::Climb::Phase::Done) {
+            DAI_LOG_INFO("sandbox", "One of the dead is off the ladder, at its {}",
+                         climb.At() == animation::Climb::End::Top ? "top" : "foot");
+            LeaveLink(scene, entity, zombie);
+            return false;
+        }
+        // To whichever end is on the floor of who or what it is after: she may have gone down again meanwhile.
+        const std::optional<glm::vec3> after = hunter.memory > 0.0f ? std::optional(hunter.lastSeen) : hunter.heard;
+        if (after.has_value()) {
+            const float top = climb.StandingAt(animation::Climb::End::Top).feet.y;
+            const float foot = climb.StandingAt(animation::Climb::End::Bottom).feet.y;
+            zombie.goesUp = std::abs(after->y - top) < std::abs(after->y - foot);
+        }
+        // A wound has it hold on where it is.
+        const float speed = zombie.flinch > 0.0f ? 0.0f : zombie.breed->climbSpeed;
+        climber->wanted = zombie.goesUp ? speed : -speed;
+        return true;
+    }
+    auto* crosser = world.TryGet<scene::Crosser>(entity);
+    if (crosser == nullptr) {
+        LeaveLink(scene, entity, zombie);
+        return false;
+    }
+    scene::Crossing& crossing = crosser->crossing;
+    crossing.Advance(step);
+    place(crossing.Place());
+    if (crossing.Step() == scene::CrossingStep::Done) {
+        LeaveLink(scene, entity, zombie);
+        return false;
+    }
+    if (crossing.Began()) {
+        PlayStep(scene, playerEntity, zombie, crossing);
+    }
+    return true;
+}
+
+void Think(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zombie& zombie, scene::Hunter& hunter,
+           float step, float exposure) {
     ecs::World& world = scene.World();
     physics::PhysicsWorld& physics = scene.Physics();
     Player& player = world.Get<Player>(playerEntity);
@@ -1987,7 +2198,8 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
                                  .velocity = Flat(zombie.walked) / step,
                                  .radius = zombie.breed->radius,
                                  .height = zombie.breed->height,
-                                 .turnSpeed = zombie.breed->turnSpeed};
+                                 .turnSpeed = zombie.breed->turnSpeed,
+                                 .ways = zombie.ways};
     };
     const float distance = glm::length(Flat(player.feet - zombie.feet));
     const Breed& breed = *zombie.breed;
@@ -1998,6 +2210,9 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
 
     zombie.previousYaw = zombie.yaw;
     if (hunter.state == scene::HunterState::Dying) {
+        if (zombie.crossing) {
+            LeaveLink(scene, entity, zombie);
+        }
         LookTowards(world, zombie, hunter, prey.eyes, step);
         return;
     }
@@ -2018,6 +2233,15 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
         return audio::AcousticMaterialOf(surfaces != nullptr ? surfaces->Of(of) : std::string_view{});
     };
     scene::Sense(hunter, traits, body(), prey, physics, scene.Navigation(), scene.Noises(), refuge, step, materials);
+
+    // On a ladder or a link (ADR-0224) it does nothing else.
+    if (zombie.crossing && StayOnLink(scene, playerEntity, entity, zombie, hunter, step)) {
+        Groan(scene, zombie, arsenal, step);
+        return;
+    }
+
+    // It strikes nobody on the floor above, up a ladder, or below (ADR-0224).
+    const bool level = std::abs(player.feet.y - zombie.feet.y) < kStrikesWithin;
 
     // Staggered, or winded after a charge (ADR-0165): it stands where it is and does not turn.
     if (zombie.stagger > 0.0f) {
@@ -2042,7 +2266,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
         zombie.swing += step;
         const float landsAt = zombie.leaping ? breed.leapBiteAt : breed.strikeAt;
         if (charging) {
-            if (!zombie.struck && LeapPush(breed, zombie.swing / length) > 0.0f &&
+            if (!zombie.struck && level && LeapPush(breed, zombie.swing / length) > 0.0f &&
                 distance < breed.reach * kChargeReach) {
                 zombie.struck = true;
                 HurtPlayer(scene, playerEntity, breed.damage, zombie.feet);
@@ -2055,7 +2279,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
             return;
         } else if (!zombie.struck && zombie.swing >= length * landsAt) {
             zombie.struck = true;
-            if (distance < breed.reach + kZombieReachMargin) {
+            if (level && distance < breed.reach + kZombieReachMargin) {
                 HurtPlayer(scene, playerEntity, breed.damage, zombie.feet);
             }
         }
@@ -2088,7 +2312,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
                     {.text = std::string(breed.cry), .seconds = 2.5f, .position = zombie.feet, .reach = 25.0f});
             }
         }
-        const bool chasing = hunter.state == scene::HunterState::Chasing && hunter.sees;
+        const bool chasing = hunter.state == scene::HunterState::Chasing && hunter.sees && level;
         if (chasing && distance < breed.reach) {
             hunter.state = scene::HunterState::Attacking;
             zombie.swing = 0.0f;
@@ -2137,6 +2361,10 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scene:
     const float pace = (running ? breed.runSpeed : breed.walkSpeed * speed) * Limping(zombie);
     const scene::HunterStride stride =
         scene::WalkAmongOthers(hunter, body(), move.target, pace, scene.Walkers(), scene.Navigation(), step);
+    if (stride.crosses.has_value() && hunter.state != scene::HunterState::Attacking &&
+        TakeLink(scene, playerEntity, entity, zombie, hunter, *stride.crosses)) {
+        return;
+    }
     const std::optional<glm::vec3>& target = stride.target;
     // Waiting behind others, it looks at who it sees.
     move.facePrey = move.facePrey || (stride.held && hunter.sees);
@@ -2263,6 +2491,7 @@ void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
         }
     }
     arsenal.moan = LoadSound(scene, "zombie_moan.wav");
+    arsenal.land = LoadSound(scene, "footstep_fall.wav");
     arsenal.groans = {LoadSound(scene, "zombie_groan1.wav"), LoadSound(scene, "zombie_groan2.wav"),
                       LoadSound(scene, "zombie_groan3.wav")};
 
@@ -2377,6 +2606,7 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.drops = std::move(setup.drops);
     zombie.dropsLift = setup.dropsLift;
     zombie.dies = std::move(setup.dies);
+    zombie.ways = WaysFor(world, zombie);
     if (zombie.breed->weakDamage > 0.0f) {
         FindWeakPoints(world, zombie);
     }
@@ -2744,6 +2974,7 @@ bool RiseAgain(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity
     zombie.yaw = YawOf(way->place.rotation * glm::inverse(turned) * math::kForward);
     zombie.previousYaw = zombie.yaw;
     zombie.verticalSpeed = 0.0f;
+    zombie.crossing = false;
     zombie.health =
         std::max(static_cast<int>(std::lround(static_cast<float>(zombie.breed->health) * zombie.breed->risesWith)), 1);
     zombie.bleed = 0.0f;
@@ -2848,8 +3079,8 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     }
     // Not inside Each: a zombie that hurts the player touches other components.
     for (const ecs::Entity entity : zombies) {
-        Think(scene, playerEntity, scene.World().Get<Zombie>(entity), scene.World().Get<scene::Hunter>(entity), step,
-              exposure);
+        Think(scene, playerEntity, entity, scene.World().Get<Zombie>(entity), scene.World().Get<scene::Hunter>(entity),
+              step, exposure);
     }
     // What held her may be gone: stopped by a sequence, or on fire.
     if (Player& held = scene.World().Get<Player>(playerEntity); held.grab.has_value()) {
@@ -2885,9 +3116,16 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
 
 void SaveZombies(scene::Scene& scene, scene::SaveData& data) {
     scene.World().Each<Zombie, scene::Hunter, scene::SaveKey>(
-        [&](ecs::Entity, const Zombie& zombie, const scene::Hunter& hunter, const scene::SaveKey& key) {
+        [&](ecs::Entity entity, const Zombie& zombie, const scene::Hunter& hunter, const scene::SaveKey& key) {
             const std::string prefix = "zombie." + key.value;
-            data.Put(prefix + ".feet", zombie.feet);
+            // One on its way over a link is where that starts; on a ladder, at the rung it is at (ADR-0224).
+            const auto* climber = scene.World().TryGet<scene::Climber>(entity);
+            const bool crosses = zombie.crossing && hunter.state != scene::HunterState::Dying;
+            data.Put(prefix + ".feet", crosses ? zombie.crossesFrom : zombie.feet);
+            if (crosses && climber != nullptr) {
+                data.Put(prefix + ".rung", static_cast<double>(climber->climb.Rung()));
+                data.Put(prefix + ".climbs", zombie.goesUp);
+            }
             data.Put(prefix + ".yaw", static_cast<double>(zombie.yaw));
             data.Put(prefix + ".health", static_cast<double>(zombie.health));
             data.Put(prefix + ".dead", hunter.state == scene::HunterState::Dying);
@@ -2963,6 +3201,45 @@ void LoseParts(ecs::World& world, Zombie& zombie, std::uint32_t lost) {
 
 } // namespace
 
+namespace {
+
+/// Puts one back on the ladder it was on when the game was saved, at whose end it stands: it climbs to its rung again,
+/// at once.
+void BackOnLadder(scene::Scene& scene, ecs::Entity entity, Zombie& zombie, scene::Hunter& hunter, std::uint32_t rung,
+                  bool goesUp) {
+    constexpr float kNear = 0.3f;
+    constexpr float kStep = 1.0f / 60.0f;
+    constexpr float kLongest = 60.0f;
+    using navigation::NavWay;
+    ecs::World& world = scene.World();
+    const std::vector<scene::WayOff>& ways = scene.Ways();
+    for (std::uint32_t index = 0; index < ways.size(); ++index) {
+        const navigation::NavLink& link = ways[index].link;
+        const bool top = glm::distance(link.to, zombie.feet) < kNear;
+        if (link.way != NavWay::Ladder || (!top && glm::distance(link.from, zombie.feet) >= kNear) ||
+            !TakeLink(scene, entity, entity, zombie, hunter, {.link = index, .backwards = top})) {
+            continue;
+        }
+        auto& climber = world.Get<scene::Climber>(entity);
+        animation::Climb& climb = climber.climb;
+        for (float time = 0.0f;
+             time < kLongest && (climb.Where() == animation::Climb::Phase::GettingOn ||
+                                 (climb.Where() == animation::Climb::Phase::Climbing && climb.Rung() != rung));
+             time += kStep) {
+            climb.Advance(kStep, top ? -1.0f : 1.0f);
+        }
+        static_cast<void>(climb.TakeContacts());
+        zombie.goesUp = goesUp;
+        zombie.feet = climb.Place().feet;
+        zombie.previousFeet = zombie.feet;
+        zombie.yaw = YawOf(climb.Place().facing);
+        zombie.previousYaw = zombie.yaw;
+        return;
+    }
+}
+
+} // namespace
+
 void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
     ecs::World& world = scene.World();
     std::vector<ecs::Entity> zombies;
@@ -2975,6 +3252,9 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
         Zombie& zombie = world.Get<Zombie>(entity);
         scene::Hunter& hunter = world.Get<scene::Hunter>(entity);
         const std::string prefix = "zombie." + key->value;
+        if (zombie.crossing) {
+            LeaveLink(scene, entity, zombie);
+        }
         // One that had woken when the game was saved is awake (ADR-0162): where the save has it, below.
         if (const bool asleep = data.Flag(prefix + ".asleep").value_or(true); zombie.asleep && !asleep) {
             Rouse(scene, entity, zombie);
@@ -3029,6 +3309,10 @@ void LoadZombies(scene::Scene& scene, const scene::SaveData& data) {
         }
         if (!dead) {
             hunter.state = scene::HunterState::Waiting;
+            if (const std::optional<double> rung = data.Number(prefix + ".rung")) {
+                BackOnLadder(scene, entity, zombie, hunter, static_cast<std::uint32_t>(*rung),
+                             data.Flag(prefix + ".climbs").value_or(true));
+            }
         }
         hunter.timer = scene::kPatrolWait;
         hunter.memory = 0.0f;
@@ -3124,7 +3408,11 @@ void PlaceZombies(scene::Scene& scene) {
     PlacePieces(scene);
     const float alpha = scene.FixedAlpha();
     scene.World().Each<Zombie, ecs::LocalTransform>(
-        [alpha, &scene](ecs::Entity /*entity*/, const Zombie& zombie, ecs::LocalTransform& transform) {
+        [alpha, &scene](ecs::Entity entity, const Zombie& zombie, ecs::LocalTransform& transform) {
+            // Who climbs is where its climb is, which goes by the frame (UpdateClimbers).
+            if (scene.World().Has<scene::Climber>(entity)) {
+                return;
+            }
             if (auto* animator = scene.World().TryGet<animation::Animator>(zombie.model)) {
                 animator->SetCarried(glm::mix(zombie.previousCarried, zombie.carried, alpha));
             }

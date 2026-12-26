@@ -625,6 +625,33 @@ TEST(LevelFileTest, AMoverComesBackAsItWent) {
     }
 }
 
+TEST(LevelFileTest, ALinkComesBackAsItWent) {
+    using navigation::NavWay;
+    scene::Level level;
+    scene::LevelEntity window{.id = 1, .name = "window", .link = scene::Link{}};
+    scene::LevelEntity drop{.id = 2, .name = "drop"};
+    drop.link = scene::Link{.way = NavWay::Drop, .to = {0.0f, -3.0f, -1.2f}, .both = false, .sill = 1.0f};
+    scene::LevelEntity vent{.id = 3, .name = "vent"};
+    vent.link = scene::Link{.way = NavWay::Crawl, .to = {0.0f, 0.0f, -2.5f}, .both = true, .sill = 0.0f};
+    scene::LevelEntity shelf{.id = 4, .name = "bookcase", .body = scene::Body{.mass = 90.0f, .blocks = true}};
+    level.entities = {window, drop, vent, shelf};
+    const std::string text = scene::WriteLevel(level);
+    const core::Result<scene::Level> read = scene::ParseLevel(text);
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(*read, level);
+    EXPECT_EQ(scene::WriteLevel(*read), text);
+    for (const char* wrong : {R"({"way": "ladder"})", R"({"way": "door"})", R"({"to": [0, 0, 0]})", R"({"sill": -1})",
+                              R"({"way": "drop", "both": true})", R"({"wey": "drop"})"}) {
+        const std::string file =
+            std::string(R"({"format": "daidalos-level", "version": 1, "entities": [{"id": 1, "link": )") + wrong +
+            "}]}";
+        const core::Result<scene::Level> refused = scene::ParseLevel(file);
+        ASSERT_FALSE(refused.has_value()) << wrong;
+        EXPECT_NE(core::Format(refused.error()).find("entities[0].link"), std::string::npos)
+            << core::Format(refused.error());
+    }
+}
+
 TEST(LevelFileTest, ALadderComesBackAsItWent) {
     scene::Level level;
     scene::LevelEntity shelf{.id = 1, .name = "shelf ladder"};

@@ -265,6 +265,7 @@ struct LevelEntity {
     std::optional<Mover> mover;
     /// One can climb it (ADR-0220).
     std::optional<Ladder> ladder;
+    std::optional<Link> link;
     /// What holds its body to others or to the world (ADR-0126).
     std::vector<LevelJoint> joints;
     std::optional<Tags> game;

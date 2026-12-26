@@ -192,6 +192,26 @@ std::vector<Problem> CheckLevel(const scene::Level& level, const std::string& le
                                                ladder.foot.y + top, *ladder.floor));
             }
         }
+        if (entity.link) {
+            const scene::Link& link = *entity.link;
+            const float across = std::hypot(link.to.x, link.to.z);
+            if (link.way == navigation::NavWay::Window && across > 2.2f) {
+                warning(entity.id, std::format("{} is a window {:.1f} m through: too far for a climb over its sill",
+                                               Label(entity), across));
+            }
+            if (link.way == navigation::NavWay::Drop && link.to.y > -0.5f) {
+                warning(entity.id, std::format("{} is a drop that leads {:.1f} m down", Label(entity), -link.to.y));
+            }
+            if (link.sill > 1.3f) {
+                warning(entity.id,
+                        std::format("{} has its sill {:.1f} m up: too high to climb over", Label(entity), link.sill));
+            }
+        }
+        if (entity.body && entity.body->blocks && entity.body->mass <= 0.0f) {
+            warning(entity.id,
+                    std::format("{} blocks walkers and never moves: a static box is in the navigation mesh already",
+                                Label(entity)));
+        }
         if (entity.body && entity.body->mass > 0.0f) {
             // Physics moves a loose object, in the world (ADR-0073).
             const scene::LevelEntity* above = &entity;

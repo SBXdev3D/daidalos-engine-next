@@ -55,7 +55,10 @@ Scene::Scene(renderer::Renderer& renderer, std::filesystem::path assetRoot, audi
 Scene::Scene(std::shared_ptr<AssetLibrary> assets, audio::AudioEngine* audio)
     : m_assets(std::move(assets)), m_assetRoot(m_assets->Root()), m_sounds(audio, m_assets->Root()) {}
 
-void Scene::SetNavigation(navigation::NavMesh mesh) {
+void Scene::SetNavigation(navigation::NavMesh mesh, std::vector<WayOff> ways) {
+    m_ways = std::move(ways);
+    // The blockers of the mesh before are not in this one.
+    m_world.Each<Blocker>([](ecs::Entity, Blocker& blocker) { blocker.id = 0; });
     m_walkers.reset();
     m_navigation.emplace(std::move(mesh));
     if (core::Result<navigation::Crowd> walkers = navigation::Crowd::Create(*m_navigation)) {
@@ -155,6 +158,11 @@ void Scene::RunFixedStep(core::Seconds step) {
             transform.translation = m_physics.BodyPosition(body.body);
             transform.rotation = m_physics.BodyRotation(body.body);
         });
+    // What lies in the walkers' way changes where they can go (ADR-0224): a tile of the mesh a step.
+    if (m_navigation.has_value()) {
+        UpdateBlockers(m_world, m_physics, *m_navigation, seconds);
+        m_navigation->Rebuild();
+    }
     m_world.Each<BetweenSteps, ecs::LocalTransform>(
         [](ecs::Entity, BetweenSteps& between, const ecs::LocalTransform& transform) { between.after = transform; });
     // And bones where their ragdolls' parts are (ADR-0130).

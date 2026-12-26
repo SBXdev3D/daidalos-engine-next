@@ -24,6 +24,7 @@ dai_add_test(NAME daidalos_scene_tests
         LaddersTests.cpp
         LevelFileTests.cpp
         LightAnimationTests.cpp
+        LinksTests.cpp
         MeshPickerTests.cpp
         ModelBatchTests.cpp
         MoversTests.cpp

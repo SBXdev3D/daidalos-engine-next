@@ -135,6 +135,28 @@ TEST(MapCheckTest, MoversGoSomewhereAndCarryNoLooseObjectsInTheHierarchy) {
     EXPECT_TRUE(Says(problems, 5, "hangs from a mover"));
 }
 
+TEST(MapCheckTest, ALinkIsOneThatTheDeadCanTake) {
+    scene::Level level;
+    level.entities.push_back(Player(1));
+    scene::LevelEntity good{.id = 2, .name = "Good"};
+    good.link = scene::Link{};
+    scene::LevelEntity wide{.id = 3, .name = "Wide"};
+    wide.link = scene::Link{.to = {0.0f, 0.0f, -4.0f}};
+    scene::LevelEntity up{.id = 4, .name = "Up"};
+    up.link = scene::Link{.way = navigation::NavWay::Drop, .to = {0.0f, 1.0f, -1.0f}, .both = false};
+    scene::LevelEntity high{.id = 5, .name = "High"};
+    high.link = scene::Link{.sill = 1.6f};
+    scene::LevelEntity still{.id = 6, .name = "Still"};
+    still.body = scene::Body{.mass = 0.0f, .blocks = true};
+    level.entities.insert(level.entities.end(), {good, wide, up, high, still});
+    const std::vector<Problem> problems = CheckLevel(level, "Level.level.json", Files({}));
+    EXPECT_FALSE(Says(problems, 2, "window"));
+    EXPECT_TRUE(Says(problems, 3, "too far for a climb"));
+    EXPECT_TRUE(Says(problems, 4, "is a drop that leads"));
+    EXPECT_TRUE(Says(problems, 5, "too high to climb over"));
+    EXPECT_TRUE(Says(problems, 6, "never moves"));
+}
+
 TEST(MapCheckTest, ALadderIsOneThatPeopleCanClimb) {
     scene::Level level;
     level.entities.push_back(Player(1));

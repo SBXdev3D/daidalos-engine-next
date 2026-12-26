@@ -28,6 +28,7 @@ constexpr Breed kCrawler{
     .strikeAt = 0.45f,
     .cunning = false,
     .voicePitch = 0.9f,
+    .ways = daidalos::navigation::WayBit(daidalos::navigation::NavWay::Crawl),
     .prone = true,
     .waits = "crawl_wait",
     .walks = "crawl",
@@ -53,6 +54,7 @@ constexpr Breed kDead{
     .grabs = true,
     .bite = 7,
     .bangs = true,
+    .ways = daidalos::navigation::kEveryWay,
     .legless = &kCrawler,
 };
 

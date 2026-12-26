@@ -26657,6 +26657,93 @@
       }
     },
     {
+      "id": 2893,
+      "name": "Landing drop west",
+      "editor": {
+        "folder": "Gameplay"
+      },
+      "transform": {
+        "translation": [
+          -4.2,
+          4.0,
+          -12.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "link": {
+        "way": "drop",
+        "to": [
+          0.0,
+          -4.0,
+          -1.6
+        ],
+        "sill": 1.0
+      }
+    },
+    {
+      "id": 2894,
+      "name": "Landing drop east",
+      "editor": {
+        "folder": "Gameplay"
+      },
+      "transform": {
+        "translation": [
+          3.2,
+          4.0,
+          -12.6
+        ],
+        "rotation": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "link": {
+        "way": "drop",
+        "to": [
+          0.0,
+          -4.0,
+          -1.6
+        ],
+        "sill": 1.0
+      }
+    },
+    {
+      "id": 2895,
+      "name": "Library gallery drop",
+      "editor": {
+        "folder": "Gameplay"
+      },
+      "transform": {
+        "translation": [
+          9.25,
+          3.6,
+          -13.9
+        ],
+        "rotation": [
+          0.0,
+          -0.7071068,
+          0.0,
+          0.7071068
+        ]
+      },
+      "link": {
+        "way": "drop",
+        "to": [
+          0.0,
+          -3.6,
+          -1.75
+        ],
+        "sill": 1.0
+      }
+    },
+    {
       "id": 989,
       "name": "Trigger boss",
       "editor": {

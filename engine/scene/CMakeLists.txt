@@ -20,6 +20,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/ImportSettings.hpp
         include/daidalos/scene/Ladders.hpp
         include/daidalos/scene/Level.hpp
+        include/daidalos/scene/Links.hpp
         include/daidalos/scene/MeshPicker.hpp
         include/daidalos/scene/ModelBatch.hpp
         include/daidalos/scene/Movers.hpp
@@ -48,6 +49,7 @@ dai_add_module(NAME scene
         src/EffectDocument.cpp
         src/Ladders.cpp
         src/Level.cpp
+        src/Links.cpp
         src/Hunters.cpp
         src/Perception.cpp
         src/RagdollBody.cpp
