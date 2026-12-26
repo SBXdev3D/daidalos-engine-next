@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Amends:** ADR-0148 (the house's dead: the butler's model and textures)
+- **Amends:** ADR-0148 (the house's dead: the butler's model and textures), ADR-0222 (how the dead lunge and hold her)
 
 ## Context
 
@@ -24,6 +24,15 @@ The owner chose: made by scripts from today's heads, dead for a few weeks, a mis
 - **The caps** that close a cut limb were seen through the cloth as red scraps. Each is now a little smaller and moves stiffly.
 
 `texture-tool unpack` writes a KTX2 texture as a PNG file, which the script needs to read its sources.
+
+**The hold is a real one,** asked for by the owner on seeing the bite, and for all six:
+
+- They held her at 0.7 m by outstretched arms, with their hands before her eyes. They now stand against her (0.62 m, where the two bodies touch), lean on her with their arms round her back, and come at her face. She sees no hand.
+- In the lunge the arms are wide open, and close round her as it lands.
+- The tall stoop to her face and the short stretch up to it: `make_dead_clips.py` fits the hold to each one's size.
+- While she is held, her view cuts away what is nearer than 3 cm, not 10, and is turned to the middle of the face.
+
+What a grab costs and how it is shaken off are as before.
 
 ## What it costs
 

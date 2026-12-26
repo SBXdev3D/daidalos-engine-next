@@ -79,6 +79,8 @@ constexpr float kWindDown = 6.0f;
 constexpr int kHealthBonus = 25;
 constexpr int kArmorBonus = 50;
 constexpr float kHeldPull = 9.0f;      // How fast the view turns to who holds her (ADR-0222), a second.
+constexpr float kHeldNear = 0.03f;     // Its face is nearer her eyes than what the view cuts away otherwise.
+constexpr float kHeldLevel = 0.5f;     // How far its face counts as at least, for how far up she looks.
 constexpr float kDeadEyeHeight = 0.3f; // Above the floor, once the player is down.
 constexpr float kMaxPitch = glm::radians(89.0f);
 constexpr float kStickLookSpeed = 2.5f; // Radians per second.
@@ -552,13 +554,17 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
 
     // Held (ADR-0222), she sees nothing but its face: the view is pulled to it, and is not hers to turn.
     const bool held = player.grab.has_value() && !player.dead;
+    if (scene::Camera* camera = world.TryGet<scene::Camera>(entity)) {
+        camera->nearPlane = held ? kHeldNear : scene::Camera{}.nearPlane;
+    }
     if (held) {
         const glm::vec3 to = player.grab->face - transform.translation;
         const float pull = 1.0f - std::exp(-delta * kHeldPull);
         const float across = std::hypot(to.x, to.z);
         if (across > 1e-3f) {
             player.yaw += std::remainder(std::atan2(-to.x, -to.z) - player.yaw, glm::two_pi<float>()) * pull;
-            player.pitch += (std::atan2(to.y, across) - player.pitch) * pull;
+            // A face this near is not looked up at for a few centimetres.
+            player.pitch += (std::atan2(to.y, std::max(across, kHeldLevel)) - player.pitch) * pull;
         }
     } else {
         player.yaw -= input.MouseDelta().x * settings.mouseSensitivity * player.lookScale;
