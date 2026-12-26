@@ -300,6 +300,7 @@ public:
                                                                     .inventory = m_options.inventory,
                                                                     .hard = hard,
                                                                     .takeByHand = m_options.takeByHand,
+                                                                    .liftObjects = m_options.liftObjects,
                                                                     .flashlightCandela = m_options.flashlightCandela,
                                                                     .litLux = m_options.litLux,
                                                                     .startHolstered = m_options.startHolstered,

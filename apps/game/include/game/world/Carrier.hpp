@@ -55,6 +55,8 @@ struct Carrier {
     daidalos::ecs::Entity usedDoor;
     /// What lies in the level is taken with the action button, not by walking up to it.
     bool takesByHand = false;
+    /// A light loose object is lifted with the action button (ADR-0073): else it is only pushed (ADR-0225).
+    bool liftsObjects = true;
     /// The loose object in the hands (ADR-0073), carried in front of the eyes.
     daidalos::physics::BodyId held;
     /// Pickups taken, out of those the level had (ADR-0084).

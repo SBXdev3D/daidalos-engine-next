@@ -363,7 +363,8 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
 
     std::vector<Usable> things = ThingsToUse(scene, carrier);
     // A loose object in front of the eyes, light enough to lift (ADR-0073).
-    if (const std::optional<physics::RayHit> hit = physics.CastRay(eye, look, kLiftReach, self);
+    if (const std::optional<physics::RayHit> hit =
+            carrier.liftsObjects ? physics.CastRay(eye, look, kLiftReach, self) : std::nullopt;
         hit.has_value() && physics.IsDynamic(hit->body) && physics.BodyMass(hit->body) <= kMostLifted) {
         things.push_back(
             {.kind = UseKind::Lift, .place = hit->position, .reach = kLiftReach, .radius = 0.1f, .entity = {}});

@@ -298,7 +298,7 @@ glm::vec3 RoundLeaf(const glm::vec3& feet, const glm::vec3& next, const glm::vec
 }
 
 std::optional<std::pair<glm::vec3, float>> Walker::StandFor(scene::Scene& scene, const Carrier& carrier,
-                                                            const Usable& thing) const {
+                                                            std::span<const Usable> all, const Usable& thing) const {
     const navigation::NavMesh& mesh = *scene.Navigation();
     const physics::BodyId self = scene.Physics().CharacterBody(carrier.character);
     const auto tried = m_tried.find(KeyOf(thing.entity));
@@ -315,6 +315,14 @@ std::optional<std::pair<glm::vec3, float>> Walker::StandFor(scene::Scene& scene,
             const glm::vec3 eye = *stand + (math::kUp * kEyes);
             if (glm::distance(eye, thing.place) > thing.reach - kNearer ||
                 !ToBeUsed(scene.World(), carrier, thing, eye) || !InSight(scene.Physics(), thing, eye, self)) {
+                continue;
+            }
+            // What the button takes from there, looking at it: not what lies beside it, nearer.
+            const glm::vec3 look = glm::normalize(thing.place - eye);
+            const std::vector<std::size_t> reached = InReach(all, eye, look);
+            const auto first = std::ranges::find_if(
+                reached, [&](std::size_t index) { return InSight(scene.Physics(), all[index], eye, self); });
+            if (first == reached.end() || all[*first].entity != thing.entity || all[*first].kind != thing.kind) {
                 continue;
             }
             if (tried != m_tried.end() && std::ranges::any_of(tried->second, [&stand](const glm::vec3& place) {
@@ -347,7 +355,8 @@ std::optional<std::pair<glm::vec3, float>> Walker::StandFor(scene::Scene& scene,
 
 std::optional<Walker::Goal> Walker::Choose(scene::Scene& scene, const Carrier& carrier) const {
     const navigation::NavMesh& mesh = *scene.Navigation();
-    std::vector<Usable> things = ThingsToUse(scene, carrier);
+    const std::vector<Usable> all = ThingsToUse(scene, carrier);
+    std::vector<Usable> things = all;
     std::erase_if(things, [&](const Usable& thing) {
         const auto tried = m_tried.find(KeyOf(thing.entity));
         return thing.kind == UseKind::Close || (tried != m_tried.end() && tried->second.size() >= kMostTries) ||
@@ -366,7 +375,7 @@ std::optional<Walker::Goal> Walker::Choose(scene::Scene& scene, const Carrier& c
             if (glm::distance(thing.place, carrier.feet) - thing.reach > length) {
                 break;
             }
-            if (const auto stand = StandFor(scene, carrier, thing); stand.has_value() && stand->second < length) {
+            if (const auto stand = StandFor(scene, carrier, all, thing); stand.has_value() && stand->second < length) {
                 length = stand->second;
                 best = Goal{.thing = thing, .room = {}, .stand = stand->first, .pressed = std::nullopt};
             }
@@ -423,8 +432,9 @@ std::optional<Walker::Goal> Walker::Choose(scene::Scene& scene, const Carrier& c
 std::optional<Walker::Goal> Walker::LeafInTheWay(scene::Scene& scene, const Carrier& carrier) const {
     // A leaf still shut beside its open one, which the mesh takes for one doorway, is opened; one that stands open is
     // closed.
+    const std::vector<Usable> all = ThingsToUse(scene, carrier);
     for (const UseKind kind : {UseKind::Open, UseKind::Close}) {
-        for (const Usable& thing : ThingsToUse(scene, carrier)) {
+        for (const Usable& thing : all) {
             const Door* door = scene.World().TryGet<Door>(thing.entity);
             if (thing.kind != kind || (kind == UseKind::Open && !door->paired) ||
                 Flat(thing.place, carrier.feet) > kLeafNear || std::abs(thing.place.y - carrier.feet.y) > kEyes) {
@@ -438,7 +448,7 @@ std::optional<Walker::Goal> Walker::LeafInTheWay(scene::Scene& scene, const Carr
             if (kind == UseKind::Close && shut != m_shutTimes.end() && shut->second >= kMostShut) {
                 continue;
             }
-            if (const auto stand = StandFor(scene, carrier, thing); stand.has_value()) {
+            if (const auto stand = StandFor(scene, carrier, all, thing); stand.has_value()) {
                 DAI_LOG_INFO("bot", "Held at {:.2f} {:.2f} {:.2f} by a door at {:.2f} {:.2f}: it {} it", carrier.feet.x,
                              carrier.feet.y, carrier.feet.z, thing.place.x, thing.place.z,
                              kind == UseKind::Open ? "opens" : "closes");

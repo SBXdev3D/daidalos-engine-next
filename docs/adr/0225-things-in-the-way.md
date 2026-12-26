@@ -39,6 +39,7 @@ The proposal had furniture cut out of the mesh by what stands on the floor. The 
 ## Consequences
 
 - `Manor/PushGallery.level.json` and the `manor.smoke.push` test have one of the dead come through a row of chairs, round a crate, and push shut a door that closes its way.
+- The factory lifts and throws its crates with the action button (ADR-0073). The manor does not (`liftObjects`): a chair in front of her would take the button from what lies on the table, and the trigger from her weapon.
 - She pushes the chairs too, and they are heard when she does.
 - A door that opens or shuts has its tile of the mesh built again, one tile a step. That took 3 ms in the middle and 8 ms at most in the manor, on a busy machine with four cores.
-- The bot of ADR-0209 is held by leaves less often, and still walks the manor whole.
+- The bot of ADR-0209 is held by leaves less often, and still walks the manor whole. It now stands only where the action button would take what it came for, and not what lies beside it.

@@ -1456,6 +1456,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     Player& newPlayer = world.Add<Player>(playerEntity);
     newPlayer.hard = options.hard;
     newPlayer.takesByHand = options.takeByHand;
+    newPlayer.liftsObjects = options.liftObjects;
     newPlayer.flashlightCandela = options.flashlightCandela > 0.0f ? options.flashlightCandela : kFlashlightCandela;
     newPlayer.litLux = options.litLux;
     newPlayer.holstered = options.startHolstered;
