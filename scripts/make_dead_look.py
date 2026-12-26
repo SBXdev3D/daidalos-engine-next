@@ -1079,7 +1079,9 @@ def painted(how, count):
 
 
 def original(path):
-    return subprocess.run(["git", "show", f"{SOURCE}:{path}"], cwd=ROOT, check=True, capture_output=True).stdout
+    # The path is always behind the commit and a colon, so it is never an option of git's; and no shell reads it.
+    shown = f"{SOURCE}:{path}"
+    return subprocess.run(["git", "show", shown], cwd=ROOT, check=True, capture_output=True).stdout  # NOSONAR
 
 
 def tuck(m):
