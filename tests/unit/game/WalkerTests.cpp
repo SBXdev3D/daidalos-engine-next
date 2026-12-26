@@ -60,6 +60,18 @@ TEST(WalkerTest, ABoltIsDrawnFromItsSide) {
     EXPECT_FALSE(hall.Keeps(bolted).empty());
 }
 
+TEST(WalkerTest, ADoorTheHouseShutsAgainWasOpened) {
+    Hall hall;
+    const ecs::Entity used = hall.Door({.open = true});
+    const ecs::Entity never = hall.Door({});
+    game::OpenedDoors opened;
+    opened.Look(hall.world);
+    hall.world.Get<game::Door>(used).open = false;
+    opened.Look(hall.world);
+    EXPECT_TRUE(opened.Contains(used));
+    EXPECT_FALSE(opened.Contains(never));
+}
+
 TEST(WalkerTest, ADialIsTurnedToItsSolutionOnceItsHintIsRead) {
     Hall hall;
     hall.world.Add<game::Puzzle>(hall.world.Create(), game::Puzzle{.id = "clock", .solution = {2}});
