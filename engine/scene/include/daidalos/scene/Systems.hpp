@@ -46,6 +46,9 @@ void BlendColorGrades(ecs::World& world, const glm::vec3& point, renderer::Color
 /// shines. Lights on a circuit that is cut go dark.
 void AnimateLights(ecs::World& world, double seconds, const PowerCircuits& circuits);
 
+/// Moves on the decals that flow and are enabled (ADR-0223), by the frame's unpaused time.
+void AdvanceDecalFlows(ecs::World& world, float seconds);
+
 /// Who sees the particles, and how many are worth emitting (ADR-0053).
 struct EmissionView {
     /// Multiplies emitters' rates and bursts, and weather's: renderer.particle_density.

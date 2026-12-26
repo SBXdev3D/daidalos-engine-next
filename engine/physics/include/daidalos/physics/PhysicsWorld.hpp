@@ -157,7 +157,8 @@ struct JointDesc {
     glm::vec3 secondAnchor{0.0f};
     /// The hinge's or the slider's axis, in the world.
     glm::vec3 axis{0.0f, 1.0f, 0.0f};
-    /// Limits: radians either side of where a hinge starts (within -pi to pi), meters along a slider from where it
+    /// Limits: radians either side of where a hinge starts (within -pi to pi); how far a point joint's body may swing
+    /// from hanging straight, highest in radians (ADR-0223); meters along a slider from where it
     /// starts, or the shortest and longest distance of a distance joint. Without limits, a distance joint keeps
     /// the distance its anchors have now.
     bool limited = false;
@@ -325,6 +326,8 @@ public:
     [[nodiscard]] std::vector<BodyId> DynamicBodiesInSphere(const glm::vec3& center, float radius) const;
     [[nodiscard]] bool IsDynamic(BodyId body) const;
     [[nodiscard]] float BodyMass(BodyId body) const;
+    /// Where the body's mass is centered, in the world.
+    [[nodiscard]] glm::vec3 BodyCenterOfMass(BodyId body) const;
     /// Removes its joints with it.
     void RemoveBody(BodyId body);
     [[nodiscard]] std::size_t BodyCount() const;

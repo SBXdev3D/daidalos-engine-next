@@ -24,6 +24,8 @@
 
 namespace daidalos::scene {
 
+class Scene;
+
 struct Model;
 
 /// The name of a body's shape as level files write it: box, sphere, cylinder, capsule or hull.
@@ -67,6 +69,12 @@ struct PhysicsSounds {
 /// The physics group of a body's group name (Body::group, ADR-0128): 0 for none, the same number for the same
 /// name, whatever the level or the order its bodies are made in.
 [[nodiscard]] std::uint32_t BodyGroupOf(std::string_view name);
+
+/// Sets a body that hangs from its first joint swinging (ADR-0223), so that it reaches about `angle` radians from where
+/// it hangs, first towards `heading`, radians about up from +X. Nothing for an entity that does not hang.
+void Swing(Scene& scene, ecs::Entity entity, float angle, float heading);
+/// How far, in radians, a body that hangs from its first joint is from hanging straight down; none if it does not hang.
+[[nodiscard]] std::optional<float> HangingAngle(Scene& scene, ecs::Entity entity);
 
 /// Turns each step's contacts into sounds and dust (ADR-0125): a hit for each body that meets something, at most
 /// once in a short while, a rolling or scraping loop for each body that rolls or slides along something, and a snap

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
 #include <gtest/gtest.h>
 
 #include <map>
@@ -101,6 +102,31 @@ TEST(HouseEvents, SoundsAboveBehindAndNearAreWhereSheDoesNotLook) {
     EXPECT_NEAR(glm::distance(left, eye), 5.0f, 1e-3f);
     EXPECT_LT(glm::dot(glm::normalize(left - eye), look), 0.0f);
     EXPECT_LT((left.x - eye.x) * (right.x - eye.x), 0.0f);
+}
+
+TEST(HouseEvents, BloodRunsOnceAndSwaysAndFlickersSayHow) {
+    const std::optional<HouseEvent> blood = Read({{"event", "bleed"}, {"target", "Wall blood"}});
+    ASSERT_TRUE(blood.has_value());
+    EXPECT_EQ(blood->act, HouseAct::Bleed);
+    EXPECT_TRUE(blood->once);
+    EXPECT_TRUE(blood->unseen);
+    const std::optional<HouseEvent> sway = Read({{"event", "sway"}, {"target", "Lamp"}, {"swing", "5"}});
+    ASSERT_TRUE(sway.has_value());
+    EXPECT_EQ(sway->act, HouseAct::Sway);
+    EXPECT_FALSE(sway->once);
+    EXPECT_FLOAT_EQ(sway->swing, 5.0f);
+    const std::optional<HouseEvent> flicker = Read({{"event", "flicker"}, {"circuit", "hall"}, {"ends", "dark"}});
+    ASSERT_TRUE(flicker.has_value());
+    EXPECT_EQ(flicker->act, HouseAct::Flicker);
+    EXPECT_TRUE(flicker->endsDark);
+    EXPECT_FALSE(Read({{"event", "flicker"}, {"circuit", "hall"}})->endsDark);
+}
+
+TEST(HouseEvents, WhatHangsIsHeardByHowFarItSwings) {
+    EXPECT_FLOAT_EQ(SwingVolume(0.0f), 0.0f);
+    EXPECT_FLOAT_EQ(SwingVolume(glm::radians(0.4f)), 0.0f);
+    EXPECT_GT(SwingVolume(glm::radians(5.0f)), SwingVolume(glm::radians(2.0f)));
+    EXPECT_FLOAT_EQ(SwingVolume(glm::radians(20.0f)), 1.0f);
 }
 
 TEST(HouseEvents, TheHouseBreathesInThenOutThenIsStill) {

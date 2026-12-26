@@ -9,6 +9,7 @@ These terms cover this directory: the weapons, sounds, effects, decals, lights a
 | `particles.png`, the atlas of particle images | Made by the project's author | Same as the repository |
 | `hud.png`, `crosshair.png` and `gear.png`, the HUD's icons, crosshair and loading gear | Made by the project's author | Same as the repository |
 | `Sounds/Doors/`, `Sounds/Surfaces/` (steps, creaks and impacts), `Sounds/Physics/`, `Sounds/Ambience/`, `Sounds/Lifts/` but its chime, and the handgun's reloads (`Sounds/handgun_reload*.wav`), and the manor's `../Manor/Sounds/Ambience/` and `../Manor/Sounds/Voice/` (ADR-0189, ADR-0191, ADR-0192) | Recordings on [Freesound](https://freesound.org), cut and levelled by `make_recorded_sounds.py`: [Sounds/RECORDINGS.md](Sounds/RECORDINGS.md) lists each with its author | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `Decals/blood_run_*.png`, and the manor's `../Manor/Sounds/House/chain.wav`, `buzz.wav` and `gutter.wav` (ADR-0223) | Made by `scripts/make_house_acts.py` | Same as the repository |
 | `Sounds/Lifts/chime.wav` (ADR-0219) | Synthesized for the project | Same as the repository |
 | `Sounds/Music/`, the layered score and its stingers (ADR-0068), and `../Manor/Sounds/Music/` | Synthesized by the project's scripts (`make_music.py`, `make_safe_room_music.py`) | Same as the repository |
 | `Sounds/`, the rest: the legacy demo's shots, the rifle's reload, cries, clicks and pickups | Free sounds, and `enter_the_maze.ogg` converted from the original WAV | Free licence that allows commercial use |

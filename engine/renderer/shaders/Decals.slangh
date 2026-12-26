@@ -27,10 +27,28 @@ struct DecalData {
     float3 right;    // The box's +X and +Y in world space, the image's axes.
     float texelSize; // Meters per texel of its image along its width.
     float3 up;
-    uint padding;
+    uint flow;          // When what it shows reaches each texel (ADR-0223), or kNoTexture: it is whole.
+    float flowSeconds;  // Since it began.
+    float flowDuration; // Over which it flows.
+    float flowDry;      // That what it left takes to dry.
+    float padding;
 };
 
 [[vk::binding(2, 0)]] StructuredBuffer<DecalData> g_decals[];
+
+// How a texel of a decal that flows is (ADR-0223): x, how much of it shows; y, how wet it is. arrival is when the flow
+// reaches it, from 0 to 1. Its front is soft over a fiftieth of the way, and it dries once passed.
+float2 FlowOf(DecalData decal, float arrival) {
+    // A front that starts at nothing and, at the end, has passed the last texel.
+    const float reached = saturate(decal.flowSeconds / decal.flowDuration) * 1.02;
+    const float shown = saturate((reached - arrival) * 50.0);
+    const float age = max(decal.flowSeconds - arrival * decal.flowDuration, 0.0);
+    return float2(shown, exp(-3.0 * age / decal.flowDry));
+}
+
+// Fresh blood is smooth and brighter than the dull stain it dries to.
+static const float kWetRoughness = 0.15;
+static const float kWetBrighter = 1.25;
 
 // What a debug view shows (FrameData::debugFlags).
 static const uint kDebugDecals = 1;
@@ -71,12 +89,16 @@ void ApplyDecals(FrameData frame, uint2 mask, float3 position, float footprint, 
         const float2 uv = float2(local.x + 0.5, 0.5 - local.y);
         const float level = footprint > 0.0 ? max(log2(footprint / max(decal.texelSize, 1e-6)), 0.0) : 0.0;
         const float4 image = g_textures[decal.albedo].SampleLevel(g_samplers[kSamplerLinearClamp], uv, level);
-        const float alpha = saturate(image.a * decal.opacity * fade);
+        float2 flow = float2(1.0, 0.0);
+        if (decal.flow != kNoTexture) {
+            flow = FlowOf(decal, g_textures[decal.flow].SampleLevel(g_samplers[kSamplerLinearClamp], uv, level).r);
+        }
+        const float alpha = saturate(image.a * decal.opacity * fade * flow.x);
         if (alpha <= 0.0) {
             continue;
         }
-        baseColor = lerp(baseColor, image.rgb * decal.color, alpha);
-        roughness = lerp(roughness, decal.roughness, alpha);
+        baseColor = lerp(baseColor, image.rgb * decal.color * lerp(1.0, kWetBrighter, flow.y), alpha);
+        roughness = lerp(roughness, lerp(decal.roughness, kWetRoughness, flow.y), alpha);
         metallic = lerp(metallic, decal.metallic, alpha);
         if (decal.normal != kNoTexture) {
             float2 tilt = g_textures[decal.normal].SampleLevel(g_samplers[kSamplerLinearClamp], uv, level).rg * 2.0 - 1.0;

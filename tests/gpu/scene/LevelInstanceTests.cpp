@@ -281,6 +281,37 @@ TEST_F(LevelInstanceTest, ALampHangsOnItsChainAndItsLightGoesWithIt) {
     EXPECT_EQ(m_scene->Physics().JointCount(), 3u) << "Link 1 to the hook, the lamp to link 3, and the rope";
 }
 
+TEST_F(LevelInstanceTest, AChandelierSwingsAsFarAsAskedAndSettles) {
+    // ADR-0223: hung from the ceiling by its top, still until something sets it swinging.
+    Level level;
+    LevelEntity lamp{.id = 1, .name = "Chandelier"};
+    lamp.transform.translation = {0.0f, 3.0f, 0.0f};
+    lamp.body = scene::Body{.size = {0.74f, 0.5f, 0.74f}, .center = {0.0f, -0.5f, 0.0f}, .mass = 20.0f};
+    lamp.joints.push_back({.limited = true, .highest = glm::radians(25.0f), .friction = 0.2f});
+    level.entities.push_back(lamp);
+    LevelEntity table{.id = 2, .name = "Table"};
+    table.body = scene::Body{.mass = 10.0f};
+    level.entities.push_back(table);
+    m_instance->Build(level);
+    const ecs::Entity entity = m_instance->Find(1);
+    EXPECT_FALSE(scene::HangingAngle(*m_scene, m_instance->Find(2)).has_value()) << "A table hangs from nothing";
+    const auto run = [&](int steps) {
+        float widest = 0.0f;
+        for (int step = 0; step < steps; ++step) {
+            m_scene->RunFixedStep(core::Seconds(1.0 / 60.0));
+            widest = std::max(widest, scene::HangingAngle(*m_scene, entity).value_or(0.0f));
+        }
+        return glm::degrees(widest);
+    };
+    EXPECT_LT(run(60), 0.1f) << "It hangs still";
+    scene::Swing(*m_scene, entity, glm::radians(8.0f), 0.7f);
+    const float widest = run(120);
+    EXPECT_GT(widest, 6.0f);
+    EXPECT_LT(widest, 9.5f);
+    run(60 * 45);
+    EXPECT_LT(run(60), 0.5f) << "It settled";
+}
+
 TEST_F(LevelInstanceTest, ABlastThrowsNearerThingsFasterAndNotThroughWalls) {
     // ADR-0127: four 10 kg crates around a blast at the origin of 5 m: at 1.5 m, at 3 m, at 7 m, and at 1.5 m
     // behind a wall.

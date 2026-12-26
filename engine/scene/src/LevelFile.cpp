@@ -288,13 +288,15 @@ core::Result<LevelJoint> ReadJoint(Reader reader) {
     DAI_LEVEL_TRY(reader.Vector("to_anchor", joint.toAnchor));
     DAI_LEVEL_TRY(reader.Vector("axis", joint.axis));
     const bool hinge = joint.kind == physics::JointKind::Hinge;
+    // A hinge's limits and a hanging body's swing (ADR-0223) are angles.
+    const bool turns = hinge || joint.kind == physics::JointKind::Point;
     core::Result<std::optional<Reader>> limits = reader.Object("limits");
     DAI_LEVEL_TRY(limits);
     if (limits->has_value()) {
         Reader& range = **limits;
         joint.limited = true;
-        DAI_LEVEL_TRY(hinge ? range.Angle("lowest", joint.lowest) : range.Number("lowest", joint.lowest));
-        DAI_LEVEL_TRY(hinge ? range.Angle("highest", joint.highest) : range.Number("highest", joint.highest));
+        DAI_LEVEL_TRY(turns ? range.Angle("lowest", joint.lowest) : range.Number("lowest", joint.lowest));
+        DAI_LEVEL_TRY(turns ? range.Angle("highest", joint.highest) : range.Number("highest", joint.highest));
         DAI_LEVEL_TRY(range.Finish());
         if (joint.lowest > joint.highest) {
             return Invalid(range.Where(), "lowest is above highest");
@@ -496,10 +498,16 @@ core::Result<Decal> ReadDecal(Reader reader) {
     DAI_LEVEL_TRY(reader.Number("roughness", decal.roughness));
     DAI_LEVEL_TRY(reader.Number("metallic", decal.metallic));
     DAI_LEVEL_TRY(reader.Number("angle_fade", decal.angleFade));
+    DAI_LEVEL_TRY(reader.Text("flow", decal.flow));
+    DAI_LEVEL_TRY(reader.Number("flow_seconds", decal.flowSeconds));
+    DAI_LEVEL_TRY(reader.Number("dry_seconds", decal.drySeconds));
     DAI_LEVEL_TRY(reader.Flag("enabled", decal.enabled));
     DAI_LEVEL_TRY(reader.Finish());
     if (decal.texture.empty()) {
         return Invalid(reader.Where(), "a decal needs a texture");
+    }
+    if (decal.flowSeconds <= 0.0f || decal.drySeconds <= 0.0f) {
+        return Invalid(reader.Where(), "flow_seconds and dry_seconds must be above 0");
     }
     return decal;
 }
@@ -1200,6 +1208,7 @@ Json WriteEntity(const LevelEntity& entity) {
         for (const LevelJoint& joint : entity.joints) {
             JsonObject fields;
             const bool hinge = joint.kind == physics::JointKind::Hinge;
+            const bool turns = hinge || joint.kind == physics::JointKind::Point;
             fields.emplace("kind", Json{std::string(JointKindName(joint.kind))});
             Put(fields, "to", joint.to, fallback.to);
             Put(fields, "anchor", joint.anchor, fallback.anchor);
@@ -1207,8 +1216,8 @@ Json WriteEntity(const LevelEntity& entity) {
             Put(fields, "axis", joint.axis, fallback.axis);
             if (joint.limited) {
                 JsonObject limits;
-                limits.emplace("lowest", Number(hinge ? glm::degrees(joint.lowest) : joint.lowest));
-                limits.emplace("highest", Number(hinge ? glm::degrees(joint.highest) : joint.highest));
+                limits.emplace("lowest", Number(turns ? glm::degrees(joint.lowest) : joint.lowest));
+                limits.emplace("highest", Number(turns ? glm::degrees(joint.highest) : joint.highest));
                 fields.emplace("limits", Json{std::move(limits)});
             }
             Put(fields, "friction", joint.friction, fallback.friction);
@@ -1318,6 +1327,9 @@ Json WriteEntity(const LevelEntity& entity) {
         Put(decal, "roughness", entity.decal->roughness, fallback.roughness);
         Put(decal, "metallic", entity.decal->metallic, fallback.metallic);
         Put(decal, "angle_fade", entity.decal->angleFade, fallback.angleFade);
+        Put(decal, "flow", entity.decal->flow, fallback.flow);
+        Put(decal, "flow_seconds", entity.decal->flowSeconds, fallback.flowSeconds);
+        Put(decal, "dry_seconds", entity.decal->drySeconds, fallback.drySeconds);
         Put(decal, "enabled", entity.decal->enabled, fallback.enabled);
         object.emplace("decal", Json{std::move(decal)});
     }
@@ -1652,6 +1664,7 @@ void Relocate(Level& level, std::string_view fromLevelPath, std::string_view toL
         if (entity.decal) {
             move(entity.decal->texture);
             move(entity.decal->normal);
+            move(entity.decal->flow);
         }
         if (entity.sound) {
             move(entity.sound->clip);

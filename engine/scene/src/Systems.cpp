@@ -101,9 +101,22 @@ float EmissiveScaleOf(ecs::World& world, ecs::Entity entity) {
 
 } // namespace
 
+void AdvanceDecalFlows(ecs::World& world, float seconds) {
+    world.Each<Decal, DecalFlow>([seconds](ecs::Entity /*entity*/, const Decal& decal, DecalFlow& flow) {
+        if (decal.enabled) {
+            flow.seconds += seconds;
+        }
+    });
+}
+
 void AnimateLights(ecs::World& world, double seconds, const PowerCircuits& circuits) {
+    std::vector<ecs::Entity> steady;
     world.Each<Light>([&](ecs::Entity entity, const Light& light) {
-        if (!light.animation.Animated()) {
+        const LightFalter* falter = world.TryGet<LightFalter>(entity);
+        if (falter != nullptr && seconds >= falter->from + falter->duration) {
+            steady.push_back(entity);
+        }
+        if (!light.animation.Animated() && falter == nullptr) {
             if (LightState* state = world.TryGet<LightState>(entity)) {
                 state->factor = 1.0f;
             }
@@ -112,6 +125,10 @@ void AnimateLights(ecs::World& world, double seconds, const PowerCircuits& circu
         float factor = LightFactor(light.animation, seconds, entity.Index() * 2654435761U);
         if (!light.animation.circuit.empty()) {
             factor *= circuits.Factor(light.animation.circuit, seconds);
+        }
+        if (falter != nullptr) {
+            const float left = FalterFactor(seconds - falter->from, falter->duration, entity.Index());
+            factor *= 1.0f - (falter->depth * (1.0f - left));
         }
         if (LightState* state = world.TryGet<LightState>(entity)) {
             state->factor = factor;
@@ -127,6 +144,9 @@ void AnimateLights(ecs::World& world, double seconds, const PowerCircuits& circu
             world.Add<EmissiveScale>(lamp, EmissiveScale{factor});
         }
     });
+    for (const ecs::Entity entity : steady) {
+        world.Remove<LightFalter>(entity);
+    }
 }
 
 namespace {
@@ -172,6 +192,7 @@ void ExtractDecals(ecs::World& world, renderer::SceneView& view) {
             if (!decal.enabled || textures == nullptr || textures->albedo.IsNull()) {
                 return;
             }
+            const DecalFlow* flow = world.TryGet<DecalFlow>(entity);
             view.decals.push_back({.world = transform.matrix,
                                    .albedo = textures->albedo,
                                    .normal = textures->normal,
@@ -179,7 +200,11 @@ void ExtractDecals(ecs::World& world, renderer::SceneView& view) {
                                    .opacity = decal.opacity,
                                    .roughness = decal.roughness,
                                    .metallic = decal.metallic,
-                                   .angleFade = decal.angleFade});
+                                   .angleFade = decal.angleFade,
+                                   .flow = textures->flow,
+                                   .flowSeconds = flow != nullptr ? flow->seconds : 0.0f,
+                                   .flowDuration = decal.flowSeconds,
+                                   .flowDry = decal.drySeconds});
         });
 }
 

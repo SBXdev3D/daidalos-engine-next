@@ -1,0 +1,4 @@
+# The house sways its chandelier, makes its lights falter, and bleeds behind her, played by the manor.smoke.acts test
+# in the acts' gallery: input.script reads it (ADR-0223). She watches the chandelier, then turns round to the wall.
+13.0 look 1257 0 0.8
+27.5 look 0 0            # the end

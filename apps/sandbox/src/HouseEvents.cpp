@@ -7,6 +7,7 @@
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
+#include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Components.hpp>
 
 #include <game/world/CreakingFloors.hpp>
@@ -54,6 +55,15 @@ constexpr float kBreathSeconds = 14.0f;
 constexpr float kBreathSwell = 0.6f;
 constexpr float kExhaleFactor = 4.0f;
 constexpr float kExhaleSeconds = 2.5f;
+// A flicker's seconds when its event does not say, how much light a guttering flame loses, and what hangs is still
+// below this many radians, so that it can be set swinging again.
+constexpr float kFlickerLeast = 2.0f;
+constexpr float kFlickerMost = 6.0f;
+constexpr float kGutterDepth = 0.85f;
+constexpr float kStill = 0.004f;
+// Seconds the blood that ran down a wall drips from its foot; and enough seconds that what it left is dry.
+constexpr float kDripSeconds = 25.0f;
+constexpr float kLongDry = 3600.0f;
 
 float Number(std::string_view text, float fallback) {
     float value = fallback;
@@ -128,6 +138,25 @@ void Snuff(ecs::World& world, ecs::Entity flame) {
         });
 }
 
+/// A flame gutters, with the lamps beside it.
+void Gutter(scene::Scene& scene, ecs::Entity flame, float seconds) {
+    ecs::World& world = scene.World();
+    const glm::vec3 at = PlaceOf(world, flame);
+    std::vector<ecs::Entity> lamps;
+    world.Each<scene::Light, ecs::WorldTransform>(
+        [&](ecs::Entity entity, const scene::Light& light, const ecs::WorldTransform& placed) {
+            if (light.enabled && glm::distance(glm::vec3(placed.matrix[3]), at) < kFlameLamps) {
+                lamps.push_back(entity);
+            }
+        });
+    for (const ecs::Entity lamp : lamps) {
+        if (!world.Has<scene::LightFalter>(lamp)) {
+            world.Add<scene::LightFalter>(
+                lamp, scene::LightFalter{.from = scene.LightClock(), .duration = seconds, .depth = kGutterDepth});
+        }
+    }
+}
+
 /// What a swap or a candle left, put back silently, as a save had it.
 void Lasting(scene::Scene& scene, const HouseEvent& event, ecs::Entity target) {
     if (event.act == HouseAct::Candle) {
@@ -138,6 +167,14 @@ void Lasting(scene::Scene& scene, const HouseEvent& event, ecs::Entity target) {
         }
         for (const ecs::Entity shown : event.shown) {
             Show(scene, shown, true);
+        }
+    } else if (event.act == HouseAct::Bleed) {
+        // It ran long ago: whole, and dry.
+        for (const ecs::Entity stain : event.found) {
+            Show(scene, stain, true);
+            if (scene::DecalFlow* flow = scene.World().TryGet<scene::DecalFlow>(stain)) {
+                flow->seconds = kLongDry;
+            }
         }
     }
 }
@@ -213,6 +250,28 @@ std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity
     case HouseAct::Steps:
     case HouseAct::Exhale:
         break;
+    case HouseAct::Bleed:
+        if (event.last.has_value()) {
+            return std::nullopt;
+        }
+        break;
+    case HouseAct::Sway: {
+        const std::optional<float> angle = scene::HangingAngle(scene, target);
+        if (!angle.has_value() || *angle > kStill) {
+            return std::nullopt;
+        }
+        break;
+    }
+    case HouseAct::Flicker:
+        if (!event.circuit.empty()) {
+            if (!scene.Power().IsOn(event.circuit) || scene.Power().IsFaltering(event.circuit, scene.LightClock())) {
+                return std::nullopt;
+            }
+        } else if (const scene::ParticleEmitter* emitter = world.TryGet<scene::ParticleEmitter>(target);
+                   emitter == nullptr || !emitter->enabled) {
+            return std::nullopt;
+        }
+        break;
     case HouseAct::Send:
         // Where she is: whether one of the dead can come is known only as it is sent.
         place = eye;
@@ -223,7 +282,8 @@ std::optional<Possible> PossibleOn(scene::Scene& scene, ecs::Entity playerEntity
     }
     // What moves before her, as she might turn: a swap checked all it changes above; the dead it sends are checked as
     // they are sent.
-    const bool moves = event.act == HouseAct::Door || event.act == HouseAct::Slam || event.act == HouseAct::Candle;
+    const bool moves = event.act == HouseAct::Door || event.act == HouseAct::Slam || event.act == HouseAct::Candle ||
+                       event.act == HouseAct::Bleed;
     if (event.unseen && moves && !OutOfSight(scene, playerEntity, place, 0.5f)) {
         return std::nullopt;
     }
@@ -298,22 +358,108 @@ bool Do(scene::Scene& scene, ecs::Entity playerEntity, House& house, HouseEvent&
         }
         play(PlaceOfSound(HousePlace::Near, eye, look, Random(house)));
         break;
+    case HouseAct::Bleed:
+        for (const ecs::Entity stain : event.found) {
+            Show(scene, stain, true);
+            if (const scene::Decal* decal = world.TryGet<scene::Decal>(stain)) {
+                event.laterIn = std::max(event.laterIn, decal->flowSeconds);
+            }
+        }
+        play(on.place);
+        break;
+    case HouseAct::Sway:
+        scene::Swing(scene, on.target, glm::radians(event.swing), Random(house) * glm::two_pi<float>());
+        if (!event.circuit.empty()) {
+            scene.Power().Falter(event.circuit, scene.LightClock(), kFlickerMost);
+        }
+        break;
+    case HouseAct::Flicker: {
+        const float seconds =
+            event.seconds > 0.0f ? event.seconds : glm::mix(kFlickerLeast, kFlickerMost, Random(house));
+        if (event.circuit.empty()) {
+            Gutter(scene, on.target, seconds);
+        } else {
+            scene.Power().Falter(event.circuit, scene.LightClock(), seconds);
+            event.laterIn = event.endsDark ? seconds : -1.0f;
+        }
+        play(on.place);
+        break;
+    }
     }
     return true;
 }
 
+/// What comes later of what the house did: the blood that reached the floor drips a while, the lights that faltered
+/// die.
+void UpdateLater(scene::Scene& scene, float seconds) {
+    std::vector<std::string> dying;
+    scene.World().Each<HouseEvent>([&](ecs::Entity /*entity*/, HouseEvent& event) {
+        const auto passed = [seconds](float& left) {
+            if (left < 0.0f) {
+                return false;
+            }
+            left -= seconds;
+            return left < 0.0f;
+        };
+        if (passed(event.laterIn)) {
+            if (event.act == HouseAct::Flicker) {
+                dying.push_back(event.circuit);
+            } else {
+                event.stopsIn = kDripSeconds;
+            }
+        }
+        if (event.act != HouseAct::Bleed) {
+            return;
+        }
+        const bool stopped = passed(event.stopsIn);
+        for (const ecs::Entity drip : event.shown) {
+            if (scene::ParticleEmitter* emitter = scene.World().TryGet<scene::ParticleEmitter>(drip)) {
+                emitter->enabled = !stopped && event.stopsIn >= 0.0f;
+            }
+        }
+    });
+    for (const std::string& circuit : dying) {
+        game::SwitchCircuit(scene, circuit, false);
+    }
+}
+
+/// What hangs creaks each time it turns back.
+void UpdateHanging(scene::Scene& scene) {
+    scene.World().Each<HangingSound>([&scene](ecs::Entity entity, HangingSound& hanging) {
+        const float angle = scene::HangingAngle(scene, entity).value_or(0.0f);
+        const bool rising = angle > hanging.angle;
+        if (hanging.rising && !rising) {
+            if (const float volume = SwingVolume(hanging.angle); volume > 0.0f) {
+                scene.Sounds().Play(hanging.clip, {.position = PlaceOf(scene.World(), entity),
+                                                   .volume = hanging.volume * volume,
+                                                   .maxDistance = 25.0f});
+            }
+        }
+        hanging.rising = rising;
+        hanging.angle = angle;
+    });
+}
+
 } // namespace
 
+float SwingVolume(float angle) {
+    // Under half a degree it is silent; from eight, as loud as it gets.
+    return std::clamp((glm::degrees(angle) - 0.5f) / 7.5f, 0.0f, 1.0f);
+}
+
 std::optional<HouseAct> HouseActOf(std::string_view name) {
-    static constexpr std::array<std::pair<std::string_view, HouseAct>, 9> kActs{{{"door", HouseAct::Door},
-                                                                                 {"slam", HouseAct::Slam},
-                                                                                 {"candle", HouseAct::Candle},
-                                                                                 {"circuit", HouseAct::Circuit},
-                                                                                 {"swap", HouseAct::Swap},
-                                                                                 {"sound", HouseAct::Sound},
-                                                                                 {"steps", HouseAct::Steps},
-                                                                                 {"exhale", HouseAct::Exhale},
-                                                                                 {"send", HouseAct::Send}}};
+    static constexpr std::array<std::pair<std::string_view, HouseAct>, 12> kActs{{{"door", HouseAct::Door},
+                                                                                  {"slam", HouseAct::Slam},
+                                                                                  {"candle", HouseAct::Candle},
+                                                                                  {"circuit", HouseAct::Circuit},
+                                                                                  {"swap", HouseAct::Swap},
+                                                                                  {"sound", HouseAct::Sound},
+                                                                                  {"steps", HouseAct::Steps},
+                                                                                  {"exhale", HouseAct::Exhale},
+                                                                                  {"send", HouseAct::Send},
+                                                                                  {"bleed", HouseAct::Bleed},
+                                                                                  {"sway", HouseAct::Sway},
+                                                                                  {"flicker", HouseAct::Flicker}}};
     for (const auto& [text, act] : kActs) {
         if (text == name) {
             return act;
@@ -341,8 +487,11 @@ std::optional<HouseEvent> ReadHouseEvent(std::string_view name,
     event.needs = HouseMoodOf(tag("needs")).value_or(game::HouseMood::Watching);
     event.weight = Number(tag("weight"), event.weight);
     event.cooldown = Number(tag("cooldown"), event.cooldown);
-    // What is moved stays moved: a swap happens once.
-    event.once = tag("once") == "true" || *act == HouseAct::Swap;
+    // What is moved stays moved, and what bled stays: they happen once.
+    event.once = tag("once") == "true" || *act == HouseAct::Swap || *act == HouseAct::Bleed;
+    event.swing = Number(tag("swing"), event.swing);
+    event.seconds = Number(tag("seconds"), event.seconds);
+    event.endsDark = tag("ends") == "dark";
     event.cost = Number(tag("cost"), event.cost);
     event.peak = tag("peak") == "true";
     event.startle = Number(tag("startle"), event.startle);
@@ -441,6 +590,7 @@ void PrepareHouseEvents(scene::Scene& scene) {
     std::vector<std::pair<std::string, ecs::Entity>> named;
     world.Each<scene::NodeName>(
         [&named](ecs::Entity entity, const scene::NodeName& name) { named.emplace_back(name.value, entity); });
+    std::vector<std::pair<ecs::Entity, HangingSound>> hanging;
     world.Each<HouseEvent>([&](ecs::Entity /*entity*/, HouseEvent& event) {
         const auto find = [&named](const std::vector<std::string>& names) {
             std::vector<ecs::Entity> found;
@@ -462,6 +612,12 @@ void PrepareHouseEvents(scene::Scene& scene) {
         if (!event.last.has_value()) {
             for (const ecs::Entity shown : event.shown) {
                 Show(scene, shown, false);
+            }
+            // Nor is the blood on the wall.
+            if (event.act == HouseAct::Bleed) {
+                for (const ecs::Entity stain : event.found) {
+                    Show(scene, stain, false);
+                }
             }
         }
         if (event.sounds.empty()) {
@@ -490,7 +646,17 @@ void PrepareHouseEvents(scene::Scene& scene) {
                 }
             }
         }
+        if (event.act == HouseAct::Sway && !event.sounds.empty()) {
+            for (const ecs::Entity target : event.found) {
+                hanging.emplace_back(target, HangingSound{.clip = event.sounds.front(), .volume = event.volume});
+            }
+        }
     });
+    for (const auto& [entity, sound] : hanging) {
+        if (!world.Has<HangingSound>(entity)) {
+            world.Add<HangingSound>(entity, sound);
+        }
+    }
 }
 
 void UpdateHouseEvents(scene::Scene& scene, ecs::Entity playerEntity, House& house, float seconds) {
@@ -505,6 +671,8 @@ void UpdateHouseEvents(scene::Scene& scene, ecs::Entity playerEntity, House& hou
                                                     scene::WindVolume& wind) {
         wind.velocity = draught.velocity * (1.0f + (kBreathSwell * swell)) * (1.0f + ((kExhaleFactor - 1.0f) * exhale));
     });
+    UpdateLater(scene, seconds);
+    UpdateHanging(scene);
     house.decideIn -= seconds;
     if (house.decideIn > 0.0f || !house.mind.MayAct(game::HouseMood::Watching)) {
         return;

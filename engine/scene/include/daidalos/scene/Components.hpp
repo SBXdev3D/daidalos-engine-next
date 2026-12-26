@@ -181,14 +181,26 @@ struct Decal {
     float metallic = 0.0f;
     /// Surfaces turned further than this cosine from facing it fade out.
     float angleFade = 0.3f;
+    /// For a decal that flows, as blood down a wall (ADR-0223): the image of when it reaches each texel, from black
+    /// at once to white at the end, or empty for a decal that is whole; the seconds it takes, and those what it left
+    /// takes to dry. It starts when it is first enabled.
+    std::string flow;
+    float flowSeconds = 30.0f;
+    float drySeconds = 60.0f;
     bool enabled = true;
     [[nodiscard]] bool operator==(const Decal&) const = default;
+};
+
+/// ECS component: how long a Decal that flows has done so, in seconds (AdvanceDecalFlows).
+struct DecalFlow {
+    float seconds = 0.0f;
 };
 
 /// ECS component: a Decal's textures, loaded when it was made.
 struct DecalTextures {
     rhi::TextureHandle albedo;
     rhi::TextureHandle normal;
+    rhi::TextureHandle flow;
 };
 
 /// ECS component: which rays see the meshes of an entity and of what is under it (ADR-0059). A figure only in

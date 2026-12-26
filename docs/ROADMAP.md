@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) and D6 (ADR-0221, ADR-0222). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222) and E6 (ADR-0223). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -109,7 +109,7 @@ D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Lat
 | **E3. Doors** that hold, give and break: banged on (32.3, done with D6: ADR-0222), broken through (35.6), and the mesh that follows (36.5). No barricades: a heavy thing is pushed once, for a hidden door or a puzzle (answer 10) | 400 | D6, D8, E2 |
 | **E4. 36.8** Sounds of things that slide, roll and creak on hinges | 600, recorded loops | B2 |
 | **E5. 32.7** Outside the windows | 300, far scenery | — |
-| **E6. 31.11** What the house does, more: blood that runs down a wall (a decal that flows, its stain staying, answer 22), chandeliers hung from a joint that sway with their light, lights that flicker and buzz | 1,100, decals, sounds | A1 (the house's acts in `apps/game`) |
+| ~~**E6. 31.11** What the house does, more: blood that runs down a wall (a decal that flows, its stain staying, answer 22), chandeliers hung from a joint that sway with their light, lights that flicker and buzz~~ Done (ADR-0223); to be played | 1,100, decals, sounds | A1 (the house's acts in `apps/game`) |
 
 ### F. Frame and loading
 

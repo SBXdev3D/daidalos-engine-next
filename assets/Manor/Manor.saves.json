@@ -30,6 +30,9 @@
         "Knife Cellar workshop#0",
         "Flash grenade Study#0"
       ]
+    },
+    {
+      "comment": "More of the house's acts (ADR-0223): the chandeliers hang, so a save keeps where they are. An older save knows nothing of them, and they hang still."
     }
   ]
 }

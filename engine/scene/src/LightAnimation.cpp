@@ -127,6 +127,20 @@ float LightFactor(const LightAnimation& animation, double seconds, std::uint32_t
     return std::clamp(1.0f - depth * (1.0f - factor), 0.0f, 1.0f);
 }
 
+float FalterFactor(double seconds, double duration, std::uint32_t seed) {
+    if (seconds < 0.0 || seconds >= duration) {
+        return 1.0f;
+    }
+    // A supply that fails and catches: short whole spells between dips, some down to a glow.
+    const float quick = Noise(seconds * 13.0, seed);
+    const float slow = Noise(seconds * 2.3, seed ^ 0x9e3779b9U);
+    const float lit = quick + (slow * 0.6f) > 0.85f ? 0.9f : 0.04f + (0.25f * quick * quick);
+    // It dips at once, to be noticed, and comes back over the last quarter second.
+    const float end = std::clamp(static_cast<float>((duration - seconds) / 0.25), 0.0f, 1.0f);
+    const float start = seconds < 0.12 ? 0.05f : lit;
+    return start + ((1.0f - start) * (1.0f - end));
+}
+
 void PowerCircuits::Change(std::string_view circuit, bool State::* what, bool value, double seconds) {
     auto found = m_states.find(circuit);
     if (found == m_states.end()) {
@@ -138,6 +152,20 @@ void PowerCircuits::Change(std::string_view circuit, bool State::* what, bool va
     if (state.Lit() != lit) {
         state.since = seconds;
     }
+}
+
+void PowerCircuits::Falter(std::string_view circuit, double seconds, double duration) {
+    auto found = m_states.find(circuit);
+    if (found == m_states.end()) {
+        found = m_states.emplace(std::string(circuit), State{}).first;
+    }
+    found->second.falterFrom = seconds;
+    found->second.falterUntil = seconds + duration;
+}
+
+bool PowerCircuits::IsFaltering(std::string_view circuit, double seconds) const {
+    const auto found = m_states.find(circuit);
+    return found != m_states.end() && seconds >= found->second.falterFrom && seconds < found->second.falterUntil;
 }
 
 void PowerCircuits::Set(std::string_view circuit, bool on, double seconds) {
@@ -186,7 +214,11 @@ float PowerCircuits::Factor(std::string_view circuit, double seconds) const {
         return static_cast<float>(t < 0.4 ? 0.5 * (1.0 - t) : (t < 0.55 ? 0.7 : 0.25 * (1.0 - t)));
     }
     if (since >= kStartSeconds) {
-        return 1.0f;
+        // The whole circuit falters together, as its supply does.
+        const State& state = found->second;
+        return seconds >= state.falterFrom && seconds < state.falterUntil
+                   ? FalterFactor(seconds - state.falterFrom, state.falterUntil - state.falterFrom, 0)
+                   : 1.0f;
     }
     // Fluorescent start: dark, two blinks, then on.
     const double t = since / kStartSeconds;

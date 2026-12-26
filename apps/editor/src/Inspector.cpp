@@ -145,7 +145,7 @@ bool OptionalFloat(const char* label, std::optional<float>& value, float fallbac
 }
 
 /// The joints of a loose object (ADR-0126): each with its kind, what it holds to, where, and how it limits, drives
-/// and breaks. Hinge angles show in degrees.
+/// and breaks. A hinge's angles, and how far a point joint's body swings, show in degrees.
 bool InspectJoints(std::vector<scene::LevelJoint>& joints) {
     if (joints.empty() || !ImGui::CollapsingHeader("Joints", ImGuiTreeNodeFlags_DefaultOpen)) {
         return false;
@@ -178,6 +178,13 @@ bool InspectJoints(std::vector<scene::LevelJoint>& joints) {
             }
             if (hinge || slider) {
                 changed |= ImGui::DragFloat3("Axis", &joint.axis.x, 0.01f, -1.0f, 1.0f, "%.2f");
+            }
+            if (joint.kind == physics::JointKind::Point) {
+                changed |= ImGui::Checkbox("Hangs, and swings only so far", &joint.limited);
+                if (joint.limited) {
+                    changed |= ImGui::SliderAngle("Swings to", &joint.highest, 0.0f, 90.0f);
+                    changed |= ImGui::DragFloat("Friction (N m)", &joint.friction, 0.05f, 0.0f, 100.0f, "%.2f");
+                }
             }
             if (hinge || slider || distance) {
                 changed |= ImGui::Checkbox("Limits", &joint.limited);
@@ -325,6 +332,11 @@ bool InspectDecal(scene::Decal& decal) {
     changed |= ImGui::SliderFloat("Roughness", &decal.roughness, 0.045f, 1.0f);
     changed |= ImGui::SliderFloat("Metallic", &decal.metallic, 0.0f, 1.0f);
     changed |= ImGui::SliderFloat("Angle fade", &decal.angleFade, -1.0f, 0.95f);
+    changed |= InputString("Flow (when it reaches each texel)", decal.flow);
+    if (!decal.flow.empty()) {
+        changed |= ImGui::DragFloat("Flows for (s)", &decal.flowSeconds, 0.5f, 0.5f, 600.0f, "%.1f");
+        changed |= ImGui::DragFloat("Dries over (s)", &decal.drySeconds, 0.5f, 0.5f, 600.0f, "%.1f");
+    }
     ImGui::TextDisabled("The box projects along its -Z: scale it to the size of the mark");
     return changed;
 }

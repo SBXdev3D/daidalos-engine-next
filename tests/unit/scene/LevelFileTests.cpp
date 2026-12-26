@@ -263,6 +263,27 @@ TEST(LevelFileTest, DecalsKeepTheirImagesAndLook) {
     EXPECT_NE(message.find("texture"), std::string::npos) << message;
 }
 
+TEST(LevelFileTest, ADecalThatFlowsAndWhatHangsKeepHow) {
+    Level level;
+    LevelEntity blood{.id = 1, .name = "Blood"};
+    blood.decal = scene::Decal{
+        .texture = "blood.png", .flow = "blood_flow.png", .flowSeconds = 25.0f, .drySeconds = 90.0f, .enabled = false};
+    level.entities.push_back(blood);
+    LevelEntity lamp{.id = 2, .name = "Chandelier"};
+    lamp.body = scene::Body{.mass = 12.0f};
+    lamp.joints.push_back({.limited = true, .highest = glm::radians(20.0f), .friction = 0.2f});
+    level.entities.push_back(lamp);
+    const std::string written = WriteLevel(level);
+    EXPECT_NE(written.find("20"), std::string::npos) << "Degrees in the file";
+    const core::Result<Level> read = ParseLevel(written);
+    ASSERT_TRUE(read.has_value()) << core::Format(read.error());
+    EXPECT_EQ(read->entities[0], level.entities[0]);
+    EXPECT_NEAR(read->entities[1].joints[0].highest, glm::radians(20.0f), 1e-5f);
+    const std::string message = ErrorOf(R"({"format": "daidalos-level", "version": 1, "entities": [
+        {"id": 1, "decal": {"texture": "a.png", "flow_seconds": 0}}]})");
+    EXPECT_NE(message.find("flow_seconds"), std::string::npos) << message;
+}
+
 TEST(LevelFileTest, WetAreasKeepTheirWater) {
     Level level;
     LevelEntity entity{.id = 1, .name = "Flooded"};

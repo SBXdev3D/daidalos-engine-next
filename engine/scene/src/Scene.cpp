@@ -299,6 +299,7 @@ void Scene::Extract(renderer::SceneView& view) {
 #endif
     PlaceForDrawing();
     AnimateLights(m_world, m_lightClock, m_power);
+    AdvanceDecalFlows(m_world, m_frameDelta);
     {
         // Cloths hang from where their entities are now, and move by the frame's time (ADR-0186): held still, as
         // the particles are, while the scene is paused.
