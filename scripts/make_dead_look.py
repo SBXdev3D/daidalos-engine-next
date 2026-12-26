@@ -31,14 +31,246 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parent.parent
 CHARACTERS = "assets/Manor/Characters"
 SOURCE = "d295f3d5f9357348dbdab13927677db823d54922"  # Version 0.24.0.
+DARK = [0.50, 0.44, 0.39]  # What a dead man's pallor is multiplied by, on dark skin.
+SHOULDER = ((-0.200, 1.440, -0.030), (-0.260, 1.375, -0.020), 0.034, False)
+# Whose textures are whose, and how each has decayed. All places are the butler's, in metres.
+#   bare: the parts of the body that the clothes leave bare; "hands" are always.
+#   sunken: how far the face has fallen in; swollen: how far it is blown up, in millimetres.
+#   wounds: where the skin is torn, how large, how surely. tears: where the cloth is: from, to, how wide, by claws or not.
+#   scalp: where in the hair's texture none is left. falls: long hair, gone from where it breaks to its end.
+#   cheek: torn open to the teeth. blind: the eye that is gone, by its side. bald: how much of the hair is gone.
 WHO = {
     "butler": {
         "skin": "old_lightskinned_male_diffuse",
-        "eyes": "brown_eye",
         "cloth": "male_elegantsuit01",
+        "shoes": "shoes06",
         "hair": "short04",
-    }
+        "wounds": [
+            ((-0.052, 1.612, -0.100), (0.016, 0.018, 0.020), 1.0),
+            ((0.028, 1.692, -0.135), (0.017, 0.010, 0.02), 0.9),
+            ((0.030, 1.548, -0.125), (0.012, 0.008, 0.015), 0.85),
+            ((-0.020, 1.500, -0.085), (0.017, 0.012, 0.02), 1.0),
+            ((-0.006, 1.603, -0.170), (0.0065, 0.006, 0.010), 0.95),
+        ],
+        "tears": [
+            ((0.060, 1.385, -0.130), (0.165, 1.150, -0.110), 0.0115, True),
+            ((-0.140, 1.365, 0.095), (0.110, 1.120, 0.105), 0.0125, True),
+            SHOULDER,
+            ((0.340, 1.250, 0.000), (0.400, 1.190, 0.030), 0.028, False),
+            ((-0.120, 0.590, -0.110), (-0.165, 0.500, -0.110), 0.038, False),
+            ((0.075, 0.830, -0.130), (0.165, 0.660, -0.110), 0.0125, True),
+            ((0.170, 0.330, -0.030), (0.185, 0.230, 0.000), 0.030, False),
+            ((-0.090, 1.130, -0.150), (-0.160, 1.060, -0.120), 0.024, False),
+            ((-0.400, 1.165, -0.110), (-0.450, 1.120, -0.120), 0.024, False),
+        ],
+        "suit": True,
+        "locks": 0.9,
+    },
+    "cook": {
+        "skin": "middleage_lightskinned_male_diffuse",
+        "cloth": "male_casualsuit03",
+        "shoes": "shoes01",
+        "hair": "short02",
+        "bare": ("torso",),
+        "sunken": 0.15,
+        "swollen": 11.0,
+        "tone": [0.95, 0.96, 0.92],
+        "veins": 1.5,
+        "wounds": [
+            ((0.046, 1.690, -0.115), (0.020, 0.015, 0.022), 1.0),
+            ((0.058, 1.566, -0.085), (0.015, 0.019, 0.022), 0.95),
+            ((-0.034, 1.553, -0.120), (0.012, 0.010, 0.016), 0.9),
+            ((0.025, 1.500, -0.085), (0.020, 0.012, 0.02), 1.0),
+        ],
+        "tears": [
+            ((-0.070, 1.260, -0.150), (-0.100, 1.130, -0.150), 0.042, False),
+            ((0.110, 1.370, -0.110), (0.150, 1.240, -0.120), 0.0125, True),
+            ((0.120, 1.330, 0.100), (-0.060, 1.180, 0.110), 0.0125, True),
+            ((-0.330, 1.260, 0.000), (-0.390, 1.200, 0.020), 0.030, False),
+            ((0.130, 0.540, -0.110), (0.160, 0.470, -0.100), 0.034, False),
+            ((-0.090, 0.780, -0.130), (-0.150, 0.690, -0.110), 0.020, False),
+        ],
+    },
+    "groundskeeper": {
+        "skin": "middleage_darkskinned_male_diffuse",
+        "cloth": "male_worksuit01",
+        "shoes": "shoes03",
+        "hair": "short03",
+        "bare": ("torso", "upperarm"),
+        "tone": DARK,
+        "cheek": -1,
+        "dyed": [0.50, 0.50, 0.46],
+        "bald": 0.05,
+        "wounds": [
+            ((-0.038, 1.577, -0.121), (0.026, 0.018, 0.028), 1.15),
+            ((-0.040, 1.700, -0.120), (0.014, 0.011, 0.02), 0.95),
+            ((0.052, 1.625, -0.100), (0.012, 0.010, 0.018), 0.85),
+            ((-0.310, 1.270, -0.010), (0.045, 0.040, 0.05), 1.0),
+            ((0.400, 1.180, -0.060), (0.045, 0.045, 0.05), 0.95),
+            ((0.050, 1.490, -0.070), (0.018, 0.022, 0.03), 0.9),
+        ],
+        "tears": [
+            ((-0.060, 1.330, -0.130), (0.080, 1.130, -0.150), 0.0135, True),
+            ((0.090, 1.370, 0.100), (0.040, 1.250, 0.110), 0.040, False),
+            ((0.120, 0.600, -0.110), (0.165, 0.480, -0.110), 0.042, False),
+            ((-0.080, 0.860, -0.130), (-0.160, 0.700, -0.110), 0.0125, True),
+            ((-0.165, 0.300, -0.030), (-0.180, 0.220, 0.000), 0.032, False),
+        ],
+    },
+    "guest": {
+        "skin": "middleage_lightskinned_female_diffuse2",
+        "cloth": "female_casualsuit02",
+        "shoes": "shoes04",
+        "hair": "braid01",
+        "bare": ("torso", "upperarm", "thigh", "shin"),
+        "blind": -1,
+        "tone": [1.0, 0.95, 0.93],
+        "wounds": [
+            ((-0.032, 1.648, -0.128), (0.021, 0.018, 0.026), 1.0),
+            ((-0.046, 1.612, -0.115), (0.012, 0.018, 0.02), 0.9),
+            ((0.030, 1.545, -0.120), (0.013, 0.009, 0.016), 0.85),
+            ((0.300, 1.290, -0.010), (0.040, 0.036, 0.05), 1.0),
+            ((-0.420, 1.165, -0.070), (0.040, 0.040, 0.05), 0.95),
+            ((-0.120, 0.640, -0.080), (0.040, 0.075, 0.06), 1.0),
+            ((0.150, 0.330, -0.020), (0.035, 0.065, 0.05), 1.0),
+        ],
+        "tears": [
+            ((0.020, 1.290, -0.140), (0.130, 1.130, -0.130), 0.0125, True),
+            ((-0.110, 1.170, -0.130), (-0.130, 1.090, -0.110), 0.036, False),
+            ((-0.100, 1.350, 0.100), (0.090, 1.180, 0.110), 0.0125, True),
+            ((0.110, 0.900, -0.120), (0.150, 0.830, -0.090), 0.026, False),
+        ],
+    },
+    "maid": {
+        "skin": "young_lightskinned_female_diffuse",
+        "cloth": "female_elegantsuit01",
+        "shoes": "shoes05",
+        "hair": "bob01",
+        "bare": ("torso", "thigh", "shin"),
+        "sunken": 1.2,
+        "veins": 1.6,
+        "tone": [0.96, 0.97, 1.06],
+        "bald": 0.05,
+        "wounds": [
+            ((0.052, 1.592, -0.100), (0.014, 0.024, 0.022), 1.0),
+            ((-0.030, 1.552, -0.125), (0.012, 0.010, 0.016), 0.85),
+            ((0.022, 1.505, -0.085), (0.024, 0.014, 0.02), 1.05),
+            ((-0.140, 0.420, -0.030), (0.035, 0.075, 0.05), 1.0),
+            ((0.130, 0.600, -0.090), (0.040, 0.050, 0.05), 0.95),
+        ],
+        "tears": [
+            ((-0.050, 1.370, -0.130), (-0.140, 1.190, -0.130), 0.0125, True),
+            SHOULDER,
+            ((0.080, 1.160, -0.140), (0.120, 1.060, -0.130), 0.034, False),
+            ((0.060, 1.350, 0.100), (-0.090, 1.200, 0.110), 0.036, False),
+            ((-0.060, 0.900, -0.140), (-0.120, 0.760, -0.130), 0.030, False),
+            ((0.380, 1.200, 0.000), (0.420, 1.160, 0.000), 0.024, False),
+        ],
+    },
+    "nurse": {
+        "skin": "middleage_darkskinned_female_diffuse",
+        "cloth": "female_sportsuit01",
+        "shoes": "shoes02",
+        "hair": "long01",
+        "bare": ("torso", "upperarm"),
+        "tone": [0.54, 0.44, 0.38],
+        "falls": True,
+        "scalp": [((0.150, 0.110), (0.040, 0.030)), ((0.714, 0.180), (0.020, 0.024))],
+        "wounds": [
+            ((-0.030, 1.700, -0.130), (0.026, 0.018, 0.025), 1.05),
+            ((0.050, 1.605, -0.105), (0.013, 0.013, 0.02), 0.9),
+            ((-0.045, 1.560, -0.100), (0.014, 0.010, 0.02), 0.9),
+            ((0.330, 1.250, -0.020), (0.050, 0.045, 0.05), 1.0),
+            ((-0.280, 1.310, 0.000), (0.035, 0.030, 0.05), 0.95),
+            ((0.010, 1.440, -0.100), (0.040, 0.022, 0.04), 1.0),
+        ],
+        "tears": [
+            ((0.110, 1.330, -0.130), (0.000, 1.140, -0.150), 0.0125, True),
+            ((-0.110, 1.140, -0.130), (-0.140, 1.060, -0.110), 0.036, False),
+            ((-0.060, 1.330, 0.100), (0.070, 1.200, 0.110), 0.040, False),
+            ((-0.125, 0.560, -0.110), (-0.160, 0.470, -0.100), 0.036, False),
+            ((0.085, 0.820, -0.130), (0.160, 0.670, -0.110), 0.0125, True),
+        ],
+    },
 }
+
+
+def anothers(who, what, side=-1):
+    """Another's wounds or tears, on the other side, or on the same."""
+    flip = lambda p: (side * p[0], p[1], p[2])
+    if what == "wounds":
+        return [(flip(at), size, k) for at, size, k in WHO[who][what]]
+    return [(flip(a), flip(b), wide, claws) for a, b, wide, claws in WHO[who][what]]
+
+
+# The second look of each, on the same body: another face, other clothes and hair. The hands, the bare skin, the shoes
+# and the mouth are painted once. What is None here is left out. "dye" is over the clothes, "seed" is the noise's.
+SECOND = {
+    "butler_b": {
+        "wounds": ("cook", "wounds"),
+        "tears": ("groundskeeper", "tears"),
+        "dye": [1.30, 1.05, 0.80],
+        "dyed": [1.30, 1.25, 1.15],
+        "bald": 0.10,
+        "sunken": 1.15,
+    },
+    "cook_b": {
+        "wounds": ("nurse", "wounds"),
+        "tears": ("butler", "tears"),
+        "dye": [0.80, 0.95, 0.80],
+        "dyed": [0.45, 0.45, 0.45],
+        "swollen": 3.0,
+        "sunken": 0.8,
+        "bald": 0.05,
+    },
+    "groundskeeper_b": {
+        "wounds": ("butler", "wounds"),
+        "tears": ("nurse", "tears"),
+        "dye": [0.92, 0.78, 0.58],
+        "dyed": [0.85, 0.90, 0.95],
+        "cheek": None,
+        "bald": 0.12,
+    },
+    "guest_b": {
+        "wounds": ("maid", "wounds"),
+        "tears": ("cook", "tears"),
+        "dye": [1.15, 0.75, 0.60],
+        "dyed": [1.60, 1.35, 0.95],
+        "blind": None,
+        "sunken": 1.15,
+    },
+    "maid_b": {
+        "wounds": ("groundskeeper", "wounds", 1),
+        "tears": ("guest", "tears"),
+        "dye": [0.80, 0.90, 1.05],
+        "dyed": [1.50, 1.15, 0.80],
+        "sunken": 0.8,
+        "veins": 1.0,
+        "cheek": -1,
+    },
+    "nurse_b": {
+        "wounds": ("guest", "wounds"),
+        "tears": ("maid", "tears"),
+        "dye": [0.75, 1.00, 0.85],
+        "dyed": [0.60, 0.60, 0.62],
+        "blind": 1,
+        "scalp": None,
+    },
+}
+for name, new in SECOND.items():
+    new = {k: anothers(*v) if k in ("wounds", "tears") else v for k, v in new.items()}
+    WHO[name] = {k: v for k, v in {**WHO[name[:-2]], **new, "seed": 100}.items() if v is not None}
+# The third: the second's head, the first's clothes in another colour, and no hair, or the first's hair.
+THIRD = {
+    "butler": ([0.95, 0.80, 0.62], True),
+    "cook": ([0.62, 0.78, 1.0], True),
+    "groundskeeper": ([0.72, 0.80, 0.60], True),
+    "guest": ([1.0, 0.72, 0.62], False),
+    "maid": ([1.0, 0.82, 0.62], False),
+    "nurse": ([0.95, 0.70, 0.75], False),
+}
+SHARED = ("hands", "skin", "shoes", "mouth", "dead_eye")
+
 CLIPS_BY = "make_dead_clips.py"
 MM = 0.001
 
@@ -101,6 +333,9 @@ def cells(p, size, seed, box):
     """How far a point is from the edge between two cells of dried skin, over the cells' size."""
     lo, hi = box[0] - size * MM, box[1] + size * MM
     n = np.ceil((hi - lo) / (size * MM)).astype(int)
+    if n.prod() > 5e6:  # A whole body: the same 15 cm again and again, mirrored so that no edge shows.
+        p = lo + np.abs((p - lo + 0.15) % 0.30 - 0.15)
+        n = np.minimum(n, int(np.ceil(0.15 / (size * MM))) + 1)
     grid = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing="ij"), -1).reshape(-1, 3)
     points = lo + (grid + np.random.default_rng(seed).random(grid.shape)) * size * MM
     d, _ = cKDTree(points).query(p, k=2)
@@ -135,7 +370,7 @@ def subdivide(m, extra, wanted):
     u, inv = np.unique(e, axis=0, return_inverse=True)
     inv = inv.ravel().reshape(3, -1).T
     w = m.weld()
-    split = wanted(m.pos[u[:, 0]], m.pos[u[:, 1]])
+    split = wanted(u[:, 0], u[:, 1])
     # Both sides of a texture seam split the same edge.
     key = np.sort(w[u], 1)
     k = key[:, 0].astype(np.int64) * (w.max() + 1) + key[:, 1]
@@ -156,9 +391,10 @@ def subdivide(m, extra, wanted):
     jt = np.argsort(-dense, 1)[:, :4]
     wt = np.take_along_axis(dense, jt, 1)
     wt /= wt.sum(1, keepdims=True)
-    out = []
-    for tri, ed in zip(t.tolist(), at[inv].tolist()):
+    out, whose = [], []
+    for one, (tri, ed) in enumerate(zip(t.tolist(), at[inv].tolist())):
         n_split = sum(x >= 0 for x in ed)
+        whose += [one] * (n_split + 1)
         if n_split == 0:
             out.append(tri)
         elif n_split == 3:
@@ -182,6 +418,7 @@ def subdivide(m, extra, wanted):
         np.r_[m.wt, wt],
         np.array(out),
     )
+    r.whose = np.array(whose)  # The triangle that each was a piece of.
     return r, more
 
 
@@ -202,11 +439,153 @@ def along(p, a, b, r, sym=True):
     return np.maximum(f(a, b), f(a * [-1, 1, 1], b * [-1, 1, 1])) if sym else f(a, b)
 
 
+# --- Arms and legs ---------------------------------------------------------------------------------------------------
+
+
+def dense(m):
+    """The weights with a column for each bone."""
+    made = np.zeros((len(m.pos), 256))
+    for c in range(m.jt.shape[1]):
+        np.add.at(made, (np.arange(len(m.pos)), m.jt[:, c]), m.wt[:, c])
+    return made
+
+
+def four(m, made):
+    """The four bones that count the most."""
+    m.jt = np.argsort(-made, 1)[:, :4]
+    m.wt = np.take_along_axis(made, m.jt, 1)
+    m.wt = m.wt / m.wt.sum(1, keepdims=True)
+
+
+def filled(m, beside):
+    """The mesh with the bites in its edge closed: where the edge turns into the mesh, which went on under a cloth."""
+    pos = np.concatenate([m.pos, beside.pos])
+    _, first, w = np.unique(pos.round(5), axis=0, return_index=True, return_inverse=True)
+    w, at = w.ravel(), pos[first]
+    tri = w[np.concatenate([m.tri, beside.tri + len(m.pos)])]
+    mine = {w[i]: i for i in range(len(m.pos))}
+    added = []
+    for _ in range(60):
+        edge = {}
+        for a, b in np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]).tolist():
+            edge.pop((b, a), None) or edge.setdefault((a, b), True)
+        after = {}
+        for a, b in edge:
+            after.setdefault(a, []).append(b)
+        best = None
+        for a, b in edge:
+            if len(after.get(b, ())) != 1:
+                continue
+            c = after[b][0]
+            if c == a or not {a, b, c} <= mine.keys():
+                continue
+            turns = 0.0  # How far round the corner the mesh already goes.
+            for t in tri[(tri == b).any(1)]:
+                p, q = (at[x] - at[b] for x in t if x != b)
+                turns += np.degrees(np.arccos(np.clip(p @ q / np.linalg.norm(p) / np.linalg.norm(q), -1, 1)))
+            long = np.linalg.norm(at[a] - at[c])
+            if turns > 205 and long < 0.060 and (best is None or long < best[0]):
+                best = long, (b, a, c)
+        if best is None:
+            break
+        b, a, c = best[1]
+        added.append([mine[b], mine[a], mine[c]])
+        tri = np.concatenate([tri, [[b, a, c]]])
+    if added:
+        m.tri = np.concatenate([m.tri, added])
+    return len(added)
+
+
+class Limb:
+    """An arm or a leg: from its two bones, where each point lies along it and round it, on the butler's scale."""
+
+    def __init__(self, upper, hinge, end, side, scale):
+        self.upper, self.hinge, self.scale = upper, hinge, scale
+        self.above, self.below = (x / np.linalg.norm(x) for x in (hinge - upper, end - hinge))
+        self.long = np.linalg.norm(end - hinge) / scale
+        chord = (end - upper) / np.linalg.norm(end - upper)
+        out = hinge - upper - (hinge - upper) @ chord * chord  # The elbow's tip, the kneecap's way.
+        self.out = out / np.linalg.norm(out)
+        self.side = side - side @ chord * chord - side @ self.out * self.out
+        self.side /= np.linalg.norm(self.side)
+
+    def place(self, p):
+        """Metres from the hinge along the bones, degrees round them from the tip towards the side, metres from them."""
+        q = (p - self.hinge) / self.scale
+        low = q @ (self.above + self.below) > 0
+        along_ = np.where(low, q @ self.below, q @ self.above)
+        off = q - along_[:, None] * np.where(low[:, None], self.below, self.above)
+        return along_, np.degrees(np.arctan2(off @ self.side, off @ self.out)), np.linalg.norm(off, axis=1)
+
+
+def knob(place, at, long, round_, wide, high):
+    """A bump, or a hollow, on a limb: high in millimetres; "at" is a place, or from where to where."""
+    s, angle, _ = place
+    away = np.abs((angle - round_ + 180) % 360 - 180)
+    if isinstance(at, tuple):
+        s = s - np.clip(s, *at)
+    else:
+        s = s - at
+    return high * np.exp(-((s / long) ** 2) - (away / wide) ** 2)
+
+
+def arm(place, long):
+    """A thin dead arm's: round 0 is the elbow's tip, 90 the thumb's side."""
+    wrist = long - 0.020
+    marks = [
+        (-0.13, 0.050, 180, 34, 2.0), (-0.125, 0.060, 90, 22, -3.2), (-0.125, 0.060, -90, 22, -3.2),
+        (-0.070, 0.028, 0, 20, -2.4), (-0.110, 0.045, 28, 22, 1.8), (-0.110, 0.045, -28, 22, 1.8),
+        (-0.003, 0.013, 0, 27, 5.0), (-0.004, 0.015, 50, 16, -3.2), (-0.004, 0.015, -50, 16, -3.2),
+        (-0.012, 0.013, 88, 18, 3.0), (-0.012, 0.013, -88, 18, 3.6), (0.002, 0.020, 180, 34, -3.5),
+        (-0.016, 0.022, 176, 11, 2.4), (0.045, 0.030, 105, 28, 2.4),
+        ((0.03, wrist - 0.02), 0.02, -6, 12, 1.7), ((0.04, wrist - 0.03), 0.02, 32, 16, -2.6),
+        ((0.04, wrist - 0.03), 0.02, -42, 17, -2.4), ((0.09, wrist - 0.03), 0.03, 180, 22, -2.2),
+        ((wrist - 0.055, wrist), 0.012, 172, 8, 1.6), ((wrist - 0.055, wrist), 0.012, 196, 7, 1.3),
+        (wrist, 0.010, -28, 20, 3.2), (wrist, 0.011, 92, 18, 1.8),
+    ]  # fmt: skip
+    return sum(knob(place, *mark) for mark in marks) - 1.0 * step(-0.20, -0.10, place[0])
+
+
+def leg(place, long):
+    """A leg's: round 0 is the kneecap, 90 the outer side."""
+    marks = [
+        ((-0.26, -0.09), 0.04, 34, 14, -2.8), ((-0.26, -0.09), 0.04, -34, 14, -2.8), (-0.048, 0.028, -46, 22, 4.2),
+        (-0.075, 0.032, 46, 20, 3.0), (-0.042, 0.013, 0, 24, -2.6), (-0.007, 0.020, 0, 23, 5.2),
+        (0.000, 0.027, 42, 14, -4.4), (0.000, 0.027, -42, 14, -4.4), (0.000, 0.022, 84, 20, 2.6),
+        (0.000, 0.022, -84, 20, 3.2), (0.030, 0.020, 0, 10, 1.8), (0.056, 0.012, 0, 13, 3.2),
+        (0.000, 0.030, 180, 26, -4.6), ((-0.06, 0.005), 0.018, 138, 11, 3.2), ((-0.06, 0.005), 0.018, 222, 11, 3.2),
+        ((0.075, long - 0.07), 0.025, -8, 9, 2.4), ((0.075, long - 0.09), 0.025, 20, 13, -2.6),
+        ((0.075, long - 0.09), 0.025, -34, 15, -1.8), (0.110, 0.052, 158, 24, 4.6), (0.120, 0.052, 204, 24, 5.0),
+        (0.125, 0.050, 181, 8, -2.2), ((0.21, long - 0.05), 0.03, 150, 16, -2.4),
+        ((0.21, long - 0.05), 0.03, 210, 16, -2.4), ((0.24, long), 0.03, 180, 11, 2.6),
+        (long - 0.004, 0.014, 88, 20, 4.0), (long - 0.012, 0.014, -88, 20, 4.4),
+    ]  # fmt: skip
+    return sum(knob(place, *mark) for mark in marks)
+
+
+def bent(limb, m, upper, lower, tip, inside):
+    """Weights that turn as a joint does: "tip" and "inside" say from where to where the lower bone takes over."""
+    s, angle, away = limb.place(m.pos)
+    near = step(0.12, 0.09, np.abs(s)) * step(0.16, 0.13, away)
+    made = dense(m)
+    both = made[:, upper] + made[:, lower]
+    k = (0.5 + 0.5 * np.cos(np.radians(angle))) ** 1.0
+    a, b = (inside[i] * (1 - k) + tip[i] * k for i in (0, 1))
+    want = both * np.where(b > a, step(0, 1, (s - a) / np.maximum(b - a, 1e-6)), 0)
+    want = made[:, lower] * (1 - near) + want * near
+    made[:, lower], made[:, upper] = want, both - want
+    four(m, made)
+
+
+# --- The head's shape -------------------------------------------------------------------------------------------------
+
+
 LIP_Y = 1.5745
+CHEEK = np.array([0.038, 1.577, -0.121])  # On his left: where one may be torn open to the teeth.
 HINGE = np.array([0.0, 1.604, -0.030])  # Where the jaw turns, before the ear.
 
 
-def sculpt(p, n):
+def sculpt(p, n, how):
     """The hollow face: how far each point goes in or out along its normal, in metres, and where it is pulled."""
     d = np.zeros(len(p))
     d -= 7.0 * blob(p, (0.070, 1.672, -0.066), (0.020, 0.024, 0.026))  # Temples.
@@ -224,6 +603,14 @@ def sculpt(p, n):
     d += 4.0 * along(p, (0.056, 1.560, -0.005), (0.016, 1.480, -0.085), 0.0065)  # The neck's cords.
     d -= 4.0 * along(p, (0.020, 1.525, -0.070), (0.004, 1.480, -0.075), 0.008)
     d -= 2.0 * blob(p, (0.0, 1.700, -0.135), (0.030, 0.014, 0.020), False)  # The forehead.
+    d *= how.get("sunken", 1.0)
+    puffed = blob(p, (0.050, 1.592, -0.095), (0.030, 0.030, 0.040)) + 0.8 * blob(
+        p, (0.030, 1.540, -0.095), (0.035, 0.022, 0.04)
+    )
+    puffed += 0.6 * blob(p, (0.034, 1.667, -0.132), (0.020, 0.010, 0.02)) + 0.5 * blob(
+        p, (0.040, 1.510, -0.050), (0.03, 0.03, 0.05)
+    )
+    d += how.get("swollen", 0.0) * np.minimum(puffed, 1.2)
     # Under the collar nothing comes out, and under the hair the scalp lies a little lower.
     d = np.where(d > 0, d * step(1.500, 1.525, p[:, 1]), d)
     d -= 1.6 * np.maximum(step(1.700, 1.715, p[:, 1]), step(-0.075, -0.055, p[:, 2]) * step(1.655, 1.680, p[:, 1]))
@@ -373,21 +760,13 @@ def normal_map(height, place, hit):
 # --- What the skin is like ------------------------------------------------------------------------------------------
 
 
-def wounds(p, seed):
-    """0 to 1: torn skin, with the ragged edge that noise gives."""
-    places = [
-        ((-0.052, 1.612, -0.100), (0.016, 0.018, 0.020), 1.0),
-        ((0.028, 1.692, -0.135), (0.017, 0.010, 0.02), 0.9),
-        ((0.030, 1.548, -0.125), (0.012, 0.008, 0.015), 0.85),
-        ((-0.020, 1.500, -0.085), (0.017, 0.012, 0.02), 1.0),
-        ((-0.006, 1.603, -0.170), (0.0065, 0.006, 0.010), 0.95),
-    ]
+def wounds(p, places, seed):
+    """0 to 1: torn skin, with the ragged edge that noise gives, wider on a large wound."""
     w = sum(k * blob(p, c, r, False) for c, r, k in places)
-    w = w + 0.30 * fractal(p, 11, 4, seed)
-    return w
+    return w + 0.30 * fractal(p, 11, 4, seed)
 
 
-def paint_skin(P, base, base_soft, island, seed, box):
+def paint_skin(P, base, base_soft, island, seed, box, how):
     """P: the texels' places. Colour, height in millimetres, roughness and how much light gets in."""
     x, y, z = P.T
     n = len(P)
@@ -404,9 +783,14 @@ def paint_skin(P, base, base_soft, island, seed, box):
     c = mix(c, [0.455, 0.470, 0.375], step(-0.25, 0.7, big))
     c = mix(c, [0.470, 0.335, 0.320], 0.75 * step(0.10, 0.75, mid))
     c = mix(c, [0.660, 0.600, 0.430], 0.6 * step(0.05, 0.7, fractal(P, 20, 3, seed + 9)))
-    low = step(1.60, 1.50, y)  # The blood has sunk.
+    low = step(1.60, 1.50, y) * step(1.30, 1.45, y) + 0.8 * step(0.75, 0.25, y)  # The blood has sunk.
     c = mix(c, [0.330, 0.215, 0.235], low * 0.55 * step(-0.5, 0.5, mid + 0.4 * big))
     c = c * detail**1.15 * (0.93 + 0.09 * fine[:, None])
+    tone = how.get("tone", [1.0, 1.0, 1.0])
+    c *= tone
+    if np.mean(tone) < 0.7:  # Dark skin goes grey, as ash.
+        ashen = [0.335, 0.325, 0.285] * np.clip(detail, 0.8, 1.2)
+        c = mix(c, ashen, 0.75 * step(-0.30, 0.45, fractal(P, 24, 4, seed + 11) + 0.25 * fine))
     # The scalp's stubble, from the photograph.
     scalp = step(0.34, 0.24, grey[:, 0]) * step(1.63, 1.66, y)
     c = mix(c, base * 0.9, scalp * 0.5)
@@ -448,12 +832,12 @@ def paint_skin(P, base, base_soft, island, seed, box):
     vein = step(0.86, 0.99, ridges(warped, 21, 1, seed + 33)) + 0.7 * step(
         0.90, 0.995, ridges(warped, 11, 1, seed + 34)
     )
-    vein = np.minimum(vein, 1) * step(-0.25, 0.35, fractal(P, 30, 2, seed + 35)) * (1 - scalp)
+    vein = np.minimum(vein * how.get("veins", 1.0), 1) * step(-0.25, 0.35, fractal(P, 30, 2, seed + 35)) * (1 - scalp)
     height += 0.30 * vein
     c = mix(c, [0.225, 0.175, 0.260], 0.62 * vein)
 
     # Peeling: the upper skin gone in flakes, a step down and redder.
-    peel = step(0.50, 0.58, fractal(P, 15, 5, seed + 40) + 0.22 * low) * (1 - scalp)
+    peel = step(0.50, 0.58, fractal(P, 15, 5, seed + 40) + 0.22 * low * (y > 1.4) - 0.06 * (island == 5)) * (1 - scalp)
     height -= 0.28 * peel
     c = mix(c, [0.330, 0.185, 0.140], 0.60 * peel)
 
@@ -470,7 +854,7 @@ def paint_skin(P, base, base_soft, island, seed, box):
     rough = mix(rough, 0.48, lip)
 
     # Wounds: the skin's torn edge stands up, what is under it is wet.
-    w = wounds(P, seed + 50)
+    w = wounds(P, how["wounds"], seed + 50)
     torn, rim = step(0.52, 0.58, w), step(0.40, 0.52, w) * (1 - step(0.52, 0.58, w))
     fibre = fractal(P, (2.2, 9, 5), 3, seed + 51)
     height += 0.45 * rim - 1.55 * torn * (0.8 + 0.35 * step(0.6, 1.0, w)) + 0.45 * torn * fibre
@@ -484,12 +868,9 @@ def paint_skin(P, base, base_soft, island, seed, box):
     run = np.zeros(n)
     streak = fractal(P, (2.6, 60, 2.6), 2, seed + 60)
     for (cx, cy, cz), long, wide in (
-        ((-0.052, 1.605, -0.10), 0.075, 0.012),
-        ((0.028, 1.688, -0.135), 0.030, 0.010),
+        *(((a, b, d), 2.6 * ry + 0.02, 0.75 * rx) for (a, b, d), (rx, ry, _), _ in how["wounds"]),
         ((0.0, 1.566, -0.145), 0.085, 0.021),
         ((-0.022, 1.570, -0.135), 0.05, 0.007),
-        ((-0.004, 1.600, -0.165), 0.020, 0.006),
-        ((0.030, 1.548, -0.125), 0.04, 0.008),
     ):
         t = (cy - y) / long
         k = (
@@ -778,6 +1159,7 @@ class Writer:
         self.gltf, self.old = gltf, data
         self.views, self.accessors, self.data = [], [], bytearray()
         self.map, self.new = {}, set()
+        self.named = lambda stem: stem  # What a texture is called for whom.
 
     def add(self, array, kind, target=None, limits=False):
         types = {"float32": 5126, "uint16": 5123, "uint8": 5121, "uint32": 5125}
@@ -856,6 +1238,7 @@ class Writer:
         return len(g["textures"]) - 1
 
     def material(self, name, stem, extras=None):
+        stem = self.named(stem)
         relief = self.image(f"textures/{stem}_mr.ktx2")
         entry = {
             "doubleSided": True,
@@ -922,26 +1305,13 @@ class Writer:
 
 # --- The clothes ------------------------------------------------------------------------------------------------------
 
-# Where the cloth is torn: from, to, how wide, and whether claws did it (three cuts side by side).
-TEARS = [
-    ((0.060, 1.385, -0.130), (0.165, 1.150, -0.110), 0.0115, True),
-    ((-0.140, 1.365, 0.095), (0.110, 1.120, 0.105), 0.0125, True),
-    ((-0.200, 1.440, -0.030), (-0.260, 1.375, -0.020), 0.034, False),
-    ((0.340, 1.250, 0.000), (0.400, 1.190, 0.030), 0.028, False),
-    ((-0.120, 0.590, -0.110), (-0.165, 0.500, -0.110), 0.038, False),
-    ((0.075, 0.830, -0.130), (0.165, 0.660, -0.110), 0.0125, True),
-    ((0.170, 0.330, -0.030), (0.185, 0.230, 0.000), 0.030, False),
-    ((-0.090, 1.130, -0.150), (-0.160, 1.060, -0.120), 0.024, False),
-    ((-0.400, 1.165, -0.110), (-0.450, 1.120, -0.120), 0.024, False),
-]
 
-
-def torn(P, seed):
+def torn(P, tears, seed):
     """0 to 1 and over: how deep in a tear each point is."""
     ragged = 0.0075 * fractal(P, (9, 22, 9), 5, seed)
     uneven = np.clip(0.62 + 0.85 * fractal(P, 30, 3, seed + 1), 0.05, 1.3)
     deep = np.full(len(P), -9.0)
-    for a, b, wide, claws in TEARS:
+    for a, b, wide, claws in tears:
         a, b = np.array(a), np.array(b)
         side = np.cross(b - a, [0, 0, 1.0])
         side *= 0.034 / np.linalg.norm(side)
@@ -956,7 +1326,7 @@ def torn(P, seed):
     return deep
 
 
-def paint_cloth(P, base, base_soft, n_, seed):
+def paint_cloth(P, base, base_soft, n_, seed, how):
     """Wool, linen and silk: the photograph tells them apart, by how light they are."""
     x, y, z = P.T
     n = len(P)
@@ -964,12 +1334,18 @@ def paint_cloth(P, base, base_soft, n_, seed):
     light = step(0.16, 0.30, base_soft.mean(1))  # The shirt, its cuffs and the tie.
     wool = np.clip(base / np.maximum(base_soft, 0.02), 0.5, 1.8) * [0.128, 0.128, 0.136]
     c = mix(wool, base * [1.22, 1.16, 0.98], light)
+    if not how.get("suit"):  # What is not black keeps its colour, faded.
+        c = mix(base, np.repeat(base.mean(1, keepdims=True), 3, 1), 0.30) * [0.92, 0.88, 0.80] + 0.012
+    dyed = c * how.get("dye", [1.0, 1.0, 1.0])
+    c = mix(dyed, c, light) if how.get("suit") else dyed  # Not the shirt under a suit.
 
     # The weave, creases, and where wear has rubbed it.
     weave = np.sin((x + y) / (0.55 * MM)) * np.sin((y - x + 2 * z) / (0.55 * MM))
     # Long folds that hang, and short ones across them where the cloth is pulled.
     crease = ridges(P + 0.012 * np.stack([big] * 3, 1), (46, 190, 46), 1, seed + 3) ** 4
     crease = np.maximum(crease, 0.6 * ridges(P, (120, 30, 120), 1, seed + 4) ** 5 * step(0.0, 0.5, big))
+    if not how.get("suit"):  # They came with folds of their own, and light cloth shows less of its weave.
+        weave, crease = 0.3 * weave, 0.25 * crease
     height = 0.03 * weave - 0.40 * crease * (1 - 0.5 * light) + 0.05 * fine
     c = c * (1 - 0.10 * crease[:, None]) * (1 + 0.10 * weave[:, None])
     worn = step(0.15, 0.7, big + 0.35 * fine)
@@ -994,7 +1370,7 @@ def paint_cloth(P, base, base_soft, n_, seed):
         * (1 - down) ** 0.5
     )
     streak = fractal(P, (5, 95, 5), 3, seed + 6)
-    gash = torn(P, seed + 9)
+    gash = torn(P, how["tears"], seed + 9)
     round_tear = step(-2.6, 0.3, gash)
     cuff = step(0.415, 0.46, np.abs(x)) * step(1.20, 1.14, y)
     blood = step(0.55, 0.68, 0.86 * chest + 0.55 * streak + 0.16 * mid) * step(0, 0.02, down)
@@ -1022,6 +1398,7 @@ def paint_cloth(P, base, base_soft, n_, seed):
         cut_,
     )
     under = mix(under, [0.120, 0.025, 0.020], 0.65 * step(-0.1, 0.4, mid + 0.4 * fine) * (1 - cut_))
+    under *= how.get("tone", [1.0, 1.0, 1.0])
     under *= (0.45 + 0.55 * step(0.0, 1.0, gash))[:, None]  # The cloth's shadow on it.
     c = mix(c, under, hole)
     height += hole * (0.35 * fibre - 0.7 * cut_)
@@ -1029,7 +1406,7 @@ def paint_cloth(P, base, base_soft, n_, seed):
     return np.clip(c, 0, 1), height, np.clip(rough, 0.05, 1)
 
 
-def paint_mud(P, base, base_soft, n_, seed):
+def paint_mud(P, base, base_soft, n_, seed, how):
     """The shoes: their photograph, scuffed and muddy."""
     mid, fine = fractal(P, 18, 4, seed), fractal(P, 3, 3, seed + 1)
     mud = step(0.25, 0.65, step(0.075, 0.0, P[:, 1]) + 0.6 * mid + 0.3 * fine)
@@ -1043,18 +1420,24 @@ def paint_mud(P, base, base_soft, n_, seed):
     )
 
 
-def paint_hair(photo, seed):
+def paint_hair(photo, seed, bald, how):
     """Matted, dusty and thin: it hangs together in strands, which part over the scalp and are gone in places."""
     h, w = photo.shape[:2]
     v, u = np.mgrid[0:h, 0:w]
     P = np.stack([u.ravel() / w, v.ravel() / h, np.zeros(h * w)], 1) * 0.30  # As if it were 30 cm wide.
     lock = fractal(P + 0.012 * fractal(P, 30, 2, seed)[:, None] * [1, 0, 0], (5, 60, 5), 3, seed + 1)
     mid, thread = fractal(P, 24, 4, seed + 2), fractal(P, (0.8, 24, 1), 2, seed + 3)
-    c = photo[..., :3].reshape(-1, 3) * [0.95, 0.84, 0.70]
-    c = c * (0.80 + 0.9 * np.clip(lock + 0.5 * thread, -0.6, 0.8))[:, None]
+    c = photo[..., :3].reshape(-1, 3)
+    c = mix(c, np.repeat(c.mean(1, keepdims=True), 3, 1), 0.45) * how.get("dyed", [0.95, 0.84, 0.70])
+    c = c * (0.80 + how.get("locks", 0.35) * np.clip(lock + 0.5 * thread, -0.6, 0.8))[:, None]
     c = mix(c, [0.270, 0.245, 0.200], 0.35 * step(0.1, 0.7, mid + 0.4 * thread))
     c = mix(c, [0.085, 0.022, 0.018], 0.85 * step(0.28, 0.40, fractal(P, 60, 4, seed + 4) + 0.2 * thread))
-    gone = step(0.20, 0.36, fractal(P, 44, 3, seed + 5) + 0.22 * thread + 0.10 * lock)
+    gone = step(0.20 - bald, 0.36 - bald, fractal(P, 44, 3, seed + 5) + 0.22 * thread + 0.10 * lock)
+    for (a, b), (wide, high) in how.get("scalp", []):
+        bare = np.exp(-(((u.ravel() / w - a) / wide) ** 2) - ((v.ravel() / h - b) / high) ** 2)
+        gone = np.maximum(gone, step(0.45, 0.55, bare + 0.15 * thread + 0.15 * mid))
+    if how.get("falls"):  # Long and hanging: what breaks off is gone down to its end.
+        gone = np.maximum.accumulate(gone.reshape(h, w), 0).ravel()
     part = step(-0.62, -0.75, lock + 0.35 * thread)
     a = photo[..., 3] * (1 - np.maximum(gone, part)).reshape(h, w)
     return np.dstack([np.clip(c, 0.01, 1).reshape(h, w, 3), a])
@@ -1101,23 +1484,33 @@ def tuck(m):
         dense[k] = dense[k].mean(0)
     m.jt = np.argsort(-dense, 1)[:, :4]
     m.wt = np.take_along_axis(dense, m.jt, 1)
+    return [np.flatnonzero(cap == one) for one in range(cap.max() + 1)]
 
 
 class Look:
     def __init__(self, who, size, tool, scratch, draft, only):
-        self.only = {"head": ("head",), "hands": ("hands",), "clothes": ("cloth", "shoes")}.get(only) if draft else None
+        self.only = (
+            {"head": ("head",), "hands": ("hands", "skin"), "clothes": ("cloth", "shoes")}.get(only) if draft else None
+        )
         self.who, self.size, self.tool, self.scratch, self.draft = who, size, tool, scratch, draft
-        self.folder = f"{CHARACTERS}/{who}"
-        text = original(f"{self.folder}/{who}.gltf").decode()
+        self.one = who.removesuffix("_b")  # Whose body it is.
+        self.mark = who[len(self.one) :]
+        self.folder = f"{CHARACTERS}/{self.one}"
+        text = original(f"{self.folder}/{self.one}.gltf").decode()
         self.ending = text[len(text.rstrip()) :]
         g = json.loads(text)
         # What make_dead_clips.py added is made again by it, after this.
         g["animations"] = [c for c in g["animations"] if c.get("extras", {}).get("by") != CLIPS_BY]
         self.w = Writer(g, original(f"{self.folder}/{g['buffers'][0]['uri']}"))
         self.g = g
+        self.how = WHO[who]
+        self.seed = self.how.get("seed", 0)
+        self.named = lambda stem: stem if stem in SHARED else stem + self.mark
+        self.w.named = self.named
         self.joints = [g["nodes"][i]["name"] for i in g["skins"][0]["joints"]]
         self.jaw = len(self.joints)
-        self.encoding, self.made = [], set()
+        self.encoding, self.made, self.fleshed = [], set(), {}
+        self.kept = {}  # So that no other primitive takes the id of one.
         self.pool = ThreadPoolExecutor(2)
 
     # Reading.
@@ -1132,6 +1525,9 @@ class Look:
         return np.frombuffer(self.w.old, kind, a["count"] * wide, start).reshape(-1, wide)
 
     def mesh(self, q):
+        if id(q) in self.fleshed:  # What flesh() made of it.
+            m = self.fleshed[id(q)]
+            return Mesh(*(getattr(m, k).copy() for k in ("pos", "nrm", "uv", "jt", "wt", "tri")))
         a = q["attributes"]
         places = [self.read(a[k]).astype(float) for k in ("POSITION", "NORMAL", "TEXCOORD_0")]
         tri = self.read(q["indices"]).reshape(-1, 3).astype(int)
@@ -1154,9 +1550,15 @@ class Look:
     # Writing.
 
     def keep(self, name, use, image):
+        stem = name.removesuffix(f"_{name.split('_')[-1]}") if name != "dead_hair" and name != "dead_eye" else name
+        if self.mark and stem in SHARED:
+            return
+        name = self.named(stem) + name[len(stem) :]
         source = (self.draft or self.scratch) / f"{name}.png"
         picture = Image.fromarray(np.round(np.clip(image, 0, 1) * 255).astype(np.uint8))
-        if use == "data":  # Roughness and occlusion are seen the least: half the size.
+        if use == "data" or (
+            self.mark and name.startswith("head") and use == "normal"
+        ):  # Roughness and occlusion are seen the least: half the size.
             picture = picture.resize((picture.width // 2, picture.height // 2), Image.Resampling.BOX)
         picture.save(source)
         out = ROOT / self.folder / "textures" / f"{name}.ktx2"
@@ -1166,18 +1568,31 @@ class Look:
         command = [self.tool, use, source, out]
         self.encoding.append(self.pool.submit(subprocess.run, command, check=True, capture_output=True))
 
-    def textures(self, stem, maps, hit, how):
+    def texels(self, stem, uv, tri, values, size):
+        if (self.only and stem not in self.only) or (self.mark and stem in SHARED):  # Nothing of it is painted.
+            return np.zeros((size[1], size[0], values.shape[1])), np.zeros((size[1], size[0]), bool)
+        return raster(uv, tri, values, size)
+
+    def textures(self, stem, maps, hit, how, relief=None):
         """Paints what "how" says at every texel that is used, and writes the three maps."""
-        if self.only and stem not in self.only:
+        if (self.only and stem not in self.only) or (self.mark and stem in SHARED):
             return
         colour, height, rough = painted(how, int(hit.sum()))
         h, w = hit.shape
         c, d, r = np.zeros((h, w, 3)), np.zeros((h, w)), np.zeros((h, w))
         c[hit], d[hit], r[hit] = colour, height, rough
-        relief = spread(d[..., None], hit)[..., 0]
-        cavity = np.clip(1 + (relief - nd.gaussian_filter(relief, w / 512)) * 1.4, 0.45, 1)  # Dark in what is deep.
+        deep = spread(d[..., None], hit)[..., 0]
+        cavity = np.clip(1 + (deep - nd.gaussian_filter(deep, w / 512)) * 1.4, 0.45, 1)  # Dark in what is deep.
         self.keep(f"{stem}_color", "color", spread(c, hit) * (0.55 + 0.45 * cavity[..., None]))
-        self.keep(f"{stem}_normal", "normal", normal_map(d, maps[..., 3:6], hit) * 0.5 + 0.5)
+        normal = normal_map(d, maps[..., 3:6], hit)
+        if relief is not None:  # The folds that the cloth came with, under what is made here.
+            folds = (
+                np.asarray(Image.fromarray(np.uint8(relief * 255)).resize((w, h), Image.Resampling.BICUBIC)) / 127.5 - 1
+            )
+            normal[..., :2] = normal[..., :2] / normal[..., 2:] + folds[..., :2] / np.maximum(folds[..., 2:], 0.3)
+            normal[..., 2] = 1
+            normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
+        self.keep(f"{stem}_normal", "normal", normal * 0.5 + 0.5)
         self.keep(f"{stem}_mr", "data", np.stack([cavity, spread(r[..., None], hit)[..., 0], np.zeros((h, w))], -1))
 
     def photograph(self, name, uv, blur):
@@ -1187,65 +1602,314 @@ class Look:
 
     # The parts.
 
-    def head(self):
-        node, primitives, _, q, _ = next(self.primitives("body.head"))
-        m = self.mesh(q)
-        m.nrm = m.normals(m.weld())
-        for longest, z, low, high in ((5.0, -0.060, 1.525, 1.70), (3.6, -0.095, 1.545, 1.672)):
-            m, _ = subdivide(
-                m,
-                {},
-                lambda a, b: (np.linalg.norm(a - b, axis=1) > longest * MM)
-                & (((a + b) / 2)[:, 2] < z)
-                & (((a + b) / 2)[:, 1] > low)
-                & (((a + b) / 2)[:, 1] < high),
+    def find_limbs(self):
+        """The arms and the legs, with the bones that bend them."""
+        binds = self.read(self.g["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4)
+        at = {name: np.linalg.inv(b.T.astype(float))[:3, 3] for name, b in zip(self.joints, binds)}
+        scale = at["pelvis"][1] / 0.963
+        for one in "lr":
+            thumb = at[f"index_01_{one}"] - at[f"pinky_01_{one}"]
+            bones = [f"{bone}_{one}" for bone in ("upperarm", "lowerarm", "hand")]
+            yield arm, Limb(*(at[b] for b in bones), thumb, scale), *(self.joints.index(b) for b in bones[:2])
+            bones = [f"{bone}_{one}" for bone in ("thigh", "calf", "foot")]
+            side = np.array([-1.0 if at[bones[0]][0] < 0 else 1.0, 0, 0])
+            yield leg, Limb(*(at[b] for b in bones), side, scale), *(self.joints.index(b) for b in bones[:2])
+
+    def one_mesh(self, found):
+        """Several as one, and which each triangle is of."""
+        start = np.cumsum([0] + [len(m.pos) for m in found])
+        whole = Mesh(
+            *(np.concatenate([getattr(m, k) for m in found]) for k in ("pos", "nrm", "uv", "jt", "wt")),
+            np.concatenate([m.tri + at for m, at in zip(found, start)]),
+        )
+        return whole, np.concatenate([np.full(len(m.tri), i) for i, m in enumerate(found)])
+
+    def pieces(self, whole, whose, count):
+        for i in range(count):
+            tri = whole.tri[whose == i]
+            used, new = np.unique(tri, return_inverse=True)
+            yield Mesh(*(getattr(whole, k)[used] for k in ("pos", "nrm", "uv", "jt", "wt")), new.reshape(-1, 3))
+
+    def bend(self, m, loose=False):
+        """The joints' weights. Cloth (loose) turns over a longer way: it folds where a bone has an edge."""
+        for kind, limb, upper, lower in self.limbs:
+            if kind is arm:  # The elbow's tip is the forearm's bone.
+                tip, inside = ((-0.042, 0.010), (-0.030, 0.030)) if loose else ((-0.038, 0.000), (-0.022, 0.024))
+            else:  # The kneecap stays at the thigh's end.
+                tip, inside = ((-0.045, 0.070), (-0.055, 0.050)) if loose else ((-0.018, 0.056), (-0.038, 0.038))
+            bent(limb, m, upper, lower, tip, inside)
+
+    def under_cloth(self, pos):
+        """Which points of the living body the clothes cover, how far each is from what they leave bare, and how far it
+        is pulled in for that. The same for a point on both sides of a cut between two meshes."""
+        scale = self.limbs[0][1].scale
+
+        def covers(at):
+            gap, near = cloth.query(at)
+            above = ((cloth.data[near] - at) * self.living_normal(at)).sum(1)
+            # Or as good as in it: such skin comes through at the first move.
+            return ((gap < 0.075 * scale) & (above > 0.45 * gap)) | (gap < 0.008 * scale)
+
+        if not hasattr(self, "cloth"):
+            pieces = [self.mesh(q) for _, _, _, q, stuff in self.primitives(self.how["cloth"]) if stuff != "Stump"]
+            whole, _ = self.one_mesh(pieces)
+            self.bend(whole, loose=True)
+            shares = np.array([[i, j, 6 - i - j] for i in range(7) for j in range(7 - i)]) / 6
+            cloth = cKDTree(np.einsum("kc,tcx->tkx", shares, whole.pos[whole.tri]).reshape(-1, 3))
+            living = self.whole[0].data
+            self.cloth = cloth, cKDTree(whole.pos), dense(whole), cKDTree(living[~covers(living)])
+        cloth, _, _, bare = self.cloth
+        covered, deep = covers(pos), bare.query(pos)[0]
+        return covered, deep, covered * 6.0 * step(0.004, 0.040, deep) * scale
+
+    def follow(self, m, share):
+        """Moves the points as the clothes near them do, by their share."""
+        _, tree, weights, _ = self.cloth
+        d, near = tree.query(m.pos, k=4)
+        k = 1 / np.maximum(d, 1e-5)
+        theirs = (weights[near] * (k / k.sum(1, keepdims=True))[..., None]).sum(1)
+        four(m, dense(m) * (1 - share[:, None]) + theirs * share[:, None])
+
+    def bare_parts(self):
+        return [one for one in self.primitives(".body.") if one[4] != "Stump" and "body.head" not in one[0]["name"]]
+
+    def flesh(self):
+        """The bare body: finer, with bones and sinews under its skin, joints that bend, and nothing under the cloth."""
+        self.limbs = list(self.find_limbs())
+        self.living_normal(np.zeros((1, 3)))  # While its meshes are as they came.
+        found = [(q, self.mesh(q)) for _, _, _, q, _ in self.bare_parts()]
+        head = self.mesh(next(self.primitives("body.head"))[3])
+        for (_, m), (node, *_) in zip(found, self.bare_parts()):
+            if "body.torso" in node["name"]:
+                filled(m, head)
+        whole, whose = self.one_mesh([m for _, m in found])
+        whole.nrm = self.living_normal(whole.pos)
+        at_head = cKDTree(np.unique(head.pos.round(5), axis=0))
+        limbs = self.limbs
+        scale = limbs[0][1].scale
+        wrist = [
+            (limb.hinge + limb.below * (limb.long - 0.012) * scale, limb) for kind, limb, _, _ in limbs if kind is arm
+        ]
+        for longest in (17.0, 11.5, 9.0):
+            fixed = at_head.query(whole.pos)[0] < 1e-4
+            for end, limb in wrist:  # The hands are fine enough.
+                fixed |= ((whole.pos - end) @ limb.below > 0) & (np.linalg.norm(whole.pos - end, axis=1) < 0.3 * scale)
+            # Finest at the elbows and knees; the trunk's bones need it too, the length of a thigh does not.
+            joint = np.min([np.linalg.norm(whole.pos - limb.hinge, axis=1) for _, limb, _, _ in limbs], 0)
+            his = self.as_his(whole.pos)
+            fine = (joint < 0.085 * scale) | ((his[:, 1] > 0.98) & (np.abs(his[:, 0]) < 0.17) & (longest > 10))
+            fine |= longest > 15
+            long = lambda a, b: np.linalg.norm(whole.pos[a] - whole.pos[b], axis=1) > longest * MM * scale
+            whole, _ = subdivide(whole, {}, lambda a, b: long(a, b) & ~(fixed[a] & fixed[b]) & (fine[a] | fine[b]))
+            whose = whose[whole.whose]
+            whole.nrm /= np.maximum(np.linalg.norm(whole.nrm, axis=1, keepdims=True), 1e-9)
+
+        rest = whole.pos.copy()
+        d = np.zeros(len(rest))
+        for kind, limb, _, _ in limbs:
+            place = limb.place(rest)
+            near = (
+                step(0.20, 0.15, place[2]) * step(-0.30, -0.24, place[0]) * step(limb.long + 0.03, limb.long, place[0])
             )
+            near = near * (np.sign(rest[:, 0]) == np.sign(limb.hinge[0]))
+            d += kind(place, limb.long) * near
+        his = self.as_his(rest)
+        d += 3.2 * along(his, (0.024, 1.446, -0.080), (0.150, 1.452, -0.050), 0.0075)  # The collarbones.
+        d -= 3.6 * along(his, (0.040, 1.468, -0.055), (0.130, 1.474, -0.030), 0.012)
+        d -= 2.6 * along(his, (0.040, 1.425, -0.095), (0.120, 1.428, -0.080), 0.011)
+        front = step(-0.02, -0.06, his[:, 2])
+        for k in range(6):  # The ribs, and the hollow under them.
+            y = 1.355 - 0.030 * k
+            d += 1.6 * front * along(his, (0.030, y - 0.012, -0.125), (0.150, y + 0.022, -0.050), 0.0085)
+        belly = np.exp(-(((his[:, 1] - 1.10) / 0.055) ** 2) - (his[:, 0] / 0.085) ** 2) * front
+        d -= 9.0 * belly
+        d += 3.5 * along(his, (0.105, 1.030, -0.105), (0.140, 1.050, -0.055), 0.014)  # The hips' edge.
+        d *= step(0.0, 0.035, at_head.query(rest)[0])
+        d = np.where(d > 0, d, d * 1.15) * scale
+
+        # What the cloth covers: gone where it is far under it, and pulled in at its edge.
+        living = whole.nrm.copy()
+        covered, deep, pulled = self.under_cloth(rest)
+        gone = covered & (deep > np.where(his[:, 1] > 1.10, 0.090, 0.055) * scale)
+        d = np.where(covered, np.minimum(d, 0), d)
+        whole.pos = rest + living * ((d - pulled) * MM)[:, None]
+        keep = ~gone[whole.tri].all(1)
+        normal = whole.normals(whole.weld())
+        k = step(0.0, 0.02, at_head.query(rest)[0])[:, None]
+        whole.nrm = whole.nrm * (1 - k) + normal * k
+        whole.nrm /= np.maximum(np.linalg.norm(whole.nrm, axis=1, keepdims=True), 1e-9)
+        self.bend(whole)
+        self.follow(whole, covered * step(0.0, 0.012, deep))
+        at = np.flatnonzero(at_head.query(rest)[0] < 1e-4)
+        self.neck = rest[at], whole.pos[at], dense(whole)[at], whole.nrm[at]
+        keep[np.unique(whose, return_index=True)[1]] = True  # Each part keeps a triangle, to stay a part.
+        whole.tri, whose = whole.tri[keep], whose[keep]
+        for (q, _), m in zip(found, self.pieces(whole, whose, len(found))):
+            self.fleshed[id(q)], self.kept[id(q)] = m, q
+        return len(whole.tri)
+
+    def fitted(self, q):
+        """The head's mesh, and where each of its points is on the butler, whose texture layout everyone has."""
+        m = self.mesh(q)
+        if self.one == "butler":
+            return m, m.pos.copy()
+        his = self.butler()
+        d, near = cKDTree(his.uv).query(m.uv, k=3)
+        k = 1 / np.maximum(d, 1e-7) ** 2
+        his = (his.pos[near] * (k / k.sum(1, keepdims=True))[..., None]).sum(1)
+        # Below the end of the butler's neck: as far below as on one's own.
+        off = step(0.002, 0.008, d[:, 0])
+        low = (his[:, 1] < 1.54) & (off == 0)
+        a, b = his[low], m.pos[low]
+        size = np.sqrt(((b - b.mean(0)) ** 2).sum() / ((a - a.mean(0)) ** 2).sum())
+        off = (off * (his[:, 1] < 1.54))[:, None]
+        return m, his * (1 - off) + ((m.pos - b.mean(0)) / size + a.mean(0)) * off
+
+    def butler(self):
+        him = Look("butler", self.size, self.tool, self.scratch, self.draft, None)
+        return him.mesh(next(him.primitives("body.head"))[3])
+
+    def head(self):
+        how = self.how
+        node, primitives, _, q, _ = next(self.primitives("body.head"))
+        m, canon = self.fitted(q)
+        m.nrm = m.normals(m.weld())
+
+        def fit(k):
+            """From the butler's places to one's own, an axis at a time, as these points tell."""
+            lines = [np.polyfit(canon[k, a], m.pos[k, a], 1) for a in range(3)]
+            slope, start = np.array(lines).T
+            return lambda p: np.asarray(p) * slope + start
+
+        def even(k):
+            """The same, one size for all three axes."""
+            a, b = canon[k], m.pos[k]
+            size = np.sqrt(((b - b.mean(0)) ** 2).sum() / ((a - a.mean(0)) ** 2).sum())
+            return size, b.mean(0) - a.mean(0) * size
+
+        x, y, z = canon.T
+        own = fit(np.abs(z) < 1)
+        own_mouth = fit((np.abs(y - LIP_Y) < 0.035) & (z < -0.075))
+        scale = even(np.abs(z) < 1)[0]
+        self.size_of_body, self.start_of_body = even(y < 1.54)
+        self.flesh()
+        for longest, back, low, high in ((5.0, -0.060, 1.525, 1.70), (3.6, -0.095, 1.545, 1.672)):
+
+            def wanted(a, b):
+                middle = (canon[a] + canon[b]) / 2
+                long = np.linalg.norm(canon[a] - canon[b], axis=1)
+                here = (middle[:, 2] < back) & (middle[:, 1] > low) & (middle[:, 1] < high)
+                return (long > longest * MM) & here
+
+            m, more = subdivide(m, {"canon": canon}, wanted)
+            canon = more["canon"]
             m.nrm = m.normals(m.weld())
-        canon, canon_uv, name, w = m.pos.copy(), m.uv.copy(), islands(m.uv), m.weld()
+        if "cheek" in how:  # Finer where it is torn.
+            for longest in (2.6, 1.6):
+                close = lambda a: blob(canon[a], CHEEK * [how["cheek"], 1, 1], (0.022, 0.018, 0.024), False) > 0.30
+                m, more = subdivide(
+                    m,
+                    {"canon": canon},
+                    lambda a, b: (np.linalg.norm(canon[a] - canon[b], axis=1) > longest * MM) & close(a) & close(b),
+                )
+                canon = more["canon"]
+                m.nrm = m.normals(m.weld())
+        canon_uv, name, w, living = m.uv.copy(), islands(m.uv), m.weld(), m.pos.copy()
         skin, cavity, sock = np.isin(name, ["skin", "neck"]), name == "cavity", np.isin(name, ["socket_l", "socket_r"])
-        moved = np.where(skin[:, None], sculpt(canon, m.nrm), 0)
+        moved = np.where(skin[:, None], sculpt(canon, m.nrm, how), 0)
         moved[sock] = eyes_back(canon[sock])
         moved += lips(m, canon, canon_uv, skin, cavity)
+        # Where the neck goes on in the body's own mesh, it stays.
+        if "torso" in how.get("bare", ()):
+            chest = next(self.mesh(q) for _, _, _, q, stuff in self.primitives("body.torso") if stuff != "Stump")
+            on = cKDTree(np.unique(chest.pos.round(5), axis=0)).query(living)[0] < 1e-4
+            if on.any():
+                moved *= step(0.0, 0.030, cKDTree(living[on]).query(living)[0])[:, None]
         # One place for a point on both sides of a seam.
         total, count = np.zeros((w.max() + 1, 3)), np.zeros(w.max() + 1)
         first = np.where(skin, 1.0, 1e-6)
         np.add.at(total, w, moved * first[:, None])
         np.add.at(count, w, first)
-        m.pos = canon + (total / count[:, None])[w]
+        moved = (total / count[:, None])[w]
+        if "torso" in how.get("bare", ()):  # Under the collar: pulled in, and gone further down.
+            covered, deep, pulled = self.under_cloth(living)
+            covered &= skin
+            moved -= self.living_normal(living) * (covered * pulled * MM)[:, None] / scale
+            self.follow(m, covered * step(0.0, 0.012, deep))
+            # One neck: what both meshes have is where the body has it, and what is near goes along.
+            was, now, theirs, _ = self.neck
+            far, at = cKDTree(was).query(living)
+            k = (skin * step(0.015, 0.0, far))[:, None]
+            moved += ((now - was)[at] / scale - moved[cKDTree(living).query(was)[1]][at]) * k
+            four(m, dense(m) * (1 - k) + theirs[at] * k)
+            m.tri = m.tri[~(covered & (deep > 0.090 * scale))[m.tri].all(1)]
         # The mouth's lining is made smaller, away from the hollow cheeks.
         seam = np.isin(w, np.unique(w[skin]))
-        inner = cavity & ~seam
-        small = step(0.001, 0.010, cKDTree(m.pos[cavity & seam]).query(m.pos[inner])[0])[:, None]
-        m.pos[inner] += small * ((np.array([0, 1.578, -0.088]) - m.pos[inner]) * [0.22, 0.10, 0.12] + [0, 0, 3.5 * MM])
+        inner, at = cavity & ~seam, canon + moved
+        small = step(0.001, 0.010, cKDTree(at[cavity & seam]).query(at[inner])[0])[:, None]
+        moved[inner] += small * ((np.array([0, 1.578, -0.088]) - at[inner]) * [0.22, 0.10, 0.12] + [0, 0, 3.5 * MM])
+        m.pos = living + moved * scale
         m.nrm = m.normals(w)
-        self.moved = cKDTree(canon), m.pos - canon
-        self.with_jaw(m, canon, canon_uv, name, w)
+        if "torso" in how.get("bare", ()) and on.any():
+            m.nrm[on] = self.neck[3][cKDTree(self.neck[0]).query(living[on])[1]]
+        self.moved, self.scale = (cKDTree(living), m.pos - living), scale
+        if "cheek" in how:
+            at = canon * [how["cheek"], 1, 1]
+            hole = blob(at, CHEEK, (0.019, 0.0125, 0.024), False) + 0.20 * fractal(canon, 7, 3, 61)
+            open_ = np.where(cavity, blob(at, CHEEK, (0.040, 0.022, 0.040), False) > 0.30, hole > 0.60)
+            m.tri = m.tri[~open_[m.tri].all(1)]
+        self.with_jaw(m, canon, canon_uv, name, w, own(HINGE))
 
         uv = layout(canon_uv, name)
         code = np.select([name == "skin", name == "neck", cavity], [0, 1, 2], 3)
-        maps, hit = raster(uv, m.tri, np.c_[canon, m.pos, canon_uv, code], (self.size, self.size))
+        maps, hit = self.texels("head", uv, m.tri, np.c_[canon, m.pos, canon_uv, code], (self.size, self.size))
         at = maps[hit].astype(float)
-        base, soft = self.photograph(WHO[self.who]["skin"], at[:, 6:8], 7)
+        base, soft = self.photograph(how["skin"], at[:, 6:8], 7)
         box, kind = (canon.min(0), canon.max(0)), np.round(at[:, 8]).astype(int)
-        self.textures("head", maps, hit, lambda i: paint_skin(at[i, :3], base[i], soft[i], kind[i], 7, box))
+        self.textures(
+            "head", maps, hit, lambda i: paint_skin(at[i, :3], base[i], soft[i], kind[i], 7 + self.seed, box, how)
+        )
         m.uv = uv
         label = self.who.capitalize()
         made = [self.w.primitive(m, self.w.material(f"{label}.head", "head", {"shading": "skin", "scatter": 0.003}))]
 
-        p, u, tri, lower = mouth(np.random.default_rng(3))
+        p, u, tri, lower = mouth(np.random.default_rng(3 + list(WHO).index(self.one) + self.seed))
         joints, weights = np.zeros((len(p), 4), int), np.tile([1.0, 0, 0, 0], (len(p), 1))
         joints[:, 0] = np.where(lower, self.jaw, self.joints.index("head"))
-        teeth = Mesh(p, None, u, joints, weights, tri)
+        teeth = Mesh(own_mouth(p), None, u, joints, weights, tri)
         teeth.nrm = teeth.normals(teeth.weld())
         made.append(self.w.primitive(teeth, self.w.material(f"{label}.mouth", "mouth")))
         self.g["meshes"][node["mesh"]]["primitives"] = made
+        if self.only and "head" not in self.only:
+            return len(m.tri), len(tri)
         c, n, r = paint_mouth(self.size // 2, 11)
         self.keep("mouth_color", "color", c)
         self.keep("mouth_normal", "normal", n * 0.5 + 0.5)
         self.keep("mouth_mr", "data", np.stack([np.ones_like(r), r, np.zeros_like(r)], -1))
         return len(m.tri), len(tri)
 
-    def with_jaw(self, m, canon, uv, name, w):
+    def living_normal(self, places):
+        """The living body's normals, over the cuts between its meshes."""
+        if not hasattr(self, "whole"):
+            body = [self.mesh(q) for _, _, _, q, stuff in self.primitives(".body.") if stuff != "Stump"]
+            start = np.cumsum([0] + [len(one.pos) for one in body])
+            whole = Mesh(
+                np.concatenate([one.pos for one in body]),
+                None,
+                None,
+                None,
+                None,
+                np.concatenate([one.tri + at for one, at in zip(body, start)]),
+            )
+            self.whole = cKDTree(whole.pos), whole.normals(whole.weld())
+        tree, normals = self.whole
+        return normals[tree.query(places)[1]]
+
+    def as_his(self, p):
+        """A place on one's body as the butler's."""
+        return (p - self.start_of_body) / self.size_of_body
+
+    def with_jaw(self, m, canon, uv, name, w, hinge):
         """The jaw: a bone that turns before the ear, and what goes with it."""
         x, y, z = canon.T
         skin, cavity = np.isin(name, ["skin", "neck"]), name == "cavity"
@@ -1280,7 +1944,7 @@ class Look:
         skeleton = self.g["skins"][0]
         binds = self.read(skeleton["inverseBindMatrices"]).reshape(-1, 4, 4)
         head = self.joints.index("head")
-        at = (binds[head].T @ np.r_[HINGE, 1])[:3]
+        at = (binds[head].T @ np.r_[hinge, 1])[:3]
         placed = np.eye(4)
         placed[:3, 3] = -at
         self.g["nodes"].append({"name": "jaw", "translation": at.round(6).tolist()})
@@ -1292,11 +1956,13 @@ class Look:
     def eyes(self):
         for _, primitives, i, q, _ in self.primitives("low-poly"):
             m = self.mesh(q)
-            m.pos = m.pos + [0, 0, BACK + 0.3 * MM]
+            if "blind" in self.how:  # At -x is one's left, as they face -z.
+                m.tri = m.tri[m.pos[m.tri][:, :, 0].mean(1) * self.how["blind"] < 0]
+            m.pos = m.pos + [0, 0, BACK * self.scale + 0.3 * MM]
             colour = self.g["materials"][q["material"]]["pbrMetallicRoughness"]["baseColorTexture"]
             colour["index"] = self.w.image("textures/dead_eye.ktx2")
             primitives[i] = self.w.primitive(m, q["material"])
-        self.keep("dead_eye", "color", paint_eye(self.picture(WHO[self.who]["eyes"]), 5))
+        self.keep("dead_eye", "color", paint_eye(self.picture("brown_eye"), 5))
         for _, primitives, i, q, _ in self.primitives("eyebrow"):  # They go where the brow went.
             m = self.mesh(q)
             tree, moved = self.moved
@@ -1309,30 +1975,38 @@ class Look:
                 node.pop("mesh", None)
 
     def hair(self):
-        name = WHO[self.who]["hair"]
+        name = self.how["hair"]
         for material in self.g["materials"]:
             if material["name"].endswith(name):
                 material["pbrMetallicRoughness"].update(roughnessFactor=0.92)
-                material["pbrMetallicRoughness"]["baseColorTexture"]["index"] = self.w.image("textures/dead_hair.ktx2")
+                material["pbrMetallicRoughness"]["baseColorTexture"]["index"] = self.w.image(
+                    f"textures/dead_hair{self.mark}.ktx2"
+                )
                 material.pop("extras", None)  # No sheen: it is dry.
-        if not self.only:
-            self.keep("dead_hair", "color", paint_hair(self.picture(f"{name}_diffuse", "RGBA"), 51))
+        if not self.only or "head" in self.only:
+            self.keep(
+                "dead_hair",
+                "color",
+                paint_hair(
+                    self.picture(f"{name}_diffuse", "RGBA"), 51 + self.seed, self.how.get("bald", 0.0), self.how
+                ),
+            )
 
     def hands(self):
         """The hands, and the strips of ankles and chest that the clothes leave."""
         found = [
             (p, i, self.mesh(q), node["name"])
-            for node, p, i, q, _ in self.primitives(".body.")
-            if "body.head" not in node["name"]
+            for node, p, i, q, stuff in self.primitives(".body.")
+            if "body.head" not in node["name"] and stuff != "Stump"
         ]
         fore = [f for f in found if "forearm" in f[3]]
         for _, _, m, name in fore:
             w = m.weld()
-            thin = step(1.17, 1.10, m.pos[:, 1])
-            hollow = np.clip(fractal(m.pos, 13, 2, 77), -0.2, 1)
-            m.canon, m.old = m.pos.copy(), m.uv.copy()
+            m.canon, m.old = self.as_his(m.pos), m.uv.copy()
+            thin = step(1.17, 1.10, m.canon[:, 1])
+            hollow = np.clip(fractal(m.canon, 13, 2, 77), -0.2, 1)
             m.pos = m.pos - m.normals(w) * ((0.7 + 1.6 * hollow) * thin * MM)[:, None]
-            m.nrm = m.normals(w)
+            m.nrm = np.where(thin[:, None] > 0, m.normals(w), m.nrm)
             right = 0.5 if name.endswith("_r") else 0.0
             for wrist, (x, y, wide, high) in ((True, (0.01, 0.80, 0.48, 0.19)), (False, (0.01, 0.01, 0.48, 0.77))):
                 k = (m.old[:, 1] < 0.5) == wrist
@@ -1341,47 +2015,127 @@ class Look:
         start = np.cumsum([0] + [len(f[2].pos) for f in fore])
         all_ = {k: np.concatenate([getattr(f[2], k) for f in fore]) for k in ("uv", "canon", "pos", "old")}
         tri = np.concatenate([f[2].tri + s for f, s in zip(fore, start)])
-        maps, hit = raster(all_["uv"], tri, np.c_[all_["canon"], all_["pos"], all_["old"]], (self.size, self.size // 2))
+        maps, hit = self.texels(
+            "hands", all_["uv"], tri, np.c_[all_["canon"], all_["pos"], all_["old"]], (self.size, self.size // 2)
+        )
         at = maps[hit].astype(float)
-        base, soft = self.photograph(WHO[self.who]["skin"], at[:, 6:8], 7)
+        base, soft = self.photograph(self.how["skin"], at[:, 6:8], 7)
         box = all_["canon"].min(0), all_["canon"].max(0)
+        seed = 7 if "upperarm" in self.how.get("bare", ()) else 23  # As on the arm above.
         self.textures(
-            "hands", maps, hit, lambda i: paint_skin(at[i, :3], base[i], soft[i], np.full(len(i), 4), 23, box)
+            "hands",
+            maps,
+            hit,
+            lambda i: paint_skin(at[i, :3], base[i], soft[i], np.full(len(i), 4), seed, box, self.how),
         )
         skin = self.w.material(f"{self.who.capitalize()}.hands", "hands", {"shading": "skin", "scatter": 0.003})
+        bare = [f for f in found if any(part in f[3] for part in self.how.get("bare", ()))]
+        if bare:
+            self.skin(bare)
         for primitives, i, m, name in found:
+            if any(f[2] is m for f in bare):
+                continue
             if "forearm" not in name:
                 m.uv = np.tile(fore[0][2].uv[np.argmin(fore[0][2].old[:, 1])], (len(m.pos), 1))
             if "torso" in name:  # In the collar, where the neck has gone thin.
                 m.pos = m.pos + [0, 0, 0.012]
             primitives[i] = self.w.primitive(m, skin)
 
-    def clothes(self, part, texture, stem, how, seed, size):
-        found = []
-        for _, primitives, i, q, material in self.primitives(part):
-            m = self.mesh(q)
-            if material == "Stump":  # The caps on what a cut leaves: inside the cloth, not through it.
-                tuck(m)
-                flesh = self.g["materials"][q["material"]]["pbrMetallicRoughness"]
-                flesh.update(baseColorFactor=[0.115, 0.010, 0.009, 1], roughnessFactor=0.38)
-                primitives[i] = self.w.primitive(m, q["material"])
-            else:
-                found.append((primitives, i, m))
-        # One light over the pieces, so that where they would be cut does not show.
-        start = np.cumsum([0] + [len(f[2].pos) for f in found])
-        whole = Mesh(
-            *(np.concatenate([getattr(f[2], k) for f in found]) for k in ("pos", "nrm", "uv", "jt", "wt")),
-            np.concatenate([f[2].tri + s for f, s in zip(found, start)]),
+    def skin(self, found):
+        """What else is bare, each part in a box of its own."""
+        boxes = {
+            "upperarm_l": (0.0, 0.0, 0.5, 0.25),
+            "upperarm_r": (0.5, 0.0, 0.5, 0.25),
+            "torso": (0.0, 0.25, 1.0, 0.75),
+            "thigh_l": (0.0, 1.0, 0.25, 0.5),
+            "thigh_r": (0.25, 1.0, 0.25, 0.5),
+            "shin_l": (0.5, 1.0, 0.25, 0.5),
+            "shin_r": (0.75, 1.0, 0.25, 0.5),
+        }  # In the texture's widths.
+        legs = any("thigh" in name for _, _, _, name in found)
+        size = np.array([self.size, self.size]) if legs else np.array([self.size, self.size // 2])
+        for _, _, m, name in found:
+            box = np.array(next(b for part, b in boxes.items() if part in name)) * [1, 0.5, 1, 0.5]
+            m.old = m.uv.copy()
+            lo, hi = m.uv.min(0), m.uv.max(0)
+            box = box * [1, size[0] / size[1], 1, size[0] / size[1]]
+            m.uv = box[:2] + 0.006 + (m.uv - lo) / (hi - lo) * (box[2:] - 0.012)
+        pos, nrm, uv, old = (np.concatenate([getattr(f[2], k) for f in found]) for k in ("pos", "nrm", "uv", "old"))
+        tri = np.concatenate([f[2].tri + s for f, s in zip(found, np.cumsum([0] + [len(f[2].pos) for f in found]))])
+        canon = self.as_his(pos)
+        maps, hit = self.texels("skin", uv, tri, np.c_[canon, pos, old], tuple(size))
+        at = maps[hit].astype(float)
+        base, soft = self.photograph(self.how["skin"], at[:, 6:8], 7)
+        box = canon.min(0), canon.max(0)
+        self.textures(
+            "skin", maps, hit, lambda i: paint_skin(at[i, :3], base[i], soft[i], np.full(len(i), 5), 7, box, self.how)
         )
-        smooth = whole.normals(whole.weld())
-        for (_, _, m), at in zip(found, start):
-            m.nrm = smooth[at : at + len(m.pos)]
+        made = self.w.material(f"{self.who.capitalize()}.skin", "skin", {"shading": "skin", "scatter": 0.003})
+        for primitives, i, m, _ in found:
+            primitives[i] = self.w.primitive(m, made)
+
+    def caps(self):
+        """The caps on what a cut leaves: nodes of their own, "<mesh>.<part>|<the part beyond the cut>", which the game
+        shows once that part is off."""
+        g, found = self.g, []
+        for node, primitives, _, q, material in list(self.primitives(".")):
+            if material != "Stump":
+                continue
+            m = self.mesh(q)
+            for cap in tuck(m):
+                tri = m.tri[np.isin(m.tri[:, 0], cap)]
+                used, new = np.unique(tri, return_inverse=True)
+                one = Mesh(*(getattr(m, k)[used] for k in ("pos", "nrm", "uv", "jt", "wt")), new.reshape(-1, 3))
+                found.append((node, q["material"], one, one.pos.mean(0)))
+            primitives[:] = [other for other in primitives if other is not q]
+        flesh = {"baseColorFactor": [0.115, 0.010, 0.009, 1], "metallicFactor": 0, "roughnessFactor": 0.38}
+        for node, material, m, middle in found:
+            g["materials"][material]["pbrMetallicRoughness"].update(flesh)
+            kind, part = node["name"].rsplit(".", 1)
+            others = [
+                (np.linalg.norm(at - middle), other["name"].rsplit(".", 1)[1])
+                for other, _, _, at in found
+                if other is not node and other["name"].rsplit(".", 1)[0] == kind
+            ]
+            if not others or min(others)[0] > 0.01:
+                continue  # It closes nothing that is ever cut.
+            g["meshes"].append(
+                {"name": f"{kind}.{part}|{min(others)[1]}", "primitives": [self.w.primitive(m, material)]}
+            )
+            made = {k: v for k, v in node.items() if k != "children"}
+            made.update(name=g["meshes"][-1]["name"], mesh=len(g["meshes"]) - 1)
+            g["nodes"].append(made)
+            beside = [n["children"] for n in g["nodes"] if g["nodes"].index(node) in n.get("children", [])]
+            (beside + [scene["nodes"] for scene in g["scenes"]])[0].append(len(g["nodes"]) - 1)
+
+    def clothes(self, part, texture, stem, how, seed, size):
+        found = [(p, i, self.mesh(q)) for _, p, i, q, material in self.primitives(part) if material != "Stump"]
+        # Finer at the joints, which bend as the body's do; and one light over the pieces, so that where they would be
+        # cut does not show.
+        whole, whose = self.one_mesh([f[2] for f in found])
+        whole.nrm = whole.normals(whole.weld())
+        limbs = self.limbs
+        scale = limbs[0][1].scale
+        for longest in (15.0, 10.0):
+            away = np.min(
+                [np.linalg.norm(whole.pos - x, axis=1) for _, l, _, _ in limbs for x in (l.hinge, l.upper)], 0
+            )
+            long = lambda a, b: np.linalg.norm(whole.pos[a] - whole.pos[b], axis=1) > longest * MM * scale
+            whole, _ = subdivide(whole, {}, lambda a, b: long(a, b) & (np.minimum(away[a], away[b]) < 0.10 * scale))
+            whose = whose[whole.whose]
+            whole.nrm = whole.normals(whole.weld())
+        self.bend(whole, loose=True)
+        found = [(p, i, m) for (p, i, _), m in zip(found, self.pieces(whole, whose, len(found)))]
+        start = np.cumsum([0] + [len(f[2].pos) for f in found])
         pos, nrm, uv = (np.concatenate([getattr(f[2], k) for f in found]) for k in ("pos", "nrm", "uv"))
         tri = np.concatenate([f[2].tri + s for f, s in zip(found, start)])
-        maps, hit = raster(uv, tri, np.c_[pos, pos, uv, nrm], (size, size))
+        maps, hit = self.texels(stem, uv, tri, np.c_[self.as_his(pos), pos, uv, nrm], (size, size))
         at = maps[hit].astype(float)
         base, soft = self.photograph(texture, at[:, 6:8], 5)
-        self.textures(stem, maps, hit, lambda i: how(at[i, :3], base[i], soft[i], at[i, 8:11], seed))
+        folds = texture.replace("_diffuse", "_normal")
+        folds = self.picture(folds) if any(folds in image["uri"] for image in self.g["images"]) else None
+        paint = lambda i: how(at[i, :3], base[i], soft[i], at[i, 8:11], seed + self.seed, self.how)
+        self.textures(stem, maps, hit, paint, folds)
         new = self.w.material(f"{self.who.capitalize()}.{stem}", stem)
         for primitives, i, m in found:
             primitives[i] = self.w.primitive(m, new)
@@ -1392,11 +2146,42 @@ class Look:
             return
         for done in self.encoding:
             done.result()
-        used = {Path(image["uri"]).name for image in self.g["images"]}
+        used = set()
+        for model in (ROOT / self.folder).glob("*.gltf"):  # All the looks'.
+            used |= {Path(image["uri"]).name for image in json.loads(model.read_text(encoding="utf-8"))["images"]}
         assert self.made <= used, self.made - used
+        if self.mark:  # The body falls the same way.
+            falls = ROOT / self.folder / f"{self.one}.ragdoll.json"
+            falls.with_name(f"{self.who}.ragdoll.json").write_bytes(falls.read_bytes())
         for texture in (ROOT / self.folder / "textures").glob("*.ktx2"):
             if texture.name not in used:
                 texture.unlink()
+
+
+def third(one):
+    """From the first look and the second as they stand, after make_dead_clips.py: a model alone, no texture."""
+    folder = ROOT / CHARACTERS / one
+    text = (folder / f"{one}_b.gltf").read_text(encoding="utf-8")
+    g, (dye, hairless) = json.loads(text), THIRD[one]
+    hair = WHO[one]["hair"]
+    for material in g["materials"]:
+        pbr = material["pbrMetallicRoughness"]
+        if material["name"].endswith(".cloth"):
+            pbr["baseColorFactor"] = [*dye, 1]
+    for image in g["images"]:
+        if Path(image["uri"]).name.startswith(("cloth_", "dead_hair")):
+            image["uri"] = image["uri"].replace("_b.ktx2", ".ktx2").replace("cloth_b_", "cloth_")
+    bald = {
+        i
+        for i, mesh in enumerate(g["meshes"])
+        if any(g["materials"][q["material"]]["name"].endswith(hair) for q in mesh["primitives"])
+    }
+    for node in g["nodes"]:
+        if hairless and node.get("mesh") in bald:
+            node.pop("mesh")
+    path = folder / f"{one}_c.gltf"
+    path.write_text(json.dumps(g, indent=1, ensure_ascii=False) + text[len(text.rstrip()) :], encoding="utf-8")
+    path.with_name(f"{one}_c.ragdoll.json").write_bytes((folder / f"{one}.ragdoll.json").read_bytes())
 
 
 def main():
@@ -1407,7 +2192,12 @@ def main():
     parser.add_argument("--tool", type=Path, default=tool, help="the texture tool")
     parser.add_argument("--only", choices=("head", "hands", "clothes"), help="with --draft, paints this alone")
     parser.add_argument("--draft", type=Path, help="writes the model and PNG textures in this folder, to look at")
+    parser.add_argument("--third", action="store_true", help="after make_dead_clips.py: makes the third looks alone")
     given = parser.parse_args()
+    if given.third:
+        for one in THIRD:
+            third(one)
+        return 0
     for who in given.who:
         began = time.time()
         with tempfile.TemporaryDirectory() as scratch:
@@ -1416,9 +2206,10 @@ def main():
             look.eyes()
             look.hair()
             look.hands()
-            cloth = WHO[who]["cloth"]
-            look.clothes(cloth, f"{cloth}_diffuse", "cloth", paint_cloth, 31, given.size)
-            look.clothes("shoes", "shoes06_diffuse", "shoes", paint_mud, 41, given.size // 2)
+            look.caps()
+            cloth, shoes = WHO[who]["cloth"], WHO[who]["shoes"]
+            look.clothes(cloth, f"{cloth}_diffuse", "cloth", paint_cloth, 31, given.size // (2 if look.mark else 1))
+            look.clothes(shoes, f"{shoes}_diffuse", "shoes", paint_mud, 41, given.size // 2)
             look.finish()
         print(f"{who}: {head} triangles in the head and {teeth} in the mouth, in {time.time() - began:.0f} s")
     return 0

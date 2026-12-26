@@ -25705,7 +25705,7 @@
           1.0
         ]
       },
-      "model": "Characters/cook/cook.gltf",
+      "model": "Characters/cook/cook_b.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -25731,7 +25731,7 @@
           -0.7071068
         ]
       },
-      "model": "Characters/groundskeeper/groundskeeper.gltf",
+      "model": "Characters/groundskeeper/groundskeeper_b.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -25757,7 +25757,7 @@
           0.0
         ]
       },
-      "model": "Characters/butler/butler.gltf",
+      "model": "Characters/butler/butler_b.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -25783,7 +25783,7 @@
           0.7071068
         ]
       },
-      "model": "Characters/maid/maid.gltf",
+      "model": "Characters/maid/maid_b.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -25809,7 +25809,7 @@
           1.0
         ]
       },
-      "model": "Characters/guest/guest.gltf",
+      "model": "Characters/guest/guest_b.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -25835,7 +25835,7 @@
           0.9238795
         ]
       },
-      "model": "Characters/nurse/nurse.gltf",
+      "model": "Characters/nurse/nurse_b.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -25861,7 +25861,7 @@
           -0.8660254
         ]
       },
-      "model": "Characters/cook/cook.gltf",
+      "model": "Characters/cook/cook_c.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -26027,7 +26027,7 @@
           -0.7071068
         ]
       },
-      "model": "Characters/butler/butler.gltf",
+      "model": "Characters/butler/butler_c.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -26053,7 +26053,7 @@
           1.0
         ]
       },
-      "model": "Characters/guest/guest.gltf",
+      "model": "Characters/guest/guest_c.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -26079,7 +26079,7 @@
           1.0
         ]
       },
-      "model": "Characters/nurse/nurse.gltf",
+      "model": "Characters/nurse/nurse_c.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -26105,7 +26105,7 @@
           0.0
         ]
       },
-      "model": "Characters/maid/maid.gltf",
+      "model": "Characters/maid/maid_c.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -26237,7 +26237,7 @@
           0.7071068
         ]
       },
-      "model": "Characters/groundskeeper/groundskeeper.gltf",
+      "model": "Characters/groundskeeper/groundskeeper_c.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",
@@ -26784,7 +26784,7 @@
           0.0
         ]
       },
-      "model": "Characters/maid/maid.gltf",
+      "model": "Characters/maid/maid_b.gltf",
       "game": {
         "kind": "zombie",
         "health": "50",

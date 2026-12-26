@@ -1614,6 +1614,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
             }
         } else if (tags.kind == "mannequin" && placed != nullptr) {
             // A character that loops one clip where it stands (ADR-0143): its root's travel is kept in place.
+            HideCutEnds(world, placed->root);
             if (auto* animator = world.TryGet<animation::Animator>(placed->root)) {
                 if (const std::string_view root = tags.Value("root_motion"); !root.empty()) {
                     animator->SetRootMotion(root);

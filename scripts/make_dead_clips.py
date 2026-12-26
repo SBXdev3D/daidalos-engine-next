@@ -21,6 +21,7 @@ import numpy as np
 
 CHARACTERS = Path(__file__).resolve().parent.parent / "assets" / "Manor" / "Characters"
 WHO = ("butler", "cook", "groundskeeper", "guest", "maid", "nurse")
+WHO += tuple(f"{one}_b" for one in WHO)  # The second looks; make_dead_look.py --third makes the third from them.
 MARK = "make_dead_clips.py"
 RATE = 20  # Keys a second.
 SETTLES = 0.45  # Seconds at a clip's end over which it goes to the first pose of the clip that follows.
@@ -741,7 +742,7 @@ def main():
     check = "--check" in sys.argv
     lacking = 0
     for who in names:
-        body = Body(CHARACTERS / who / f"{who}.gltf")
+        body = Body(CHARACTERS / who.removesuffix("_b") / f"{who}.gltf")
         if check:
             for name in CLIPS:
                 if body.clip(name) is None:

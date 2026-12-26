@@ -6,6 +6,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -72,6 +73,22 @@ inline constexpr std::size_t kBodyParts = 9;
 
 /// The part and those hanging from it, which come off with it: an upper arm takes its forearm.
 [[nodiscard]] std::vector<BodyPart> PartsFrom(BodyPart part);
+
+/// The flesh that closes a part where another came off it (ADR-0227): a mesh of its own, "<mesh>.<part>|<beyond>",
+/// where one of the two may be the torso (none).
+struct CutEnd {
+    std::optional<BodyPart> part;
+    std::optional<BodyPart> beyond;
+
+    [[nodiscard]] bool operator==(const CutEnd&) const = default;
+};
+
+/// The cut end a mesh's name says, or none: a part's own mesh, or a name that is not a part's.
+[[nodiscard]] std::optional<CutEnd> CutEndOf(std::string_view mesh);
+
+/// Whether a cut end shows, on something that has these parts and no others: its part is there, and what was beyond
+/// it is not. On a whole body the two hide it between them, and at a bent joint it would come through the skin.
+[[nodiscard]] bool ShowsCutEnd(const CutEnd& end, bool torso, const std::array<bool, kBodyParts>& there);
 
 /// The damage, of what its shots dealt, that takes a part off: a few handgun shots for a forearm, more for a thigh,
 /// two head shots for the head.

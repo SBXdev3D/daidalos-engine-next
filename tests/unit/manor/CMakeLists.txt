@@ -4,7 +4,7 @@
 # person (ADR-0177): the head's motion and the weapon's, as numbers. And its controls (ADR-0180): the gamepad's buttons
 # for the inventory and the map. And its electric light (ADR-0183): the switches and the lights its level holds. And its
 # progression (ADR-0208): every room needed on the way to the master. And its loose boards (ADR-0213). And the feet of
-# its dead (ADR-0214), on their own models.
+# its dead (ADR-0214), on their own models. And how its dead look (ADR-0227): no two alike near each other.
 dai_add_test(NAME daidalos_manor_tests
     SOURCES
         BalanceTests.cpp
@@ -15,6 +15,7 @@ dai_add_test(NAME daidalos_manor_tests
         House.cpp
         House.hpp
         LightsTests.cpp
+        LooksTests.cpp
         ProgressionTests.cpp
         SavesTests.cpp
         StoryTests.cpp
