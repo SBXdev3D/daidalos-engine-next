@@ -21,9 +21,15 @@ namespace daidalos::animation {
 namespace {
 
 constexpr glm::vec3 kUp{0.0f, 1.0f, 0.0f};
-// How finely a walk is looked at, and what a foot that stands does at most: a share of the walk's speed over the
-// ground, and meters over its lowest. The dead drag their feet a little even as they stand on them.
-constexpr int kLooks = 96;
+// How finely a walk is looked at, by the second and at the least, and what a foot that stands does at most: a share of
+// the walk's speed over the ground, and meters over its lowest. The dead drag their feet a little even as they stand on
+// them.
+constexpr float kLooksPerSecond = 70.0f;
+constexpr std::size_t kLeastLooks = 96;
+// A foot that slips for less than this many seconds still stands, and one that stands for less than this share of its
+// longest time does not.
+constexpr float kSlip = 0.1f;
+constexpr float kShortStand = 0.4f;
 constexpr float kDrag = 0.4f;
 constexpr float kOffGround = 0.035f;
 // A clip is played this much slower or faster at most; the stride does the rest.
@@ -157,47 +163,97 @@ std::optional<std::uint32_t> Named(const ClipSet& clips, const std::string& name
 
 /// A foot's place at each look of a walk that plays where it stands: along its way, and over the ground.
 struct Track {
-    std::array<float, kLooks> along{};
-    std::array<float, kLooks> height{};
+    std::vector<float> along;
+    std::vector<float> height;
 };
 
-/// The longest stretch of the cycle in which the foot stands.
-Contact ContactOf(const Track& track, float speed, float duration) {
+float Wrapped(float phase) {
+    return phase - std::floor(phase);
+}
+
+/// The stretches of the cycle in which the foot stands.
+Steps StepsOf(const Track& track, float speed, float duration) {
+    const std::size_t looks = track.along.size();
     const float lowest = *std::ranges::min_element(track.height);
-    const float seconds = duration / static_cast<float>(kLooks);
-    std::array<bool, kLooks> down{};
-    for (std::size_t look = 0; look < kLooks; ++look) {
-        const std::size_t before = (look + kLooks - 1) % kLooks;
-        const std::size_t after = (look + 1) % kLooks;
+    const float seconds = duration / static_cast<float>(looks);
+    std::vector<bool> down(looks);
+    for (std::size_t look = 0; look < looks; ++look) {
+        const std::size_t before = (look + looks - 1) % looks;
+        const std::size_t after = (look + 1) % looks;
         // Standing, it goes back under the body as fast as the body goes on.
         const float over = ((track.along[after] - track.along[before]) / (2.0f * seconds)) + speed;
         down[look] = std::abs(over) < speed * kDrag && track.height[look] < lowest + kOffGround;
     }
-    std::size_t best = 0;
-    std::size_t length = 0;
-    for (std::size_t from = 0; from < kLooks; ++from) {
-        std::size_t run = 0;
-        while (run < kLooks && down[(from + run) % kLooks]) {
-            ++run;
+    struct Run {
+        std::size_t from = 0;
+        std::size_t length = 0;
+    };
+    std::vector<Run> runs;
+    const std::size_t slip = static_cast<std::size_t>(kSlip / seconds);
+    // From a time in the air, so that none is cut in two by the cycle's end.
+    std::size_t first = 0;
+    std::size_t up = 0;
+    for (std::size_t look = 0; look < 2 * looks && up <= slip; ++look) {
+        up = down[look % looks] ? 0 : up + 1;
+        first = look % looks;
+    }
+    for (std::size_t step = 0; step < looks; ++step) {
+        const std::size_t look = first + step;
+        if (!down[look % looks]) {
+            continue;
         }
-        if (run > length) {
-            best = from;
-            length = run;
+        if (!runs.empty() && look - (runs.back().from + runs.back().length) <= slip) {
+            runs.back().length = look + 1 - runs.back().from;
+        } else {
+            runs.push_back({.from = look, .length = 1});
         }
     }
-    Contact contact;
-    contact.down = static_cast<float>(best) / static_cast<float>(kLooks);
-    contact.up = static_cast<float>(best + length) / static_cast<float>(kLooks);
-    contact.landing = track.along[best];
-    contact.middle = track.along[(best + (length / 2)) % kLooks];
-    return contact;
+    std::size_t longest = 0;
+    for (const Run& run : runs) {
+        longest = std::max(longest, run.length);
+    }
+    Steps steps;
+    for (const Run& run : runs) {
+        if (static_cast<float>(run.length) < static_cast<float>(longest) * kShortStand) {
+            continue;
+        }
+        const float from = static_cast<float>(run.from % looks) / static_cast<float>(looks);
+        steps.stands.push_back({.down = from,
+                                .up = from + (static_cast<float>(run.length) / static_cast<float>(looks)),
+                                .middle = track.along[(run.from + (run.length / 2)) % looks],
+                                .landing = track.along[run.from % looks]});
+    }
+    std::ranges::sort(steps.stands, {}, &Contact::down);
+    return steps;
 }
 
 } // namespace
 
 bool Contact::Holds(float phase) const {
-    const float since = phase - down;
-    return since - std::floor(since) < up - down;
+    return Wrapped(phase - down) < up - down;
+}
+
+bool Steps::Holds(float phase) const {
+    return std::ranges::any_of(stands, [&](const Contact& contact) { return contact.Holds(phase); });
+}
+
+const Contact& Steps::Next(float phase) const {
+    return *std::ranges::min_element(stands, {}, [&](const Contact& contact) {
+        const float ahead = Wrapped(contact.down - phase);
+        return ahead > 0.0f ? ahead : 1.0f;
+    });
+}
+
+float Steps::Middle(float phase) const {
+    const Contact& last =
+        *std::ranges::min_element(stands, {}, [&](const Contact& contact) { return Wrapped(phase - contact.down); });
+    if (last.Holds(phase)) {
+        return last.middle;
+    }
+    const Contact& next = Next(phase);
+    const float left = Wrapped(phase - last.up);
+    const float ahead = Wrapped(next.down - phase);
+    return glm::mix(last.middle, next.middle, Smooth(left / std::max(left + ahead, 1e-4f)));
 }
 
 Pacing PaceAt(float speed, float clipSpeed) {
@@ -225,7 +281,6 @@ std::optional<Footwork> Footwork::Make(const ClipSet& clips, std::uint32_t root,
     Footwork work;
     work.m_root = root;
     work.m_pelvis = *pelvis;
-    work.m_walkClip = options.walk;
     work.m_stands = options.stands;
     work.m_mostLean = options.lean;
     for (std::size_t side = 0; side < 2; ++side) {
@@ -242,7 +297,20 @@ std::optional<Footwork> Footwork::Make(const ClipSet& clips, std::uint32_t root,
     if (!walk) {
         return work;
     }
-    const Clip& clip = clips.clips[*walk];
+    const std::optional<Walk> motion = work.WalkOf(clips, clips.clips[*walk]);
+    if (!motion) {
+        return std::nullopt;
+    }
+    work.m_walks = {{.clip = options.walk, .motion = *motion}};
+    if (const std::optional<std::size_t> hurry = options.hurry.empty() ? std::nullopt : clips.Find(options.hurry)) {
+        if (std::optional<Walk> faster = work.WalkOf(clips, clips.clips[*hurry])) {
+            work.m_walks.push_back({.clip = options.hurry, .motion = std::move(*faster)});
+        }
+    }
+    return work;
+}
+
+std::optional<Walk> Footwork::WalkOf(const ClipSet& clips, const Clip& clip) const {
     std::vector<math::Transform> pose(clips.restPose);
     std::vector<glm::mat4> model(pose.size());
     const auto poseAt = [&](float time) {
@@ -251,53 +319,71 @@ std::optional<Footwork> Footwork::Make(const ClipSet& clips, std::uint32_t root,
         ModelSpace(pose, clips.parents, model);
     };
     poseAt(0.0f);
-    const glm::vec3 from = PositionOf(model[root]);
+    const glm::vec3 from = PositionOf(model[m_root]);
     poseAt(clip.duration);
-    const glm::vec3 travel = Flat(PositionOf(model[root]) - from);
+    const glm::vec3 travel = Flat(PositionOf(model[m_root]) - from);
     if (clip.duration <= 0.0f || glm::length(travel) < 0.01f) {
         return std::nullopt;
     }
-    work.m_walk.duration = clip.duration;
-    work.m_walk.speed = glm::length(travel) / clip.duration;
-    work.m_walk.forward = glm::normalize(travel);
+    Walk walk;
+    walk.duration = clip.duration;
+    walk.speed = glm::length(travel) / clip.duration;
+    walk.forward = glm::normalize(travel);
 
+    const std::size_t looks =
+        std::max(kLeastLooks, static_cast<std::size_t>(std::lround(clip.duration * kLooksPerSecond)));
     std::array<Track, 2> tracks;
-    for (std::size_t look = 0; look < kLooks; ++look) {
-        poseAt(clip.duration * static_cast<float>(look) / static_cast<float>(kLooks));
+    for (std::size_t look = 0; look < looks; ++look) {
+        poseAt(clip.duration * static_cast<float>(look) / static_cast<float>(looks));
         for (std::size_t side = 0; side < 2; ++side) {
-            const glm::vec3 ball = PositionOf(model[work.m_legs[side].ball]);
-            tracks[side].along[look] = glm::dot(ball - PositionOf(model[root]), work.m_walk.forward);
-            tracks[side].height[look] = ball.y;
+            const glm::vec3 ball = PositionOf(model[m_legs[side].ball]);
+            tracks[side].along.push_back(glm::dot(ball - PositionOf(model[m_root]), walk.forward));
+            tracks[side].height.push_back(ball.y);
         }
     }
     for (std::size_t side = 0; side < 2; ++side) {
-        work.m_walk.feet[side] = ContactOf(tracks[side], work.m_walk.speed, clip.duration);
-        const Contact& contact = work.m_walk.feet[side];
+        walk.feet[side] = StepsOf(tracks[side], walk.speed, clip.duration);
+        float stands = 0.0f;
+        for (const Contact& contact : walk.feet[side].stands) {
+            stands += contact.up - contact.down;
+        }
         // A foot that never stands, or always, is no walk's.
-        if (contact.up - contact.down < 0.1f || contact.up - contact.down > 0.95f) {
+        if (stands < 0.1f || stands > 0.95f) {
             return std::nullopt;
         }
     }
     // Walking, a foot is not lifted before the other is down, however much it drags by then.
     for (std::size_t side = 0; side < 2; ++side) {
-        Contact& contact = work.m_walk.feet[side];
-        const Contact& other = work.m_walk.feet[1 - side];
-        if (!other.Holds(contact.up)) {
-            const float gap = other.down - contact.up;
-            contact.up += gap - std::floor(gap);
+        const Steps& other = walk.feet[1 - side];
+        for (Contact& contact : walk.feet[side].stands) {
+            if (!other.Holds(contact.up)) {
+                contact.up += Wrapped(other.Next(contact.up).down - contact.up);
+            }
         }
     }
-    return work;
+    return walk;
 }
 
 Footwork::Gait Footwork::GaitOf(const Clip* clip) const {
-    if (clip == nullptr || m_walk.speed <= 0.0f) {
+    if (clip == nullptr || TheWalk().speed <= 0.0f) {
         return Gait::Free;
     }
-    if (clip->name == m_walkClip) {
+    if (std::ranges::find(m_walks, clip->name, &NamedWalk::clip) != m_walks.end()) {
         return Gait::Walking;
     }
     return std::ranges::find(m_stands, clip->name) != m_stands.end() ? Gait::Standing : Gait::Free;
+}
+
+void Footwork::Plays(const Clip* clip) {
+    const auto found = clip != nullptr ? std::ranges::find(m_walks, clip->name, &NamedWalk::clip) : m_walks.end();
+    if (found == m_walks.end()) {
+        return;
+    }
+    const auto which = static_cast<std::size_t>(found - m_walks.begin());
+    if (std::exchange(m_which, which) != which && m_gait == Gait::Walking) {
+        m_changed = true;
+        m_setsOff = true;
+    }
 }
 
 void Footwork::SetCarried(const glm::vec3& carried) {
@@ -321,7 +407,7 @@ void Footwork::SetCarried(const glm::vec3& carried) {
 }
 
 void Footwork::Follow(const glm::mat4& modelToWorld, float delta, Gait gait) {
-    const glm::vec3 way = glm::vec3(modelToWorld * glm::vec4(m_walk.forward, 0.0f));
+    const glm::vec3 way = glm::vec3(modelToWorld * glm::vec4(TheWalk().forward, 0.0f));
     const float yaw = std::atan2(-way.x, -way.z);
     const glm::vec3 moved = Flat(PositionOf(modelToWorld) - PositionOf(m_place));
     const bool elsewhere = !m_placed || glm::length(moved) > kLeap;
@@ -356,7 +442,7 @@ void Footwork::Follow(const glm::mat4& modelToWorld, float delta, Gait gait) {
     }
     m_standing = gait == Gait::Standing && m_gait == Gait::Standing ? m_standing + delta : 0.0f;
     m_gait = gait;
-    m_pacing = PaceAt(m_speed, m_walk.speed);
+    m_pacing = PaceAt(m_speed, TheWalk().speed);
     // On stairs, shorter steps and more of them.
     const float shorter = glm::mix(1.0f, kStairsStride, glm::smoothstep(kFlat, kSteep, m_slope));
     m_pacing.stride *= shorter;
@@ -364,13 +450,25 @@ void Footwork::Follow(const glm::mat4& modelToWorld, float delta, Gait gait) {
 }
 
 std::optional<float> Footwork::TakeStart() {
-    if (!std::exchange(m_setsOff, false) || m_weight <= 0.0f || !m_feet[0].planted || !m_feet[1].planted) {
+    if (!std::exchange(m_setsOff, false) || m_weight <= 0.0f) {
         return std::nullopt;
+    }
+    for (std::size_t side = 0; side < 2; ++side) {
+        const Foot& foot = m_feet[side];
+        if (foot.planted) {
+            continue;
+        }
+        if (!m_changed) {
+            return std::nullopt;
+        }
+        // As far through its step as it is.
+        const float up = Wrapped(TheWalk().feet[side].stands.front().up);
+        const float air = Wrapped(TheWalk().feet[side].Next(up).down - up);
+        return Wrapped(up + (air * std::clamp(foot.elapsed / foot.seconds, 0.0f, 0.95f)));
     }
     const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
     const std::size_t behind = glm::dot(m_feet[0].place - m_feet[1].place, way) < 0.0f ? 0 : 1;
-    const float up = m_walk.feet[behind].up;
-    return up - std::floor(up);
+    return Wrapped(TheWalk().feet[behind].stands.front().up);
 }
 
 void Footwork::Lift(Foot& foot, const glm::vec3& wanted, float seconds, float height) const {
@@ -386,13 +484,14 @@ void Footwork::Lift(Foot& foot, const glm::vec3& wanted, float seconds, float he
 }
 
 void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
-    const bool changed = std::exchange(m_stepped, m_gait) != m_gait;
+    const bool walks = std::exchange(m_changed, false);
+    const bool changed = std::exchange(m_stepped, m_gait) != m_gait || walks;
     const auto away = [&](std::size_t side) { return glm::length(Flat(m_feet[side].place - wanted[side])); };
     const auto twist = [&](std::size_t side) { return std::abs(Turned(m_feet[side].yaw - m_yaw)); };
     // Seconds until the walk has a foot down again, at the rate it plays.
     const auto untilDown = [&](std::size_t side) {
-        const float next = m_walk.feet[side].down - phase;
-        return (next - std::floor(next)) * m_walk.duration / std::max(m_pacing.rate, 0.1f);
+        return Wrapped(TheWalk().feet[side].Next(phase).down - phase) * TheWalk().duration /
+               std::max(m_pacing.rate, 0.1f);
     };
     for (std::size_t side = 0; side < 2; ++side) {
         Foot& foot = m_feet[side];
@@ -402,7 +501,7 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
         }
         if (!foot.planted) {
             foot.elapsed += m_delta;
-            if (m_gait == Gait::Walking && !m_walk.feet[side].Holds(phase)) {
+            if (m_gait == Gait::Walking && !TheWalk().feet[side].Holds(phase)) {
                 // The rate has changed since it was lifted, as at the end of a flight of stairs.
                 foot.seconds = std::max(foot.elapsed + untilDown(side), kShortestStep);
             }
@@ -425,8 +524,7 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
         if (m_gait != Gait::Walking) {
             continue;
         }
-        const Contact& contact = m_walk.feet[side];
-        if (!contact.Holds(phase)) {
+        if (!TheWalk().feet[side].Holds(phase)) {
             Lift(foot, wanted[side], std::max(untilDown(side), kShortestStep), 0.0f);
         } else if (away(side) > kMostBehind || twist(side) > kMostTwist) {
             Lift(foot, wanted[side], kCatchUp, kStepHeight);
@@ -576,18 +674,22 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
     const glm::vec3 middle = PositionOf(model[m_root]);
     const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
     const float stride = m_gait == Gait::Walking ? m_pacing.stride : 1.0f;
+    const auto middleOf = [&](std::size_t side) {
+        return TheWalk().feet[side].stands.empty() ? 0.0f : TheWalk().feet[side].Middle(phase);
+    };
     for (std::size_t side = 0; side < 2; ++side) {
         const Leg& leg = m_legs[side];
         balls[side] = PositionOf(model[leg.ball]);
         ankles[side] = PositionOf(model[leg.foot]);
         turns[side] = RotationOf(model[leg.foot]);
-        const float along = glm::dot(balls[side] - middle, m_walk.forward);
-        const glm::vec3 there = balls[side] + (m_walk.forward * (along - m_walk.feet[side].middle) * (stride - 1.0f));
+        const float along = glm::dot(balls[side] - middle, TheWalk().forward);
+        const glm::vec3 there = balls[side] + (TheWalk().forward * (along - middleOf(side)) * (stride - 1.0f));
         wanted[side] = glm::vec3(m_place * glm::vec4(there, 1.0f));
         landings[side] = wanted[side];
         if (m_gait == Gait::Walking) {
             const float left = std::max(m_feet[side].seconds - m_feet[side].elapsed, 0.0f);
-            const float ahead = (m_walk.feet[side].landing - along) * stride * std::min(left / kAimFrom, 1.0f);
+            const float ahead =
+                (TheWalk().feet[side].Next(phase).landing - along) * stride * std::min(left / kAimFrom, 1.0f);
             landings[side] += way * (ahead + (m_speed * left));
         }
     }
@@ -656,8 +758,8 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
         raise(m_root, (m_base - m_place[3].y) * m_groundWeight / glm::length(glm::vec3(m_place[1])));
     }
     if (std::abs(m_lean) > 1e-4f || std::abs(m_climb) > 1e-4f) {
-        turnInModel(m_root, glm::angleAxis(-m_lean * m_weight, m_walk.forward) *
-                                glm::angleAxis(m_climb * m_weight, glm::cross(kUp, m_walk.forward)));
+        turnInModel(m_root, glm::angleAxis(-m_lean * m_weight, TheWalk().forward) *
+                                glm::angleAxis(m_climb * m_weight, glm::cross(kUp, TheWalk().forward)));
     }
     ModelSpace(pose, parents, model);
     std::array<float, 2> reaches{};
@@ -675,7 +777,7 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
     };
     // The heel of a foot behind rises first, as it does before a step.
     for (std::size_t side = 0; side < 2; ++side) {
-        if (glm::dot(grounds[side] - hips[side], m_walk.forward) < 0.0f) {
+        if (glm::dot(grounds[side] - hips[side], TheWalk().forward) < 0.0f) {
             roll(side, kHeelFirst);
         }
     }
@@ -700,7 +802,7 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
     }
     for (std::size_t side = 0; side < 2; ++side) {
         const Leg& leg = m_legs[side];
-        const glm::vec3 pole = PositionOf(model[leg.calf]) + (m_walk.forward * 0.5f);
+        const glm::vec3 pole = PositionOf(model[leg.calf]) + (TheWalk().forward * 0.5f);
         SolveTwoBone(pose, parents, leg.thigh, leg.calf, leg.foot, targets[side], pole, 1.0f);
         moved[leg.thigh] = 1;
         moved[leg.calf] = 1;

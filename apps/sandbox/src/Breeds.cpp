@@ -38,6 +38,7 @@ constexpr Breed kCrawler{
 
 constexpr Breed kDead{
     .walkSpeed = 1.3f,
+    .strollSpeed = 0.6f,
     // The hazmat zombie's walk clip: 1.4 m in 1.333 s, a little more with its stride.
     .walkClipSpeed = 1.4f / 1.333f * 1.1f,
     .reach = 4.0f * kLegacyUnit,

@@ -34,13 +34,15 @@ namespace {
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr float kCycle = 1.2f;
 constexpr float kStride = 1.2f; // Meters a cycle.
+constexpr float kFarther = 0.08f;
 constexpr float kPi = 3.14159265f;
 
 enum Node : std::uint32_t { Root, Pelvis, ThighL, CalfL, FootL, BallL, ThighR, CalfR, FootR, BallR, Count };
 
 /// A pair of legs 0.9 m long that walk a meter a second along -Z, their feet on the ground for 60% of the cycle; and
-/// that stand.
-std::shared_ptr<const animation::ClipSet> Walker() {
+/// that stand. With more than one stride to the walk's clip, every other one comes down farther ahead.
+std::shared_ptr<const animation::ClipSet> Walker(int strides = 1) {
+    const float whole = kCycle * static_cast<float>(strides);
     std::vector<math::Transform> rest(Count);
     std::vector<std::int32_t> parents{kNoParent, Root, Pelvis, ThighL, CalfL, FootL, Pelvis, ThighR, CalfR, FootR};
     std::vector<std::string> names{"Root",   "pelvis",  "thigh_l", "calf_l", "foot_l",
@@ -54,27 +56,31 @@ std::shared_ptr<const animation::ClipSet> Walker() {
     }
     AnimationData walk{.name = "walk"};
     AnimationChannel travel{.node = Root, .path = AnimationPath::Translation};
-    travel.times = {0.0f, kCycle};
-    travel.values = {glm::vec4(0.0f), glm::vec4(0.0f, 0.0f, -kStride, 0.0f)};
+    travel.times = {0.0f, whole};
+    travel.values = {glm::vec4(0.0f), glm::vec4(0.0f, 0.0f, -kStride * static_cast<float>(strides), 0.0f)};
     walk.channels.push_back(travel);
     // Walking, the hips are lower: the legs reach the ground before and behind.
     AnimationChannel hips{.node = Pelvis, .path = AnimationPath::Translation};
-    hips.times = {0.0f, kCycle};
+    hips.times = {0.0f, whole};
     hips.values = {glm::vec4(0.0f, 0.84f, 0.0f, 0.0f), glm::vec4(0.0f, 0.84f, 0.0f, 0.0f)};
     walk.channels.push_back(hips);
     // Each frame's legs bent by IK to where the feet are.
     std::array<std::array<AnimationChannel, 3>, 2> turns;
     constexpr int kKeys = 48;
-    for (int key = 0; key <= kKeys; ++key) {
+    const auto farther = [&](int stride) { return stride % strides % 2 == 1 ? kFarther : 0.0f; };
+    for (int key = 0; key <= kKeys * strides; ++key) {
         const float phase = static_cast<float>(key) / kKeys;
         std::vector<math::Transform> pose = rest;
         pose[Pelvis].translation.y = 0.84f;
         for (std::uint32_t side = 0; side < 2; ++side) {
             const std::uint32_t thigh = side == 0 ? ThighL : ThighR;
             float p = phase + (0.5f * static_cast<float>(side));
+            const int stride = static_cast<int>(std::floor(p));
             p -= std::floor(p);
             const float reach = 0.3f * kStride;
-            const float along = p < 0.6f ? reach - (p * kStride) : -reach + (((p - 0.6f) / 0.4f) * 2.0f * reach);
+            const float air = std::max((p - 0.6f) / 0.4f, 0.0f);
+            const float along = (p < 0.6f ? reach - (p * kStride) : -reach + (air * 2.0f * reach)) +
+                                glm::mix(farther(stride), farther(stride + 1), air);
             const float up = p < 0.6f ? 0.0f : 0.1f * std::sin((p - 0.6f) / 0.4f * kPi);
             const glm::vec3 foot(side == 0 ? -0.1f : 0.1f, 0.05f + up, -along);
             animation::SolveTwoBone(pose, parents, thigh, thigh + 1, thigh + 2, foot, {foot.x, 0.5f, -2.0f}, 1.0f);
@@ -93,6 +99,14 @@ std::shared_ptr<const animation::ClipSet> Walker() {
     for (const auto& side : turns) {
         walk.channels.insert(walk.channels.end(), side.begin(), side.end());
     }
+    // The same, at half as much speed again.
+    AnimationData hurry = walk;
+    hurry.name = "hurry";
+    for (AnimationChannel& channel : hurry.channels) {
+        for (float& time : channel.times) {
+            time /= 1.5f;
+        }
+    }
     AnimationData wait{.name = "wait"};
     AnimationData blow{.name = "blow"};
     for (AnimationData* still : {&wait, &blow}) {
@@ -101,7 +115,7 @@ std::shared_ptr<const animation::ClipSet> Walker() {
         hold.values = {glm::vec4(0.0f, 0.93f, 0.0f, 0.0f), glm::vec4(0.0f, 0.93f, 0.0f, 0.0f)};
         still->channels.push_back(hold);
     }
-    const std::array clips{walk, wait, blow};
+    const std::array clips{walk, hurry, wait, blow};
     return std::make_shared<animation::ClipSet>(animation::MakeClipSet(clips, rest, parents, names));
 }
 
@@ -109,6 +123,7 @@ const animation::FootworkOptions kOptions{
     .legs = {{{"thigh_l", "calf_l", "foot_l", "ball_l"}, {"thigh_r", "calf_r", "foot_r", "ball_r"}}},
     .pelvis = "pelvis",
     .walk = "walk",
+    .hurry = "hurry",
     .stands = {"wait"}};
 
 constexpr float kRise = 0.18f;
@@ -134,7 +149,7 @@ std::optional<animation::Ground> OnSlope(const glm::vec3& from, float /*down*/) 
 struct Body {
     ecs::World world;
     ecs::Entity root;
-    std::shared_ptr<const animation::ClipSet> clips = Walker();
+    std::shared_ptr<const animation::ClipSet> clips;
     glm::vec3 at{0.0f};
     float yaw = 0.0f;
     /// The speed of the floor it is on, and how far that has carried it.
@@ -152,7 +167,7 @@ struct Body {
     animation::GroundProbe probe;
     std::function<void()> look;
 
-    Body() {
+    explicit Body(int strides = 1) : clips(Walker(strides)) {
         std::vector<ecs::Entity> nodes;
         for (const math::Transform& rest : clips->restPose) {
             const ecs::Entity node = world.Create();
@@ -226,8 +241,9 @@ TEST(FootworkTest, FindsWhenTheFeetOfAWalkStand) {
     const animation::Walk& walk = work->TheWalk();
     EXPECT_NEAR(walk.speed, 1.0f, 0.01f);
     EXPECT_NEAR(walk.forward.z, -1.0f, 0.01f);
-    for (const animation::Contact& foot : walk.feet) {
-        EXPECT_NEAR(foot.up - foot.down, 0.6f, 0.08f);
+    for (const animation::Steps& foot : walk.feet) {
+        ASSERT_EQ(foot.stands.size(), 1U);
+        EXPECT_NEAR(foot.stands[0].up - foot.stands[0].down, 0.6f, 0.08f);
     }
     EXPECT_TRUE(walk.feet[0].Holds(0.3f));
     EXPECT_FALSE(walk.feet[0].Holds(0.8f));
@@ -238,6 +254,27 @@ TEST(FootworkTest, FindsWhenTheFeetOfAWalkStand) {
         EXPECT_TRUE(walk.feet[0].Holds(phase) || walk.feet[1].Holds(phase)) << phase;
     }
     EXPECT_TRUE(walk.feet[1].Holds(0.02f)); // Across the cycle's end.
+}
+
+TEST(FootworkTest, FindsEachStrideOfAWalkOfSeveral) {
+    const auto clips = Walker(2);
+    const std::optional<Footwork> work = Footwork::Make(*clips, Root, kOptions);
+    ASSERT_TRUE(work.has_value());
+    const animation::Walk& walk = work->TheWalk();
+    EXPECT_NEAR(walk.speed, 1.0f, 0.01f);
+    for (const animation::Steps& foot : walk.feet) {
+        ASSERT_EQ(foot.stands.size(), 2U);
+        for (const animation::Contact& stand : foot.stands) {
+            EXPECT_NEAR(stand.up - stand.down, 0.3f, 0.05f);
+        }
+    }
+    const animation::Steps& left = walk.feet[0];
+    const float first = left.Middle(0.15f);
+    const float second = left.Middle(0.65f);
+    EXPECT_NEAR(second - first, kFarther, 0.02f);
+    EXPECT_NEAR(left.Middle(0.4f), (first + second) / 2.0f, 0.03f); // In the air, on its way from one to the other.
+    EXPECT_NEAR(left.Next(0.15f).middle, second, 0.001f);
+    EXPECT_NEAR(left.Next(0.65f).middle, first, 0.001f); // Across the cycle's end.
 }
 
 TEST(FootworkTest, AModelWithoutTheNodesOrATravellingWalkHasNone) {
@@ -269,6 +306,31 @@ TEST(FootworkTest, FeetStandStillWhateverTheSpeed) {
         EXPECT_GT(body.steps, 6) << speed;
         // A foot in the air goes a few times as fast as the body, and never jumps.
         EXPECT_LT(body.jumped, speed * 5.0f * kFrame) << speed;
+    }
+}
+
+TEST(FootworkTest, FeetStandStillInAWalkOfSeveralStrides) {
+    for (const float speed : {0.5f, 1.0f, 1.6f}) {
+        Body body(2);
+        body.Go(speed, 0.0f, 6.0f, "walk");
+        EXPECT_LT(body.slid, 0.02f) << speed;
+        EXPECT_LT(body.jumped, 0.1f) << speed;
+        EXPECT_GT(body.steps, 6) << speed;
+    }
+}
+
+TEST(FootworkTest, FromOneWalkToAnotherTheFeetGoOn) {
+    // Whenever in its stride it hurries, and slows down again.
+    for (const float after : {2.0f, 2.2f, 2.4f, 2.6f, 2.8f, 3.0f}) {
+        Body body(2);
+        body.Go(0.8f, 0.0f, after, "walk");
+        EXPECT_NEAR(body.Animator().Feet()->TheWalk().speed, 1.0f, 0.01f);
+        body.Go(1.5f, 0.0f, 2.0f, "hurry");
+        EXPECT_NEAR(body.Animator().Feet()->TheWalk().speed, 1.5f, 0.01f);
+        body.Go(0.8f, 0.0f, 2.0f, "walk");
+        EXPECT_NEAR(body.Animator().Feet()->TheWalk().speed, 1.0f, 0.01f);
+        EXPECT_LT(body.slid, 0.02f) << after;
+        EXPECT_LT(body.jumped, 0.13f) << after;
     }
 }
 

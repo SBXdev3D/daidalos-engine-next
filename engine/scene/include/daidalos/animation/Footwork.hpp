@@ -49,6 +49,9 @@ struct FootworkOptions {
     /// The clip it walks with, whose root travels. Empty: its feet are only set on the ground (ADR-0215), under where
     /// its clips have them.
     std::string walk;
+    /// Another walk, which the game plays for its faster pace (ADR-0228). Empty, or no clip of it: the one walk does
+    /// for every pace.
+    std::string hurry;
     /// The clips it stands in, on both feet. In any other clip the feet are left to the clip.
     std::vector<std::string> stands;
     /// Radians it leans into a curve at most.
@@ -68,13 +71,24 @@ struct Contact {
     [[nodiscard]] bool Holds(float phase) const;
 };
 
+/// All the times a foot stands in a walk's cycle, in turn: once in a cycle of one stride, and once for each of the
+/// strides of a longer one, no two of which need be alike (ADR-0228).
+struct Steps {
+    std::vector<Contact> stands;
+    [[nodiscard]] bool Holds(float phase) const;
+    /// The one it comes down to next, or the one after the one it is in.
+    [[nodiscard]] const Contact& Next(float phase) const;
+    /// Contact::middle at any time: in the air it goes from the last one's to the next one's.
+    [[nodiscard]] float Middle(float phase) const;
+};
+
 /// What a walk clip does with its feet, found from its motion.
 struct Walk {
     /// Meters a second it covers at its own rate, and the way it goes, in the model's space.
     float speed = 0.0f;
     glm::vec3 forward{0.0f, 0.0f, -1.0f};
     float duration = 0.0f;
-    std::array<Contact, 2> feet;
+    std::array<Steps, 2> feet;
 };
 
 /// How a walk is played at a speed: part by a faster or slower clip, part by a longer or shorter stride.
@@ -93,13 +107,17 @@ public:
     [[nodiscard]] static std::optional<Footwork> Make(const ClipSet& clips, std::uint32_t root,
                                                       const FootworkOptions& options);
 
-    [[nodiscard]] const Walk& TheWalk() const { return m_walk; }
+    /// The walk it goes by: the one that plays, or that played last.
+    [[nodiscard]] const Walk& TheWalk() const { return m_walks[m_which].motion; }
+    /// Which clip plays, before Follow: from one walk into another, the feet go on as they were.
+    void Plays(const Clip* clip);
     [[nodiscard]] Gait GaitOf(const Clip* clip) const;
     /// How the body has moved since the last call: where its model is now, and what it plays. Before the clip advances.
     void Follow(const glm::mat4& modelToWorld, float delta, Gait gait);
     /// The rate its walk plays at, at its speed.
     [[nodiscard]] float Rate() const { return m_pacing.rate; }
-    /// The share of the walk to start from, once, as it sets off: where the foot that is behind is lifted.
+    /// The share of the walk to start from, once: as it sets off, where the foot that is behind is lifted; from another
+    /// walk, where the feet are as they are.
     [[nodiscard]] std::optional<float> TakeStart();
     /// Puts the feet of a pose where they stand, marking the nodes it moves. phase is the walk's, from 0 to 1.
     void Place(std::span<math::Transform> pose, std::span<const std::int32_t> parents, float phase,
@@ -154,11 +172,20 @@ private:
     void Lift(Foot& foot, const glm::vec3& wanted, float seconds, float height) const;
     void Step(const std::array<glm::vec3, 2>& wanted, float phase);
 
-    Walk m_walk;
+    struct NamedWalk {
+        std::string clip;
+        Walk motion;
+    };
+    /// Nothing when the clip's root does not travel, or its feet do not walk.
+    [[nodiscard]] std::optional<Walk> WalkOf(const ClipSet& clips, const Clip& clip) const;
+
+    /// One at least, which is empty for a body with no walk.
+    std::vector<NamedWalk> m_walks{NamedWalk{}};
+    std::size_t m_which = 0;
+    bool m_changed = false;
     std::array<Leg, 2> m_legs;
     std::uint32_t m_root = 0;
     std::uint32_t m_pelvis = 0;
-    std::string m_walkClip;
     std::vector<std::string> m_stands;
     float m_mostLean = 0.0f;
 
