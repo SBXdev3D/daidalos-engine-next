@@ -29,6 +29,7 @@
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <functional>
 #include <optional>
 #include <random>
 #include <span>
@@ -202,6 +203,13 @@ constexpr float kHeldMessageTime = 2.5f;
 // And what she says of one that gets up again (ADR-0221).
 constexpr float kRisesMessage = 4.0f;
 
+/// A cut end of a model, and what shows it (ADR-0227): the renderer is kept here while it is out of sight.
+struct CutMesh {
+    ecs::Entity entity;
+    CutEnd end;
+    scene::SkinnedMeshRenderer renderer;
+};
+
 /// ECS component on a zombie's level node, whose child is the model: its body. Its mind is the engine's scene::Hunter
 /// (ADR-0202), on the same node.
 struct Zombie {
@@ -261,6 +269,8 @@ struct Zombie {
     /// Damage each part has taken, and the parts it has lost (ADR-0147).
     std::array<float, kBodyParts> partDamage{};
     std::array<bool, kBodyParts> severed{};
+    /// The flesh at its cuts, shown once what was beyond it is gone (ADR-0227).
+    std::vector<CutMesh> cuts;
     /// Seconds left of a stagger, or of the breath it takes after a charge: it neither thinks, turns nor walks.
     float stagger = 0.0f;
     /// A weak point (ADR-0165): the node its bone carries, the meshes that show it, whether it faces one way (on the
@@ -1049,6 +1059,53 @@ std::vector<ecs::Entity> PartEntities(ecs::World& world, ecs::Entity root, std::
     return shown;
 }
 
+/// Takes the cut ends of a model instance (ADR-0227) out of sight, and gives them, to show those that are to be seen.
+std::vector<CutMesh> TakeCutEnds(ecs::World& world, ecs::Entity root) {
+    std::vector<std::pair<ecs::Entity, CutEnd>> nodes;
+    world.Each<scene::NodeName>([&](ecs::Entity entity, const scene::NodeName& name) {
+        if (const std::optional<CutEnd> end = CutEndOf(name.value); end && world.IsDescendantOf(entity, root)) {
+            nodes.emplace_back(entity, *end);
+        }
+    });
+    std::vector<CutMesh> cuts;
+    if (nodes.empty()) {
+        return cuts;
+    }
+    world.Each<scene::SkinnedMeshRenderer>([&](ecs::Entity entity, const scene::SkinnedMeshRenderer& renderer) {
+        for (const auto& [node, end] : nodes) {
+            if (entity == node || world.IsDescendantOf(entity, node)) {
+                cuts.push_back({.entity = entity, .end = end, .renderer = renderer});
+                break;
+            }
+        }
+    });
+    for (const CutMesh& cut : cuts) {
+        world.Remove<scene::SkinnedMeshRenderer>(cut.entity);
+    }
+    return cuts;
+}
+
+/// Shows the cut ends that something with these parts has, and no others.
+void ShowCutEnds(ecs::World& world, std::span<const CutMesh> cuts, bool torso,
+                 const std::array<bool, kBodyParts>& there) {
+    for (const CutMesh& cut : cuts) {
+        const bool shown = world.Has<scene::SkinnedMeshRenderer>(cut.entity);
+        const bool shows = ShowsCutEnd(cut.end, torso, there);
+        if (shows && !shown) {
+            world.Add<scene::SkinnedMeshRenderer>(cut.entity, cut.renderer);
+        } else if (!shows && shown) {
+            world.Remove<scene::SkinnedMeshRenderer>(cut.entity);
+        }
+    }
+}
+
+/// The parts a zombie still has.
+std::array<bool, kBodyParts> PartsLeft(const Zombie& zombie) {
+    std::array<bool, kBodyParts> there{};
+    std::ranges::transform(zombie.severed, there.begin(), std::logical_not<>());
+    return there;
+}
+
 /// Matrix to the transform of an entity without a parent; no shear.
 ecs::LocalTransform TransformOf(const glm::mat4& matrix) {
     ecs::LocalTransform transform;
@@ -1098,6 +1155,7 @@ bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::Ra
     for (const ecs::Entity entity : hidden) {
         world.Remove<scene::SkinnedMeshRenderer>(entity);
     }
+    ShowCutEnds(world, zombie.cuts, true, PartsLeft(zombie));
 
     // The piece: the same model, posed as the body is, showing only what came off.
     core::Result<ecs::Entity> copy = scene::Instantiate(world, *model);
@@ -1115,8 +1173,11 @@ bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::Ra
             }
             world.Remove<animation::Animator>(root);
         }
+        const std::vector<CutMesh> cuts = TakeCutEnds(world, root);
+        std::array<bool, kBodyParts> came{};
         std::vector<ecs::Entity> kept;
         for (const BodyPart below : parts) {
+            came[static_cast<std::size_t>(below)] = true;
             const std::vector<ecs::Entity> shown = PartEntities(world, root, PartName(below));
             kept.insert(kept.end(), shown.begin(), shown.end());
         }
@@ -1129,6 +1190,7 @@ bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::Ra
         for (const ecs::Entity entity : drop) {
             world.Remove<scene::SkinnedMeshRenderer>(entity);
         }
+        ShowCutEnds(world, cuts, false, came);
         world.Get<ecs::LocalTransform>(root) = TransformOf(placed->matrix);
         // A box where the shot struck, the piece's root kept where it is in the box's frame.
         const bool head = part == BodyPart::Head;
@@ -2591,6 +2653,10 @@ animation::FootworkOptions FeetOfPeople() {
             .stands = {"wait", "hit", "hit_head"}};
 }
 
+void HideCutEnds(ecs::World& world, ecs::Entity model) {
+    static_cast<void>(TakeCutEnds(world, model));
+}
+
 void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::string_view patrol, ZombieSetup setup) {
     ecs::World& world = scene.World();
     physics::PhysicsWorld& physics = scene.Physics();
@@ -2613,6 +2679,7 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
 
     Zombie zombie;
     zombie.model = model;
+    zombie.cuts = TakeCutEnds(world, model);
     zombie.ragdoll = std::move(setup.ragdoll);
     zombie.breed = &BreedOf(setup.creature);
     zombie.pack = std::move(setup.pack);
@@ -3229,6 +3296,7 @@ void LoseParts(ecs::World& world, Zombie& zombie, std::uint32_t lost) {
             world.Remove<scene::SkinnedMeshRenderer>(entity);
         }
     }
+    ShowCutEnds(world, zombie.cuts, true, PartsLeft(zombie));
 }
 
 } // namespace

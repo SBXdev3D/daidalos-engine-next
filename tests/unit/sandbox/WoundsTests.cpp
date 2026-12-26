@@ -105,6 +105,39 @@ TEST(WoundsTest, APartTakesWhatHangsFromIt) {
     EXPECT_GT(sandbox::SeverDamage(sandbox::BodyPart::Head), sandbox::SeverDamage(sandbox::BodyPart::ForearmLeft));
 }
 
+TEST(WoundsTest, ACutEndIsReadFromItsMeshsName) {
+    using enum sandbox::BodyPart;
+    EXPECT_EQ(sandbox::CutEndOf("Guest.body.upperarm_l|forearm_l"),
+              (sandbox::CutEnd{.part = UpperArmLeft, .beyond = ForearmLeft}));
+    EXPECT_EQ(sandbox::CutEndOf("Guest.shirt.torso|head"), (sandbox::CutEnd{.part = std::nullopt, .beyond = Head}));
+    EXPECT_FALSE(sandbox::CutEndOf("Guest.body.upperarm_l").has_value());
+    EXPECT_FALSE(sandbox::CutEndOf("Guest.body.upperarm_l|tail").has_value());
+    EXPECT_FALSE(sandbox::CutEndOf("a|b").has_value());
+}
+
+TEST(WoundsTest, ACutEndShowsOnceWhatWasBeyondItIsGone) {
+    using enum sandbox::BodyPart;
+    const sandbox::CutEnd stump{.part = UpperArmLeft, .beyond = ForearmLeft};
+    const sandbox::CutEnd other{.part = ForearmLeft, .beyond = UpperArmLeft};
+    const sandbox::CutEnd shoulder{.part = std::nullopt, .beyond = UpperArmLeft};
+    std::array<bool, sandbox::kBodyParts> body{};
+    body.fill(true);
+    EXPECT_FALSE(sandbox::ShowsCutEnd(stump, true, body));
+    EXPECT_FALSE(sandbox::ShowsCutEnd(shoulder, true, body));
+    // Without its forearm: the stump on the body, the other end on what fell.
+    body[static_cast<std::size_t>(ForearmLeft)] = false;
+    EXPECT_TRUE(sandbox::ShowsCutEnd(stump, true, body));
+    EXPECT_FALSE(sandbox::ShowsCutEnd(other, true, body));
+    std::array<bool, sandbox::kBodyParts> piece{};
+    piece[static_cast<std::size_t>(ForearmLeft)] = true;
+    EXPECT_TRUE(sandbox::ShowsCutEnd(other, false, piece));
+    EXPECT_FALSE(sandbox::ShowsCutEnd(stump, false, piece));
+    // And without the whole arm, the shoulder's alone.
+    body[static_cast<std::size_t>(UpperArmLeft)] = false;
+    EXPECT_FALSE(sandbox::ShowsCutEnd(stump, true, body));
+    EXPECT_TRUE(sandbox::ShowsCutEnd(shoulder, true, body));
+}
+
 TEST(WoundsTest, AShotFindsTheJointItGoesThrough) {
     // One who walks bent, the head held 25 cm before the chest, shot from in front: the outline is met before both.
     const std::array joints{glm::vec3(0.0f, 1.45f, 0.25f), glm::vec3(0.0f, 1.2f, 0.0f), glm::vec3(0.0f, 0.9f, 0.0f),

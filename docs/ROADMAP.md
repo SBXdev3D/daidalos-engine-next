@@ -96,8 +96,8 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | ~~**D10. 39.2** Feet that carry the body: root motion, stride warping, starts, stops and turns, leaning; the manor's dead first (answer 24)~~ Done (ADR-0214); to be played | 900 | A1, D9 |
 | ~~**D11. 39.3** Stairs and slopes: her feet on steps moved into the engine for any body, stairs as an area, strides on the treads~~ Done (ADR-0215); to be played | 500 | A1 |
 | ~~**D12. 39.4** Things in the way: light things pushed, silently (answer 23), heavy ones walked round, furniture cut by its footprint; open door leaves too, and a pair with one leaf shut (ADR-0209)~~ Done (ADR-0225); to be played | 500 | D9, D8 |
-| **D13. 41.1** One of the dead that looks like a zombie, finished: the butler, his head remade, teeth and gums behind a jaw that opens, dead eyes, 2048 textures with relief, torn clothes. Made (ADR-0226); **to be judged by the owner before the others** | 500 of scripts, the model | Questions 26 to 29, answered |
-| **D14. 41.2 + 41.3** The other five by the same way, each with its own decay, and variants so that no two met are alike | 200, five models | D13 |
+| ~~**D13. 41.1** One of the dead that looks like a zombie, finished: the butler, his head remade, teeth and gums behind a jaw that opens, dead eyes, 2048 textures with relief, torn clothes~~ Done (ADR-0226); judged good by the owner | 500 of scripts, the model | Questions 26 to 29, answered |
+| ~~**D14. 41.2 + 41.3** The other five by the same way, each with its own decay, and variants so that no two met are alike~~ Done (ADR-0227); to be played | 200, five models | D13 |
 | **D15. 41.4** The master and the dogs, to the same quality | the models | D13 |
 
 D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Later* below.

@@ -164,6 +164,38 @@ std::vector<BodyPart> PartsFrom(BodyPart part) {
     }
 }
 
+std::optional<CutEnd> CutEndOf(std::string_view mesh) {
+    const std::size_t bar = mesh.rfind('|');
+    if (bar == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const std::size_t dot = mesh.substr(0, bar).rfind('.');
+    if (dot == std::string_view::npos) {
+        return std::nullopt;
+    }
+    CutEnd end;
+    const auto read = [](std::string_view name, std::optional<BodyPart>& part) {
+        for (std::size_t index = 0; index < kBodyParts; ++index) {
+            if (name == PartName(static_cast<BodyPart>(index))) {
+                part = static_cast<BodyPart>(index);
+                return true;
+            }
+        }
+        return name == "torso";
+    };
+    if (!read(mesh.substr(dot + 1, bar - dot - 1), end.part) || !read(mesh.substr(bar + 1), end.beyond)) {
+        return std::nullopt;
+    }
+    return end;
+}
+
+bool ShowsCutEnd(const CutEnd& end, bool torso, const std::array<bool, kBodyParts>& there) {
+    const auto has = [&](std::optional<BodyPart> part) {
+        return part ? there[static_cast<std::size_t>(*part)] : torso;
+    };
+    return has(end.part) && !has(end.beyond);
+}
+
 float SeverDamage(BodyPart part) {
     switch (part) {
     case BodyPart::Head:

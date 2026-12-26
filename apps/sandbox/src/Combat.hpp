@@ -63,6 +63,9 @@ struct ZombieSetup {
     std::optional<float> rests;
 };
 
+/// Puts the flesh at a character's cuts out of sight (ADR-0227): for one that stands whole and stays so.
+void HideCutEnds(daidalos::ecs::World& world, daidalos::ecs::Entity model);
+
 /// Makes a zombie of a level node standing on the floor, with its model as a child. patrol is the
 /// legacy list of points to walk between, "x:y:z|x:y:z" in legacy units from where it stands.
 void AddZombie(daidalos::scene::Scene& scene, daidalos::ecs::Entity node, daidalos::ecs::Entity model,
