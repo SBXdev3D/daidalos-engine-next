@@ -999,3 +999,32 @@ TEST(PhysicsWorldForces, AHeldBodyKeepsItsMass) {
     EXPECT_TRUE(physics.IsHeld(*body));
     EXPECT_NEAR(physics.BodyMass(*body), 12.0f, 1e-3f);
 }
+
+TEST(PhysicsWorld, ACharacterPushesWhatItIsStrongEnoughFor) {
+    const auto pushes = [](float mass, float strength) {
+        PhysicsWorld world;
+        static_cast<void>(world.AddKinematicBox({10.0f, 0.5f, 10.0f}, {0.0f, -0.5f, 0.0f}, {}));
+        DynamicBodyDesc chair;
+        chair.shape.size = {0.45f, 0.95f, 0.5f};
+        chair.shape.center = {0.0f, 0.475f, 0.0f};
+        chair.mass = mass;
+        math::Transform at;
+        at.translation = {0.0f, 0.0f, -1.5f};
+        const BodyId body = *world.AddDynamicBody(chair, at);
+        CharacterConfig config;
+        config.strength = strength;
+        const CharacterHandle walker = world.AddCharacter(config, {0.0f, 0.0f, 0.0f});
+        bool touched = false;
+        for (int step = 0; step < 180; ++step) {
+            world.MoveCharacter(walker, {0.0f, -1.0f, -1.3f}, 1.0f / 60.0f);
+            world.Step(1.0f / 60.0f);
+            const std::vector<BodyId> pushed = world.CharacterPushes(walker);
+            touched = touched || std::ranges::find(pushed, body) != pushed.end();
+        }
+        EXPECT_TRUE(touched);
+        return -1.5f - world.BodyPosition(body).z;
+    };
+    EXPECT_GT(pushes(6.0f, 150.0f), 0.8f);
+    EXPECT_LT(pushes(90.0f, 150.0f), 0.1f);
+    EXPECT_GT(pushes(90.0f, 1500.0f), 0.5f);
+}

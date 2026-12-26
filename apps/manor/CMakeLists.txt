@@ -110,6 +110,18 @@ set_tests_properties(manor.smoke.ways PROPERTIES
     PASS_REGULAR_EXPRESSION
         "takes 'Balcony drop'[^`]*takes 'Window'[^`]*takes 'Vent'[^`]*takes 'Iron ladder'[^`]*off the ladder, at its top"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# One of the dead walks a chair out of its way, goes round a crate, and pushes shut a door that stands open across the
+# corridor (ADR-0225).
+add_test(NAME manor.smoke.push
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7
+                 +manor.scene "Manor/PushGallery.level.json" +sandbox.start "-2.7 1.6 0.55 -90 -8"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/push.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.push PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "the dead pushes 'Chair[^`]*the dead pushes a door shut"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # The first of the dead (ADR-0166): started inside the hall's trigger, its scene must shut the front door behind
 # her for good, get up who lies there, and have her draw the weapon she came in with put away (ADR-0188), in that
 # order.

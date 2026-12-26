@@ -109,6 +109,10 @@ inline constexpr float kDoorRise = 2.3f;   // Meters.
 inline constexpr int kDoorHolds = 5;
 inline constexpr int kDoorHoldsAgain = 2;
 
+/// How a leaf on hinges is in the way of those who walk (ADR-0225): open, it stands out into the room; shut beside the
+/// open one of its pair, it is half a doorway.
+enum class LeafInTheWay : std::uint8_t { Not, Shut, OpenOneWay, OpenTheOther };
+
 struct Door {
     int id = 0;
     glm::vec3 closedPosition{0.0f};
@@ -140,6 +144,9 @@ struct Door {
     /// Its box in the navigation mesh (ADR-0069), and whether the mesh has it shut.
     std::optional<daidalos::navigation::NavBox> navBox;
     bool navShut = true;
+    /// Its leaf as something in the way on that mesh (ADR-0225), and how it stands there.
+    daidalos::navigation::NavObstacleId navLeaf = 0;
+    LeafInTheWay navLeafIs = LeafInTheWay::Not;
     /// Radians a leaf hung on hinges swings open (ADR-0170), about the upright through its entity; 0 for a door
     /// that rises or slides.
     float swing = 0.0f;
@@ -174,6 +181,13 @@ struct Door {
 /// its floor: what is banged on there (ADR-0222). Null without one.
 [[nodiscard]] daidalos::ecs::Entity ShutDoorBetween(daidalos::ecs::World& world, const glm::vec3& from,
                                                     const glm::vec3& to, float reach);
+/// How each leaf stands in the way now, its pair's considered. A leaf between open and shut is as it was.
+[[nodiscard]] LeafInTheWay LeafStands(const Door& door, bool pairOpen);
+/// The outline of a leaf that stands so, up to a head's height.
+[[nodiscard]] daidalos::navigation::NavObstacle LeafObstacle(const Door& door, LeafInTheWay stands);
+/// Has the open leaf that a body is held by shut (ADR-0225): the nearest whose edge is within reach, metres, of its
+/// feet, and that it does not stand in the sweep of. As a hand would, without one. Whether there was one.
+bool PushLeafShut(daidalos::ecs::World& world, const glm::vec3& feet, float reach);
 /// A blow on a shut door from a place (ADR-0222), heard louder each time, by the sounds a player carries. The door
 /// shakes, and gives with the last one it holds: it bursts open, away from there, and holds fewer once shut again. One
 /// locked or held shut never gives. Whether it gave.

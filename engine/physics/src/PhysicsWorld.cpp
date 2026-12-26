@@ -1569,6 +1569,7 @@ CharacterHandle PhysicsWorld::AddCharacter(const CharacterConfig& config, const 
     settings->mShape = State::MakeCharacterShape(config, config.height);
     settings->mMaxSlopeAngle = glm::radians(config.maxSlopeDegrees);
     settings->mSupportingVolume = JPH::Plane(JPH::Vec3::sAxisY(), -config.radius); // Only the lower sphere stands.
+    settings->mMaxStrength = config.strength;
     // A body that follows the character, so that rays hit it.
     settings->mInnerBodyShape = settings->mShape;
     settings->mInnerBodyLayer = kCharacterLayer;
@@ -1629,6 +1630,19 @@ void PhysicsWorld::SetCharacterPosition(CharacterHandle character, const glm::ve
     found.velocity = glm::vec3(0.0f);
     found.carry = glm::vec3(0.0f);
     found.placed = true;
+}
+
+std::vector<BodyId> PhysicsWorld::CharacterPushes(CharacterHandle character) const {
+    std::vector<BodyId> pushed;
+    for (const auto& contact : m_state->Find(character).controller->GetActiveContacts()) {
+        if (contact.mHadCollision && contact.mMotionTypeB == JPH::EMotionType::Dynamic) {
+            const BodyId body{contact.mBodyB.GetIndexAndSequenceNumber()};
+            if (std::ranges::find(pushed, body) == pushed.end()) {
+                pushed.push_back(body);
+            }
+        }
+    }
+    return pushed;
 }
 
 BodyId PhysicsWorld::CharacterBody(CharacterHandle character) const {

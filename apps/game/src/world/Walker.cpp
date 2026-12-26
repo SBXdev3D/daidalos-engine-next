@@ -430,6 +430,10 @@ std::optional<Walker::Goal> Walker::LeafInTheWay(scene::Scene& scene, const Carr
                 Flat(thing.place, carrier.feet) > kLeafNear || std::abs(thing.place.y - carrier.feet.y) > kEyes) {
                 continue;
             }
+            // It is on its way to this one already.
+            if (m_goal.has_value() && m_goal->thing.has_value() && m_goal->thing->entity == thing.entity) {
+                continue;
+            }
             const auto shut = m_shutTimes.find(KeyOf(thing.entity));
             if (kind == UseKind::Close && shut != m_shutTimes.end() && shut->second >= kMostShut) {
                 continue;

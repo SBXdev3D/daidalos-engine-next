@@ -1736,6 +1736,24 @@ void MoveZombie(physics::PhysicsWorld& physics, Zombie& zombie, glm::vec3 veloci
     zombie.carried += physics.CharacterCarry(zombie.character) * step;
 }
 
+/// What it pushed is not heard until it lies still (ADR-0225): a chair one of the dead walks into is only seen.
+void HushWhatItPushes(scene::Scene& scene, const Zombie& zombie) {
+    constexpr float kHush = 0.6f;
+    const std::vector<physics::BodyId> pushed = scene.Physics().CharacterPushes(zombie.character);
+    if (pushed.empty()) {
+        return;
+    }
+    const ecs::World& world = scene.World();
+    scene.World().Each<scene::RigidBody>([&](ecs::Entity entity, scene::RigidBody& body) {
+        if (std::ranges::find(pushed, body.body) != pushed.end()) {
+            if (const auto* name = world.TryGet<scene::NodeName>(entity); name != nullptr && body.hush <= 0.0f) {
+                DAI_LOG_INFO("sandbox", "One of the dead pushes '{}'", name->value);
+            }
+            body.hush = kHush;
+        }
+    });
+}
+
 /// Its head turns to who it sees or to what it heard, before its body does (ADR-0214).
 void LookTowards(ecs::World& world, Zombie& zombie, const scene::Hunter& hunter, const glm::vec3& eyes, float step) {
     auto* animator = world.TryGet<animation::Animator>(zombie.model);
@@ -2020,6 +2038,9 @@ constexpr float kLowerTime = 1.15f;
 constexpr float kRiseTime = 2.2f;
 constexpr float kLandNoise = 9.0f;
 constexpr float kLinkFade = 0.2f;
+// Seconds against an open leaf, and metres from it, before it pushes it shut.
+constexpr float kLeafHolds = 0.6f;
+constexpr float kLeafReach = 0.6f;
 // Metres between its feet and hers, up or down, within which it can strike her.
 constexpr float kStrikesWithin = 1.4f;
 
@@ -2391,11 +2412,18 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zo
         velocity = facing * breed.leapSpeed * LeapPush(breed, zombie.swing / breed.leapTime);
     }
     MoveZombie(physics, zombie, velocity, step);
+    HushWhatItPushes(scene, zombie);
 
     const float moved = glm::length(Flat(zombie.walked)) / step;
     // Behind others, one that chases waits its turn; the rest go elsewhere in the end.
     const bool waits = stride.held && hunter.state != scene::HunterState::Chasing;
     scene::GiveUpWhenStuck(hunter, body(), walking || waits, moved, walking ? stride.speed : pace, step);
+    // Held by a door that stands open across its way, it pushes it shut (ADR-0225).
+    if (hunter.stuck > kLeafHolds && zombie.breed->bangs && game::PushLeafShut(world, zombie.feet, kLeafReach)) {
+        hunter.stuck = 0.0f;
+        DAI_LOG_INFO("sandbox", "One of the dead pushes a door shut at {:.1f} {:.1f} {:.1f}", zombie.feet.x,
+                     zombie.feet.y, zombie.feet.z);
+    }
 
     if (hunter.state != scene::HunterState::Attacking) {
         if (walking && running && stride.speed > breed.walkSpeed) {
@@ -2615,6 +2643,7 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     physics::CharacterConfig config;
     config.radius = zombie.breed->radius;
     config.height = zombie.breed->height;
+    config.strength = zombie.breed->strength;
     zombie.character = physics.AddCharacter(config, transform.translation);
     zombie.body = physics.CharacterBody(zombie.character);
     zombie.feet = transform.translation;
@@ -2985,6 +3014,7 @@ bool RiseAgain(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity
     physics::CharacterConfig config;
     config.radius = zombie.breed->radius;
     config.height = zombie.breed->height;
+    config.strength = zombie.breed->strength;
     zombie.character = physics.AddCharacter(config, feet);
     zombie.body = physics.CharacterBody(zombie.character);
     // It gathers itself before it moves, and thinks of nothing until it stands.

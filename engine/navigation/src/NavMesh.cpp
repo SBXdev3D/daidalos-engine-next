@@ -29,11 +29,13 @@ namespace {
 
 constexpr std::string_view kModule = "navigation";
 constexpr int kMaxPolys = 1024;
-// The areas of the polygons: a door's, and from kFirstWayArea on, one for each way off the mesh.
+// The areas of the polygons: a door's, from kFirstWayArea on, one for each way off the mesh, and what gives.
 constexpr unsigned char kDoorArea = 2;
 constexpr unsigned char kFirstWayArea = 3;
 // How much longer than a walk a metre of each takes, by NavWay: what a way round may cost before it is the shorter.
 constexpr std::array<float, kNavWays> kWayCosts{4.0f, 3.0f, 1.5f, 3.0f};
+constexpr unsigned char kGivesArea = kFirstWayArea + kNavWays;
+constexpr float kGivesCost = 15.0f;
 // How near the mesh a link's end must be, across.
 constexpr float kLinkReach = 0.6f;
 constexpr int kMaxNodes = 4096;
@@ -144,7 +146,7 @@ core::Result<void> NavMesh::Impl::BuildTile(int x, int y) {
     // it, and steps over what is no higher than a step.
     std::vector<float> outline;
     std::vector<float> wider;
-    for (const auto& [id, obstacle] : obstacles) {
+    const auto mark = [&](const NavObstacle& obstacle) {
         outline.clear();
         // Recast takes it one way round only, and would narrow the other.
         const auto put = [&outline](const glm::vec2& point) {
@@ -161,9 +163,10 @@ core::Result<void> NavMesh::Impl::BuildTile(int x, int y) {
         const int count = rcOffsetPoly(outline.data(), corners, config.agentRadius, wider.data(), most);
         if (count > 0) {
             rcMarkConvexPolyArea(&context, wider.data(), count, obstacle.low - config.agentHeight,
-                                 obstacle.high - config.agentClimb, RC_NULL_AREA, field);
+                                 obstacle.high - config.agentClimb, obstacle.gives ? kGivesArea : RC_NULL_AREA, field);
         }
-    }
+    };
+    std::ranges::for_each(std::views::values(obstacles), mark);
     Contours contours;
     PolyMesh polygons;
     Detail detail;
@@ -183,7 +186,11 @@ core::Result<void> NavMesh::Impl::BuildTile(int x, int y) {
     }
     for (int index = 0; index < polygons.value->npolys; ++index) {
         const unsigned char area = polygons.value->areas[index];
-        polygons.value->flags[index] = area == RC_WALKABLE_AREA || area == kDoorArea ? kWalk : 0;
+        unsigned short& flags = polygons.value->flags[index];
+        flags = area == RC_WALKABLE_AREA || area == kDoorArea || area == kGivesArea ? kWalk : 0;
+        if (area == kGivesArea) {
+            flags |= kGives;
+        }
     }
 
     // Detour keeps the links that start in this tile.
@@ -355,6 +362,8 @@ core::Result<NavMesh> NavMesh::Build(std::span<const glm::vec3> positions, std::
         return tl::unexpected(Fail("Cannot start the path queries"));
     }
     impl->filter = Impl::FilterFor(kNoWays);
+    impl->roundAll = impl->filter;
+    impl->roundAll.setExcludeFlags(kShut | kGives);
     impl->throughDoors.setIncludeFlags(kWalk);
     impl->throughDoors.setExcludeFlags(0);
     impl->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
@@ -369,6 +378,7 @@ dtQueryFilter NavMesh::Impl::FilterFor(NavWays ways) {
     dtQueryFilter able;
     able.setIncludeFlags(FlagsOf(ways));
     able.setExcludeFlags(kShut);
+    able.setAreaCost(kGivesArea, kGivesCost);
     for (std::size_t way = 0; way < kNavWays; ++way) {
         able.setAreaCost(static_cast<int>(kFirstWayArea + way), kWayCosts[way]);
     }
@@ -423,7 +433,7 @@ std::vector<glm::vec3> NavMesh::FindPathThroughDoors(const glm::vec3& from, cons
 std::optional<glm::vec3> NavMesh::NearestPoint(const glm::vec3& point, const glm::vec3& reach) const {
     dtPolyRef polygon = 0;
     glm::vec3 nearest{0.0f};
-    m_impl->query->findNearestPoly(&point.x, &reach.x, &m_impl->filter, &polygon, &nearest.x);
+    m_impl->query->findNearestPoly(&point.x, &reach.x, &m_impl->roundAll, &polygon, &nearest.x);
     return polygon != 0 ? std::optional<glm::vec3>(nearest) : std::nullopt;
 }
 

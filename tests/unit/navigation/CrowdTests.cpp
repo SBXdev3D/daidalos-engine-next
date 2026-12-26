@@ -365,3 +365,38 @@ TEST(CrowdTest, TheyGoRoundWhatFallsInTheirWay) {
     EXPECT_GT(furthest, 2.2f);
     EXPECT_LT(glm::distance(walk.walkers[0].feet, *walk.walkers[0].goal), 0.5f);
 }
+
+TEST(CrowdTest, WhatGivesIsGoneRoundAndUpToWhenNothingLeadsRound) {
+    Floors floors;
+    floors.Add(-2.0f, -6.0f, 2.0f, 6.0f);
+    // A leaf that stands across the corridor, to so far.
+    const auto leaf = [](float to) {
+        return navigation::NavObstacle{.outline = {{-2.0f, -0.03f}, {-2.0f, 0.03f}, {to, 0.03f}, {to, -0.03f}},
+                                       .low = 0.0f,
+                                       .high = 1.8f,
+                                       .gives = true};
+    };
+    for (const bool round : {true, false}) {
+        Walk walk(std::move(*navigation::NavMesh::Build(floors.positions, floors.indices)));
+        static_cast<void>(walk.mesh.AddObstacle(leaf(round ? 0.6f : 2.0f)));
+        walk.mesh.Rebuild(100);
+        const std::optional<glm::vec3> stand = walk.mesh.NearestPoint({-1.0f, 0.0f, -0.1f});
+        ASSERT_TRUE(stand.has_value());
+        EXPECT_GT(std::abs(stand->z), 0.25f) << "nobody stands in it";
+        walk.walkers = {{.feet = {-1.0f, 0.0f, -5.0f}, .goal = glm::vec3(-1.0f, 0.0f, 5.0f)}};
+        float across = 0.0f;
+        for (int step = 0; step < 60 * 16; ++step) {
+            const float before = walk.walkers[0].feet.z;
+            walk.Step();
+            if (before < 0.0f && walk.walkers[0].feet.z >= 0.0f) {
+                across = walk.walkers[0].feet.x;
+            }
+        }
+        EXPECT_LT(glm::distance(walk.walkers[0].feet, *walk.walkers[0].goal), 0.5f) << round;
+        if (round) {
+            EXPECT_GT(across, 0.8f) << "past its end, with the room a body needs";
+        } else {
+            EXPECT_LT(across, 0.0f) << "straight at it";
+        }
+    }
+}

@@ -185,6 +185,37 @@ TEST(Bodies, AGentleTouchIsSilent) {
     EXPECT_EQ(feedback.HitCount(), 0u);
 }
 
+TEST(Bodies, WhatIsHushedIsNotHeardUntilItLiesStill) {
+    ecs::World world;
+    physics::PhysicsWorld physics;
+    audio::SoundWorld sounds(nullptr, ".");
+    AddFloor(physics);
+    physics::DynamicBodyDesc desc;
+    desc.shape.size = glm::vec3(0.4f);
+    math::Transform start;
+    start.translation = {0.0f, 2.0f, 0.0f};
+    const physics::BodyId crate = physics.AddDynamicBody(desc, start).value();
+    const ecs::Entity entity = world.Create();
+    world.Add<RigidBody>(entity, crate, std::string("wood"), 0.5f);
+    PhysicsFeedback feedback;
+    PhysicsSounds bank;
+    bank.lightHits["wood"] = {audio::ClipHandle{}};
+    bank.heavyHits["wood"] = {audio::ClipHandle{}};
+    feedback.SetSounds(bank);
+    const auto fall = [&] {
+        physics.SetBodyTransform(crate, start.translation, start.rotation);
+        for (int step = 0; step < 180; ++step) {
+            physics.Step(kStep);
+            feedback.Update(world, physics, sounds, {}, kStep);
+        }
+    };
+    fall();
+    EXPECT_EQ(feedback.HitCount(), 0u);
+    EXPECT_FLOAT_EQ(world.Get<RigidBody>(entity).hush, 0.0f);
+    fall();
+    EXPECT_GE(feedback.HitCount(), 1u);
+}
+
 TEST(Bodies, ABreakingJointSnaps) {
     // ADR-0126: a 50 kg crate glued with a 200 N joint breaks at once, and is heard once.
     ecs::World world;

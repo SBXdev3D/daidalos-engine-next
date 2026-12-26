@@ -139,6 +139,11 @@ struct Hunter {
     bool turning = false;
     /// Seconds spent walking without getting anywhere.
     float stuck = 0.0f;
+    /// Held by something, it steps away from it to come at it anew (ADR-0225): where to, the seconds left of that, and
+    /// those before it does so again.
+    glm::vec3 awayTo{0.0f};
+    float away = 0.0f;
+    float awayAgain = 0.0f;
     /// Its own, for its choices and where it searches.
     std::uint32_t seed = 0;
 };
@@ -208,8 +213,8 @@ struct HunterStride {
                                            const std::optional<glm::vec3>& target, float pace, navigation::Crowd* crowd,
                                            const navigation::NavMesh* mesh, float step);
 
-/// After the body moved: one that walked at much less than its pace for a while is against something, and gives up on
-/// where it was going. moved and pace are metres a second.
+/// After the body moved: one that walked at much less than its pace for a while is against something. It steps away
+/// once and tries again (ADR-0225), then gives up on where it was going. moved and pace are metres a second.
 void GiveUpWhenStuck(Hunter& hunter, const HunterBody& body, bool walking, float moved, float pace, float step);
 
 /// Sends it after a prey it now knows of, as a shot does. Nothing for one that attacks or dies.

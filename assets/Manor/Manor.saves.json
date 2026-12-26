@@ -33,6 +33,9 @@
     },
     {
       "comment": "More of the house's acts (ADR-0223): the chandeliers hang, so a save keeps where they are. An older save knows nothing of them, and they hang still."
+    },
+    {
+      "comment": "Things in the way (ADR-0225): 22 chairs and stools are loose, so a save keeps where they are. An older save knows nothing of them, and they stand where the level has them."
     }
   ]
 }

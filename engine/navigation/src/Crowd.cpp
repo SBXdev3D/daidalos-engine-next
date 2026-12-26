@@ -15,6 +15,7 @@
 #include <array>
 #include <cmath>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -166,12 +167,15 @@ struct Crowd::Impl {
         parameters.queryFilterType = body.ways & kEveryWay;
         // Not its avoidance, which has to know where Steer goes: Avoid asks it. And not its separation: that pushes
         // away from anyone within the range above, and whoever has to walk past another slows down to nothing.
-        parameters.updateFlags = DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO;
+        // Step shortens its way to what it sees, as Detour would, but not through what gives.
+        parameters.updateFlags = DT_CROWD_OPTIMIZE_TOPO;
         return parameters;
     }
 
     /// How far one can go on the mesh from a point in a direction, up to a distance.
     [[nodiscard]] float RoomFrom(const glm::vec3& point, const glm::vec3& direction, float most) const;
+    /// Whether its way goes next by something that gives.
+    [[nodiscard]] bool GoesByWhatGives(const dtCrowdAgent& agent) const;
     /// How far on the way to a point there is nothing but mesh, 0 to 1.
     [[nodiscard]] float ClearTo(const dtCrowdAgent& agent, const glm::vec3& point) const;
     /// Moves a point off the walls near it, or to the middle between two; how far off them that is, at most
@@ -209,12 +213,24 @@ float Crowd::Impl::RoomFrom(const glm::vec3& point, const glm::vec3& direction, 
     return std::min(reached, 1.0f) * most;
 }
 
+bool Crowd::Impl::GoesByWhatGives(const dtCrowdAgent& agent) const {
+    constexpr int kNext = 4;
+    const std::span<const dtPolyRef> way(agent.corridor.getPath(),
+                                         static_cast<std::size_t>(std::min(agent.corridor.getPathCount(), kNext)));
+    return std::ranges::any_of(way, [this](dtPolyRef polygon) {
+        unsigned short flags = 0;
+        mesh->mesh->getPolyFlags(polygon, &flags);
+        return (flags & kGives) != 0;
+    });
+}
+
 float Crowd::Impl::ClearTo(const dtCrowdAgent& agent, const glm::vec3& point) const {
     glm::vec3 normal{0.0f};
     float reached = 0.0f;
     int count = 0;
-    mesh->query->raycast(agent.corridor.getFirstPoly(), agent.npos, &point.x, &mesh->filter, &reached, &normal.x,
-                         nullptr, &count, 0);
+    mesh->query->raycast(agent.corridor.getFirstPoly(), agent.npos, &point.x,
+                         GoesByWhatGives(agent) ? &mesh->filter : &mesh->roundAll, &reached, &normal.x, nullptr, &count,
+                         0);
     return std::min(reached, 1.0f);
 }
 
@@ -502,6 +518,11 @@ void Crowd::Step(float seconds) {
         dtCrowdAgent& agent = *impl.crowd->getEditableAgent(static_cast<int>(index));
         if (!impl.slots[index].used || agent.state != DT_CROWDAGENT_STATE_WALKING) {
             continue;
+        }
+        if (agent.ncorners > 0) {
+            agent.corridor.optimizePathVisibility(&agent.cornerVerts[std::min(1, agent.ncorners - 1) * 3],
+                                                  agent.params.pathOptimizationRange, impl.mesh->query,
+                                                  &impl.mesh->roundAll);
         }
         const glm::vec3 alone = agent.targetState == DT_CROWDAGENT_TARGET_NONE
                                     ? glm::vec3(0.0f)

@@ -1,0 +1,360 @@
+{
+  "format": "daidalos-level",
+  "version": 1,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Player start",
+      "transform": {
+        "translation": [-2.7, 0.1, 0.55]
+      },
+      "game": {
+        "kind": "player"
+      }
+    },
+    {
+      "id": 2,
+      "name": "Floor",
+      "transform": {
+        "translation": [-2.15, -0.2, -5.0]
+      },
+      "block": {
+        "shape": "box",
+        "size": [7.7, 0.2, 18.4],
+        "color": [0.4, 0.36, 0.31],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Ceiling",
+      "transform": {
+        "translation": [-2.15, 3, -5.0]
+      },
+      "block": {
+        "shape": "box",
+        "size": [7.7, 0.2, 18.4],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 4,
+      "name": "Wall east",
+      "transform": {
+        "translation": [1.6, 0, -5.0]
+      },
+      "block": {
+        "shape": "box",
+        "size": [0.2, 3, 18.4],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 5,
+      "name": "Wall north",
+      "transform": {
+        "translation": [-0.1, 0, -14.1]
+      },
+      "block": {
+        "shape": "box",
+        "size": [3.2, 3, 0.2],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 6,
+      "name": "Wall south",
+      "transform": {
+        "translation": [-2.25, 0, 4.1]
+      },
+      "block": {
+        "shape": "box",
+        "size": [7.5, 3, 0.2],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Wall west, north of the door",
+      "transform": {
+        "translation": [-1.6, 0, -7.0]
+      },
+      "block": {
+        "shape": "box",
+        "size": [0.2, 3, 14],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Wall west, south of the door",
+      "transform": {
+        "translation": [-1.6, 0, 2.55]
+      },
+      "block": {
+        "shape": "box",
+        "size": [0.2, 3, 2.9],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 9,
+      "name": "Wall west, over the door",
+      "transform": {
+        "translation": [-1.6, 2.1, 0.55]
+      },
+      "block": {
+        "shape": "box",
+        "size": [0.2, 0.9, 1.1],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 10,
+      "name": "Room wall north",
+      "transform": {
+        "translation": [-3.85, 0, -2.1]
+      },
+      "block": {
+        "shape": "box",
+        "size": [4.3, 3, 0.2],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 11,
+      "name": "Room wall west",
+      "transform": {
+        "translation": [-5.9, 0, 1.0]
+      },
+      "block": {
+        "shape": "box",
+        "size": [0.2, 3, 6],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 12,
+      "name": "Pillar",
+      "transform": {
+        "translation": [0.6, 0, -0.4]
+      },
+      "block": {
+        "shape": "box",
+        "size": [1.8, 3, 1.2],
+        "color": [0.6, 0.57, 0.52],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 13,
+      "name": "The door",
+      "transform": {
+        "translation": [-1.6, 0, 0],
+        "rotation": [0, -0.7071068, 0, 0.7071068]
+      },
+      "model": "Kit/Doors/leaf_single.gltf",
+      "game": {
+        "kind": "door",
+        "id": "1",
+        "radius": "-1",
+        "swing": "100"
+      }
+    },
+    {
+      "id": 14,
+      "name": "Chair 1",
+      "transform": {
+        "translation": [-1.15, 0, -9]
+      },
+      "model": "Props/dining_chair/dining_chair.gltf",
+      "body": {
+        "shape": "hull",
+        "size": [0.4336, 0.9734, 0.5764],
+        "center": [0, 0.488, -0.0428],
+        "mass": 5,
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 15,
+      "name": "Chair 2",
+      "transform": {
+        "translation": [-0.38, 0, -9]
+      },
+      "model": "Props/dining_chair/dining_chair.gltf",
+      "body": {
+        "shape": "hull",
+        "size": [0.4336, 0.9734, 0.5764],
+        "center": [0, 0.488, -0.0428],
+        "mass": 5,
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 16,
+      "name": "Chair 3",
+      "transform": {
+        "translation": [0.38, 0, -9]
+      },
+      "model": "Props/dining_chair/dining_chair.gltf",
+      "body": {
+        "shape": "hull",
+        "size": [0.4336, 0.9734, 0.5764],
+        "center": [0, 0.488, -0.0428],
+        "mass": 5,
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 17,
+      "name": "Chair 4",
+      "transform": {
+        "translation": [1.15, 0, -9]
+      },
+      "model": "Props/dining_chair/dining_chair.gltf",
+      "body": {
+        "shape": "hull",
+        "size": [0.4336, 0.9734, 0.5764],
+        "center": [0, 0.488, -0.0428],
+        "mass": 5,
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 18,
+      "name": "Heavy crate",
+      "transform": {
+        "translation": [-0.55, 0, -5]
+      },
+      "body": {
+        "size": [1.8, 1.0, 0.7],
+        "center": [0, 0.5, 0],
+        "mass": 90,
+        "surface": "wood",
+        "blocks": true
+      },
+      "block": {
+        "shape": "box",
+        "size": [1.8, 1.0, 0.7],
+        "color": [0.3, 0.2, 0.12],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 19,
+      "name": "Lamp 1",
+      "transform": {
+        "translation": [0, 2.7, -11]
+      },
+      "light": {
+        "type": "point",
+        "color": [1, 0.86, 0.68],
+        "intensity": 9.0,
+        "range": 10.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 20,
+      "name": "Lamp 2",
+      "transform": {
+        "translation": [0, 2.7, -6]
+      },
+      "light": {
+        "type": "point",
+        "color": [1, 0.86, 0.68],
+        "intensity": 9.0,
+        "range": 10.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 21,
+      "name": "Lamp 3",
+      "transform": {
+        "translation": [-0.9, 2.7, -1.5]
+      },
+      "light": {
+        "type": "point",
+        "color": [1, 0.86, 0.68],
+        "intensity": 9.0,
+        "range": 10.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 22,
+      "name": "Lamp 4",
+      "transform": {
+        "translation": [0, 2.7, 2.5]
+      },
+      "light": {
+        "type": "point",
+        "color": [1, 0.86, 0.68],
+        "intensity": 9.0,
+        "range": 10.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 23,
+      "name": "Lamp 5",
+      "transform": {
+        "translation": [-4, 2.7, 1]
+      },
+      "light": {
+        "type": "point",
+        "color": [1, 0.86, 0.68],
+        "intensity": 9.0,
+        "range": 10.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 24,
+      "name": "Who comes after her",
+      "transform": {
+        "translation": [0, 0, -12],
+        "rotation": [0, 1, 0, 0]
+      },
+      "model": "Characters/butler/butler.gltf",
+      "game": {
+        "kind": "zombie",
+        "wakes": "ways"
+      }
+    },
+    {
+      "id": 25,
+      "name": "One who never wakes, so that the level goes on",
+      "transform": {
+        "translation": [-1.2, 0, -13.4]
+      },
+      "model": "Characters/butler/butler.gltf",
+      "game": {
+        "kind": "zombie",
+        "wakes": "never"
+      }
+    },
+    {
+      "id": 26,
+      "name": "Trigger",
+      "transform": {
+        "translation": [-2.7, 1, 0.55],
+        "scale": [2, 3, 3]
+      },
+      "trigger": {
+        "sequence": "Sequences/ways_test.sequence.json"
+      }
+    }
+  ]
+}

@@ -189,10 +189,15 @@ void PhysicsFeedback::Update(ecs::World& world, const physics::PhysicsWorld& phy
         float mass = 0.0f;
         float slide = 0.0f;
         bool touching = false;
+        bool hushed = false;
     };
     std::unordered_map<std::uint32_t, Known> bodies;
-    world.Each<RigidBody>([&](ecs::Entity, const RigidBody& body) {
-        bodies.emplace(body.body.value, Known{.surface = body.surface, .mass = physics.BodyMass(body.body)});
+    world.Each<RigidBody>([&](ecs::Entity, RigidBody& body) {
+        bodies.emplace(body.body.value,
+                       Known{.surface = body.surface, .mass = physics.BodyMass(body.body), .hushed = body.hush > 0.0f});
+        if (body.hush > 0.0f && glm::length(physics.BodyVelocity(body.body)) < kLoopSpeed) {
+            body.hush = std::max(body.hush - step, 0.0f);
+        }
     });
     // A falling ragdoll's parts are heard as what it is made of (ADR-0131).
     world.Each<Ragdoll>([&](ecs::Entity, const Ragdoll& ragdoll) {
@@ -217,7 +222,8 @@ void PhysicsFeedback::Update(ecs::World& world, const physics::PhysicsWorld& phy
                 side->slide = std::max(side->slide, contact.slide);
             }
         }
-        if (!contact.fresh || (first == nullptr && second == nullptr) || hits >= kHitsPerStep) {
+        const bool hushed = (first != nullptr && first->hushed) || (second != nullptr && second->hushed);
+        if (!contact.fresh || hushed || (first == nullptr && second == nullptr) || hits >= kHitsPerStep) {
             continue;
         }
         // The heavier of the two loose objects makes the sound.
@@ -274,7 +280,7 @@ void PhysicsFeedback::Update(ecs::World& world, const physics::PhysicsWorld& phy
     for (auto& [id, known] : bodies) {
         float roll = 0.0f;
         float scrape = 0.0f;
-        if (known.touching) {
+        if (known.touching && !known.hushed) {
             const float speed = glm::length(physics.BodyVelocity(physics::BodyId{id}));
             const float weight = std::clamp(known.mass / 20.0f, 0.3f, 1.0f);
             if (speed > kLoopSpeed && known.slide < 0.35f * speed) {
