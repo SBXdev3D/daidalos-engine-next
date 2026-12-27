@@ -9,6 +9,7 @@
 #include <daidalos/resources/AssetPath.hpp>
 #include <daidalos/resources/LightProfile.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
+#include <daidalos/scene/Hair.hpp>
 #include <daidalos/scene/ImportSettings.hpp>
 
 #include <glm/gtc/packing.hpp>
@@ -675,6 +676,7 @@ core::Result<ecs::Entity> Instantiate(ecs::World& world, const Model& model) {
     if (model.clips != nullptr) {
         world.Add<animation::Animator>(root, model.clips, entities);
     }
+    AddHair(world, root, entities);
     return root;
 }
 

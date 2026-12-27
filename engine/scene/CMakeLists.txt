@@ -50,6 +50,7 @@ dai_add_module(NAME scene
         src/Ladders.cpp
         src/Level.cpp
         src/Links.cpp
+        src/Hair.cpp
         src/Hunters.cpp
         src/Perception.cpp
         src/RagdollBody.cpp

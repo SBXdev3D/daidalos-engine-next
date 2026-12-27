@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/animation/Footwork.hpp>
 #include <daidalos/audio/Audio.hpp>
 #include <daidalos/core/FrameTimer.hpp>
 #include <daidalos/core/Random.hpp>
@@ -292,6 +293,7 @@ private:
     void RunCue(const Cue& cue);
     /// The world transforms, with what fixed steps move drawn between the last two (BetweenSteps).
     void PlaceForDrawing();
+    [[nodiscard]] animation::GroundProbe GroundUnder() const;
     [[nodiscard]] ecs::Entity Named(std::string_view name);
     std::filesystem::path m_assetRoot;
     std::vector<PlayingSequence> m_sequences;

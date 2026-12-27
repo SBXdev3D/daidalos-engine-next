@@ -8,6 +8,7 @@
 #include <daidalos/logging/Log.hpp>
 #include <daidalos/scene/Cloths.hpp>
 #include <daidalos/scene/Decals.hpp>
+#include <daidalos/scene/Hair.hpp>
 #include <daidalos/scene/Ladders.hpp>
 #include <daidalos/scene/Level.hpp>
 #include <daidalos/scene/Reactions.hpp>
@@ -255,13 +256,7 @@ void Scene::RunFrame(core::Seconds delta, float fixedAlpha) {
     m_frameSystems.Run(m_world, delta);
     UpdateClimbers(m_world, m_physics, static_cast<float>(delta.count()));
     ShowReactions(m_world, m_fixedAlpha);
-    animation::UpdateAnimators(m_world, static_cast<float>(delta.count()),
-                               [this](const glm::vec3& from, float down) -> std::optional<animation::Ground> {
-                                   const std::optional<physics::RayHit> hit =
-                                       m_physics.CastRayAtLevel(from, glm::vec3(0.0f, -1.0f, 0.0f), down);
-                                   return hit ? std::optional(animation::Ground{hit->position.y, hit->normal})
-                                              : std::nullopt;
-                               });
+    animation::UpdateAnimators(m_world, static_cast<float>(delta.count()), GroundUnder());
 }
 
 void Scene::ReloadChangedParticleEffects() {
@@ -272,6 +267,13 @@ void Scene::ReloadChangedParticleEffects() {
             }
         });
     }
+}
+
+animation::GroundProbe Scene::GroundUnder() const {
+    return [this](const glm::vec3& from, float down) -> std::optional<animation::Ground> {
+        const std::optional<physics::RayHit> hit = m_physics.CastRayAtLevel(from, glm::vec3(0.0f, -1.0f, 0.0f), down);
+        return hit ? std::optional(animation::Ground{hit->position.y, hit->normal}) : std::nullopt;
+    };
 }
 
 void Scene::PlaceForDrawing() {
@@ -289,6 +291,8 @@ void Scene::PlaceForDrawing() {
                 now.rotation = glm::slerp(between.before.rotation, between.after.rotation, m_fixedAlpha);
             });
     }
+    // Hair follows what is drawn, not the steps between (ADR-0231).
+    MoveHair(m_world, m_frameDelta, GroundUnder());
     ecs::PropagateTransforms(m_world);
     for (const auto& [entity, transform] : moved) {
         static_cast<math::Transform&>(m_world.Get<ecs::LocalTransform>(entity)) = transform;

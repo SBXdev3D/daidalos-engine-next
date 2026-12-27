@@ -61,8 +61,8 @@ There are more dead in the house than models. Each of the six gets two or three 
 *Added on 2026-12-27, when the owner asked whether the enemies' hair is well made. It is not: smooth shells with holes, no roots, and an engine that shines too much on hair and cuts its edges hard.*
 
 - **41.5 The light on hair, and the nurse as a trial:** the engine's strand directions, highlights and soft edges put right, for the heroine too; the nurse's hair grown in locks from a painted scalp with bare patches (ADR-0230).
-- **41.6 The other five** the same way, once the owner has judged the nurse's.
-- **41.7 Hair that hangs and swings:** long hair follows the head late and falls to the floor with the body; the heroine's ponytail too.
+- **41.6 The other five** the same way (ADR-0231).
+- **41.7 Hair that hangs and swings:** long hair follows the head late and falls to the floor with the body; the heroine's ponytail too (ADR-0231).
 
 ## What it costs
 

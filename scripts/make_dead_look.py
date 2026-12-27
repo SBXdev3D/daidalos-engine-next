@@ -28,6 +28,8 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+import hair_bones
+
 ROOT = Path(__file__).resolve().parent.parent
 CHARACTERS = "assets/Manor/Characters"
 SOURCE = "d295f3d5f9357348dbdab13927677db823d54922"  # Version 0.24.0.
@@ -37,11 +39,14 @@ SHOULDER = ((-0.200, 1.440, -0.030), (-0.260, 1.375, -0.020), 0.034, False)
 #   bare: the parts of the body that the clothes leave bare; "hands" are always.
 #   sunken: how far the face has fallen in; swollen: how far it is blown up, in millimetres.
 #   wounds: where the skin is torn, how large, how surely. tears: where the cloth is: from, to, how wide, by claws or not.
-#   scalp: where in the hair's texture none is left.
 #   locks: hair grown anew from the scalp, in matted locks (ADR-0230): how many, from the shortest to the longest in
 #   metres, its colour, the side of the parting, which way is down for a head held as she holds it, and where the
-#   scalp is bare: the place and how wide.
-#   cheek: torn open to the teeth. blind: the eye that is gone, by its side. bald: how much of the hair is gone.
+#   scalp is bare: the place and how wide. chains: how many chains of bones move them (ADR-0231), and at which of their
+#   points each bone begins. braid: the place under which the living one's hair is a braid, which stays as it was made
+#   and hangs from bones of its own; most of the locks are drawn back to it.
+#   cheek: torn open to the teeth. blind: the eye that is gone, by its side. dyed: the colour over the braid.
+# What short hair has in common: it lies on the scalp, combed one way, and no bones move it.
+SHORT = {"parting": 0.0, "steps": 5, "wide": 0.62, "short": True}
 WHO = {
     "butler": {
         "skin": "old_lightskinned_male_diffuse",
@@ -67,7 +72,15 @@ WHO = {
             ((-0.400, 1.165, -0.110), (-0.450, 1.120, -0.120), 0.024, False),
         ],
         "suit": True,
-        "locks": 0.9,
+        "locks": {
+            **SHORT,
+            "count": 420,
+            "long": (0.045, 0.085),
+            "colour": [0.062, 0.060, 0.058],
+            "parting": 0.028,
+            "hangs": [0.0, -0.45, 1.0],
+            "bare": [((-0.046, 1.735, -0.050), 0.030), ((0.030, 1.742, 0.020), 0.026)],
+        },
     },
     "cook": {
         "skin": "middleage_lightskinned_male_diffuse",
@@ -79,6 +92,14 @@ WHO = {
         "swollen": 11.0,
         "tone": [0.95, 0.96, 0.92],
         "veins": 1.5,
+        "locks": {
+            **SHORT,
+            "count": 400,
+            "long": (0.035, 0.070),
+            "colour": [0.150, 0.108, 0.078],
+            "hangs": [0.25, -0.70, -0.55],
+            "bare": [((0.042, 1.728, -0.075), 0.040), ((-0.040, 1.730, 0.015), 0.034), ((0.066, 1.690, -0.02), 0.024)],
+        },
         "wounds": [
             ((0.046, 1.690, -0.115), (0.020, 0.015, 0.022), 1.0),
             ((0.058, 1.566, -0.085), (0.015, 0.019, 0.022), 0.95),
@@ -102,8 +123,14 @@ WHO = {
         "bare": ("torso", "upperarm"),
         "tone": DARK,
         "cheek": -1,
-        "dyed": [0.50, 0.50, 0.46],
-        "bald": 0.05,
+        "locks": {
+            **SHORT,
+            "count": 360,
+            "long": (0.025, 0.055),
+            "colour": [0.120, 0.112, 0.102],
+            "hangs": [0.0, -0.75, 0.40],
+            "bare": [((0.0, 1.755, -0.045), 0.062), ((-0.050, 1.715, -0.080), 0.034), ((0.045, 1.720, 0.030), 0.024)],
+        },
         "wounds": [
             ((-0.038, 1.577, -0.121), (0.026, 0.018, 0.028), 1.15),
             ((-0.040, 1.700, -0.120), (0.014, 0.011, 0.02), 0.95),
@@ -128,6 +155,17 @@ WHO = {
         "bare": ("torso", "upperarm", "thigh", "shin"),
         "blind": -1,
         "tone": [1.0, 0.95, 0.93],
+        "locks": {
+            "count": 330,
+            "long": (0.10, 0.26),
+            "wide": 0.8,
+            "colour": [0.060, 0.046, 0.037],
+            "parting": 0.004,
+            "hangs": [0.0, -0.95, -0.30],
+            "braid": 1.65,
+            "chains": (6, (4, 6, 8, 11)),
+            "bare": [((0.046, 1.730, -0.060), 0.036), ((-0.044, 1.722, 0.022), 0.032)],
+        },
         "wounds": [
             ((-0.032, 1.648, -0.128), (0.021, 0.018, 0.026), 1.0),
             ((-0.046, 1.612, -0.115), (0.012, 0.018, 0.02), 0.9),
@@ -153,7 +191,15 @@ WHO = {
         "sunken": 1.2,
         "veins": 1.6,
         "tone": [0.96, 0.97, 1.06],
-        "bald": 0.05,
+        "locks": {
+            "count": 330,
+            "long": (0.12, 0.215),
+            "colour": [0.078, 0.066, 0.062],
+            "parting": 0.022,
+            "hangs": [0.10, -0.90, -0.35],
+            "chains": (14, (4, 6, 8, 11)),
+            "bare": [((-0.046, 1.732, -0.040), 0.040), ((0.052, 1.712, 0.010), 0.030)],
+        },
         "wounds": [
             ((0.052, 1.592, -0.100), (0.014, 0.024, 0.022), 1.0),
             ((-0.030, 1.552, -0.125), (0.012, 0.010, 0.016), 0.85),
@@ -181,6 +227,7 @@ WHO = {
             "count": 320,
             "long": (0.20, 0.42),
             "colour": [0.055, 0.044, 0.036],
+            "chains": (16, (3, 5, 7, 9, 11)),
             "parting": -0.012,
             "hangs": [-0.45, -0.42, -0.78],
             "bare": [((-0.050, 1.728, -0.070), 0.044), ((0.048, 1.722, 0.018), 0.036), ((0.050, 1.735, -0.075), 0.020)],
@@ -219,32 +266,61 @@ SECOND = {
         "wounds": ("cook", "wounds"),
         "tears": ("groundskeeper", "tears"),
         "dye": [1.30, 1.05, 0.80],
-        "dyed": [1.30, 1.25, 1.15],
-        "bald": 0.10,
+        "locks": {
+            **SHORT,
+            "count": 330,
+            "long": (0.030, 0.075),
+            "colour": [0.215, 0.205, 0.190],
+            "hangs": [-0.35, -0.75, 0.30],
+            "bare": [((0.010, 1.752, -0.050), 0.050), ((0.055, 1.705, 0.015), 0.034), ((-0.050, 1.725, 0.020), 0.030)],
+        },
         "sunken": 1.15,
     },
     "cook_b": {
         "wounds": ("nurse", "wounds"),
         "tears": ("butler", "tears"),
         "dye": [0.80, 0.95, 0.80],
-        "dyed": [0.45, 0.45, 0.45],
+        "locks": {
+            **SHORT,
+            "count": 380,
+            "long": (0.025, 0.055),
+            "colour": [0.052, 0.050, 0.050],
+            "hangs": [-0.20, -0.60, 0.60],
+            "bare": [((-0.040, 1.735, -0.050), 0.044), ((0.045, 1.730, 0.020), 0.036)],
+        },
         "swollen": 3.0,
         "sunken": 0.8,
-        "bald": 0.05,
     },
     "groundskeeper_b": {
         "wounds": ("butler", "wounds"),
         "tears": ("nurse", "tears"),
         "dye": [0.92, 0.78, 0.58],
-        "dyed": [0.85, 0.90, 0.95],
+        "locks": {
+            **SHORT,
+            "count": 300,
+            "long": (0.030, 0.080),
+            "colour": [0.205, 0.198, 0.190],
+            "hangs": [0.20, -0.90, 0.20],
+            "bare": [((0.0, 1.752, -0.030), 0.070), ((0.040, 1.720, -0.080), 0.040), ((-0.050, 1.70, 0.020), 0.026)],
+        },
         "cheek": None,
-        "bald": 0.12,
     },
     "guest_b": {
         "wounds": ("maid", "wounds"),
         "tears": ("cook", "tears"),
         "dye": [1.15, 0.75, 0.60],
         "dyed": [1.60, 1.35, 0.95],
+        "locks": {
+            "count": 300,
+            "long": (0.10, 0.28),
+            "wide": 0.8,
+            "colour": [0.118, 0.086, 0.054],
+            "parting": -0.010,
+            "hangs": [0.0, -0.95, -0.30],
+            "braid": 1.65,
+            "chains": (6, (4, 6, 8, 11)),
+            "bare": [((-0.048, 1.728, -0.070), 0.042), ((0.050, 1.715, 0.020), 0.034)],
+        },
         "blind": None,
         "sunken": 1.15,
     },
@@ -252,7 +328,15 @@ SECOND = {
         "wounds": ("groundskeeper", "wounds", 1),
         "tears": ("guest", "tears"),
         "dye": [0.80, 0.90, 1.05],
-        "dyed": [1.50, 1.15, 0.80],
+        "locks": {
+            "count": 290,
+            "long": (0.10, 0.235),
+            "colour": [0.170, 0.118, 0.074],
+            "parting": -0.018,
+            "hangs": [-0.10, -0.90, -0.35],
+            "chains": (14, (4, 6, 8, 11)),
+            "bare": [((0.048, 1.730, -0.050), 0.046), ((-0.040, 1.735, 0.020), 0.034), ((0.0, 1.750, -0.060), 0.022)],
+        },
         "sunken": 0.8,
         "veins": 1.0,
         "cheek": -1,
@@ -265,6 +349,7 @@ SECOND = {
             "count": 230,
             "long": (0.16, 0.36),
             "colour": [0.150, 0.140, 0.128],
+            "chains": (14, (3, 5, 7, 9, 11)),
             "parting": 0.015,
             "hangs": [0.10, -0.80, -0.55],
             "bare": [
@@ -1517,7 +1602,7 @@ def paint_locks(size, seed, colour):
     return np.dstack([np.clip(c, 0.008, 1).reshape(size, size, 3), alpha]), normal
 
 
-def paint_hair(photo, seed, bald, how):
+def paint_hair(photo, seed, how):
     """Matted, dusty and thin: it hangs together in strands, which part over the scalp and are gone in places."""
     h, w = photo.shape[:2]
     v, u = np.mgrid[0:h, 0:w]
@@ -1526,13 +1611,10 @@ def paint_hair(photo, seed, bald, how):
     mid, thread = fractal(P, 24, 4, seed + 2), fractal(P, (0.8, 24, 1), 2, seed + 3)
     c = photo[..., :3].reshape(-1, 3)
     c = mix(c, np.repeat(c.mean(1, keepdims=True), 3, 1), 0.45) * how.get("dyed", [0.95, 0.84, 0.70])
-    c = c * (0.80 + how.get("locks", 0.35) * np.clip(lock + 0.5 * thread, -0.6, 0.8))[:, None]
+    c = c * (0.80 + 0.35 * np.clip(lock + 0.5 * thread, -0.6, 0.8))[:, None]
     c = mix(c, [0.270, 0.245, 0.200], 0.35 * step(0.1, 0.7, mid + 0.4 * thread))
     c = mix(c, [0.085, 0.022, 0.018], 0.85 * step(0.28, 0.40, fractal(P, 60, 4, seed + 4) + 0.2 * thread))
-    gone = step(0.20 - bald, 0.36 - bald, fractal(P, 44, 3, seed + 5) + 0.22 * thread + 0.10 * lock)
-    for (a, b), (wide, high) in how.get("scalp", []):
-        bare = np.exp(-(((u.ravel() / w - a) / wide) ** 2) - ((v.ravel() / h - b) / high) ** 2)
-        gone = np.maximum(gone, step(0.45, 0.55, bare + 0.15 * thread + 0.15 * mid))
+    gone = step(0.20, 0.36, fractal(P, 44, 3, seed + 5) + 0.22 * thread + 0.10 * lock)
     part = step(-0.62, -0.75, lock + 0.35 * thread)
     a = photo[..., 3] * (1 - np.maximum(gone, part)).reshape(h, w)
     return np.dstack([np.clip(c, 0.01, 1).reshape(h, w, 3), a])
@@ -1645,7 +1727,11 @@ class Look:
     # Writing.
 
     def keep(self, name, use, image):
-        stem = name.removesuffix(f"_{name.split('_')[-1]}") if name != "dead_hair" and name != "dead_eye" else name
+        stem = (
+            name.removesuffix(f"_{name.split('_')[-1]}")
+            if name not in ("dead_hair", "dead_braid", "dead_eye")
+            else name
+        )
         if self.mark and stem in SHARED:
             return
         name = self.named(stem) + name[len(stem) :]
@@ -2049,7 +2135,7 @@ class Look:
         self.g["nodes"][skeleton["joints"][head]].setdefault("children", []).append(len(self.g["nodes"]) - 1)
         skeleton["joints"].append(len(self.g["nodes"]) - 1)
         binds = np.concatenate([binds, (placed @ binds[head].T).T[None].astype("f4")])
-        skeleton["inverseBindMatrices"] = self.w.add(binds.reshape(-1, 16).astype("f4"), "MAT4")
+        self.binds = binds  # hair() adds its own to them, and writes them.
 
     def eyes(self):
         for _, primitives, i, q, _ in self.primitives("low-poly"):
@@ -2104,24 +2190,42 @@ class Look:
         theirs = theirs / np.maximum(np.linalg.norm(theirs, axis=1, keepdims=True), 1e-9)
         tree, bald = cKDTree(skins), cKDTree(pos[skin])
         crown = pos[skin][np.argmax(pos[skin][:, 1])]
-        places, normals, uvs, tris = [], [], [], []
+        places, normals, uvs, tris, lines, loose = [], [], [], [], [], []
+        goal = None
+        if "braid" in how:  # Where it begins, a little inside.
+            braid = self.braid.pos
+            top = braid[:, 1] > braid[:, 1].max() - 0.03 * scale
+            goal = braid[top].mean(0) - [0, 0.012 * scale, 0]
         order = rng.permutation(len(chosen))
         for number, root in zip(order, chosen):
             kind = KINDS - 1 if number % 9 == 0 else 5 + number % 2 if number % 4 == 0 else number % 5
             over = 0.0025 + 0.010 * rng.random() ** 1.5 + (0.006 if kind == KINDS - 1 else 0)
             long = rng.uniform(*how["long"]) * scale
             front = step(-0.06, -0.12, his[root, 2])
-            steps = 11
+            steps = how.get("steps", 11)
             stride = long / steps
             # Away from the parting and back, along the scalp; then down.
             side = np.sign(his[root, 0] - how["parting"] + rng.normal(0, 0.004)) or 1.0
             way = np.array([side * (0.9 + 0.5 * front), -0.25, 0.30 + 0.45 * front]) + rng.normal(0, 0.22, 3)
+            drawn = goal is not None and number % 6 != 0
+            if drawn:  # To the braid, over the scalp.
+                stride = 1.12 * np.linalg.norm(goal - at[root]) / steps
+                over, way = 0.35 * over, goal - at[root]
+            elif "short" in how:
+                over, way = 0.45 * over, down + 0.6 * way
             way = way - normal[root] * (way @ normal[root])
-            way = way / np.linalg.norm(way) + 0.25 * normal[root]
+            way = way / np.linalg.norm(way) + (0.05 if "short" in how else 0.25) * normal[root]
             line, out = [at[root] - normal[root] * 0.002], [normal[root]]
             curl, phase = rng.normal(0, 0.10, 3), rng.uniform(0, 7)
             for k in range(steps):
-                way = way + 0.42 * down + curl * np.sin(phase + k * 0.9)
+                pull = down
+                if drawn:
+                    pull = (goal - line[-1]) / max(np.linalg.norm(goal - line[-1]), stride)
+                elif "short" in how:  # Flat on the scalp, and down behind it.
+                    lies = out[-1] / np.linalg.norm(out[-1])
+                    pull = down - lies * (down @ lies) + [0, -0.35, 0]
+                    way = way - 0.8 * lies * (way @ lies)
+                way = way + 0.42 * pull + curl * np.sin(phase + k * 0.9) * (0.3 if drawn else 1)
                 way /= np.linalg.norm(way)
                 new = line[-1] + way * stride
                 want = over + 0.004 * min(k / 4, 1)
@@ -2148,7 +2252,8 @@ class Look:
             line, out = np.array(line), np.array(out)
             for _ in range(2):  # No kinks.
                 line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
-            if (np.diff(line, axis=0)[1:] @ down).min() < -0.25 * stride:  # Caught on the nape: it would stand up.
+            free = not drawn and "short" not in how
+            if free and (np.diff(line, axis=0)[1:] @ down).min() < -0.25 * stride:  # Caught on the nape: it stands up.
                 continue
             over_bare = [np.linalg.norm(canon[skin][bald.query(line[:7])[1]] - np.array(a), axis=1).min() / wide
                          for a, wide in how["bare"]]  # fmt: skip
@@ -2162,9 +2267,11 @@ class Look:
             across /= np.maximum(np.linalg.norm(across, axis=1, keepdims=True), 1e-9)
             face = np.cross(along_, across)
             across, face = across * np.cos(turn) + face * np.sin(turn), face * np.cos(turn) - across * np.sin(turn)
-            half = (rng.uniform(0.007, 0.014) if kind < 5 else rng.uniform(0.006, 0.011)) * scale
+            half = (rng.uniform(0.007, 0.014) if kind < 5 else rng.uniform(0.006, 0.011)) * scale * how.get("wide", 1)
             half = half * np.interp(t, [0, 0.15, 0.5, 1], [0.75, 1, 0.95, 0.50])[:, None]
             first = sum(len(p) for p in places)
+            lines.append(line)
+            loose.append(not drawn)
             for x in (-1, 0, 1):
                 places.append(line + across * half * x + face * half * (0.32 if x == 0 else -0.10))
                 # The light falls on them as on the whole head of hair, and a little as on each.
@@ -2180,47 +2287,106 @@ class Look:
         a, b, c = (places[tris[:, k]] for k in range(3))
         wrong = (np.cross(b - a, c - a) * normals[tris[:, 0]]).sum(1) < 0
         tris[wrong] = tris[wrong][:, ::-1]
-        # The head carries it; what lies on the shoulders stays there for a part.
-        rest = cKDTree(np.concatenate([one[0] for one in around[1:]])).query(places)[0]
-        low = step(self.nape[0], self.nape[1] - 0.10 * scale, places[:, 1]) * step(0.050, 0.012, rest)
-        joints = np.tile([self.joints.index(b) for b in ("head", "neck_01", "spine_03", "head")], (len(places), 1))
-        weights = np.stack([1 - 0.75 * low, 0.35 * low, 0.40 * low, 0 * low], 1)
+        joints, weights = np.zeros((len(places), 4), int), np.tile([1.0, 0, 0, 0], (len(places), 1))
+        joints[:] = self.joints.index("head")
+        if "chains" in how:
+            self.balls(np.concatenate([one[0] for one in around]))
+            loose, count = np.repeat(loose, 3 * len(line)), len(line)
+            strung = self.strung(np.array(lines)[loose[:: 3 * count]], *how["chains"])
+            joints[loose], weights[loose] = strung
         return Mesh(places, normals, uvs, joints, weights, tris)
 
+    def strung(self, lines, count, at):
+        """Hangs chains of bones along some of the locks, and the locks from the two nearest. at: at which of a lock's
+        points each bone begins."""
+        chosen = hair_bones.guides(lines[:, at[0] :], count, 5)
+        firsts = np.array([self.bones.hang(n, lines[one][list(at)]) for n, one in enumerate(chosen)])
+        far = np.linalg.norm(lines[:, None, at[0] :] - lines[chosen][None, :, at[0] :], axis=-1).mean(-1)
+        near = np.argsort(far, 1)[:, :2]
+        a, b = np.take_along_axis(far, near, 1).T
+        share = a**2 / np.maximum(a**2 + b**2, 1e-12)
+        points = lines.shape[1]
+        each = lambda x: np.repeat(x, 3 * points)
+        u = np.tile(np.interp(np.arange(points), [0, *at], [-at[0] / 2, *range(len(at))]), 3 * len(lines))
+        return hair_bones.bound(self.bones, each(firsts[near[:, 0]]), u, len(at), each(firsts[near[:, 1]]), each(share))
+
+    def balls(self, body):
+        """What hair stays out of: the head, the neck, the shoulders and the chest."""
+        placed = lambda p: np.array(p) * self.size_of_body + self.start_of_body
+        number = 0
+        for bone, places in (
+            ("head", [(0, 1.690, -0.090), (0, 1.690, -0.020), (0, 1.600, -0.085), (0, 1.610, -0.030)]),
+            ("neck_01", [(0, 1.530), (0, 1.480)]),
+            ("spine_03", [(x, y) for y in (1.405, 1.320) for x in (-0.120, -0.045, 0.045, 0.120)]),
+            ("spine_02", [(x, 1.200) for x in (-0.100, 0.0, 0.100)]),
+        ):
+            for middle, wide in hair_bones.inside(
+                body, [placed([*p, 0])[: len(p)] if len(p) < 3 else placed(p) for p in places]
+            ):
+                self.bones.ball(number, bone, middle, wide)
+                number += 1
+
+    def braided(self):
+        """The braid of the living one's hair, whole, hung from bones along its middle."""
+        found = [self.mesh(q) for _, _, _, q, stuff in self.primitives(self.how["hair"]) if stuff != "Stump"]
+        whole, _ = self.one_mesh(found)
+        w = whole.weld()
+        edges = np.concatenate([w[whole.tri[:, [0, 1]]], w[whole.tri[:, [1, 2]]]])
+        count = w.max() + 1
+        _, piece = connected_components(coo_matrix((np.ones(len(edges)), edges.T), (count, count)), directed=False)
+        highest = np.full(piece.max() + 1, -np.inf)
+        np.maximum.at(highest, piece[w], self.as_his(whole.pos)[:, 1])
+        kept = highest[piece[w]] < self.how["locks"]["braid"]
+        tri = whole.tri[kept[whole.tri].all(1)]
+        used, new = np.unique(tri, return_inverse=True)
+        return Mesh(*(getattr(whole, k)[used] for k in ("pos", "nrm", "uv", "jt", "wt")), new.reshape(-1, 3))
+
+    def hang_braid(self):
+        m, links = self.braid, 8
+        m.jt, m.wt = hair_bones.along(self.bones, 100, m.pos, links)
+        return m
+
     def hair(self):
-        name = self.how["hair"]
-        if "locks" in self.how:
-            how = self.how["locks"]
-            shown = False
-            for node, primitives, i, q, _ in list(self.primitives(name)):
-                if shown:  # All of it is the head's, and goes with it.
-                    node.pop("mesh")
-                    continue
-                primitives[i], shown = self.w.primitive(self.grown(how), q["material"]), True
-        dry = 0.92 if "locks" not in self.how else 0.62
-        for material in self.g["materials"]:
-            if material["name"].endswith(name):
-                material["pbrMetallicRoughness"].update(roughnessFactor=dry)
-                material["pbrMetallicRoughness"]["baseColorTexture"]["index"] = self.w.image(
-                    f"textures/dead_hair{self.mark}.ktx2"
-                )
-                if "locks" in self.how:
-                    stem = f"dead_hair{self.mark}_normal"
-                    material["normalTexture"] = {"index": self.w.image(f"textures/{stem}.ktx2")}
-                else:
-                    material.pop("extras", None)  # No sheen: it is dry.
-        if "locks" in self.how:
-            colour, normal = paint_locks(self.size, 51 + self.seed, self.how["locks"]["colour"])
-            self.keep("dead_hair", "color", colour)
-            self.keep("dead_hair_normal", "normal", normal * 0.5 + 0.5)
-        elif not self.only or "head" in self.only:
-            self.keep(
-                "dead_hair",
-                "color",
-                paint_hair(
-                    self.picture(f"{name}_diffuse", "RGBA"), 51 + self.seed, self.how.get("bald", 0.0), self.how
-                ),
-            )
+        """All of it is the head's, and goes with it."""
+        name, how = self.how["hair"], self.how["locks"]
+        self.bones = hair_bones.Skeleton(self.g, self.binds)
+        self.braid = self.braided() if "braid" in how else None
+        label, stem = self.who.capitalize(), f"dead_hair{self.mark}"
+        own = {
+            "alphaMode": "MASK",
+            "alphaCutoff": 0.5,
+            "doubleSided": True,
+            "extras": {"shading": "hair"},
+            "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 0.62},
+        }
+        material = lambda called, image: {
+            **own,
+            "name": f"{label}.{called}",
+            "pbrMetallicRoughness": {
+                **own["pbrMetallicRoughness"],
+                "baseColorTexture": {"index": self.w.image(f"textures/{image}.ktx2")},
+            },
+        }
+        self.g["materials"].append(material(name, stem))
+        self.g["materials"][-1]["normalTexture"] = {"index": self.w.image(f"textures/{stem}_normal.ktx2")}
+        locks = len(self.g["materials"]) - 1
+        made = [self.w.primitive(self.grown(how), locks)]
+        if self.braid is not None:
+            self.g["materials"].append(material(f"braid.{name}", f"dead_braid{self.mark}"))
+            made.append(self.w.primitive(self.hang_braid(), locks + 1))
+        for node in {id(node): node for node, *_ in self.primitives(name)}.values():
+            mesh = node.pop("mesh")
+            if made:
+                node["mesh"], self.g["meshes"][mesh]["primitives"], made = mesh, made, None
+        self.g["skins"][0]["inverseBindMatrices"] = self.w.add(self.bones.matrices(), "MAT4")
+        if self.only and "head" not in self.only:
+            return
+        colour, normal = paint_locks(self.size, 51 + self.seed, how["colour"])
+        self.keep("dead_hair", "color", colour)
+        self.keep("dead_hair_normal", "normal", normal * 0.5 + 0.5)
+        if self.braid is not None:
+            photo = self.picture(f"{name}_diffuse", "RGBA")
+            self.keep("dead_braid", "color", paint_hair(photo, 51 + self.seed, self.how))
 
     def hands(self):
         """The hands, and the strips of ankles and chest that the clothes leave."""
@@ -2399,7 +2565,7 @@ def third(one):
         if material["name"].endswith(".cloth"):
             pbr["baseColorFactor"] = [*dye, 1]
     for image in g["images"]:
-        if Path(image["uri"]).name.startswith(("cloth_", "dead_hair")):
+        if Path(image["uri"]).name.startswith(("cloth_", "dead_hair", "dead_braid")):
             image["uri"] = (
                 image["uri"]
                 .replace("_b.ktx2", ".ktx2")

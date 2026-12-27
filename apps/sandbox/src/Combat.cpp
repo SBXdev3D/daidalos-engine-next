@@ -11,6 +11,7 @@
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Hair.hpp>
 #include <daidalos/scene/Hunters.hpp>
 #include <daidalos/scene/Ladders.hpp>
 #include <daidalos/scene/Links.hpp>
@@ -1201,6 +1202,13 @@ bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::Ra
         }
         ShowCutEnds(world, cuts, false, came);
         world.Get<ecs::LocalTransform>(root) = TransformOf(placed->matrix);
+        // Hair goes with the head, and hangs from it alone (ADR-0231).
+        if (part == BodyPart::Head) {
+            scene::KeepHairOfHead(world, root);
+            world.Remove<scene::Hair>(zombie.model);
+        } else {
+            world.Remove<scene::Hair>(root);
+        }
         // A box where the shot struck, the piece's root kept where it is in the box's frame.
         const bool head = part == BodyPart::Head;
         const glm::vec3 half = head ? glm::vec3(0.1f, 0.12f, 0.1f) : glm::vec3(0.07f, 0.16f, 0.07f);
