@@ -14,6 +14,7 @@ SBX
 [credits.cc_by]
 "Zombie Dog" – LostBoyz2078 – sketchfab.com/LostModels2025
 "Zombie Hazmat" – LxNazarov – sketchfab.com/LxNazarov
+"100STYLE" – Ian Mason, Sebastian Starke, Taku Komura – ianxmason.com/100style
 creativecommons.org/licenses/by/4.0
 
 [credits.characters]

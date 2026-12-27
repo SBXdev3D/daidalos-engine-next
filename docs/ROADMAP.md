@@ -1,8 +1,8 @@
 # Roadmap
 
-*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) on 2026-12-26. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
+*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223) and D8 (ADR-0224). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), and D16 with D17 (ADR-0228). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -20,6 +20,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201
 | `proposals/walking.md` | 39 | Draft; answered | The dead walk as people do: paths as curves, feet that carry the body, stairs, things in the way |
 | `proposals/separate-archives.md` | 40 | Done (ADR-0203) | The engine, the manor and the factory, each its own archive in a release |
 | `proposals/zombie-look.md` | 41 | Draft; four questions open | The manor's enemies look like zombies: faces, teeth, textures with relief |
+| `proposals/natural-movement.md` | 42 | Agreed; two questions open | The enemies' movements from recordings of people, each their own |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -99,6 +100,10 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | ~~**D13. 41.1** One of the dead that looks like a zombie, finished: the butler, his head remade, teeth and gums behind a jaw that opens, dead eyes, 2048 textures with relief, torn clothes~~ Done (ADR-0226); judged good by the owner | 500 of scripts, the model | Questions 26 to 29, answered |
 | ~~**D14. 41.2 + 41.3** The other five by the same way, each with its own decay, and variants so that no two met are alike~~ Done (ADR-0227); to be played | 200, five models | D13 |
 | **D15. 41.4** The master and the dogs, to the same quality | the models | D13 |
+| ~~**D16. 42.1** Movements of real people: walks of several strides, a wander and a hurry; the butler first, as a trial~~ Done (ADR-0228) | 400, 400 of scripts | D10 |
+| ~~**D17. 42.2** The other five, each their own gait and stance~~ Done with D16 (ADR-0228); to be played | clips | D16, judged by the owner |
+| **D18. 42.3** The crawl, the lunge, the hold, the falls and getting up, from recordings | clips | D16, a source |
+| **D19. 42.4** Alive under the clip: breath, twitches, weight, uneven time | 500 | D16 |
 
 D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Later* below.
 
@@ -182,7 +187,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 
 1. **Foundations.** A0 first, then A1, A2, A3, then A4 and A5. A6 at any time after A1, and before F3, which packs the assets by level. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
 2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B5 here too, by IK alone (answer 17); B4, which it uses, is done. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
-3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. D13 as soon as its questions are answered, as it touches no other step's code; D14 and D15 after the owner has judged it. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
+3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. D13 as soon as its questions are answered, as it touches no other step's code; D14 and D15 after the owner has judged it. D16 as a trial, then D17 to D19 once the owner has judged that. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, F7, G1, G2, G3, H7. F7 moves earlier if A3 shows the 8 GB card running out of memory.
 6. **ReSTIR PT.** G4, last, kept only if it beats High at the same time.
@@ -200,16 +205,16 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | A. Foundations | 7 | 3,950 new, 3,500 moved |
 | B. Her | 6 | 7,200 |
 | C. Progression | 2 | 1,800 |
-| D. The dead | 14 | 10,800 |
+| D. The dead | 18 | 11,700 |
 | E. A house that breaks | 6 | 4,800 |
 | F. Frame and loading | 7 | 8,300 |
 | G. Picture | 4 | 8,000 |
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **59** | **about 59,400 new, 3,500 moved** |
+| **All** | **63** | **about 60,300 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55; A6 (40.1), added the same day, makes 56; Phase 41, added on 26 December as three steps, makes 59.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55; A6 (40.1), added the same day, makes 56; Phase 41, added on 26 December as three steps, makes 59; Phase 42, added the same day as four, makes 63.
 
 ## The owner's answers (2026-12-18)
 

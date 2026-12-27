@@ -338,6 +338,7 @@ void Animator::Follow(const glm::mat4& modelToWorld, float delta) {
     if (!m_footwork.has_value()) {
         return;
     }
+    m_footwork->Plays(Current());
     const Footwork::Gait ground = Climbs() ? Footwork::Gait::Free : m_footwork->GaitOf(Current());
     m_footwork->Follow(modelToWorld, delta, ground);
     if (ground == Footwork::Gait::Walking) {
