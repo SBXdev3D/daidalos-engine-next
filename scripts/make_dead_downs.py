@@ -26,23 +26,85 @@ MARK = clips.DOWNS
 SETTLES = 0.5  # Seconds at a clip's end over which it goes to the first pose of the clip that follows.
 
 
+CRAWLS_AT = 0.45  # Metres a second: Breeds.cpp's kCrawler.
+
+
 class Down:
-    """A clip: the movement, the seconds of it that are taken, how fast, and the clip that follows (none: it comes
-    round)."""
+    """A clip: the movement, the seconds of it that are taken (all, from which a crawl's best round is found), how fast,
+    whether its left is its right, and the clip that follows (none: it comes round)."""
 
-    def __init__(self, movement, first, last, rate=1.0, follows=None):
-        self.movement, self.first, self.last, self.rate, self.follows = movement, first, last, rate, follows
+    def __init__(self, movement, first=0.0, last=99.0, rate=1.0, mirrored=False, follows=None):
+        self.movement, self.first, self.last, self.rate = movement, first, last, rate
+        self.mirrored, self.follows = mirrored, follows
 
 
-# In this order, as a clip ends in one made before it.
+M = True
+
+
+def ways(crawl, waits, falls, rises, sits_up):
+    """What one of them does, in this order, as a clip ends in one made before it."""
+    return {
+        "crawl": Down(*crawl),
+        "crawl_wait": Down("k122235_00", 0.0, 2.2, *waits),
+        "fall_front": Down(*falls, follows="crawl_wait"),
+        "get_up_front": Down(*rises, follows="wait"),
+        "get_up": Down(*sits_up, follows="wait"),
+    }
+
+
 CLIPS = {
-    "butler": {
-        "crawl": Down("k124573_00", 0.0, 5.6),
-        "crawl_wait": Down("k122235_00", 0.0, 2.2, 0.45),
-        "fall_front": Down("k404517_00", 0.9, 2.6, follows="crawl_wait"),
-        "get_up_front": Down("k111764_00", 1.6, 4.5, follows="wait"),
-        "get_up": Down("k010339_00", 1.9, 5.0, follows="wait"),
-    },
+    "butler": ways(
+        ("k124573_00",), (0.45,), ("k404517_00", 0.9, 2.6), ("k111764_00", 1.6, 4.5), ("k010339_00", 1.9, 5.0)
+    ),
+    "butler_b": ways(
+        ("k800928_01",), (0.5, M), ("k404592_00", 0.47, 2.5), ("k125403_00", 2.47, 5.7), ("k010190_00", 2.2, 5.6)
+    ),
+    "cook": ways(
+        ("k701853_00",), (0.4,), ("k404171_00", 0.27, 2.17), ("k106466_00", 3.13, 5.87), ("k010190_04", 3.1, 5.43)
+    ),
+    "cook_b": ways(
+        ("k800929_00",), (0.45, M), ("k404836_00", 0.0, 2.13), ("k121886_00", 2.8, 5.67), ("k101785_00", 1.0, 3.73)
+    ),
+    "groundskeeper": ways(
+        ("k112387_00",), (0.38, M), ("k404553_00", 0.47, 2.57), ("k901289_00", 0.47, 3.67), ("k010368_01", 1.8, 4.27)
+    ),
+    "groundskeeper_b": ways(
+        ("k406591_00",), (0.42,), ("k404884_00", 0.0, 1.93), ("k107489_00", 0.73, 3.27), ("k010265_01", 3.3, 6.97)
+    ),
+    "guest": ways(
+        ("k406537_00",),
+        (0.55,),
+        ("k404617_00", 0.73, 2.57),
+        ("k125403_00", 2.47, 5.7, 1.1, M),
+        ("k010339_04", 3.2, 5.83),
+    ),
+    "guest_b": ways(
+        ("k800929_01",), (0.48, M), ("k405093_00", 0.0, 1.93), ("k1600007_00", 0.53, 3.33), ("k010250_13", 2.5, 5.77)
+    ),
+    "maid": ways(
+        ("k124573_00", 0.0, 99.0, 1.0, M),
+        (0.52, M),
+        ("k404551_00", 0.37, 2.3),
+        ("k111764_00", 1.6, 4.5, 1.0, M),
+        ("k010368_07", 2.4, 5.1),
+    ),
+    "maid_b": ways(
+        ("k800929_00", 0.0, 99.0, 1.0, M),
+        (0.43,),
+        ("k404628_00", 0.6, 2.47),
+        ("k106466_00", 3.13, 5.87, 0.9, M),
+        ("k800933_01", 1.5, 4.03),
+    ),
+    "nurse": ways(
+        ("k704440_00",), (0.5,), ("k404508_00", 0.17, 2.17), ("k1600007_01", 0.87, 3.4), ("k010190_02", 2.5, 5.17)
+    ),
+    "nurse_b": ways(
+        ("k800928_01", 0.0, 99.0, 1.0, M),
+        (0.46, M),
+        ("k404536_00", 0.1, 2.0),
+        ("k121886_00", 2.8, 5.67, 1.0, M),
+        ("k010250_02", 2.2, 4.83),
+    ),
 }
 
 # The bones that follow a joint of the movement; for a limb's, the bone and the joint it points at.
@@ -126,6 +188,21 @@ class Movement:
         self.offsets, self.turn = self.offsets @ round_, round_ @ self.turn @ round_
         self.index = {name: i for i, name in enumerate(names)}
 
+    def mirror(self):
+        """Its left as its right."""
+        other = {"L": "Right", "R": "Left"}
+        swapped = [
+            (
+                self.index[other[name[0]] + name.removeprefix("Left").removeprefix("Right")]
+                if name.startswith(("Left", "Right"))
+                else j
+            )
+            for name, j in self.index.items()
+        ]
+        glass = np.diag([-1.0, 1.0, 1.0])
+        self.turn = glass @ self.turn[:, swapped] @ glass
+        self.offsets, self.hips = self.offsets[swapped] @ glass, self.hips @ glass
+
     def cut(self, first, last, rate):
         """The frames of a stretch, played so much faster."""
         frames = np.arange(first * self.rate, min(last * self.rate, len(self.hips) - 1) + 0.01, rate)
@@ -137,7 +214,9 @@ class Movement:
 
     def loop(self, shortest, longest):
         """Cut to the stretch that ends most as it began: the crawl's one pull of each arm."""
-        joints = [self.index[f"{side}{part}"] for side in ("Left", "Right") for part in ("Arm", "ForeArm", "Leg", "Shin")]
+        joints = [
+            self.index[f"{side}{part}"] for side in ("Left", "Right") for part in ("Arm", "ForeArm", "Leg", "Shin")
+        ]
         ways = self.turn[:, joints, :, 1].reshape(len(self.turn), -1) * 0.25
         ways = np.concatenate([ways, self.turn[:, joints, :, 0].reshape(len(self.turn), -1) * 0.25], 1)
         ways = np.concatenate([ways, self.hips[:, 1:2] * 3], 1)
@@ -146,7 +225,9 @@ class Movement:
         found = []
         for a in range(len(ways)):
             for b in range(a + int(shortest * self.rate), min(a + int(longest * self.rate) + 1, len(ways))):
-                found.append((np.linalg.norm(ways[a] - ways[b]), a, b))
+                far = np.linalg.norm((self.hips[b] - self.hips[a])[[0, 2]])
+                slow = max(0.32 - far * self.rate / (b - a), 0)  # Not where it rests, or hardly gets on.
+                found.append((np.linalg.norm(ways[a] - ways[b]) + 15 * slow, a, b))
         apart, a, b = min(found)
         self.turn, self.hips = self.turn[a : b + 1], self.hips[a : b + 1]
         return apart, a / self.rate, b / self.rate
@@ -161,8 +242,15 @@ def facing(turn):
     return np.arctan2(-way[..., 0], -way[..., 2])
 
 
+def scale_of(body, movement):
+    """How many times the movement's size a body is, by the legs."""
+    leg = body.place("thigh_l")[1] - body.place("foot_l")[1]
+    his = -(movement.offsets[movement.index["LeftShin"]] + movement.offsets[movement.index["LeftFoot"]])[1]
+    return leg / his
+
+
 def followed(body, movement):
-    """The bones' turns in the world, and how many times the movement's size the body is."""
+    """The bones' turns in the world."""
     index, rest, world = body.index, body.rest, {}
     for bone, (joint, limb) in FOLLOWS.items():
         j = movement.index[joint]
@@ -173,9 +261,7 @@ def followed(body, movement):
                 rest[index[last]][:3, 3] - rest[index[first]][:3, 3], movement.offsets[movement.index[to]]
             )
         world[bone] = movement.turn[:, j] @ stretched @ rest[index[bone]][:3, :3]
-    leg = body.place("thigh_l")[1] - body.place("foot_l")[1]
-    his = -(movement.offsets[movement.index["LeftShin"]] + movement.offsets[movement.index["LeftFoot"]])[1]
-    return world, leg / his
+    return world
 
 
 def places(body, world, hips):
@@ -247,7 +333,7 @@ class Skin:
                 up = np.sum(up * weights, 1)
                 for part in range(3):
                     if (here := up[where == part]).size:
-                        low[part, key] = min(low[part, key], np.partition(here, 1)[1])
+                        low[part, key] = min(low[part, key], here.min())
         return low
 
 
@@ -283,7 +369,12 @@ def on_floor(body, skin, faces, hips, rate, down_too):
             upper, lower = moves.bent(shoulder, elbow, wrist, raised)
             world[f"upperarm_{side}"] = upper @ world[f"upperarm_{side}"]
             world[f"lowerarm_{side}"] = lower @ world[f"lowerarm_{side}"]
-    return np.stack([world[name] for name in body.names], 1), hips
+    # An elbow that is still under it holds the whole body up.
+    placed, _ = places(body, world, hips)
+    faces = np.stack([world[name] for name in body.names], 1)
+    lacks = np.maximum(-skin.lowest(placed, faces).min(0), 0)
+    most = np.array([lacks[max(i - near, 0) : i + near + 1].max() for i in range(len(lacks))])
+    return faces, hips + moves.even(most[:, None], near) * [0, 1, 0]
 
 
 def standing(body, clip):
@@ -296,11 +387,17 @@ def standing(body, clip):
 
 def make_one(body, name, down, folder):
     movement = Movement(Path(folder) / f"{down.movement}.bvh")
+    if down.mirrored:
+        movement.mirror()
     movement.cut(down.first, down.last, down.rate)
     told, rate, speed = "", movement.rate, 0.0
     if name == "crawl":
-        apart, first, last = movement.loop(1.3, 3.2)
-        told = f" (its {first:.1f} to {last:.1f} s, {apart:.2f} apart)"
+        apart, first, last = movement.loop(1.2, 3.4)
+        far = np.linalg.norm((movement.hips[-1] - movement.hips[0])[[0, 2]]) * scale_of(body, movement)
+        faster = CRAWLS_AT * (last - first) / far
+        keys = max(round((last - first) / faster * rate), 2)
+        movement.cut(0.0, last - first, (last - first) * rate / keys)
+        told = f" (its {first:.1f} to {last:.1f} s, {apart:.2f} apart, {faster:.2f} times as fast)"
     count = len(movement.hips)
     share = np.linspace(0, 1, count)
     yaw = np.unwrap(facing(movement.turn[:, 0]))
@@ -335,7 +432,7 @@ def make_one(body, name, down, folder):
         hips = np.einsum("nij,nj->ni", turn, (hips - at) * [1, 0, 1]) + hips * [0, 1, 0]
         movement.turn = turn[:, None] @ movement.turn
         told = f" (it travels {np.linalg.norm((movement.hips[-1] - movement.hips[0])[[0, 2]]):.2f} m)"
-    world, scale = followed(body, movement)
+    world, scale = followed(body, movement), scale_of(body, movement)
     prone = np.clip(-movement.turn[:, 0, 1, 2] * -2 - 0.6, 0, 1)  # Its back is up.
     prone = moves.even(prone[:, None], 3)[:, 0]
     for bone, degrees in LOOKS_UP.items():
@@ -347,10 +444,14 @@ def make_one(body, name, down, folder):
                 world[bone] = moves.about(axis, np.radians(degrees) * wave) @ world[bone]
     skin, hips = Skin(body), hips * scale
     _, faces = places(body, world, hips)
-    faces, hips = on_floor(body, skin, faces, hips, rate, True)
     if down.follows is None:
+        # Three rounds of it, of which the middle one is kept: it ends as it begins.
         hips += (share - 0.5)[:, None] * (hips[0] - hips[-1])
+        rounds = np.arange(3 * (count - 1) + 1) % (count - 1)
+        faces, hips = on_floor(body, skin, faces[rounds], hips[rounds], rate, True)
+        faces, hips = faces[count - 1 : 2 * count - 1], hips[count - 1 : 2 * count - 1]
     else:
+        faces, hips = on_floor(body, skin, faces, hips, rate, True)
         turns = moves.quaternions(all_under(faces, body))
         into, place = standing(body, down.follows)
         left = (count - 1 - np.arange(count)) / rate

@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), and D16 with D17 (ADR-0228). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), and D18 in part (ADR-0229). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -102,7 +102,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **D15. 41.4** The master and the dogs, to the same quality | the models | D13 |
 | ~~**D16. 42.1** Movements of real people: walks of several strides, a wander and a hurry; the butler first, as a trial~~ Done (ADR-0228) | 400, 400 of scripts | D10 |
 | ~~**D17. 42.2** The other five, each their own gait and stance~~ Done with D16 (ADR-0228); to be played | clips | D16, judged by the owner |
-| **D18. 42.3** The crawl, the lunge, the hold, the falls and getting up, from recordings | clips | D16, a source |
+| **D18. 42.3** ~~The crawl, lying in wait, the drop to the floor and getting up~~ done, from generated movements (ADR-0229); the lunge, the hold, the blow and the claw from the floor | clips | A film of the owner acting them |
 | **D19. 42.4** Alive under the clip: breath, twitches, weight, uneven time | 500 | D16 |
 
 D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Later* below.
