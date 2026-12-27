@@ -21,7 +21,8 @@ struct Breed {
     /// Metres a second: walking, and running while it chases (none: it walks).
     float walkSpeed = 1.3f;
     float runSpeed = 0.0f;
-    /// And while it hunts nobody, for a body with a "hurry" clip beside its walk (ADR-0228). None: as it walks.
+    /// And at most while it hunts nobody, for a body with a "hurry" clip beside its walk (ADR-0228): it goes as its
+    /// walk was made, so that no two wander alike. None: as it walks.
     float strollSpeed = 0.0f;
     /// Metres a second its walk and run clips cover at their own rate.
     float walkClipSpeed = 1.155f;

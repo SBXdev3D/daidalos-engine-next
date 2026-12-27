@@ -9,7 +9,7 @@ own bones by two-bone IK, so that one list serves them all. It also lifts "get_u
 
 Whoever has a jaw (scripts/make_dead_look.py, ADR-0226) has it turned in every clip.
 
-A clip this script made before is replaced. Run it again after a character is made anew by its own script. With
+A clip this script made before is replaced. Run it again after a character is made anew by its own script; make_dead_moves.py runs it. With
 --check it writes nothing, and exits 1 when a character lacks a clip. Needs numpy.
 """
 
@@ -719,6 +719,7 @@ HANGS = 5
 GAPES = {
     "wait": [(0, HANGS), (0.35, 9), (0.7, 6), (1, HANGS)],
     "walk": [(0, HANGS), (0.2, 11), (0.5, 7), (0.75, 13), (1, HANGS)],
+    "hurry": [(0, 12), (0.2, 19), (0.45, 13), (0.7, 21), (1, 12)],
     "attack": [(0, HANGS), (0.22, 24), (0.42, 27), (0.52, 1), (0.7, 8), (1, HANGS)],
     "leap": [(0, HANGS), (0.3, 12), (0.5, 30), (0.85, 28), (1, HANGS)],
     "grab": [(0, 26), (0.2, 3), (0.34, 1), (0.52, 24), (0.70, 2), (0.82, 5), (1, 26)],
@@ -737,6 +738,26 @@ GAPES = {
 }
 
 
+def make(who):
+    body = Body(CHARACTERS / who.removesuffix("_b") / f"{who}.gltf")
+    text = body.path.read_text(encoding="utf-8")
+    body.ending = text[len(text.rstrip()) :]
+    body.forget()
+    lifted = body.lift("get_up")
+    for name, (keys, follows) in CLIPS.items():
+        if name == "grab":
+            keys = to_her_face(keys, body.size)
+        if isinstance(follows, str):
+            body.add(name, keys, follows)
+        else:
+            body.add(name, keys, None, loops=follows)
+    if "jaw" in body.index:
+        for clip in body.gltf["animations"]:
+            body.gape(clip["name"], GAPES.get(clip["name"], GAPES["wait"]))
+    body.save()
+    print(f"{who}: {', '.join(CLIPS)}; 'get_up' lifted by {lifted * 100:.0f} cm at most")
+
+
 def main():
     names = [name for name in sys.argv[1:] if not name.startswith("-")] or WHO
     check = "--check" in sys.argv
@@ -749,22 +770,7 @@ def main():
                     print(f"{who} lacks '{name}'")
                     lacking += 1
             continue
-        text = body.path.read_text(encoding="utf-8")
-        body.ending = text[len(text.rstrip()) :]
-        body.forget()
-        lifted = body.lift("get_up")
-        for name, (keys, follows) in CLIPS.items():
-            if name == "grab":
-                keys = to_her_face(keys, body.size)
-            if isinstance(follows, str):
-                body.add(name, keys, follows)
-            else:
-                body.add(name, keys, None, loops=follows)
-        if "jaw" in body.index:
-            for clip in body.gltf["animations"]:
-                body.gape(clip["name"], GAPES.get(clip["name"], GAPES["wait"]))
-        body.save()
-        print(f"{who}: {', '.join(CLIPS)}; 'get_up' lifted by {lifted * 100:.0f} cm at most")
+        make(who)
     return 1 if lacking else 0
 
 

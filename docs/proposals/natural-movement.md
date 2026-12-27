@@ -22,7 +22,7 @@
 ### 42.1 The butler, as a trial
 
 - **The engine takes walks of several strides,** no two alike, and two walks for one body: one to wander with, one to hurry with, from one to the other without a foot that slips.
-- **His walk, his hurry and his stance** are 100STYLE's, put on his bones by a script. He shuffles at 0.6 m/s until he sees or hears her.
+- **His walk, his hurry and his stance** are 100STYLE's, put on his bones by a script. He shuffles until he sees or hears her.
 - **Judged by the owner** beside today's.
 
 ### 42.2 Each their own

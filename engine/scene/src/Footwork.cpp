@@ -29,7 +29,7 @@ constexpr std::size_t kLeastLooks = 96;
 // A foot that slips for less than this many seconds still stands, and one that stands for less than this share of its
 // longest time does not.
 constexpr float kSlip = 0.1f;
-constexpr float kShortStand = 0.4f;
+constexpr float kShortStand = 0.25f;
 constexpr float kDrag = 0.4f;
 constexpr float kOffGround = 0.035f;
 // A clip is played this much slower or faster at most; the stride does the rest.
@@ -58,7 +58,7 @@ constexpr float kMostBehind = 0.55f;
 constexpr float kMostTwist = 0.9f;
 constexpr float kCatchUp = 0.22f;
 // Meters the hips come down at most for a leg to reach.
-constexpr float kMostDrop = 0.12f;
+constexpr float kMostDrop = 0.2f;
 constexpr float kMostDropOnSteps = 0.3f;
 // The ground is looked for from this far over the body's feet to this far under them, and is a step no higher.
 constexpr float kProbeFrom = 0.6f;
@@ -310,6 +310,11 @@ std::optional<Footwork> Footwork::Make(const ClipSet& clips, std::uint32_t root,
     return work;
 }
 
+float Footwork::SpeedOf(std::string_view clip) const {
+    const auto found = std::ranges::find(m_walks, clip, &NamedWalk::clip);
+    return found != m_walks.end() ? found->motion.speed : 0.0f;
+}
+
 std::optional<Walk> Footwork::WalkOf(const ClipSet& clips, const Clip& clip) const {
     std::vector<math::Transform> pose(clips.restPose);
     std::vector<glm::mat4> model(pose.size());
@@ -453,22 +458,42 @@ std::optional<float> Footwork::TakeStart() {
     if (!std::exchange(m_setsOff, false) || m_weight <= 0.0f) {
         return std::nullopt;
     }
-    for (std::size_t side = 0; side < 2; ++side) {
-        const Foot& foot = m_feet[side];
-        if (foot.planted) {
-            continue;
-        }
-        if (!m_changed) {
-            return std::nullopt;
-        }
-        // As far through its step as it is.
-        const float up = Wrapped(TheWalk().feet[side].stands.front().up);
-        const float air = Wrapped(TheWalk().feet[side].Next(up).down - up);
-        return Wrapped(up + (air * std::clamp(foot.elapsed / foot.seconds, 0.0f, 0.95f)));
+    std::size_t lifts = 2;
+    for (std::size_t side = 0; side < 2 && lifts == 2; ++side) {
+        lifts = m_feet[side].planted ? lifts : side;
     }
+    const bool lifted = lifts < 2;
+    if (lifted && !m_changed) {
+        return std::nullopt;
+    }
+    const Walk& walk = TheWalk();
     const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
-    const std::size_t behind = glm::dot(m_feet[0].place - m_feet[1].place, way) < 0.0f ? 0 : 1;
-    return Wrapped(TheWalk().feet[behind].stands.front().up);
+    const auto along = [&](std::size_t side) { return glm::dot(m_feet[side].place - PositionOf(m_place), way); };
+    // Where the walk has a foot that stands, that much of the cycle after it came down.
+    const auto has = [&](const Contact& contact, float after) {
+        return contact.landing - (after * walk.duration * walk.speed);
+    };
+    // The one in the air goes on, as far through its step as it is; or the one behind is lifted.
+    const Foot& foot = m_feet[lifted ? lifts : 0];
+    const float through = lifted ? std::clamp(foot.elapsed / foot.seconds, 0.0f, 0.95f) : 0.0f;
+    const std::size_t goes = lifted ? lifts : (along(0) < along(1) ? 0 : 1);
+    std::optional<float> best;
+    float least = 0.0f;
+    for (const Contact& left : walk.feet[goes].stands) {
+        const float up = Wrapped(left.up);
+        const float phase = Wrapped(up + (Wrapped(walk.feet[goes].Next(up).down - up) * through));
+        float wrong = lifted ? 0.0f : std::abs(has(left, left.up - left.down) - along(goes));
+        for (const Contact& other : walk.feet[1 - goes].stands) {
+            if (other.Holds(phase)) {
+                wrong += std::abs(has(other, Wrapped(phase - other.down)) - along(1 - goes));
+            }
+        }
+        if (!best.has_value() || wrong < least) {
+            best = phase;
+            least = wrong;
+        }
+    }
+    return best;
 }
 
 void Footwork::Lift(Foot& foot, const glm::vec3& wanted, float seconds, float height) const {
@@ -477,6 +502,7 @@ void Footwork::Lift(Foot& foot, const glm::vec3& wanted, float seconds, float he
     foot.turn = Turned(foot.yaw - m_yaw);
     foot.elapsed = 0.0f;
     foot.seconds = std::max(seconds, 0.05f);
+    foot.left = 1.0f;
     foot.lift = height;
     foot.from = foot.height;
     foot.tread = 0.0f;
@@ -506,7 +532,9 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
                 foot.seconds = std::max(foot.elapsed + untilDown(side), kShortestStep);
             }
             const glm::vec3 before = foot.place;
-            const float left = 1.0f - Smooth(foot.elapsed / foot.seconds);
+            // What it was off by goes, and never comes back, however much longer the step gets.
+            foot.left = std::min(foot.left, 1.0f - Smooth(foot.elapsed / foot.seconds));
+            const float left = foot.left;
             foot.place = wanted[side] + (foot.offset * left);
             foot.yaw = m_yaw + (foot.turn * left);
             const glm::vec3 way(-std::sin(m_yaw), 0.0f, -std::cos(m_yaw));
@@ -683,8 +711,11 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
         ankles[side] = PositionOf(model[leg.foot]);
         turns[side] = RotationOf(model[leg.foot]);
         const float along = glm::dot(balls[side] - middle, TheWalk().forward);
-        const glm::vec3 there = balls[side] + (TheWalk().forward * (along - middleOf(side)) * (stride - 1.0f));
+        const float middleAlong = along - middleOf(side);
+        const glm::vec3 there = balls[side] + (TheWalk().forward * middleAlong * (stride - 1.0f));
         wanted[side] = glm::vec3(m_place * glm::vec4(there, 1.0f));
+        // A stride that grows as the body sets off does not drag a foot that is in the air along with it.
+        m_feet[side].offset -= way * (middleAlong * (stride - m_stride));
         landings[side] = wanted[side];
         if (m_gait == Gait::Walking) {
             const float left = std::max(m_feet[side].seconds - m_feet[side].elapsed, 0.0f);
@@ -693,6 +724,7 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
             landings[side] += way * (ahead + (m_speed * left));
         }
     }
+    m_stride = stride;
     if (anew && m_weight > 0.0f) {
         for (std::size_t side = 0; side < 2; ++side) {
             const float height = m_groundWeight > 0.0f ? m_feet[side].height : m_place[3].y;

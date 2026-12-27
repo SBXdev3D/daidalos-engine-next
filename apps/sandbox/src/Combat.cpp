@@ -422,6 +422,15 @@ float ClipLength(ecs::World& world, ecs::Entity model, std::string_view clip) {
     return found.has_value() ? animator->Clips().clips[*found].duration : 0.0f;
 }
 
+/// How fast a body wanders: as its walk was made, not too slow to get anywhere.
+float StrollsAt(const ecs::World& world, ecs::Entity model, const Breed& breed) {
+    constexpr float kSlowest = 0.3f;
+    const animation::Animator* animator = AnimatorOf(world, model);
+    const animation::Footwork* footwork = animator != nullptr ? animator->Feet() : nullptr;
+    const float made = footwork != nullptr ? footwork->SpeedOf(breed.walks) : 0.0f;
+    return made > 0.0f ? std::clamp(made, kSlowest, breed.strollSpeed) : breed.strollSpeed;
+}
+
 /// "x:y:z|x:y:z", in legacy units from where the zombie stands.
 std::vector<glm::vec3> ParsePatrol(std::string_view text, const glm::vec3& origin) {
     std::vector<glm::vec3> points;
@@ -2446,8 +2455,8 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zo
     // One with a gait for each shuffles about while it knows of nobody, and hurries to what it sees or hears
     // (ADR-0228).
     const bool twoGaits = HasClip(world, zombie.model, "hurry") && breed.strollSpeed > 0.0f;
-    const bool strolls = twoGaits && (scene::Idle(hunter.state) || hunter.state == scene::HunterState::Searching);
-    const float walks = strolls ? breed.strollSpeed : breed.walkSpeed;
+    const bool strolls = twoGaits && scene::Idle(hunter.state);
+    const float walks = strolls ? StrollsAt(world, zombie.model, breed) : breed.walkSpeed;
     const float pace = (running ? breed.runSpeed : walks * speed) * Limping(zombie);
     const scene::HunterStride stride =
         scene::WalkAmongOthers(hunter, body(), move.target, pace, scene.Walkers(), scene.Navigation(), step);

@@ -327,6 +327,8 @@ TEST(FootworkTest, FromOneWalkToAnotherTheFeetGoOn) {
         EXPECT_NEAR(body.Animator().Feet()->TheWalk().speed, 1.0f, 0.01f);
         body.Go(1.5f, 0.0f, 2.0f, "hurry");
         EXPECT_NEAR(body.Animator().Feet()->TheWalk().speed, 1.5f, 0.01f);
+        EXPECT_NEAR(body.Animator().Feet()->SpeedOf("walk"), 1.0f, 0.01f);
+        EXPECT_NEAR(body.Animator().Feet()->SpeedOf("hurry"), 1.5f, 0.01f);
         body.Go(0.8f, 0.0f, 2.0f, "walk");
         EXPECT_NEAR(body.Animator().Feet()->TheWalk().speed, 1.0f, 0.01f);
         EXPECT_LT(body.slid, 0.02f) << after;

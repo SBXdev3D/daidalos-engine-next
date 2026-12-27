@@ -114,10 +114,12 @@ public:
     [[nodiscard]] Gait GaitOf(const Clip* clip) const;
     /// How the body has moved since the last call: where its model is now, and what it plays. Before the clip advances.
     void Follow(const glm::mat4& modelToWorld, float delta, Gait gait);
+    /// Metres a second of one of its walks as it was made; 0 for a clip that is not one.
+    [[nodiscard]] float SpeedOf(std::string_view clip) const;
     /// The rate its walk plays at, at its speed.
     [[nodiscard]] float Rate() const { return m_pacing.rate; }
-    /// The share of the walk to start from, once: as it sets off, where the foot that is behind is lifted; from another
-    /// walk, where the feet are as they are.
+    /// The share of the walk to start from, once: as it sets off, where the foot that is behind is lifted, of its
+    /// strides the one that has the feet most as they stand; from another walk, where the feet are as they are.
     [[nodiscard]] std::optional<float> TakeStart();
     /// Puts the feet of a pose where they stand, marking the nodes it moves. phase is the walk's, from 0 to 1.
     void Place(std::span<math::Transform> pose, std::span<const std::int32_t> parents, float phase,
@@ -151,6 +153,8 @@ private:
         float turn = 0.0f;
         float elapsed = 0.0f;
         float seconds = 0.3f;
+        /// The share of that offset and turn which is left.
+        float left = 1.0f;
         /// How high it is lifted over the clip's own.
         float lift = 0.0f;
         /// The height of the ground it left and of where it will stand, or stands; and how that ground lies.
@@ -214,6 +218,7 @@ private:
     /// How far the hips come down for the legs to reach.
     float m_drop = 0.0f;
     Pacing m_pacing;
+    float m_stride = 1.0f; // As the feet were last put.
     bool m_setsOff = false;
     std::array<Foot, 2> m_feet;
     std::array<Print, 2> m_prints;

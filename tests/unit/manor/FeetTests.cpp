@@ -32,11 +32,18 @@ using namespace daidalos;
 namespace {
 
 constexpr float kFrame = 1.0f / 60.0f;
-constexpr std::array kPeople{"butler", "cook", "groundskeeper", "guest", "maid", "nurse", "master"};
+// The six and their other looks, which move otherwise (ADR-0228), and the master.
+constexpr std::array kPeople{"butler",  "butler_b", "cook",   "cook_b", "groundskeeper", "groundskeeper_b", "guest",
+                             "guest_b", "maid",     "maid_b", "nurse",  "nurse_b",       "master"};
+
+/// What they walk with at a speed: the dead hurry when they hunt.
+const char* GaitAt(std::string_view name, float speed) {
+    return name != "master" && speed > 0.75f ? "hurry" : "walk";
+}
 
 std::shared_ptr<const animation::ClipSet> ClipsOf(const std::string& name) {
-    const std::filesystem::path path =
-        std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor" / "Characters" / name / (name + ".gltf");
+    const std::filesystem::path path = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor" / "Characters" /
+                                       name.substr(0, name.find('_')) / (name + ".gltf");
     const core::Result<resources::ModelData> data = resources::LoadModelFile(path);
     if (!data) {
         ADD_FAILURE() << core::Format(data.error());
@@ -74,6 +81,8 @@ public:
         }
         m_world.Add<animation::Animator>(m_root, std::move(animator));
     }
+
+    [[nodiscard]] const animation::Footwork& Feet() { return *m_world.Get<animation::Animator>(m_root).Feet(); }
 
     void Go(float speed, float turning, float seconds, const char* clip) {
         for (int frame = 0; frame < static_cast<int>(seconds / kFrame); ++frame) {
@@ -158,18 +167,18 @@ TEST(ManorFeetTest, TheDeadDoNotSlideAtAnyPace) {
         const auto clips = ClipsOf(name);
         ASSERT_NE(clips, nullptr);
         // The master goes at 2.2 when it rages.
-        for (const float speed : {0.5f, 0.9f, 1.3f, 2.2f}) {
+        for (const float speed : {0.3f, 0.6f, 0.9f, 1.3f, 2.2f}) {
             if (speed > 2.0f && std::string_view(name) != "master") {
                 continue;
             }
             Walker walker(clips);
             ASSERT_TRUE(walker.made) << name;
             walker.Go(0.0f, 0.0f, 0.5f, "wait");
-            walker.Go(speed, 0.0f, 5.0f, "walk");
-            walker.Go(speed, 1.2f, 3.0f, "walk");
+            walker.Go(speed, 0.0f, 5.0f, GaitAt(name, speed));
+            walker.Go(speed, 1.2f, 3.0f, GaitAt(name, speed));
             walker.Go(0.0f, 0.0f, 1.5f, "wait");
             EXPECT_LT(walker.slid, 0.02f) << name << " at " << speed << " m/s";
-            EXPECT_GT(walker.steps, 8) << name << " at " << speed << " m/s";
+            EXPECT_GT(walker.steps, speed < 0.5f ? 5 : 8) << name << " at " << speed << " m/s";
         }
     }
 }
@@ -183,7 +192,7 @@ TEST(ManorFeetTest, NoFootIsThrownAsTheyStartAndStop) {
         // Stopped at another moment of its walk each time, with a foot in the air or not.
         for (int time = 0; time < 7; ++time) {
             walker.Go(0.0f, 0.0f, 1.0f, "wait");
-            walker.Go(1.0f, 0.0f, 1.0f + (0.2f * static_cast<float>(time)), "walk");
+            walker.Go(1.0f, 0.0f, 1.0f + (0.2f * static_cast<float>(time)), GaitAt(name, 1.0f));
         }
         EXPECT_LT(walker.slid, 0.02f) << name;
         EXPECT_LT(walker.fastest, 6.0f) << name;
@@ -218,12 +227,60 @@ TEST(ManorFeetTest, OnTheHousesStairsTheirFeetStandOnTheTreads) {
         walker.rise = stairs.y;
         // Up, round on the landing, and down.
         walker.Go(0.0f, 0.0f, 0.5f, "wait");
-        walker.Go(0.9f, 0.0f, 10.0f, "walk");
+        walker.Go(0.9f, 0.0f, 10.0f, GaitAt(name, 0.9f));
         walker.Go(0.6f, 1.5708f, 2.0f, "walk");
-        walker.Go(0.9f, 0.0f, 9.0f, "walk");
+        walker.Go(0.9f, 0.0f, 9.0f, GaitAt(name, 0.9f));
         EXPECT_GT(walker.onTreads, 100) << name << " " << stairs.x;
         EXPECT_LT(walker.offGround, 0.02f) << name << " " << stairs.x;
         EXPECT_GT(walker.nearestEdge, 0.03f) << name << " " << stairs.x;
         EXPECT_LT(walker.slid, 0.02f) << name << " " << stairs.x;
+    }
+}
+
+TEST(ManorFeetTest, FromAWanderToAHurryNoFootIsThrown) {
+    for (const std::string_view name : kPeople) {
+        if (name == "master") {
+            continue;
+        }
+        const auto clips = ClipsOf(std::string(name));
+        ASSERT_NE(clips, nullptr);
+        Walker walker(clips);
+        ASSERT_TRUE(walker.made) << name;
+        // It sees her at another moment of its walk each time, and loses her.
+        for (int time = 0; time < 7; ++time) {
+            walker.Go(0.5f, 0.0f, 1.5f + (0.3f * static_cast<float>(time)), "walk");
+            walker.Go(1.3f, 0.0f, 1.5f, "hurry");
+        }
+        EXPECT_LT(walker.slid, 0.02f) << name;
+        // As above, at the pace they hurry at.
+        EXPECT_LT(walker.fastest, 6.0f * 1.3f) << name;
+    }
+}
+
+TEST(ManorFeetTest, NoTwoOfTheDeadWalkAlike) {
+    // A walk is several strides, and neither its length nor its speed is another's.
+    std::vector<glm::vec2> walks;
+    for (const std::string_view name : kPeople) {
+        if (name == "master") {
+            continue;
+        }
+        const auto clips = ClipsOf(std::string(name));
+        ASSERT_NE(clips, nullptr);
+        for (const std::string_view gait : {"walk", "hurry"}) {
+            const auto found = clips->Find(gait);
+            ASSERT_TRUE(found.has_value()) << name << " " << gait;
+        }
+        Walker walker(clips);
+        ASSERT_TRUE(walker.made) << name;
+        const animation::Footwork& feet = walker.Feet();
+        EXPECT_GT(feet.SpeedOf("walk"), 0.2f) << name;
+        EXPECT_LT(feet.SpeedOf("walk"), feet.SpeedOf("hurry")) << name;
+        EXPECT_FLOAT_EQ(feet.SpeedOf("wait"), 0.0f) << name;
+        EXPECT_GE(feet.TheWalk().feet[0].stands.size(), 3u) << name;
+        const glm::vec2 walk{feet.TheWalk().duration, feet.SpeedOf("walk")};
+        for (const glm::vec2& other : walks) {
+            EXPECT_GT(glm::distance(walk, other), 0.02f) << name;
+        }
+        walks.push_back(walk);
     }
 }
