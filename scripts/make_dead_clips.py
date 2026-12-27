@@ -23,7 +23,9 @@ CHARACTERS = Path(__file__).resolve().parent.parent / "assets" / "Manor" / "Char
 WHO = ("butler", "cook", "groundskeeper", "guest", "maid", "nurse")
 WHO += tuple(f"{one}_b" for one in WHO)  # The second looks; make_dead_look.py --third makes the third from them.
 MARK = "make_dead_clips.py"
+DOWNS = "make_dead_downs.py"  # What that script has made is not made here.
 RATE = 20  # Keys a second.
+FROM = {"crawl_attack": 0.25}  # Seconds at a clip's start over which it leaves the first pose of the one that follows.
 SETTLES = 0.45  # Seconds at a clip's end over which it goes to the first pose of the clip that follows.
 
 
@@ -315,6 +317,8 @@ class Body:
                 turns.append(turned)
                 continue
             share = np.clip((time - (length - SETTLES)) / SETTLES, 0, 1)
+            if name in FROM:
+                share = max(share, 1 - time / FROM[name])
             share = share * share * (3 - 2 * share)
             hips.append(at[pelvis] * (1 - share) + into_at[pelvis] * share)
             turns.append([slerp(turned[node], into_turned[node], share) for node in range(len(at))])
@@ -743,8 +747,11 @@ def make(who):
     text = body.path.read_text(encoding="utf-8")
     body.ending = text[len(text.rstrip()) :]
     body.forget()
-    lifted = body.lift("get_up")
+    kept = {clip["name"] for clip in body.gltf["animations"] if clip.get("extras", {}).get("by") == DOWNS}
+    lifted = body.lift("get_up") if "get_up" not in kept else 0.0
     for name, (keys, follows) in CLIPS.items():
+        if name in kept:
+            continue
         if name == "grab":
             keys = to_her_face(keys, body.size)
         if isinstance(follows, str):

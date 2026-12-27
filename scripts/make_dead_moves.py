@@ -386,9 +386,9 @@ def on_body(body, recording, turn, hips, speed, bowed):
     return times, turns, placed[:, pelvis], scale
 
 
-def store(body, name, times, turns, hips, speed):
+def store(body, name, times, turns, hips, speed, mark=MARK):
     extras = {
-        "by": MARK,
+        "by": mark,
         "accessor": len(body.gltf["accessors"]),
         "view": len(body.gltf["bufferViews"]),
         "byte": len(body.data),
