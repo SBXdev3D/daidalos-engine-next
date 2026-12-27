@@ -223,8 +223,9 @@ public bool HasLayers(Layers layers) {
 // Hair (ADR-0155), after Kajiya and Kay as Scheuermann shifted it: strands reflect light into a cone around
 // them, so a highlight stretches across the strands. Two lobes: the first, white and sharp, reflects off the
 // strands' surface, shifted towards their tips; the second, broader and tinted by the hair's color, has gone
-// through a strand and back, shifted towards the roots. Each lobe is normalized as a Phong lobe of its
-// exponent would be. The diffuse light is Lambert's, from the cards' normal.
+// through a strand and back, shifted towards the roots. Each lobe, a band across the whole half sphere, sends
+// back as much light as reaches it, seen head on, whatever its exponent (ADR-0230: a fit within 3 percent). The
+// diffuse light is Lambert's, from the cards' normal.
 static const float kHairPrimaryShift = 0.08;
 static const float kHairSecondaryShift = -0.08;
 static const float kHairPrimaryWeight = 0.046; // A dielectric of index 1.55 seen head on.
@@ -234,7 +235,7 @@ float HairLobe(float3 strand, float3 normal, float shift, float3 halfway, float 
     const float3 shifted = normalize(strand + normal * shift);
     const float along = dot(shifted, halfway);
     const float sine = sqrt(max(1.0 - along * along, 0.0));
-    return (exponent + 2.0) / 6.28318531 * pow(sine, exponent);
+    return sqrt(0.1 + 0.0105 * exponent) * pow(sine, exponent);
 }
 
 BsdfTerms HairTerms(float3 normal, float3 view, float3 toLight, float roughness, Layers layers) {

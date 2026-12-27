@@ -27,7 +27,7 @@ What is there and stays: the rig and its clips, the ragdolls, the parts that sho
 
 ## Plan
 
-Four steps, each one branch, one pull request and one ADR, stacked. The first is one whole character, judged by the owner before any other is made.
+Four steps, and three for the hair added later, each one branch, one pull request and one ADR, stacked. The first is one whole character, judged by the owner before any other is made.
 
 ### 41.1 One of the dead, finished: the butler
 
@@ -55,6 +55,14 @@ There are more dead in the house than models. Each of the six gets two or three 
 - **The dogs:** 7,600 triangles and 1024 textures today: teeth, gums, tongue, wet nose, wounds with relief.
 
 **Size:** medium.
+
+### 41.5 to 41.7 Hair
+
+*Added on 2026-12-27, when the owner asked whether the enemies' hair is well made. It is not: smooth shells with holes, no roots, and an engine that shines too much on hair and cuts its edges hard.*
+
+- **41.5 The light on hair, and the nurse as a trial:** the engine's strand directions, highlights and soft edges put right, for the heroine too; the nurse's hair grown in locks from a painted scalp with bare patches (ADR-0230).
+- **41.6 The other five** the same way, once the owner has judged the nurse's.
+- **41.7 Hair that hangs and swings:** long hair follows the head late and falls to the floor with the body; the heroine's ponytail too.
 
 ## What it costs
 

@@ -37,7 +37,10 @@ SHOULDER = ((-0.200, 1.440, -0.030), (-0.260, 1.375, -0.020), 0.034, False)
 #   bare: the parts of the body that the clothes leave bare; "hands" are always.
 #   sunken: how far the face has fallen in; swollen: how far it is blown up, in millimetres.
 #   wounds: where the skin is torn, how large, how surely. tears: where the cloth is: from, to, how wide, by claws or not.
-#   scalp: where in the hair's texture none is left. falls: long hair, gone from where it breaks to its end.
+#   scalp: where in the hair's texture none is left.
+#   locks: hair grown anew from the scalp, in matted locks (ADR-0230): how many, from the shortest to the longest in
+#   metres, its colour, the side of the parting, which way is down for a head held as she holds it, and where the
+#   scalp is bare: the place and how wide.
 #   cheek: torn open to the teeth. blind: the eye that is gone, by its side. bald: how much of the hair is gone.
 WHO = {
     "butler": {
@@ -174,8 +177,14 @@ WHO = {
         "hair": "long01",
         "bare": ("torso", "upperarm"),
         "tone": [0.54, 0.44, 0.38],
-        "falls": True,
-        "scalp": [((0.150, 0.110), (0.040, 0.030)), ((0.714, 0.180), (0.020, 0.024))],
+        "locks": {
+            "count": 320,
+            "long": (0.20, 0.42),
+            "colour": [0.055, 0.044, 0.036],
+            "parting": -0.012,
+            "hangs": [-0.45, -0.42, -0.78],
+            "bare": [((-0.050, 1.728, -0.070), 0.044), ((0.048, 1.722, 0.018), 0.036), ((0.050, 1.735, -0.075), 0.020)],
+        },
         "wounds": [
             ((-0.030, 1.700, -0.130), (0.026, 0.018, 0.025), 1.05),
             ((0.050, 1.605, -0.105), (0.013, 0.013, 0.02), 0.9),
@@ -252,9 +261,19 @@ SECOND = {
         "wounds": ("guest", "wounds"),
         "tears": ("maid", "tears"),
         "dye": [0.75, 1.00, 0.85],
-        "dyed": [0.60, 0.60, 0.62],
+        "locks": {
+            "count": 230,
+            "long": (0.16, 0.36),
+            "colour": [0.150, 0.140, 0.128],
+            "parting": 0.015,
+            "hangs": [0.10, -0.80, -0.55],
+            "bare": [
+                ((0.050, 1.728, -0.070), 0.050),
+                ((-0.020, 1.738, 0.022), 0.040),
+                ((-0.060, 1.700, -0.030), 0.030),
+            ],
+        },
         "blind": 1,
-        "scalp": None,
     },
 }
 for name, new in SECOND.items():
@@ -853,6 +872,9 @@ def paint_skin(P, base, base_soft, island, seed, box, how):
     height -= 0.45 * split * lip
     rough = mix(rough, 0.48, lip)
 
+    if "locks" in how and (y > 1.55).any():
+        c, height = paint_scalp(P, c, height, how["locks"], seed + 95)
+
     # Wounds: the skin's torn edge stands up, what is under it is wet.
     w = wounds(P, how["wounds"], seed + 50)
     torn, rim = step(0.52, 0.58, w), step(0.40, 0.52, w) * (1 - step(0.52, 0.58, w))
@@ -1420,6 +1442,81 @@ def paint_mud(P, base, base_soft, n_, seed, how):
     )
 
 
+def hairy(P, how, seed):
+    """How much hair grows at each place of the head, the butler's: 0 on the face and where it has fallen out."""
+    x, y, z = P.T
+    around = np.degrees(np.arctan2(np.abs(x), -(z + 0.05)))  # 0 in front, 180 behind.
+    line = np.interp(
+        around, [0, 30, 48, 66, 84, 112, 128, 150, 180], [1.716, 1.712, 1.700, 1.658, 1.668, 1.664, 1.612, 1.580, 1.572]
+    )
+    uneven = fractal(P, 9, 3, seed)
+    grows = step(-0.003, 0.006, y - line + 0.004 * uneven)
+    for at, wide in how["bare"]:
+        far = np.linalg.norm(P - np.array(at), axis=1)
+        grows = grows * step(0.72, 1.05, far / wide + 0.28 * uneven)
+    return grows
+
+
+def paint_scalp(P, c, height, how, seed):
+    """The roots, dark and in rows, and the sore skin where they are gone."""
+    grows = hairy(P, how, seed)
+    above = step(1.60, 1.69, P[:, 1])
+    bare = above * (1 - grows) * np.max([step(1.35, 0.9, np.linalg.norm(P - np.array(at), axis=1) / wide)
+                                         for at, wide in how["bare"]], 0)  # fmt: skip
+    sore = step(0.0, 0.5, fractal(P, 11, 3, seed + 1))
+    c = mix(c, [0.330, 0.170, 0.140], 0.55 * bare * sore)
+    c = mix(c, [0.120, 0.030, 0.026], 0.80 * bare * step(0.42, 0.62, fractal(P, 7, 4, seed + 2)))
+    stubble = step(0.25, 0.60, noise(P, 1.1, seed + 3)) * bare
+    rows = 0.70 + 0.30 * step(-0.2, 0.4, fractal(P, (2.2, 14, 14), 2, seed + 4))
+    c = mix(c, np.array(how["colour"]) * 0.75, np.clip(0.93 * grows * rows + 0.55 * stubble, 0, 1))
+    return c, height + 0.12 * grows * rows - 0.25 * bare * sore
+
+
+KINDS = 8  # The texture's columns: five thick locks, two thin ones, and single hairs.
+
+
+def paint_locks(size, seed, colour):
+    """A column for each kind of lock, its roots at the top: strands that cling together towards a ragged end. Their
+    colour, and which way each faces, so that no two shine alike."""
+    rng = np.random.default_rng(seed)
+    wide = size // KINDS
+    t = (np.arange(size) + 0.5) / size
+    alpha, shade, tilt = (np.zeros((size, size)) for _ in range(3))
+    columns = np.arange(wide) + 0.5
+    for kind in range(KINDS):
+        a, b, n = (np.zeros((size, wide)) for _ in range(3))
+        strands = [230, 210, 190, 200, 170, 90, 70, 22][kind]
+        tufts = rng.uniform(-0.62, 0.62, rng.integers(3, 6))  # What the lock splits into, and where each ends.
+        ends = rng.uniform(0.80, 1.0, len(tufts))
+        for _ in range(strands):
+            tuft = rng.integers(len(tufts))
+            start = rng.uniform(-0.90, 0.90)
+            goal = tufts[tuft] + rng.normal(0, 0.05 if kind < 7 else 0.4)
+            cling = step(0.10, 0.85, t) * (1.0 if kind < 7 else 0.5)
+            sway = 0.05 * np.sin(t * rng.uniform(4, 11) + rng.uniform(0, 7)) * rng.uniform(0.2, 1)
+            place = (np.clip(start * (1 - cling) + goal * cling + sway, -0.94, 0.94) * 0.5 + 0.5) * wide
+            end = ends[tuft] * rng.uniform(0.72, 1.0) if rng.random() < 0.8 else rng.uniform(0.3, 0.9)
+            thick = rng.uniform(0.7, 1.7) * size / 2048 * (1.25 - 0.75 * t / end)
+            there = np.clip(1.4 + thick[:, None] - np.abs(columns - place[:, None]), 0, 1)
+            there *= step(end, end - 0.06, t)[:, None]
+            light, turned = rng.uniform(0.55, 1.45), rng.normal(0, 0.35)
+            over = there > 0.35
+            b = np.where(over, light, b)
+            n = np.where(over, turned + 0.35 * np.clip((columns - place[:, None]) / (1 + thick[:, None]), -1, 1), n)
+            a = np.maximum(a, there)
+        alpha[:, kind * wide : (kind + 1) * wide] = a
+        shade[:, kind * wide : (kind + 1) * wide] = np.where(b > 0, b, 0.8)
+        tilt[:, kind * wide : (kind + 1) * wide] = n
+    v, u = np.mgrid[0:size, 0:size] / size
+    P = np.stack([u.ravel() * 0.25, v.ravel() * 0.35, np.zeros(size * size)], 1)
+    dust, blood = fractal(P, (7, 24, 7), 4, seed + 2), fractal(P, (22, 50, 22), 3, seed + 4)
+    c = np.array(colour) * shade.reshape(-1, 1)
+    c = mix(c, [0.235, 0.210, 0.170], 0.30 * step(0.05, 0.75, dust))
+    c = mix(c, [0.070, 0.014, 0.012], 0.85 * step(0.32, 0.46, blood) * step(0.25, 0.45, v.ravel()))
+    normal = np.dstack([np.sin(tilt), np.zeros_like(tilt), np.cos(tilt)])
+    return np.dstack([np.clip(c, 0.008, 1).reshape(size, size, 3), alpha]), normal
+
+
 def paint_hair(photo, seed, bald, how):
     """Matted, dusty and thin: it hangs together in strands, which part over the scalp and are gone in places."""
     h, w = photo.shape[:2]
@@ -1436,8 +1533,6 @@ def paint_hair(photo, seed, bald, how):
     for (a, b), (wide, high) in how.get("scalp", []):
         bare = np.exp(-(((u.ravel() / w - a) / wide) ** 2) - ((v.ravel() / h - b) / high) ** 2)
         gone = np.maximum(gone, step(0.45, 0.55, bare + 0.15 * thread + 0.15 * mid))
-    if how.get("falls"):  # Long and hanging: what breaks off is gone down to its end.
-        gone = np.maximum.accumulate(gone.reshape(h, w), 0).ravel()
     part = step(-0.62, -0.75, lock + 0.35 * thread)
     a = photo[..., 3] * (1 - np.maximum(gone, part)).reshape(h, w)
     return np.dstack([np.clip(c, 0.01, 1).reshape(h, w, 3), a])
@@ -1858,6 +1953,9 @@ class Look:
             hole = blob(at, CHEEK, (0.019, 0.0125, 0.024), False) + 0.20 * fractal(canon, 7, 3, 61)
             open_ = np.where(cavity, blob(at, CHEEK, (0.040, 0.022, 0.040), False) > 0.30, hole > 0.60)
             m.tri = m.tri[~open_[m.tri].all(1)]
+        binds = self.read(self.g["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4)
+        self.nape = [np.linalg.inv(binds[self.joints.index(b)].T.astype(float))[1, 3] for b in ("head", "neck_01")]
+        self.crown = m.pos, m.nrm, canon, m.tri, skin
         self.with_jaw(m, canon, canon_uv, name, w, own(HINGE))
 
         uv = layout(canon_uv, name)
@@ -1974,16 +2072,148 @@ class Look:
             if "eyelashes" in node["name"]:
                 node.pop("mesh", None)
 
+    def grown(self, how):
+        """Locks of hair from the scalp down over the head and the shoulders, as cards, and what each hangs on."""
+        rng = np.random.default_rng(71 + self.seed)
+        pos, nrm, canon, tri, skin = self.crown
+        scale, down = self.scale, np.array(how["hangs"]) / np.linalg.norm(how["hangs"])
+        nose = pos[skin][np.argmin(pos[skin][:, 2])]
+        # Roots, evenly over what grows.
+        tri = tri[skin[tri].all(1)]
+        a, b, c = (pos[tri[:, k]] for k in range(3))
+        area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
+        many = rng.choice(len(tri), 6000, p=area / area.sum())
+        share = rng.dirichlet([1, 1, 1], len(many))[..., None]
+        at, normal, his = ((x[tri[many]] * share).sum(1) for x in (pos, nrm, canon))
+        ok = hairy(his, how, 7 + self.seed + 95) > 0.55
+        at, normal, his = at[ok], normal[ok], his[ok]
+        chosen = [int(rng.integers(len(at)))]
+        far = np.linalg.norm(at - at[chosen[0]], axis=1)
+        while len(chosen) < how["count"]:
+            chosen.append(int(np.argmax(far)))
+            far = np.minimum(far, np.linalg.norm(at - at[chosen[-1]], axis=1))
+        # What they lie on: the head and what she wears.
+        around = [(pos[skin], nrm[skin])]
+        for part in (self.how["cloth"], "body.torso"):
+            for _, _, _, q, stuff in self.primitives(part):
+                if stuff != "Stump":
+                    m = self.mesh(q)
+                    middle = m.pos[m.tri].mean(1)
+                    around.append((np.r_[m.pos, middle], np.r_[m.nrm, m.nrm[m.tri].mean(1)]))
+        skins, theirs = (np.concatenate([one[k] for one in around]) for k in range(2))
+        theirs = theirs / np.maximum(np.linalg.norm(theirs, axis=1, keepdims=True), 1e-9)
+        tree, bald = cKDTree(skins), cKDTree(pos[skin])
+        crown = pos[skin][np.argmax(pos[skin][:, 1])]
+        places, normals, uvs, tris = [], [], [], []
+        order = rng.permutation(len(chosen))
+        for number, root in zip(order, chosen):
+            kind = KINDS - 1 if number % 9 == 0 else 5 + number % 2 if number % 4 == 0 else number % 5
+            over = 0.0025 + 0.010 * rng.random() ** 1.5 + (0.006 if kind == KINDS - 1 else 0)
+            long = rng.uniform(*how["long"]) * scale
+            front = step(-0.06, -0.12, his[root, 2])
+            steps = 11
+            stride = long / steps
+            # Away from the parting and back, along the scalp; then down.
+            side = np.sign(his[root, 0] - how["parting"] + rng.normal(0, 0.004)) or 1.0
+            way = np.array([side * (0.9 + 0.5 * front), -0.25, 0.30 + 0.45 * front]) + rng.normal(0, 0.22, 3)
+            way = way - normal[root] * (way @ normal[root])
+            way = way / np.linalg.norm(way) + 0.25 * normal[root]
+            line, out = [at[root] - normal[root] * 0.002], [normal[root]]
+            curl, phase = rng.normal(0, 0.10, 3), rng.uniform(0, 7)
+            for k in range(steps):
+                way = way + 0.42 * down + curl * np.sin(phase + k * 0.9)
+                way /= np.linalg.norm(way)
+                new = line[-1] + way * stride
+                want = over + 0.004 * min(k / 4, 1)
+                for _ in range(3):  # Out of the head and the clothes.
+                    d, near = tree.query(new, k=6)
+                    w = 1 / np.maximum(d, 1e-4)
+                    on = (theirs[near] * w[:, None]).sum(0)
+                    on /= np.linalg.norm(on)
+                    deep = want - ((new - skins[near]) * on).sum(1) @ w / w.sum()
+                    if deep > 0 and d[0] < 0.06:
+                        new = new + on * deep
+                    # Few fall over the face.
+                    aside = (0.040 if number % 8 else 0.012) * scale - side * (new[0] - nose[0])
+                    if aside > 0 and new[2] < nose[2] + 0.05 * scale and new[1] < nose[1] + 0.045 * scale:
+                        new[0] += side * aside * 0.5
+                way = new - line[-1]
+                way /= np.linalg.norm(way)
+                line.append(new)
+                level = new - np.array([crown[0], nose[1], crown[2] + 0.04 * scale])
+                level -= down * (level @ down)
+                level /= max(np.linalg.norm(level), 1e-6)
+                near = step(0.05, 0.015, d[0])
+                out.append(on * near + level * (1 - near))
+            line, out = np.array(line), np.array(out)
+            for _ in range(2):  # No kinks.
+                line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
+            if (np.diff(line, axis=0)[1:] @ down).min() < -0.25 * stride:  # Caught on the nape: it would stand up.
+                continue
+            over_bare = [np.linalg.norm(canon[skin][bald.query(line[:7])[1]] - np.array(a), axis=1).min() / wide
+                         for a, wide in how["bare"]]  # fmt: skip
+            if min(over_bare) < 0.80 and number % 7:  # What grew there is gone, and little hides it.
+                continue
+            along_ = np.gradient(line, axis=0)
+            along_ /= np.linalg.norm(along_, axis=1, keepdims=True)
+            t = np.linspace(0, 1, len(line))
+            turn = np.radians(rng.normal(0, 16) + rng.normal(0, 35) * t)[:, None]
+            across = np.cross(out, along_)
+            across /= np.maximum(np.linalg.norm(across, axis=1, keepdims=True), 1e-9)
+            face = np.cross(along_, across)
+            across, face = across * np.cos(turn) + face * np.sin(turn), face * np.cos(turn) - across * np.sin(turn)
+            half = (rng.uniform(0.007, 0.014) if kind < 5 else rng.uniform(0.006, 0.011)) * scale
+            half = half * np.interp(t, [0, 0.15, 0.5, 1], [0.75, 1, 0.95, 0.50])[:, None]
+            first = sum(len(p) for p in places)
+            for x in (-1, 0, 1):
+                places.append(line + across * half * x + face * half * (0.32 if x == 0 else -0.10))
+                # The light falls on them as on the whole head of hair, and a little as on each.
+                shown = out * 0.75 + face * 0.25 + across * 0.40 * x
+                normals.append(shown / np.linalg.norm(shown, axis=1, keepdims=True))
+                uvs.append(np.stack([(kind + 0.5 + 0.47 * x) / KINDS + 0 * t, 0.004 + 0.992 * t], 1))
+            n = len(line)
+            for col in range(2):
+                i = first + col * n + np.arange(n - 1)
+                tris += [np.stack([i, i + n, i + n + 1], 1), np.stack([i, i + n + 1, i + 1], 1)]
+        places, normals, uvs, tris = (np.concatenate(x) for x in (places, normals, uvs, tris))
+        # Outwards, whichever way it was wound.
+        a, b, c = (places[tris[:, k]] for k in range(3))
+        wrong = (np.cross(b - a, c - a) * normals[tris[:, 0]]).sum(1) < 0
+        tris[wrong] = tris[wrong][:, ::-1]
+        # The head carries it; what lies on the shoulders stays there for a part.
+        rest = cKDTree(np.concatenate([one[0] for one in around[1:]])).query(places)[0]
+        low = step(self.nape[0], self.nape[1] - 0.10 * scale, places[:, 1]) * step(0.050, 0.012, rest)
+        joints = np.tile([self.joints.index(b) for b in ("head", "neck_01", "spine_03", "head")], (len(places), 1))
+        weights = np.stack([1 - 0.75 * low, 0.35 * low, 0.40 * low, 0 * low], 1)
+        return Mesh(places, normals, uvs, joints, weights, tris)
+
     def hair(self):
         name = self.how["hair"]
+        if "locks" in self.how:
+            how = self.how["locks"]
+            shown = False
+            for node, primitives, i, q, _ in list(self.primitives(name)):
+                if shown:  # All of it is the head's, and goes with it.
+                    node.pop("mesh")
+                    continue
+                primitives[i], shown = self.w.primitive(self.grown(how), q["material"]), True
+        dry = 0.92 if "locks" not in self.how else 0.62
         for material in self.g["materials"]:
             if material["name"].endswith(name):
-                material["pbrMetallicRoughness"].update(roughnessFactor=0.92)
+                material["pbrMetallicRoughness"].update(roughnessFactor=dry)
                 material["pbrMetallicRoughness"]["baseColorTexture"]["index"] = self.w.image(
                     f"textures/dead_hair{self.mark}.ktx2"
                 )
-                material.pop("extras", None)  # No sheen: it is dry.
-        if not self.only or "head" in self.only:
+                if "locks" in self.how:
+                    stem = f"dead_hair{self.mark}_normal"
+                    material["normalTexture"] = {"index": self.w.image(f"textures/{stem}.ktx2")}
+                else:
+                    material.pop("extras", None)  # No sheen: it is dry.
+        if "locks" in self.how:
+            colour, normal = paint_locks(self.size, 51 + self.seed, self.how["locks"]["colour"])
+            self.keep("dead_hair", "color", colour)
+            self.keep("dead_hair_normal", "normal", normal * 0.5 + 0.5)
+        elif not self.only or "head" in self.only:
             self.keep(
                 "dead_hair",
                 "color",
@@ -2170,7 +2400,12 @@ def third(one):
             pbr["baseColorFactor"] = [*dye, 1]
     for image in g["images"]:
         if Path(image["uri"]).name.startswith(("cloth_", "dead_hair")):
-            image["uri"] = image["uri"].replace("_b.ktx2", ".ktx2").replace("cloth_b_", "cloth_")
+            image["uri"] = (
+                image["uri"]
+                .replace("_b.ktx2", ".ktx2")
+                .replace("cloth_b_", "cloth_")
+                .replace("dead_hair_b_", "dead_hair_")
+            )
     bald = {
         i
         for i, mesh in enumerate(g["meshes"])
