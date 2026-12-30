@@ -152,3 +152,30 @@ TEST(WoundsTest, AShotFindsTheJointItGoesThrough) {
     EXPECT_EQ(sandbox::JointShot(joints, glm::vec3(0.4f, 1.13f, 0.03f), glm::vec3(-1.0f, 0.0f, 0.0f)), 3);
     EXPECT_EQ(sandbox::JointShot({}, met, along), -1);
 }
+
+TEST(WoundsTest, ANeckBleedsWithAHeartThatFails) {
+    // The burst's own beat is the hardest, and between beats the jet stops (ADR-0232).
+    EXPECT_FLOAT_EQ(sandbox::NeckJet(0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(sandbox::NeckJet(0.5f), 0.0f);
+    std::vector<float> beats;
+    std::vector<float> peaks;
+    float before = 0.0f;
+    for (int step = 0; step <= 600; ++step) {
+        const float since = static_cast<float>(step) / 60.0f;
+        const float jet = sandbox::NeckJet(since);
+        EXPECT_GE(jet, 0.0f);
+        EXPECT_LE(jet, 1.0f);
+        if (before <= 0.0f && jet > 0.0f) {
+            beats.push_back(since);
+            peaks.push_back(jet);
+        }
+        before = jet;
+    }
+    ASSERT_GE(beats.size(), 5U);
+    for (std::size_t beat = 2; beat < beats.size(); ++beat) {
+        EXPECT_GT(beats[beat] - beats[beat - 1], beats[beat - 1] - beats[beat - 2]) << "The heart slows";
+        EXPECT_LT(peaks[beat], peaks[beat - 1]) << "and weakens";
+    }
+    EXPECT_FLOAT_EQ(sandbox::NeckJet(sandbox::kNeckBleeds), 0.0f);
+    EXPECT_FLOAT_EQ(sandbox::NeckJet(-1.0f), 0.0f);
+}

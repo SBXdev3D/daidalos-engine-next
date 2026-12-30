@@ -1,0 +1,29 @@
+{
+    "comment": "Blood that wells out of a neck between the beats of the heart, and once it fails (ADR-0232).",
+    "texture": "../particles.png",
+    "columns": 4,
+    "cell": 0,
+    "color": [[0, [0.17, 0.005, 0.005, 1]], [1, [0.13, 0.004, 0.004, 1]]],
+    "fadeIn": 0,
+    "collision": "die",
+    "hitDecal": {
+        "texture": "../Decals/blood_drop.png",
+        "size": [0.08, 0.2],
+        "roughness": 0.85,
+        "lifetime": 150,
+        "fade": 20,
+        "spacing": 0.18,
+        "chance": 0.15,
+        "most": 24
+    },
+    "lifetime": [1.2, 1.6],
+    "size": [0.024, 0.048],
+    "orientation": "velocity",
+    "stretch": 0.016,
+    "spawnRadius": 0.03,
+    "spread": 35,
+    "speed": [0.4, 1.3],
+    "gravity": 1,
+    "drag": 0.1,
+    "softness": 0.01
+}

@@ -94,4 +94,9 @@ struct CutEnd {
 /// two head shots for the head.
 [[nodiscard]] float SeverDamage(BodyPart part);
 
+/// How hard blood leaves a neck so many seconds after its head burst (ADR-0232), from 0 to 1: with each beat of a heart
+/// that slows and fails, and nothing from kNeckBleeds on.
+[[nodiscard]] float NeckJet(float since);
+inline constexpr float kNeckBleeds = 6.0f;
+
 } // namespace sandbox

@@ -64,6 +64,15 @@ set_tests_properties(manor.smoke.fallen PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "One that fell gets up again"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# A head that shots burst (ADR-0232): the test room's target loses a forearm, then its head.
+add_test(NAME manor.smoke.headshot
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7 +manor.frames 150
+                 +manor.scene "Manor/TestRoom.level.json" +manor.sequence "Manor/Sequences/sever_test.sequence.json"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.headshot PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "The head of a zombie bursts"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # One of the dead lunges and takes hold of her (ADR-0222): she shakes it off with a button held.
 add_test(NAME manor.smoke.grab
          COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7 +input.hold_to_escape true

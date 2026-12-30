@@ -1,0 +1,14 @@
+{
+    "comment": "Shards of skull thrown out of a head that bursts (ADR-0232).",
+    "mesh": "Meshes/skull.glb",
+    "collision": "bounce",
+    "bounce": 0.25,
+    "lifetime": [22, 28],
+    "size": [0.5, 1.2],
+    "spawnRadius": 0.06,
+    "spread": 75,
+    "speed": [1.5, 5],
+    "gravity": 1,
+    "drag": 0.1,
+    "rotationSpeed": 900
+}
