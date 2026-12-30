@@ -25,7 +25,7 @@ std::string ReadText(const std::filesystem::path& file) {
 resources::MaterialData RoundTrip(const char* model, const resources::MaterialData& values) {
     const std::filesystem::path source = std::filesystem::path(DAI_TEST_ASSET_DIR) / model;
     // One file per test: the tests may run at once, as CTest runs them.
-    const std::filesystem::path copy = std::filesystem::temp_directory_path() /
+    const std::filesystem::path copy = std::filesystem::path(DAI_TEST_OUTPUT_DIR) /
                                        (std::string("daidalos_gltf_materials_") +
                                         testing::UnitTest::GetInstance()->current_test_info()->name() + ".gltf");
     std::filesystem::copy_file(source, copy, std::filesystem::copy_options::overwrite_existing);
@@ -76,7 +76,7 @@ TEST(GltfMaterialsTest, HairKnowsWhichWayItsStrandsRun) {
     // map or tangents still needs them (ADR-0230).
     const auto tangentOf = [](const std::string& shading) {
         const std::filesystem::path copy =
-            std::filesystem::temp_directory_path() / ("daidalos_gltf_hair_" + shading + ".gltf");
+            std::filesystem::path(DAI_TEST_OUTPUT_DIR) / ("daidalos_gltf_hair_" + shading + ".gltf");
         std::filesystem::copy_file(std::filesystem::path(DAI_TEST_ASSET_DIR) / "lamp.gltf", copy,
                                    std::filesystem::copy_options::overwrite_existing);
         resources::MaterialData values;
