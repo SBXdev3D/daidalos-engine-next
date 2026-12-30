@@ -33,6 +33,9 @@ constexpr float kRubsItself = 8.0f;
 constexpr float kCarried = 0.8f;
 // How much of the way back to its rest a link goes in a sixtieth of a second, from the scalp to the tip.
 constexpr std::array<float, 5> kStiffness{0.08f, 0.03f, 0.012f, 0.006f, 0.003f};
+// Radians each link may bend from the one above it, from the scalp to the tip. Without this a lock folds back on itself
+// when a head is thrown about, and one at the crown stands off the scalp in a loop.
+constexpr std::array<float, 5> kMostBend{0.15f, 0.4f, 0.55f, 0.65f, 0.7f};
 constexpr float kStep = 1.0f / 120.0f;
 constexpr int kMostSteps = 8;
 // Meters hair keeps from the skin and the floor, and the share of its slide that they stop in a step.
@@ -75,6 +78,17 @@ glm::vec3 Unit(const glm::vec3& vector, const glm::vec3& otherwise) {
     return length > 1e-6f ? vector / length : otherwise;
 }
 
+// A direction, brought back to at most an angle from another.
+glm::vec3 Within(const glm::vec3& direction, const glm::vec3& rest, float most) {
+    const float cosine = glm::dot(direction, rest);
+    if (cosine >= std::cos(most)) {
+        return direction;
+    }
+    const glm::vec3 other = std::abs(rest.x) < 0.7f ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+    const glm::vec3 aside = Unit(direction - (rest * cosine), glm::normalize(glm::cross(rest, other)));
+    return (rest * std::cos(most)) + (aside * std::sin(most));
+}
+
 // Where a chain is with every link as it rests.
 void Rest(Hair::Chain& chain, const Placed& holder) {
     glm::vec3 at = holder.position;
@@ -114,8 +128,13 @@ void Step(Hair::Chain& chain, const Placed& before, const Placed& holder, std::s
         const float pull = kStiffness[std::min(link - 1, kStiffness.size() - 1)];
         point = glm::mix(point, above + rest, 1.0f - std::pow(1.0f - pull, seconds * 60.0f));
         const auto keepLength = [&] { point = above + (Unit(point - above, rest / length) * length); };
-        keepLength();
+        const float most = kMostBend[std::min(link - 1, kMostBend.size() - 1)];
+        const auto keepBend = [&] {
+            point = above + (Within(Unit(point - above, rest / length), rest / length, most) * length);
+        };
+        keepBend();
         bool touches = false;
+        bool floored = false;
         for (std::size_t ball = 0; ball < balls.size(); ++ball) {
             const float reach = chain.reaches[link][ball] * balls[ball].scale;
             const glm::vec3 out = point - balls[ball].middle;
@@ -127,10 +146,14 @@ void Step(Hair::Chain& chain, const Placed& before, const Placed& holder, std::s
         if (floor.has_value() && point.y < *floor + kGap) {
             point.y = *floor + kGap;
             touches = true;
+            floored = true;
         }
         if (touches) {
             point = glm::mix(point, from, kRub);
             keepLength();
+        }
+        if (touches && !floored) {
+            keepBend();
         }
         velocity = (point - from) / seconds;
         if (const float speed = glm::length(velocity); speed > kFastest) {

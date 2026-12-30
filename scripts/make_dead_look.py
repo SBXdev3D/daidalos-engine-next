@@ -196,7 +196,7 @@ WHO = {
             "colour": [0.078, 0.066, 0.062],
             "parting": 0.022,
             "hangs": [0.05, -0.98, -0.12],
-            "chains": (16, (2, 4, 6, 8, 10, 11)),
+            "chains": (22, (2, 4, 6, 8, 10, 11)),
             "bare": [((-0.046, 1.732, -0.040), 0.040), ((0.052, 1.712, 0.010), 0.030)],
         },
         "wounds": [
@@ -226,7 +226,7 @@ WHO = {
             "count": 320,
             "long": (0.20, 0.42),
             "colour": [0.055, 0.044, 0.036],
-            "chains": (16, (2, 3, 5, 7, 8, 10, 11)),
+            "chains": (22, (2, 3, 5, 7, 8, 10, 11)),
             "parting": -0.012,
             "hangs": [-0.10, -0.97, -0.15],
             "bare": [((-0.050, 1.728, -0.070), 0.044), ((0.048, 1.722, 0.018), 0.036), ((0.050, 1.735, -0.075), 0.020)],
@@ -333,7 +333,7 @@ SECOND = {
             "colour": [0.170, 0.118, 0.074],
             "parting": -0.018,
             "hangs": [-0.05, -0.98, -0.12],
-            "chains": (16, (2, 4, 6, 8, 10, 11)),
+            "chains": (22, (2, 4, 6, 8, 10, 11)),
             "bare": [((0.048, 1.730, -0.050), 0.046), ((-0.040, 1.735, 0.020), 0.034), ((0.0, 1.750, -0.060), 0.022)],
         },
         "sunken": 0.8,
@@ -348,7 +348,7 @@ SECOND = {
             "count": 230,
             "long": (0.16, 0.36),
             "colour": [0.150, 0.140, 0.128],
-            "chains": (16, (2, 3, 5, 7, 8, 10, 11)),
+            "chains": (22, (2, 3, 5, 7, 8, 10, 11)),
             "parting": 0.015,
             "hangs": [0.05, -0.98, -0.12],
             "bare": [
@@ -2298,9 +2298,12 @@ class Look:
     def strung(self, lines, count, at):
         """Hangs chains of bones along some of the locks, and the locks from the two nearest. at: at which of a lock's
         points each bone begins."""
-        chosen = hair_bones.guides(lines[:, at[0] :], count, 5)
+        # A lock turns about its chain's bones: one that leaves the scalp elsewhere would be lifted off it.
+        weight = np.interp(np.arange(at[0], lines.shape[1]), [at[1], at[3]], [3, 1])[:, None]
+        alike = lines[:, at[0] :] * weight
+        chosen = hair_bones.guides(alike, count, 5)
         firsts = np.array([self.bones.hang(n, lines[one][list(at)]) for n, one in enumerate(chosen)])
-        far = np.linalg.norm(lines[:, None, at[0] :] - lines[chosen][None, :, at[0] :], axis=-1).mean(-1)
+        far = np.linalg.norm(alike[:, None] - alike[chosen][None], axis=-1).mean(-1)
         near = np.argsort(far, 1)[:, :2]
         a, b = np.take_along_axis(far, near, 1).T
         share = a**2 / np.maximum(a**2 + b**2, 1e-12)

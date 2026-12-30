@@ -123,6 +123,23 @@ TEST_F(HairOnAHead, ComesAfterTheHeadAndSwingsPastIt) {
     EXPECT_NEAR(Links().back().x - hung, model.translation.x, 0.03f);
 }
 
+TEST_F(HairOnAHead, DoesNotFoldBackOnItselfWhenThrownAbout) {
+    Run(1.0f);
+    ecs::LocalTransform& head = m_world.Get<ecs::LocalTransform>(m_head);
+    float sharpest = 1.0f;
+    for (int frame = 0; frame < 120; ++frame) {
+        const float side = frame % 24 < 12 ? 1.0f : -1.0f;
+        head.rotation = glm::angleAxis(glm::radians(80.0f) * side, glm::vec3(1.0f, 0.0f, 0.0f));
+        MoveHair(m_world, kFrame);
+        const std::vector<glm::vec3> links = Links();
+        for (std::size_t link = 2; link < links.size(); ++link) {
+            sharpest = std::min(sharpest, glm::dot(glm::normalize(links[link] - links[link - 1]),
+                                                   glm::normalize(links[link - 1] - links[link - 2])));
+        }
+    }
+    EXPECT_GT(sharpest, std::cos(glm::radians(45.0f)));
+}
+
 TEST_F(HairOnAHead, LiesOnTheFloor) {
     m_world.Get<ecs::LocalTransform>(m_head).translation.y = kSkull;
     Run(2.0f, [](const glm::vec3&, float) { return std::optional(animation::Ground{.height = 0.0f}); });
