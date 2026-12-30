@@ -32,7 +32,7 @@ constexpr float kRubsItself = 8.0f;
 // with all of it felt, a ponytail stands on end.
 constexpr float kCarried = 0.8f;
 // How much of the way back to its rest a link goes in a sixtieth of a second, from the scalp to the tip.
-constexpr std::array<float, 4> kStiffness{0.12f, 0.03f, 0.012f, 0.006f};
+constexpr std::array<float, 5> kStiffness{0.08f, 0.03f, 0.012f, 0.006f, 0.003f};
 constexpr float kStep = 1.0f / 120.0f;
 constexpr int kMostSteps = 8;
 // Meters hair keeps from the skin and the floor, and the share of its slide that they stop in a step.

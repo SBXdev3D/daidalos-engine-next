@@ -15,7 +15,6 @@ import argparse
 import json
 import multiprocessing
 import subprocess
-import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -40,7 +39,7 @@ SHOULDER = ((-0.200, 1.440, -0.030), (-0.260, 1.375, -0.020), 0.034, False)
 #   sunken: how far the face has fallen in; swollen: how far it is blown up, in millimetres.
 #   wounds: where the skin is torn, how large, how surely. tears: where the cloth is: from, to, how wide, by claws or not.
 #   locks: hair grown anew from the scalp, in matted locks (ADR-0230): how many, from the shortest to the longest in
-#   metres, its colour, the side of the parting, which way is down for a head held as she holds it, and where the
+#   metres, its colour, the side of the parting, which way is down, or combed for short hair, and where the
 #   scalp is bare: the place and how wide. chains: how many chains of bones move them (ADR-0231), and at which of their
 #   points each bone begins. braid: the place under which the living one's hair is a braid, which stays as it was made
 #   and hangs from bones of its own; most of the locks are drawn back to it.
@@ -161,9 +160,9 @@ WHO = {
             "wide": 0.8,
             "colour": [0.060, 0.046, 0.037],
             "parting": 0.004,
-            "hangs": [0.0, -0.95, -0.30],
+            "hangs": [0.0, -0.98, -0.15],
             "braid": 1.65,
-            "chains": (6, (4, 6, 8, 11)),
+            "chains": (8, (2, 4, 6, 8, 10, 11)),
             "bare": [((0.046, 1.730, -0.060), 0.036), ((-0.044, 1.722, 0.022), 0.032)],
         },
         "wounds": [
@@ -196,8 +195,8 @@ WHO = {
             "long": (0.12, 0.215),
             "colour": [0.078, 0.066, 0.062],
             "parting": 0.022,
-            "hangs": [0.10, -0.90, -0.35],
-            "chains": (14, (4, 6, 8, 11)),
+            "hangs": [0.05, -0.98, -0.12],
+            "chains": (16, (2, 4, 6, 8, 10, 11)),
             "bare": [((-0.046, 1.732, -0.040), 0.040), ((0.052, 1.712, 0.010), 0.030)],
         },
         "wounds": [
@@ -227,9 +226,9 @@ WHO = {
             "count": 320,
             "long": (0.20, 0.42),
             "colour": [0.055, 0.044, 0.036],
-            "chains": (16, (3, 5, 7, 9, 11)),
+            "chains": (16, (2, 3, 5, 7, 8, 10, 11)),
             "parting": -0.012,
-            "hangs": [-0.45, -0.42, -0.78],
+            "hangs": [-0.10, -0.97, -0.15],
             "bare": [((-0.050, 1.728, -0.070), 0.044), ((0.048, 1.722, 0.018), 0.036), ((0.050, 1.735, -0.075), 0.020)],
         },
         "wounds": [
@@ -316,9 +315,9 @@ SECOND = {
             "wide": 0.8,
             "colour": [0.118, 0.086, 0.054],
             "parting": -0.010,
-            "hangs": [0.0, -0.95, -0.30],
+            "hangs": [0.0, -0.98, -0.15],
             "braid": 1.65,
-            "chains": (6, (4, 6, 8, 11)),
+            "chains": (8, (2, 4, 6, 8, 10, 11)),
             "bare": [((-0.048, 1.728, -0.070), 0.042), ((0.050, 1.715, 0.020), 0.034)],
         },
         "blind": None,
@@ -333,8 +332,8 @@ SECOND = {
             "long": (0.10, 0.235),
             "colour": [0.170, 0.118, 0.074],
             "parting": -0.018,
-            "hangs": [-0.10, -0.90, -0.35],
-            "chains": (14, (4, 6, 8, 11)),
+            "hangs": [-0.05, -0.98, -0.12],
+            "chains": (16, (2, 4, 6, 8, 10, 11)),
             "bare": [((0.048, 1.730, -0.050), 0.046), ((-0.040, 1.735, 0.020), 0.034), ((0.0, 1.750, -0.060), 0.022)],
         },
         "sunken": 0.8,
@@ -349,9 +348,9 @@ SECOND = {
             "count": 230,
             "long": (0.16, 0.36),
             "colour": [0.150, 0.140, 0.128],
-            "chains": (14, (3, 5, 7, 9, 11)),
+            "chains": (16, (2, 3, 5, 7, 8, 10, 11)),
             "parting": 0.015,
-            "hangs": [0.10, -0.80, -0.55],
+            "hangs": [0.05, -0.98, -0.12],
             "bare": [
                 ((0.050, 1.728, -0.070), 0.050),
                 ((-0.020, 1.738, 0.022), 0.040),
@@ -2598,7 +2597,7 @@ def main():
     if given.third:
         for one in THIRD:
             third(one)
-        return 0
+        return
     for who in given.who:
         began = time.time()
         with tempfile.TemporaryDirectory() as scratch:
@@ -2613,8 +2612,7 @@ def main():
             look.clothes(shoes, f"{shoes}_diffuse", "shoes", paint_mud, 41, given.size // 2)
             look.finish()
         print(f"{who}: {head} triangles in the head and {teeth} in the mouth, in {time.time() - began:.0f} s")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

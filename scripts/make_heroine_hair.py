@@ -8,7 +8,6 @@ and clips stay as they are. Needs numpy, scipy and Pillow.
 """
 
 import json
-import sys
 
 import numpy as np
 from scipy.sparse import coo_matrix
@@ -65,4 +64,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

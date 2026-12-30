@@ -30,7 +30,9 @@ It moves in steps of 1/120 s, between where the head was and where it is, so tha
 
 **A head that is off** keeps its hair and no longer minds the chest it lay on; the body has none.
 
-**Few bones, many locks.** The scripts (`scripts/hair_bones.py`) choose 14 to 16 of the nurse's and the maid's locks, spread over the head, and hang a chain from each. Every lock follows the two nearest. A braid and a ponytail have one chain down the middle. The skin of the model does the rest, in the shadows and the reflections too.
+**Few bones, many locks.** The scripts (`scripts/hair_bones.py`) choose 16 of the nurse's and the maid's locks, spread over the head, and hang a chain of five or six bones along each. Every lock follows the two nearest. A braid and a ponytail have one chain down the middle. The skin of the model does the rest, in the shadows and the reflections too.
+
+**Grown for a head held straight.** ADR-0230 grew locks for a bowed head. That shape stood out stiffly once a head came up; gravity finds the way down now, so `"hangs"` is straight down, and hair keeps little of its shape.
 
 **The other five** have locks now: the maid's a bob, the guest's drawn back to her braid with a few wisps loose, and short hair, combed and thinning, for the butler, the cook and the groundskeeper. Short hair has no bones: it lies on the scalp.
 
@@ -42,6 +44,6 @@ It moves in steps of 1/120 s, between where the head was and where it is, so tha
 
 ## Consequences
 
-- The nurse's skeleton has twice the bones. Clips do not move the new ones, and cost no more.
+- The nurse's skeleton has 150 bones instead of 54. Clips do not move the new ones, and cost no more; each costs a matrix a frame for the skin.
 - Hair passes through arms and hands: they have no balls.
 - **Tested:** a lock hangs at its length and out of the skull, on a head either way up; it comes late and swings past; it lies on the floor; it is left alone when still; long and short frames keep its length; a head cut off ignores where the chest was.
