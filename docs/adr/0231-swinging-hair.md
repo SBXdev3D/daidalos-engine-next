@@ -18,6 +18,7 @@ ADR-0230 grew the nurse locks, bound to her head and shoulders. The owner liked 
 - feels a fifth of its holder's movement and is carried by the rest: a run shakes a head harder than gravity pulls, and a ponytail that felt it all stood on end;
 - keeps its length;
 - goes a little of the way back to its rest, less towards the tip;
+- bends only so far from the link above it, least at the scalp, or a head thrown about folds it back on itself;
 - stays out of the balls and above the floor, and rubs on them.
 
 It moves in steps of 1/120 s, between where the head was and where it is, so that a slow frame looks as a fast one.
@@ -30,7 +31,7 @@ It moves in steps of 1/120 s, between where the head was and where it is, so tha
 
 **A head that is off** keeps its hair and no longer minds the chest it lay on; the body has none.
 
-**Few bones, many locks.** The scripts (`scripts/hair_bones.py`) choose 16 of the nurse's and the maid's locks, spread over the head, and hang a chain of five or six bones along each. Every lock follows the two nearest. A braid and a ponytail have one chain down the middle. The skin of the model does the rest, in the shadows and the reflections too.
+**Few bones, many locks.** The scripts (`scripts/hair_bones.py`) choose 22 of the nurse's and the maid's locks, spread over the head, and hang a chain of five or six bones along each. Every lock follows the two nearest, judged mostly by where it leaves the scalp: chosen by its tip, one from the crown followed a chain at the nape and rose off the head in a loop. A braid and a ponytail have one chain down the middle. The skin of the model does the rest, in the shadows and the reflections too.
 
 **Grown for a head held straight.** ADR-0230 grew locks for a bowed head. That shape stood out stiffly once a head came up; gravity finds the way down now, so `"hangs"` is straight down, and hair keeps little of its shape.
 
@@ -39,11 +40,11 @@ It moves in steps of 1/120 s, between where the head was and where it is, so tha
 ## Alternatives
 
 - **Hair in the physics engine:** Jolt has soft bodies and a GPU hair of its own. Its bodies would push and be pushed, would need their own saves, and would cost more, for something nobody touches.
-- **Every lock on its own:** some 300 chains for each of the dead, where 16 cannot be told from them.
+- **Every lock on its own:** some 300 chains for each of the dead, where 22 cannot be told from them.
 - **Swinging clips:** the same swing each time, and none in a fall.
 
 ## Consequences
 
-- The nurse's skeleton has 150 bones instead of 54. Clips do not move the new ones, and cost no more; each costs a matrix a frame for the skin.
+- The nurse's skeleton has 186 bones instead of 54, the maid's 164 and the guest's 101. Clips do not move the new ones, and cost no more; each costs a matrix a frame for the skin.
 - Hair passes through arms and hands: they have no balls.
-- **Tested:** a lock hangs at its length and out of the skull, on a head either way up; it comes late and swings past; it lies on the floor; it is left alone when still; long and short frames keep its length; a head cut off ignores where the chest was.
+- **Tested:** a lock hangs at its length and out of the skull, on a head either way up; it comes late and swings past; it lies on the floor; it is left alone when still; long and short frames keep its length; it does not fold back on itself when thrown about; a head cut off ignores where the chest was.
