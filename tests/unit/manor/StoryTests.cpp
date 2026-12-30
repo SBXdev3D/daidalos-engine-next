@@ -174,8 +174,11 @@ TEST(ManorStoryTest, WhoASceneWakesIsThereAndWhoLiesCanGetUp) {
         // Woken by a scene, or by who comes near: one that neither could wake would lie there for ever.
         EXPECT_TRUE(entity.game->Has("wakes") || entity.game->Has("rises_within")) << entity.name;
         ASSERT_FALSE(entity.model.empty()) << entity.name;
-        EXPECT_NE(ReadAll(kManor / entity.model).find("\"get_up\""), std::string::npos)
+        const std::string model = ReadAll(kManor / entity.model);
+        EXPECT_NE(model.find("\"get_up\""), std::string::npos)
             << entity.name << ": " << entity.model << " has no get_up clip";
+        EXPECT_NE(model.find("\"name\": \"lie"), std::string::npos)
+            << entity.name << ": " << entity.model << " has no clip to lie as dead";
     }
     EXPECT_GE(lying, 1U);
     std::size_t woken = 0;

@@ -519,6 +519,29 @@ void Rouse(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
     }
 }
 
+/// Whether a model has a clip.
+bool HasClip(const ecs::World& world, ecs::Entity model, std::string_view clip) {
+    const animation::Animator* animator = world.TryGet<animation::Animator>(model);
+    return animator != nullptr && animator->Clips().Find(clip).has_value();
+}
+
+// The seconds the dead take to gather themselves from how they lie.
+constexpr float kGathers = 0.6f;
+
+/// How one that the level laid down lies, and how it gets up from there.
+struct Lying {
+    std::string_view clip;
+    std::string_view up;
+};
+
+/// By its model's clips (ADR-0233): limp on its front or on its back, or else as its get-up clip begins.
+Lying LyingOf(const ecs::World& world, ecs::Entity model) {
+    if (HasClip(world, model, "lie_front") && HasClip(world, model, "get_up_front")) {
+        return {.clip = "lie_front", .up = "get_up_front"};
+    }
+    return {.clip = HasClip(world, model, "lie") ? "lie" : "get_up", .up = "get_up"};
+}
+
 // One that lay as dead gets up (ADR-0166): it does nothing else for as long as its clip takes, then comes for the
 // player.
 void Rise(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, const glm::vec3& playerFeet) {
@@ -528,13 +551,14 @@ void Rise(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, const glm:
     }
     zombie.lying = false;
     float seconds = 1.5f;
+    const Lying lay = LyingOf(world, zombie.model);
     if (const auto* animator = world.TryGet<animation::Animator>(zombie.model)) {
-        if (const std::optional<std::size_t> clip = animator->Clips().Find("get_up")) {
+        if (const std::optional<std::size_t> clip = animator->Clips().Find(lay.up)) {
             seconds = animator->Clips().clips[*clip].duration;
         }
     }
     zombie.stagger = std::max(zombie.stagger, seconds);
-    Play(world, zombie.model, "get_up", {.loop = false, .fade = 0.0f, .restart = true});
+    Play(world, zombie.model, lay.up, {.loop = false, .fade = lay.clip == lay.up ? 0.0f : kGathers, .restart = true});
     scene::Alert(hunter, playerFeet);
     DAI_LOG_INFO("sandbox", "One that lay at {:.1f} {:.1f} {:.1f} gets up", zombie.feet.x, zombie.feet.y,
                  zombie.feet.z);
@@ -635,9 +659,8 @@ constexpr float kPoolSpreads = 12.0f;
 
 // How a body that lies gets up: on its back, and on its front (ADR-0221).
 constexpr std::array<std::string_view, 2> kWaysUp{"get_up", "get_up_front"};
-// How fast the dead get up, over their clips; and the seconds they take to gather themselves from how they lie.
+// How fast the dead get up, over their clips.
 constexpr float kRisesAt = 0.75f;
-constexpr float kGathers = 0.6f;
 
 /// Whether it can go on without a leg (ADR-0222): its breed does, and its model has the clips for it.
 bool Crawls(const ecs::World& world, const Zombie& zombie) {
@@ -721,16 +744,6 @@ void LeaveLink(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
     zombie.crossing = false;
 }
 
-// The body falls as a ragdoll, going on as it went (ADR-0131), heard as it hits what it falls on; or, for a model
-// without one, plays its die clip where it stands. Its weak points burst, what it carried lies where it fell, and
-// its death's sequence plays (ADR-0165).
-// One of the dead gets up again after a while, unless it falls for good (ADR-0221).
-/// Whether a model has a clip.
-bool HasClip(const ecs::World& world, ecs::Entity model, std::string_view clip) {
-    const animation::Animator* animator = world.TryGet<animation::Animator>(model);
-    return animator != nullptr && animator->Clips().Find(clip).has_value();
-}
-
 // How long a body stands once its head has burst (ADR-0232), and what keeps one from it.
 constexpr float kStandsHeadless = 1.1f;
 
@@ -766,6 +779,10 @@ void Topple(scene::Scene& scene, Zombie& zombie, float step) {
     }
 }
 
+// The body falls as a ragdoll, going on as it went (ADR-0131), heard as it hits what it falls on; or, for a model
+// without one, plays its die clip where it stands. Its weak points burst, what it carried lies where it fell, and
+// its death's sequence plays (ADR-0165).
+// One of the dead gets up again after a while, unless it falls for good (ADR-0221).
 void Kill(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* arsenal, bool forGood = false) {
     const glm::vec3 velocity = zombie.character.IsNull() ? glm::vec3(0.0f)
                                                          : scene.Physics().CharacterVelocity(zombie.character) +
@@ -2884,7 +2901,7 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.risesWithin = setup.risesWithin;
     zombie.restsFor = setup.rests;
     if (zombie.lying) {
-        Play(world, model, "get_up", {.loop = false, .speed = 0.0f, .fade = 0.0f, .restart = true});
+        Play(world, model, LyingOf(world, model).clip, {.loop = false, .speed = 0.0f, .fade = 0.0f, .restart = true});
     }
     zombie.asleep = !zombie.wakes.empty() && !zombie.lying;
     if (zombie.asleep && !world.Has<scene::RayVisibility>(node)) {
