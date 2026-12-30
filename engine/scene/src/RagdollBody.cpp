@@ -6,6 +6,7 @@
 
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Hair.hpp>
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -74,7 +75,12 @@ std::vector<std::size_t> OrderNodes(const ecs::World& world, const animation::An
         return placed[index];
     };
     for (std::size_t index = 0; index < targets.size(); ++index) {
-        if (world.IsAlive(targets[index])) {
+        if (!world.IsAlive(targets[index])) {
+            continue;
+        }
+        // Hair hangs from the body and is no part of it: saved bodies do not hold it (ADR-0231).
+        const NodeName* named = world.TryGet<NodeName>(targets[index]);
+        if (named == nullptr || !named->value.starts_with(kHairNode)) {
             place(place, index);
         }
     }

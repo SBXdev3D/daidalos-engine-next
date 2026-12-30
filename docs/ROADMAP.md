@@ -1,8 +1,8 @@
 # Roadmap
 
-*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
+*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26; hair (41.5 to 41.7) on 2026-12-27. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), and D18 in part (ADR-0229). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), D18 in part (ADR-0229), D20 (ADR-0230), and D21 with D22 (ADR-0231). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -104,6 +104,9 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | ~~**D17. 42.2** The other five, each their own gait and stance~~ Done with D16 (ADR-0228); to be played | clips | D16, judged by the owner |
 | **D18. 42.3** ~~The crawl, lying in wait, the drop to the floor and getting up~~ done, from generated movements (ADR-0229); the lunge, the hold, the blow and the claw from the floor | clips | A film of the owner acting them |
 | **D19. 42.4** Alive under the clip: breath, twitches, weight, uneven time | 500 | D16 |
+| ~~**D20. 41.5** Hair: the engine's light on it put right (strand directions, highlights, soft edges), and the nurse's hair grown in matted locks from a painted scalp, as a trial~~ Done (ADR-0230); to be judged by the owner | 300 of scripts | D14 |
+| ~~**D21. 41.6** The other five's hair the same way: short hair, a bob, a braid~~ Done (ADR-0231); to be judged by the owner | 200 of scripts, five models | D20, judged by the owner |
+| ~~**D22. 41.7** Long hair that hangs and swings: the nurse, the maid, the guest's braid, the heroine's ponytail; on the living, on the fallen, and on a head that is off~~ Done (ADR-0231); to be judged by the owner | 500 | D20 |
 
 D5 is left free: hiding places (36.1) wait for a later game (answer 8), see *Later* below.
 
@@ -187,7 +190,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 
 1. **Foundations.** A0 first, then A1, A2, A3, then A4 and A5. A6 at any time after A1, and before F3, which packs the assets by level. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
 2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B5 here too, by IK alone (answer 17); B4, which it uses, is done. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
-3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. D13 as soon as its questions are answered, as it touches no other step's code; D14 and D15 after the owner has judged it. D16 as a trial, then D17 to D19 once the owner has judged that. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
+3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. D13 as soon as its questions are answered, as it touches no other step's code; D14 and D15 after the owner has judged it. D16 as a trial, then D17 to D19 once the owner has judged that. D20 as a trial, then D21 and D22 the same way. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, F7, G1, G2, G3, H7. F7 moves earlier if A3 shows the 8 GB card running out of memory.
 6. **ReSTIR PT.** G4, last, kept only if it beats High at the same time.

@@ -85,9 +85,13 @@ float3 ApplyNormalMap(MaterialData material, float strength, float3 normal, floa
     return normalize(t * xy.x + b * xy.y + normal * z);
 }
 
+float4 UntestedBaseColor(MaterialData material, float2 uv) {
+    return material.baseColorFactor * SampleTexture(material.baseColorTexture, uv, float4(1.0, 1.0, 1.0, 1.0));
+}
+
 // The base color of a pixel, after the alpha test of the material: discarded below the cutoff.
 float4 BaseColor(MaterialData material, float2 uv) {
-    const float4 baseColor = material.baseColorFactor * SampleTexture(material.baseColorTexture, uv, float4(1.0, 1.0, 1.0, 1.0));
+    const float4 baseColor = UntestedBaseColor(material, uv);
     if (baseColor.a < material.alphaCutoff) {
         discard;
     }

@@ -3347,6 +3347,45 @@ TEST_F(PathTracerTest, HairStretchesItsHighlightAcrossTheStrands) {
     EXPECT_GT(hair.x, 2.0f * hair.y);
 }
 
+TEST_F(PathTracerTest, HairShinesNoMoreThanItsLightAndHasSoftEdges) {
+    // A dark card of hair filling the image, a lamp beside the camera. A strand reflects 5 percent of the light, so the
+    // card is no brighter than a standard surface that also sends 5 percent back in all directions (ADR-0230): it was
+    // up to 40 times that. Half clear, it covers a part of what is behind it, though its alpha is under the cutoff.
+    constexpr rhi::Extent kExtent{64, 64};
+    const auto middle = [&](renderer::Shading shading, float roughness, float grey, float alpha) {
+        MaterialDesc desc;
+        desc.baseColorFactor = glm::vec4(glm::vec3(grey), alpha);
+        desc.metallicFactor = 0.0f;
+        desc.roughnessFactor = roughness;
+        desc.shading = shading;
+        desc.alphaCutoff = 0.5f;
+        SceneView view;
+        view.atmosphere = Dark();
+        view.draws.push_back({.mesh = m_cube,
+                              .world = glm::scale(glm::mat4(1.0f), glm::vec3(3.0f, 3.0f, 0.01f)),
+                              .material = Material(desc)});
+        view.lights.push_back({.position = {0.0f, 0.0f, 0.5f}, .color = glm::vec3(20.0f), .range = 10.0f});
+        view.camera = LookAt({0.0f, 0.0f, 0.8f}, {0.0f, 0.0f, 0.0f}, glm::radians(60.0f));
+        const Image image = Rasterize(view, kExtent, {.frames = 32, .denoise = true, .warmup = 32});
+        double sum = 0.0;
+        for (const glm::vec4& pixel : image) {
+            sum += Luminance(pixel);
+        }
+        return sum / static_cast<double>(image.size());
+    };
+    for (const float roughness : {0.35f, 0.65f, 0.92f}) {
+        const double standard = middle(renderer::Shading::Standard, roughness, 0.055f, 1.0f);
+        const double hair = middle(renderer::Shading::Hair, roughness, 0.005f, 1.0f);
+        std::printf("roughness %.2f: %.4f as standard, %.4f as hair\n", static_cast<double>(roughness), standard, hair);
+        EXPECT_LT(hair, standard) << roughness;
+        EXPECT_GT(hair, 0.4 * standard) << roughness;
+    }
+    const double whole = middle(renderer::Shading::Hair, 0.9f, 0.5f, 1.0f);
+    const double half = middle(renderer::Shading::Hair, 0.9f, 0.5f, 0.4f);
+    std::printf("alpha 0.4 covers %.2f\n", half / whole);
+    EXPECT_NEAR(half / whole, (0.4 - 0.15) / 0.70, 0.12);
+}
+
 TEST_F(PathTracerTest, AnEyesIrisShiftsWithTheView) {
     // A white card with a red iris at its middle, seen from 45 degrees to the side (ADR-0155): as an eye, the
     // iris sits under the cornea and the view bends towards it, so it shows away from where the flat texture

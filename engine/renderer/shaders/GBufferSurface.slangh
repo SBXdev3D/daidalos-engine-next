@@ -124,9 +124,11 @@ GBufferOutput PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) {
     if (material.shading == kShadingEye) {
         input.uv = RefractedIris(input, isFrontFace, material, frame.cameraPosition);
     }
-    float4 baseColor = BaseColor(material, input.uv); // Discards below the alpha cutoff.
-    if (material.shading == kShadingHair) {
-        DitherHair(input, frame.frameIndex, baseColor.a);
+    float4 baseColor = UntestedBaseColor(material, input.uv);
+    if (material.shading == kShadingHair && material.alphaCutoff > 0.0) {
+        DitherHair(input, frame.frameIndex, baseColor.a); // In place of the cutoff, which would take the soft half.
+    } else if (baseColor.a < material.alphaCutoff) {
+        discard;
     }
     float3 normal = SurfaceNormal(input, isFrontFace, material, frame.normalStrength);
     // glTF: roughness in green, metalness in blue.

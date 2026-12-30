@@ -436,11 +436,16 @@ core::Result<void> ModelBuilder::AddMeshes() {
             if (primitive.materialIndex.has_value()) {
                 added.material = static_cast<std::uint32_t>(*primitive.materialIndex);
             }
-            // glTF asks for MikkTSpace tangents when a normal-mapped primitive comes without them.
-            const bool normalMapped = added.material.has_value() && *added.material < m_model.materials.size() &&
-                                      m_model.materials[*added.material].normalImage.has_value();
+            // glTF asks for MikkTSpace tangents when a normal-mapped primitive comes without them; and hair's strands
+            // run along the bitangent (ADR-0155).
+            const MaterialData* const material =
+                added.material.has_value() && *added.material < m_model.materials.size()
+                    ? &m_model.materials[*added.material]
+                    : nullptr;
+            const bool directed =
+                material != nullptr && (material->normalImage.has_value() || material->shading == "hair");
             const bool hasTangents = primitive.findAttribute("TANGENT") != primitive.attributes.end();
-            if (normalMapped && !hasTangents) {
+            if (directed && !hasTangents) {
                 GenerateTangents(added.mesh);
             }
             m_meshPrimitives[meshIndex].push_back(static_cast<std::uint32_t>(m_model.primitives.size()));

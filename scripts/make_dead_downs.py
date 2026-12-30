@@ -295,6 +295,9 @@ class Skin:
             joints = np.array(skin["joints"])
             binds = self.numbers(body, skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
             for primitive in g["meshes"][node["mesh"]]["primitives"]:
+                stuff = g["materials"][primitive["material"]]
+                if stuff.get("extras", {}).get("shading") == "hair":  # It gives way: no body lies on it.
+                    continue
                 read = primitive["attributes"]
                 at, bones, weights = (
                     self.numbers(body, read[name])[::9].astype(float) for name in ("POSITION", "JOINTS_0", "WEIGHTS_0")
