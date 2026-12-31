@@ -649,7 +649,7 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
     return {};
 }
 
-void DrawFirstPersonReticle(ui::Canvas& canvas, scene::Scene& scene) {
+void DrawFirstPersonReticle(ui::Canvas& canvas, scene::Scene& scene, bool ticks) {
     const Eyes* eyes = nullptr;
     const sandbox::Player* player = nullptr;
     scene.World().Each<Eyes, sandbox::Player>(
@@ -668,10 +668,11 @@ void DrawFirstPersonReticle(ui::Canvas& canvas, scene::Scene& scene) {
         return;
     }
     const glm::vec2 center = canvas.Size() * 0.5f;
-    const glm::vec4 color{1.0f, 1.0f, 1.0f, 0.8f * shown};
-    canvas.FillRect({center - glm::vec2(1.5f), glm::vec2(3.0f)}, color);
+    // A white dot with a faint dark edge, which shows it on a white wall (ADR-0232).
+    canvas.FillRect({center - glm::vec2(2.5f), glm::vec2(5.0f)}, {0.0f, 0.0f, 0.0f, 0.25f * shown});
+    canvas.FillRect({center - glm::vec2(1.5f), glm::vec2(3.0f)}, {1.0f, 1.0f, 1.0f, 0.8f * shown});
     // With something in the hands there is nothing to aim.
-    if (player->held.IsValid()) {
+    if (!ticks || player->held.IsValid()) {
         return;
     }
     const float gap = 7.0f + (30.0f * eyes->output.reticle);

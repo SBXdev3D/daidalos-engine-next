@@ -1,0 +1,17 @@
+{
+    "comment": "The mist of blood where a head was as it bursts (ADR-0232): it opens out at once, hangs a moment and thins.",
+    "texture": "../particles.png",
+    "columns": 4,
+    "cell": 0,
+    "color": [[0, [0.17, 0.005, 0.005, 0.6]], [0.35, [0.13, 0.004, 0.004, 0.28]], [1, [0.1, 0.003, 0.003, 0]]],
+    "fadeIn": 0,
+    "lifetime": [0.3, 0.8],
+    "size": [0.08, 0.2],
+    "sizeOverLife": [[0, 1], [0.3, 2.6], [1, 4]],
+    "spawnRadius": 0.08,
+    "spread": 180,
+    "speed": [0.4, 3.2],
+    "gravity": 0.25,
+    "drag": 4,
+    "softness": 0.1
+}

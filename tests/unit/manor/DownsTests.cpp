@@ -164,3 +164,29 @@ TEST(ManorDownsTest, NoTwoOfTheDeadGoDownOrGetUpAlike) {
         }
     }
 }
+
+// One that the level laid down is limp (ADR-0233): the first pose of its way up has its head and its hands in the air.
+TEST(ManorDownsTest, TheyLieLimp) {
+    for (const char* name : kDead) {
+        const auto clips = manor_test::ClipsOf(name);
+        ASSERT_NE(clips, nullptr);
+        const bool onFront = clips->Find("lie_front").has_value();
+        EXPECT_NE(onFront, clips->Find("lie").has_value()) << name;
+        const std::vector<Pose> poses = PosesOf(clips, onFront ? "lie_front" : "lie");
+        ASSERT_FALSE(poses.empty()) << name;
+        EXPECT_LT(Apart(poses.front(), poses.back()), 0.001f) << name;
+        for (std::size_t joint = 0; joint < kJoints.size(); ++joint) {
+            const float high = poses.front()[joint].y;
+            // The middles of its bones: a chest is some 20 cm over the floor on its front, a limb a few.
+            EXPECT_GT(high, 0.0f) << name << " " << kJoints[joint];
+            EXPECT_LT(high, kJoints[joint] == std::string_view("spine_03") ? 0.23f : 0.18f)
+                << name << " " << kJoints[joint];
+        }
+        // It gets up from about where it lies, facing the same way.
+        const std::vector<Pose> up = PosesOf(clips, onFront ? "get_up_front" : "get_up");
+        ASSERT_FALSE(up.empty()) << name;
+        EXPECT_LT(glm::distance(poses.front()[0], up.front()[0]), 0.15f) << name;
+        // The second groundskeeper's way up begins with him half sitting.
+        EXPECT_LT(glm::distance(poses.front()[2], up.front()[2]), 0.75f) << name;
+    }
+}

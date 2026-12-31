@@ -267,6 +267,13 @@ struct Zombie {
     float bleed = 0.0f;
     float bleedDrop = 0.0f;
     float pool = -1.0f;
+    /// Seconds since its head burst, below 0 with its head on or once its neck bleeds no more; and the parts of a drop
+    /// that its neck owes (ADR-0232).
+    float headless = -1.0f;
+    float jetOwed = 0.0f;
+    float wellOwed = 0.0f;
+    /// Seconds a body whose head burst still stands before it falls; 0 with none to come (ADR-0232).
+    float topples = 0.0f;
     /// Damage each part has taken, and the parts it has lost (ADR-0147).
     std::array<float, kBodyParts> partDamage{};
     std::array<bool, kBodyParts> severed{};
@@ -372,6 +379,8 @@ struct Arsenal {
     audio::ClipHandle moan;
     /// A body that drops from above onto the floor (ADR-0224).
     audio::ClipHandle land;
+    /// Heavy, wet hits: a head that bursts (ADR-0232).
+    std::array<audio::ClipHandle, 3> bursts;
     std::array<audio::ClipHandle, 3> groans;
     std::array<ecs::Entity, kWeaponKinds> models;
     /// Emits the smoke of a hot barrel at the muzzle of the weapon in hand, as the camera's child.
@@ -510,6 +519,29 @@ void Rouse(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
     }
 }
 
+/// Whether a model has a clip.
+bool HasClip(const ecs::World& world, ecs::Entity model, std::string_view clip) {
+    const animation::Animator* animator = world.TryGet<animation::Animator>(model);
+    return animator != nullptr && animator->Clips().Find(clip).has_value();
+}
+
+// The seconds the dead take to gather themselves from how they lie.
+constexpr float kGathers = 0.6f;
+
+/// How one that the level laid down lies, and how it gets up from there.
+struct Lying {
+    std::string_view clip;
+    std::string_view up;
+};
+
+/// By its model's clips (ADR-0233): limp on its front or on its back, or else as its get-up clip begins.
+Lying LyingOf(const ecs::World& world, ecs::Entity model) {
+    if (HasClip(world, model, "lie_front") && HasClip(world, model, "get_up_front")) {
+        return {.clip = "lie_front", .up = "get_up_front"};
+    }
+    return {.clip = HasClip(world, model, "lie") ? "lie" : "get_up", .up = "get_up"};
+}
+
 // One that lay as dead gets up (ADR-0166): it does nothing else for as long as its clip takes, then comes for the
 // player.
 void Rise(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, const glm::vec3& playerFeet) {
@@ -519,13 +551,14 @@ void Rise(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, const glm:
     }
     zombie.lying = false;
     float seconds = 1.5f;
+    const Lying lay = LyingOf(world, zombie.model);
     if (const auto* animator = world.TryGet<animation::Animator>(zombie.model)) {
-        if (const std::optional<std::size_t> clip = animator->Clips().Find("get_up")) {
+        if (const std::optional<std::size_t> clip = animator->Clips().Find(lay.up)) {
             seconds = animator->Clips().clips[*clip].duration;
         }
     }
     zombie.stagger = std::max(zombie.stagger, seconds);
-    Play(world, zombie.model, "get_up", {.loop = false, .fade = 0.0f, .restart = true});
+    Play(world, zombie.model, lay.up, {.loop = false, .fade = lay.clip == lay.up ? 0.0f : kGathers, .restart = true});
     scene::Alert(hunter, playerFeet);
     DAI_LOG_INFO("sandbox", "One that lay at {:.1f} {:.1f} {:.1f} gets up", zombie.feet.x, zombie.feet.y,
                  zombie.feet.z);
@@ -626,9 +659,8 @@ constexpr float kPoolSpreads = 12.0f;
 
 // How a body that lies gets up: on its back, and on its front (ADR-0221).
 constexpr std::array<std::string_view, 2> kWaysUp{"get_up", "get_up_front"};
-// How fast the dead get up, over their clips; and the seconds they take to gather themselves from how they lie.
+// How fast the dead get up, over their clips.
 constexpr float kRisesAt = 0.75f;
-constexpr float kGathers = 0.6f;
 
 /// Whether it can go on without a leg (ADR-0222): its breed does, and its model has the clips for it.
 bool Crawls(const ecs::World& world, const Zombie& zombie) {
@@ -712,6 +744,41 @@ void LeaveLink(scene::Scene& scene, ecs::Entity entity, Zombie& zombie) {
     zombie.crossing = false;
 }
 
+// How long a body stands once its head has burst (ADR-0232), and what keeps one from it.
+constexpr float kStandsHeadless = 1.1f;
+
+bool StandsHeadless(const ecs::World& world, const Zombie& zombie, const glm::vec3& velocity) {
+    const auto lost = [&zombie](BodyPart part) { return zombie.severed[static_cast<std::size_t>(part)]; };
+    return zombie.headless >= 0.0f && !zombie.ragdoll.empty() && !zombie.fell && !zombie.lying && !zombie.asleep &&
+           !zombie.crossing && !zombie.leaping && !zombie.breed->prone && std::abs(velocity.y) < 0.5f &&
+           !lost(BodyPart::ThighLeft) && !lost(BodyPart::ThighRight) && !lost(BodyPart::ShinLeft) &&
+           !lost(BodyPart::ShinRight) && HasClip(world, zombie.model, "hit_head");
+}
+
+/// The body goes limp, or plays its death if it has nothing to fall with.
+void GoLimp(scene::Scene& scene, const Zombie& zombie, const glm::vec3& velocity) {
+    core::Result<void> fell = zombie.ragdoll.empty()
+                                  ? core::Result<void>(core::MakeError(core::ErrorCode::NotFound, "sandbox", ""))
+                                  : scene.StartRagdoll(zombie.model, zombie.ragdoll, velocity);
+    if (!fell) {
+        if (!zombie.ragdoll.empty()) {
+            DAI_LOG_WARNING("sandbox", "A zombie cannot fall: {}", core::Format(fell.error()));
+        }
+        Play(scene.World(), zombie.model, "die", {.loop = false, .fade = 0.1f, .restart = true});
+    }
+}
+
+/// A headless body that stands falls once its time is up.
+void Topple(scene::Scene& scene, Zombie& zombie, float step) {
+    if (zombie.topples <= 0.0f) {
+        return;
+    }
+    zombie.topples -= step;
+    if (zombie.topples <= 0.0f && !scene.World().Has<scene::Ragdoll>(zombie.model)) {
+        GoLimp(scene, zombie, glm::vec3(0.0f));
+    }
+}
+
 // The body falls as a ragdoll, going on as it went (ADR-0131), heard as it hits what it falls on; or, for a model
 // without one, plays its die clip where it stands. Its weak points burst, what it carried lies where it fell, and
 // its death's sequence plays (ADR-0165).
@@ -720,6 +787,7 @@ void Kill(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* a
     const glm::vec3 velocity = zombie.character.IsNull() ? glm::vec3(0.0f)
                                                          : scene.Physics().CharacterVelocity(zombie.character) +
                                                                scene.Physics().CharacterCarry(zombie.character);
+    const bool stands = StandsHeadless(scene.World(), zombie, velocity);
     StopZombie(scene, zombie, hunter);
     if (!forGood && GetsUpAgain(scene.World(), zombie)) {
         // Each its own time, from who it is and where it falls.
@@ -754,14 +822,12 @@ void Kill(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* a
             DAI_LOG_WARNING("sandbox", "A death's sequence: {}", core::Format(played.error()));
         }
     }
-    core::Result<void> fell = zombie.ragdoll.empty()
-                                  ? core::Result<void>(core::MakeError(core::ErrorCode::NotFound, "sandbox", ""))
-                                  : scene.StartRagdoll(zombie.model, zombie.ragdoll, velocity);
-    if (!fell) {
-        if (!zombie.ragdoll.empty()) {
-            DAI_LOG_WARNING("sandbox", "A zombie cannot fall: {}", core::Format(fell.error()));
-        }
-        Play(scene.World(), zombie.model, "die", {.loop = false, .fade = 0.1f, .restart = true});
+    if (stands) {
+        // The neck spurts over a body still on its feet, which reels.
+        zombie.topples = kStandsHeadless;
+        Play(scene.World(), zombie.model, "hit_head", {.loop = false, .speed = 0.6f, .fade = 0.1f, .restart = true});
+    } else {
+        GoLimp(scene, zombie, velocity);
     }
     if (arsenal != nullptr) {
         scene.ShowCaption({.text = "caption.zombie_fall", .seconds = 2.0f, .position = zombie.feet, .reach = 20.0f});
@@ -894,12 +960,6 @@ glm::vec3 HeldPoint(const ecs::World& world, const Arsenal* arsenal, WeaponKind 
 
 // The way casings go: out of the weapon's right side, up and a little back.
 constexpr glm::vec3 kEjectDirection{0.8f, 0.55f, 0.25f};
-
-/// Whether a model has a clip.
-bool HasClip(const ecs::World& world, ecs::Entity model, std::string_view clip) {
-    const animation::Animator* animator = world.TryGet<animation::Animator>(model);
-    return animator != nullptr && animator->Clips().Find(clip).has_value();
-}
 
 // How long a shot lights the room, in seconds.
 constexpr float kMuzzleFlashTime = 0.06f;
@@ -1049,6 +1109,16 @@ constexpr float kPieceLift = 1.5f;       // Meters a second, up.
 constexpr std::uint32_t kGoreSpurt = 60; // Blood particles where a part comes off, and the drops thrown from it.
 constexpr std::uint32_t kGoreDrops = 18;
 
+// A head that bursts (ADR-0232): what flies out of it, some of it on along the shot; and what its neck lets out a
+// second, at a beat of the heart and between them.
+constexpr std::uint32_t kBurstMist = 45;
+constexpr std::uint32_t kBurstBlood = 160;
+constexpr std::uint32_t kBurstDrops = 140;
+constexpr std::uint32_t kBurstFlesh = 44;
+constexpr std::uint32_t kBurstSkull = 14;
+constexpr float kJetDrops = 1600.0f;
+constexpr float kWellDrops = 90.0f;
+
 /// The mesh entities of a model instance that show a part: the nodes named "<mesh>.<part>", and what holds their
 /// other primitives under them.
 std::vector<ecs::Entity> PartEntities(ecs::World& world, ecs::Entity root, std::string_view part) {
@@ -1128,9 +1198,75 @@ ecs::LocalTransform TransformOf(const glm::mat4& matrix) {
     return transform;
 }
 
+/// A neck: its bone, where it is and which way it leaves the body, and the middle of the head on it.
+struct Neck {
+    ecs::Entity bone;
+    glm::vec3 at{0.0f};
+    glm::vec3 out{0.0f, 1.0f, 0.0f};
+    glm::vec3 head{0.0f};
+};
+
+std::optional<Neck> NeckOf(const ecs::World& world, const Zombie& zombie) {
+    const animation::Animator* animator = AnimatorOf(world, zombie.model);
+    if (animator == nullptr) {
+        return std::nullopt;
+    }
+    // Among the bones its clips move: a mesh of its model may have such a name too, and be at its feet.
+    const std::vector<std::uint32_t> bones = AnimatedBones(animator->Clips());
+    const auto find = [&](std::string_view part) -> std::optional<std::uint32_t> {
+        const auto& names = animator->Clips().names;
+        for (const std::uint32_t node : bones) {
+            if (node >= names.size() || node >= animator->Targets().size()) {
+                continue;
+            }
+            std::string lower(names[node]);
+            std::ranges::transform(lower, lower.begin(),
+                                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (lower.find(part) != std::string::npos && world.IsAlive(animator->Targets()[node]) &&
+                world.Has<ecs::WorldTransform>(animator->Targets()[node])) {
+                return node;
+            }
+        }
+        return std::nullopt;
+    };
+    const std::optional<std::uint32_t> head = find("head");
+    const std::optional<std::uint32_t> neck = find("neck");
+    if (!head.has_value() || !neck.has_value()) {
+        return std::nullopt;
+    }
+    constexpr float kMiddle = 0.08f; // Above the joint the head turns on.
+    const glm::vec3 from = BonePlace(world, *animator, *neck);
+    const glm::vec3 to = BonePlace(world, *animator, *head);
+    const glm::vec3 out = glm::distance(from, to) > 1e-3f ? glm::normalize(to - from) : math::kUp;
+    return Neck{.bone = animator->Targets()[*neck], .at = from, .out = out, .head = to + (out * kMiddle)};
+}
+
+/// A head bursts (ADR-0232): nothing of it is left but what flies, and its neck bleeds from now on.
+void BurstHead(scene::Scene& scene, Zombie& zombie, const glm::vec3& along, const physics::RayHit& hit,
+               const ParticleEffects* effects) {
+    ecs::World& world = scene.World();
+    world.Remove<scene::Hair>(zombie.model);
+    const std::optional<Neck> neck = NeckOf(world, zombie);
+    zombie.headless = neck.has_value() ? 0.0f : -1.0f;
+    if (effects == nullptr) {
+        return;
+    }
+    const glm::vec3 middle = neck.has_value() ? neck->head : hit.position;
+    const glm::vec3 up = neck.has_value() ? neck->out : math::kUp;
+    // Half goes up and out, and half on the way the shot went.
+    const glm::vec3 on = glm::normalize(along + (math::kUp * 0.4f));
+    scene.SpawnParticles(effects->goreMist, middle, up, kBurstMist);
+    scene.SpawnParticles(effects->blood, middle, up, kBurstBlood);
+    for (const glm::vec3& way : {up, on}) {
+        scene.SpawnParticles(effects->bloodDrops, middle, way, kBurstDrops / 2);
+        scene.SpawnParticles(effects->goreFlesh, middle, way, kBurstFlesh / 2);
+    }
+    scene.SpawnParticles(effects->goreSkull, middle, on, kBurstSkull);
+}
+
 /// Takes a part, and what hangs from it, off a zombie whose model is cut into parts (ADR-0147): hidden on the body,
-/// thrown as a piece along the shot, with a spurt of blood. False when the model has no such part (the hazmat
-/// zombie is not cut).
+/// thrown as a piece along the shot, with a spurt of blood; a head bursts instead (ADR-0232). False when the model has
+/// no such part (the hazmat zombie is not cut).
 bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::RayHit& hit, const glm::vec3& along,
            const ParticleEffects* effects) {
     ecs::World& world = scene.World();
@@ -1166,6 +1302,11 @@ bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::Ra
         world.Remove<scene::SkinnedMeshRenderer>(entity);
     }
     ShowCutEnds(world, zombie.cuts, true, PartsLeft(zombie));
+    if (part == BodyPart::Head) {
+        BurstHead(scene, zombie, along, hit, effects);
+        DAI_LOG_INFO("sandbox", "The head of a zombie bursts ({} meshes)", hidden.size());
+        return true;
+    }
 
     // The piece: the same model, posed as the body is, showing only what came off.
     core::Result<ecs::Entity> copy = scene::Instantiate(world, *model);
@@ -1202,19 +1343,12 @@ bool Sever(scene::Scene& scene, Zombie& zombie, BodyPart part, const physics::Ra
         }
         ShowCutEnds(world, cuts, false, came);
         world.Get<ecs::LocalTransform>(root) = TransformOf(placed->matrix);
-        // Hair goes with the head, and hangs from it alone (ADR-0231).
-        if (part == BodyPart::Head) {
-            scene::KeepHairOfHead(world, root);
-            world.Remove<scene::Hair>(zombie.model);
-        } else {
-            world.Remove<scene::Hair>(root);
-        }
+        world.Remove<scene::Hair>(root);
         // A box where the shot struck, the piece's root kept where it is in the box's frame.
-        const bool head = part == BodyPart::Head;
-        const glm::vec3 half = head ? glm::vec3(0.1f, 0.12f, 0.1f) : glm::vec3(0.07f, 0.16f, 0.07f);
+        constexpr glm::vec3 kHalf{0.07f, 0.16f, 0.07f};
         physics::PhysicsWorld& physics = scene.Physics();
         if (core::Result<physics::BodyId> body =
-                physics.AddDynamicBox(half, head ? 5.0f : 3.0f, math::Transform{.translation = hit.position})) {
+                physics.AddDynamicBox(kHalf, 3.0f, math::Transform{.translation = hit.position})) {
             physics.SetBodyVelocity(*body, (along * kPieceThrow) + (math::kUp * kPieceLift),
                                     glm::cross(math::kUp, along) * 6.0f);
             static std::uint64_t order = 0;
@@ -1313,8 +1447,37 @@ std::optional<physics::RayHit> FloorUnder(scene::Scene& scene, const Zombie& zom
     return std::nullopt;
 }
 
+/// What a neck without a head lets out this step (ADR-0232), from where it is as the body falls and lies.
+void BleedNeck(scene::Scene& scene, Zombie& zombie, const ParticleEffects& effects, float step) {
+    if (zombie.headless < 0.0f) {
+        return;
+    }
+    const float jet = NeckJet(zombie.headless);
+    const float left = 1.0f - (zombie.headless / kNeckBleeds);
+    zombie.headless += step;
+    const std::optional<Neck> neck = NeckOf(scene.World(), zombie);
+    if (!neck.has_value() || zombie.headless >= kNeckBleeds) {
+        zombie.headless = -1.0f;
+        return;
+    }
+    // The dead stoop: what the heart drives out goes up more than their neck points.
+    const glm::vec3 raised = neck->out + (math::kUp * (zombie.topples > 0.0f ? 1.4f : 0.0f));
+    const glm::vec3 way = glm::length(raised) > 1e-3f ? glm::normalize(raised) : math::kUp;
+    const auto let = [&](renderer::ParticleEffectHandle effect, float& owed, float drops) {
+        owed += drops * step;
+        const auto count = static_cast<std::uint32_t>(owed);
+        owed -= static_cast<float>(count);
+        if (count > 0) {
+            scene.SpawnParticles(effect, neck->at + (neck->out * 0.02f), way, count);
+        }
+    };
+    let(effects.bloodJet, zombie.jetOwed, kJetDrops * jet);
+    let(effects.bloodWell, zombie.wellOwed, kWellDrops * left);
+}
+
 /// What a wound lets fall this step, and, under a body that fell, the pool it comes to lie in.
 void Bleed(scene::Scene& scene, Zombie& zombie, const ParticleEffects& effects, float step) {
+    BleedNeck(scene, zombie, effects, step);
     if (zombie.bleed <= 0.0f && zombie.pool < 0.0f) {
         return;
     }
@@ -1388,6 +1551,22 @@ void Turn(scene::Scene& scene, Zombie& zombie, scene::Hunter& hunter, Arsenal* a
         scene.ShowCaption({.text = std::string(now.cry), .seconds = 3.0f, .position = zombie.feet, .reach = 40.0f});
     }
     DAI_LOG_INFO("sandbox", "A creature turns at {} of health", zombie.health);
+}
+
+/// A head that bursts is heard (ADR-0232): two of the wet hits at once, one of them deep.
+void SoundBurst(scene::Scene& scene, Arsenal* arsenal, const glm::vec3& at) {
+    if (arsenal == nullptr) {
+        return;
+    }
+    const auto first = std::uniform_int_distribution<std::size_t>(0, arsenal->bursts.size() - 1)(arsenal->random);
+    const std::size_t second = (first + 1) % arsenal->bursts.size();
+    for (const auto& [clip, pitch] : {std::pair{first, 0.6f}, std::pair{second, 1.05f}}) {
+        scene.Sounds().Play(arsenal->bursts[clip], {.position = at,
+                                                    .volume = 1.0f,
+                                                    .minDistance = 2.5f,
+                                                    .maxDistance = 25.0f,
+                                                    .pitch = pitch * Random(arsenal->random, 0.94f, 1.06f)});
+    }
 }
 
 // What a shot fired from `from` does to the zombies it hits: wounds stagger them and bring them to where the
@@ -1485,6 +1664,7 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
                     Sever(scene, zombie, *part, hit, along, effects)) {
                     if (*part == BodyPart::Head) {
                         damage += static_cast<float>(zombie.health);
+                        SoundBurst(scene, arsenal, hit.position);
                     } else if (*part == BodyPart::ThighLeft || *part == BodyPart::ThighRight ||
                                *part == BodyPart::ShinLeft || *part == BodyPart::ShinRight) {
                         zombie.limp = 1.0f;
@@ -1498,7 +1678,9 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
             if (effects != nullptr) {
                 AddWound(world, zombie, strike, hit, effects->bloodSplatter);
             }
-            StartBleeding(world, zombie, strike.bone, hit.position);
+            // Without a head it is its neck that bleeds, and whose blood it will lie in.
+            const std::optional<Neck> neck = zombie.headless >= 0.0f ? NeckOf(world, zombie) : std::nullopt;
+            StartBleeding(world, zombie, neck ? neck->bone : strike.bone, neck ? neck->at : hit.position);
             blows.push_back({.model = zombie.model,
                              .ragdoll = zombie.ragdoll,
                              .at = hit.position,
@@ -2316,6 +2498,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zo
             LeaveLink(scene, entity, zombie);
         }
         LookTowards(world, zombie, hunter, prey.eyes, step);
+        Topple(scene, zombie, step);
         return;
     }
     LookTowards(world, zombie, hunter, prey.eyes, step);
@@ -2607,6 +2790,9 @@ void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
     }
     arsenal.moan = LoadSound(scene, "zombie_moan.wav");
     arsenal.land = LoadSound(scene, "footstep_fall.wav");
+    for (std::size_t n = 0; n < arsenal.bursts.size(); ++n) {
+        arsenal.bursts[n] = LoadSound(scene, std::format("Physics/hit_flesh_heavy_{}.wav", n + 1));
+    }
     arsenal.groans = {LoadSound(scene, "zombie_groan1.wav"), LoadSound(scene, "zombie_groan2.wav"),
                       LoadSound(scene, "zombie_groan3.wav")};
 
@@ -2715,7 +2901,7 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.risesWithin = setup.risesWithin;
     zombie.restsFor = setup.rests;
     if (zombie.lying) {
-        Play(world, model, "get_up", {.loop = false, .speed = 0.0f, .fade = 0.0f, .restart = true});
+        Play(world, model, LyingOf(world, model).clip, {.loop = false, .speed = 0.0f, .fade = 0.0f, .restart = true});
     }
     zombie.asleep = !zombie.wakes.empty() && !zombie.lying;
     if (zombie.asleep && !world.Has<scene::RayVisibility>(node)) {

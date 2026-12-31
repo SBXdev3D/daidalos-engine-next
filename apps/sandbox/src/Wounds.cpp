@@ -216,4 +216,22 @@ float SeverDamage(BodyPart part) {
     return 20.0f;
 }
 
+float NeckJet(float since) {
+    if (since < 0.0f || since >= kNeckBleeds) {
+        return 0.0f;
+    }
+    // The first beat is the burst's own, and the longest; each beat after it comes later than the last.
+    constexpr float kFirst = 0.55f;
+    constexpr float kSlows = 0.07f;
+    float beat = kFirst;
+    float into = since;
+    while (into >= beat) {
+        into -= beat;
+        beat += kSlows;
+    }
+    const float left = 1.0f - (since / kNeckBleeds);
+    const float phase = into / beat;
+    return left * std::max(1.0f - (phase * 1.5f), 0.0f);
+}
+
 } // namespace sandbox

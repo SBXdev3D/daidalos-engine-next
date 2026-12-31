@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puts on the manor's dead how a body goes down, lies, crawls and gets up, from generated movements (ADR-0229).
 
-    python scripts/make_dead_downs.py MOVEMENTS [character ...]
+    python scripts/make_dead_downs.py MOVEMENTS [--lies] [character ...]
 
 MOVEMENTS is a folder with the .bvh files that CLIPS names, of the SprongMotion-100K dataset (CC BY 4.0, Seger
 Endendijk: https://huggingface.co/datasets/SegerEnd/SprongMotion-100K, bvh/<category>.zip). They were not recorded: a
@@ -9,6 +9,9 @@ model that learnt from recorded people made them.
 
 The game plays these clips on the spot, so what a body travels as it falls or rises is taken away while it is between
 standing and lying. Whatever touches the floor is set on it, and a clip ends in the first pose of the one that follows.
+
+The dead that lie in the house before they get up hold a pose of their own, limp on the floor (LIES, ADR-0233): with
+--lies that one alone is made.
 
 Run it after make_dead_moves.py and before make_dead_look.py --third. It makes the clips of make_dead_clips.py again,
 but for those it has made itself. Needs numpy.
@@ -105,6 +108,22 @@ CLIPS = {
         ("k121886_00", 2.8, 5.67, 1.0, M),
         ("k010250_02", 2.2, 4.83),
     ),
+}
+
+# How each lies as dead: the movement, the second of it, whether its left is its right; and on its back, or on its front.
+LIES = {
+    "butler": ("k404549_00", 4.3, False, "lie_front"),
+    "butler_b": ("k010368_05", 1.27, False, "lie"),
+    "cook": ("k010368_01", 0.27, False, "lie"),
+    "cook_b": ("k404562_00", 3.57, False, "lie_front"),
+    "groundskeeper": ("k010250_04", 2.0, False, "lie"),
+    "groundskeeper_b": ("k102707_00", 1.9, False, "lie"),
+    "guest": ("k404566_00", 4.47, False, "lie_front"),
+    "guest_b": ("k010339_07", 1.37, False, "lie"),
+    "maid": ("k111137_00", 2.2, False, "lie"),
+    "maid_b": ("k010190_03", 1.23, False, "lie"),
+    "nurse": ("k800933_00", 0.53, False, "lie"),
+    "nurse_b": ("k901817_00", 4.4, False, "lie_front"),
 }
 
 # The bones that follow a joint of the movement; for a limb's, the bone and the joint it points at.
@@ -287,7 +306,7 @@ class Skin:
     all the rest."""
 
     def __init__(self, body):
-        g, self.parts = body.gltf, []
+        g, self.parts, self.most = body.gltf, [], []
         for node in g["nodes"]:
             if "mesh" not in node or "|" in g["meshes"][node["mesh"]].get("name", ""):
                 continue
@@ -310,6 +329,7 @@ class Skin:
                 # A point in the space of each of its bones, by its weight there.
                 own = np.einsum("nkij,nj->nki", binds[bones], at)[..., :3]
                 self.parts.append((joints[bones], weights, own, where))
+                self.most.append(np.array(most))
 
     @staticmethod
     def side(name):
@@ -338,6 +358,18 @@ class Skin:
                     if (here := up[where == part]).size:
                         low[part, key] = min(low[part, key], here.min())
         return low
+
+    def lowest_of(self, placed, faces, bones, by, within=0.12, gives=0.0):
+        """How high the lowest point of some bones is, in one pose, of those so near a place; but for a share of them,
+        which give way: a jacket that a body lies on."""
+        heights = []
+        for (joints, weights, own, _), most in zip(self.parts, self.most):
+            here = np.isin(most, bones)
+            at = np.einsum("nkij,nkj->nki", faces[joints[here]], own[here]) + placed[joints[here]]
+            at = np.sum(at * weights[here][..., None], 1)
+            heights.append(at[np.linalg.norm(at - by, axis=1) < within, 1])
+        heights = np.concatenate(heights)
+        return np.quantile(heights, gives) if heights.size else np.inf
 
 
 def all_under(faces, body):
@@ -476,16 +508,116 @@ def make_one(body, name, down, folder):
     return f"{name} {times[-1]:.1f} s" + (f" at {speed * scale:.2f} m/s" if speed else "") + told
 
 
-def make(who, folder):
+# What of a limp body falls by its own weight, from the trunk out: the joint it turns at, the bones that turn with it,
+# those that come to rest on the floor, and how far from the joint the last of them is.
+FALLS = [("neck_01", ("neck_01", "head"), ("head",), "head")]
+for side in ("l", "r"):
+    fingers = tuple(f"{finger}_0{part}_{side}" for finger in ARMS[3:] for part in (1, 2, 3))
+    hand = (f"hand_{side}", *fingers)
+    foot = (f"foot_{side}", f"ball_{side}")
+    arm, shin = (f"lowerarm_{side}", *hand), (f"calf_{side}", *foot)
+    FALLS += [
+        (f"thigh_{side}", (f"thigh_{side}", *shin), (f"thigh_{side}", f"calf_{side}"), f"calf_{side}"),
+        (f"calf_{side}", shin, foot, f"foot_{side}"),
+        (f"upperarm_{side}", (f"upperarm_{side}", *arm), (f"upperarm_{side}", f"lowerarm_{side}"), f"lowerarm_{side}"),
+        (f"lowerarm_{side}", arm, hand, f"hand_{side}"),
+    ]
+
+
+# Degrees by which a thigh turns about itself in its hip, a shin on its thigh, and a foot on its shin.
+TWISTS = {"thigh": 45, "calf": 12, "foot": 30}
+
+
+def twist_of(body, world, bone, way):
+    """By how much a bone is turned about its own length from how it hangs on the one above it."""
+    node = body.index[bone]
+    above = world[body.names[body.parent[node]]]
+    turned = moves.turned_by((world[bone] @ (above @ clips.matrix_of(body.turned[node])).T)[None])[0]
+    return turned @ way
+
+
+def untwisted(body, world):
+    """A leg turns in its hip: the movements turn its shin round on the knee, which wrings the skin."""
+    world = dict(world)
+    for side in ("l", "r"):
+        thigh, calf, foot, ball = (f"{bone}_{side}" for bone in ("thigh", "calf", "foot", "ball"))
+        ways = {
+            bone: moves.unit(world[bone] @ body.at[body.index[end]])
+            for bone, end in ((thigh, calf), (calf, foot), (foot, ball))
+        }
+        ways[foot] = ways[calf]
+        asked = twist_of(body, world, calf, ways[calf]) / 2
+        for bone in (thigh, calf, foot):
+            has = twist_of(body, world, bone, ways[bone])
+            most = np.radians(TWISTS[bone[:-2]])
+            wants = np.clip(has + (asked if bone == thigh else 0), -most, most)
+            turn = moves.turn_of(ways[bone] * (wants - has))
+            world[bone] = turn @ world[bone]
+            if bone == foot:
+                world[ball] = turn @ world[ball]
+    return world
+
+
+TRUNK = ("pelvis", "spine_01", "spine_02", "spine_03")
+
+
+def limp(body, skin, faces, hips):
+    """One pose, with the trunk set on the floor, and the head and the limbs let down until they rest on it."""
+    world = untwisted(body, dict(zip(body.names, faces)))
+    for _ in range(16):
+        placed, all_faces = places(body, {name: turn[None] for name, turn in world.items()}, hips[None])
+        middle = placed[0, body.index["spine_01"]]
+        hips = hips - [0, skin.lowest_of(placed[0], all_faces[0], TRUNK, middle, within=1.0, gives=0.08), 0]
+        for joint, turning, resting, end in FALLS:
+            placed, all_faces = places(body, {name: turn[None] for name, turn in world.items()}, hips[None])
+            by = placed[0, body.index[end]]
+            away = by - placed[0, body.index[joint]]
+            if joint == "neck_01":  # Its middle, not the joint it nods at.
+                by = by + 0.1 * moves.unit(away)
+                away = by - placed[0, body.index[joint]]
+            high = skin.lowest_of(placed[0], all_faces[0], resting, by)
+            if not np.isfinite(high):
+                continue
+            flat = np.array([away[0], 0, away[2]])
+            if np.linalg.norm(flat) < 0.05:
+                continue
+            axis = np.cross([0, 1, 0], moves.unit(flat))
+            turn = moves.turn_of(axis * np.clip(high / np.linalg.norm(away), -0.2, 0.2) * 0.7)
+            for bone in turning:
+                if bone in world:
+                    world[bone] = turn @ world[bone]
+    world = untwisted(body, world)
+    return np.stack([world[name] for name in body.names]), hips
+
+
+def make_lie(body, who, folder):
+    """The pose of one that lies as dead."""
+    of, second, mirrored, name = LIES[who]
+    movement = Movement(Path(folder) / f"{of}.bvh")
+    if mirrored:
+        movement.mirror()
+    movement.cut(second, second, 1.0)
+    movement.turn = moves.about(1, -facing(movement.turn[:, 0]))[:, None] @ movement.turn
+    skin, hips = Skin(body), movement.hips * [0, 1, 0] * scale_of(body, movement)
+    _, faces = places(body, followed(body, movement), hips)
+    faces, hips = (one[None] for one in limp(body, skin, faces[0], hips[0]))
+    turns = moves.quaternions(all_under(faces, body))
+    moves.store(body, name, np.array([0.0, 1.0]), turns.repeat(2, 0), hips.repeat(2, 0), 0.0, MARK)
+    low = skin.lowest(places(body, dict(zip(body.names, np.moveaxis(faces, 1, 0))), hips)[0], faces)
+    return f"{name} (up to {-100 * low.min():.0f} cm of its clothes pressed in)"
+
+
+def make(who, folder, lies_alone=False):
     path = clips.CHARACTERS / who.removesuffix("_b") / f"{who}.gltf"
     text = path.read_text(encoding="utf-8")
     body = clips.Body(path)
     body.ending = text[len(text.rstrip()) :]
     body.forget()
-    g = body.gltf
-    g["animations"] = [clip for clip in g["animations"] if clip["name"] not in CLIPS[who]]
+    g, again = body.gltf, {"lie", "lie_front"} | (set() if lies_alone else set(CLIPS[who]))
+    g["animations"] = [clip for clip in g["animations"] if clip["name"] not in again]
     moves.compact(body)
-    told = [make_one(body, name, down, folder) for name, down in CLIPS[who].items()]
+    told = [] if lies_alone else [make_one(body, name, down, folder) for name, down in CLIPS[who].items()]
+    told.append(make_lie(body, who, folder))
     g["animations"].sort(key=lambda one: one["name"])
     body.save()
     clips.make(who)
@@ -494,8 +626,10 @@ def make(who, folder):
 
 def main():
     folder, *names = sys.argv[1:]
+    alone = "--lies" in names
+    names = [name for name in names if name != "--lies"] or list(CLIPS)
     with ProcessPoolExecutor(4) as pool:
-        for told in pool.map(make, names or CLIPS, [folder] * len(names or CLIPS)):
+        for told in pool.map(make, names, [folder] * len(names), [alone] * len(names)):
             print(told)
 
 

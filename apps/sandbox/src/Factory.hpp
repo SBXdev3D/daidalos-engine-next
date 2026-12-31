@@ -86,6 +86,13 @@ struct ParticleEffects {
     /// by their files' "hitDecal".
     daidalos::renderer::ParticleEffectHandle bloodDrops;
     daidalos::renderer::ParticleEffectHandle bloodDrip;
+    /// A head that bursts (ADR-0232): its mist, its flesh and its skull; then what the heart drives out of the neck,
+    /// and what wells out of it.
+    daidalos::renderer::ParticleEffectHandle goreMist;
+    daidalos::renderer::ParticleEffectHandle goreFlesh;
+    daidalos::renderer::ParticleEffectHandle goreSkull;
+    daidalos::renderer::ParticleEffectHandle bloodJet;
+    daidalos::renderer::ParticleEffectHandle bloodWell;
     daidalos::renderer::ParticleEffectHandle sparks;
     daidalos::renderer::ParticleEffectHandle gunSmoke;
     daidalos::renderer::ParticleEffectHandle muzzleFlash;

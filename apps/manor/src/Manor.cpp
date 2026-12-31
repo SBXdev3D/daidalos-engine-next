@@ -134,9 +134,13 @@ public:
                             .Get();
         m_hipReticle = app.CVars()
                            .Obtain<bool>("manor.hip_reticle", false,
-                                         "Show the first person's reticle at the hip (ADR-0177); without it the "
-                                         "raised sights are the only one (ADR-0193)")
+                                         "Show how far shots spread around the dot at the hip (ADR-0177)")
                            .Get();
+        m_dot = app.CVars()
+                    .Obtain<bool>("manor.dot", true,
+                                  "A small white dot in the middle of the view while a weapon is out (ADR-0232); "
+                                  "without it the raised sights are the only reticle")
+                    .Get();
         if (!m_thirdPerson) {
             // No shoulder to swap: the control leaves the options.
             std::erase_if(m_controls, [](const game::Control& control) { return control.id == "swap_shoulder"; });
@@ -202,9 +206,8 @@ public:
         m_factory->DrawHud(canvas, scene);
         if (m_thirdPerson) {
             DrawReticle(canvas, scene);
-        } else if (m_hipReticle) {
-            // Without the HUD (ADR-0193) the sights are the only reticle, unless asked for at the hip.
-            DrawFirstPersonReticle(canvas, scene);
+        } else if (m_dot || m_hipReticle) {
+            DrawFirstPersonReticle(canvas, scene, m_hipReticle);
         }
     }
     [[nodiscard]] game::MenuChoice DrawEnd(ui::Context& ui, ui::Canvas& canvas, scene::Scene& scene,
@@ -260,6 +263,7 @@ private:
     bool m_holdAim = false;
     bool m_thirdPerson = false;
     bool m_hipReticle = false;
+    bool m_dot = true;
     std::string m_give;
     std::string m_openScreen;
 };
