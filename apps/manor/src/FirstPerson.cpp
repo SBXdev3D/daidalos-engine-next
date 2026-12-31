@@ -58,6 +58,8 @@ constexpr glm::vec3 kGivesWay{0.07f, -0.17f, 0.04f};
 constexpr glm::vec3 kGivesWayTurn{-0.30f, 0.0f, 0.0f};
 // Aiming: slower on its feet and in its turns, the view drawn in, and how long held still steadies the hand.
 constexpr float kAimWalk = 0.6f;
+// With a door in her hand.
+constexpr float kHoldingWalk = 0.6f;
 constexpr float kAimZoom = 0.2f;
 constexpr float kSteadyTime = 0.7f;
 constexpr float kQuickTurnTime = 0.3f;
@@ -539,8 +541,10 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     }
     player.spreadScale = eyes.output.spread;
     // Aiming walks, and a shot stops a run: the weapon carried at a run comes up before it fires.
-    player.speedScale = eyes.aiming ? kAimWalk : 1.0f;
-    player.mayRun = !eyes.aiming && !wantsFire && player.sinceShot > 0.4f;
+    player.speedScale = eyes.aiming ? kAimWalk : player.holdsDoor ? kHoldingWalk : 1.0f;
+    // A door she holds is let go for the weapon.
+    player.letsGo = player.letsGo || eyes.aiming || wantsFire;
+    player.mayRun = !eyes.aiming && !wantsFire && !player.holdsDoor && player.sinceShot > 0.4f;
     // Nor does it fire pushed back by a wall, its muzzle up.
     player.mayFire = eyes.state.carried.value < 0.3f && eyes.state.wall.value < 0.6f;
     // The same turn of the hand turns the picture as far, drawn in or not.

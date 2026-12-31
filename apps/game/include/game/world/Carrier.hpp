@@ -110,6 +110,11 @@ struct Carrier {
     /// Out of the leaf a palm pushes, towards who pushes it; zero for fingers on a knob.
     glm::vec3 palmOff{0.0f};
     bool struckDoor = false;
+    /// The action button is down: a door whose knob the hand has got to is held, and goes with them, until it is up or
+    /// their hand is wanted elsewhere (ADR-0239). And whether they hold one now.
+    bool interactHeld = false;
+    bool letsGo = false;
+    bool holdsDoor = false;
     /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;
     float messageTime = 0.0f;

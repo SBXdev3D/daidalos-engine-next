@@ -626,6 +626,7 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     player.jumpPressed = player.jumpPressed || actions.WasPressed(input, Jump);
     // Held, her hands are not free to use anything.
     player.interactPressed = !held && (player.interactPressed || actions.WasPressed(input, Interact));
+    player.interactHeld = !held && actions.IsDown(input, Interact);
     // The run button switches a run on and off, when it does (ADR-0192).
     if (settings.runMode == RunMode::Toggle && actions.WasPressed(input, Run) && !player.dead) {
         player.runToggled = !player.runToggled;

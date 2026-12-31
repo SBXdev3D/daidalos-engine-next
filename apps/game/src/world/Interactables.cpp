@@ -81,6 +81,17 @@ constexpr float kPalmFromEdge = 0.15f;
 constexpr float kPalmHeight = 1.42f;
 constexpr float kPalmOff = 0.055f;
 constexpr float kPalmReach = 0.95f;
+// A door held by its knob (ADR-0239): how near one takes it and until how far it is held, seen from above; a button let
+// go sooner than that was only pressed; how fast it follows, a second and in radians a second; how near shut it shuts,
+// and how near open it is open; and how much quieter than a door thrown open it is.
+constexpr float kHoldReach = 1.25f;
+constexpr float kHoldsUntil = 1.55f;
+constexpr float kPressed = 0.25f;
+constexpr float kHeldFollows = 12.0f;
+constexpr float kHeldFastest = 3.0f;
+constexpr float kNearlyShut = 0.05f;
+constexpr float kNearlyOpen = 0.92f;
+constexpr float kHeldLevel = 0.45f;
 // How long a hand stays on the knob of a door it has moved.
 constexpr float kHandLeads = 0.35f;
 // Where a leaf's knob is looked for: from its free edge, over the floor, how far out of it of the most that is, and how
@@ -157,11 +168,6 @@ OpenLeaf LeafOf(const glm::vec3& hinge, const glm::vec3& middle, float length, f
     shut.y = 0.0f;
     const float width = glm::length(shut);
     return {.hinge = hinge, .shut = width > 0.0f ? shut / width : math::kRight, .length = length, .turned = turned};
-}
-
-/// Radians a leaf is turned at a fraction of its way open.
-float TurnedBy(float swing, float fraction) {
-    return swing * fraction * fraction * (3.0f - 2.0f * fraction);
 }
 
 /// Where a door is used by hand, on the floor (ADR-0199): a leaf on hinges at its handle, near its free edge, as it
@@ -697,7 +703,7 @@ std::vector<Usable> ThingsToUse(scene::Scene& scene, const Carrier& carrier) {
         if (door.radius >= 0.0f || (door.open && door.swing <= 0.0f)) {
             return;
         }
-        things.push_back({.kind = door.open ? UseKind::Close : UseKind::Open,
+        things.push_back({.kind = door.open && !door.ajar.has_value() ? UseKind::Close : UseKind::Open,
                           .place = HandleOf(door) + math::kUp * kHandleHeight,
                           .reach = kHandDoorReach,
                           .radius = door.paired ? kHandDoorRadius * 0.5f : kHandDoorRadius,
@@ -1098,18 +1104,30 @@ std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners) {
 }
 
 bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes, bool runs) {
-    if (door.swing <= 0.0f || door.open || door.rise > 0.0f || std::abs(feet.y - door.middle.y) > kBangFloor) {
+    const bool shut = !door.open && door.rise <= 0.0f;
+    if (door.swing <= 0.0f || door.held || (!shut && !door.ajar.has_value()) ||
+        std::abs(feet.y - door.middle.y) > kBangFloor) {
         return false;
     }
     const OpenLeaf leaf = LeafNow(door);
-    const glm::vec3 across = door.closedRotation * glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::quat turned = glm::angleAxis(leaf.turned, math::kUp);
+    const glm::vec3 across = turned * door.closedRotation * glm::vec3(0.0f, 0.0f, 1.0f);
     const glm::vec3 from = feet - leaf.hinge;
     const float depth = glm::dot(from, across);
-    const float along = glm::dot(from, leaf.shut);
+    const float along = glm::dot(from, turned * leaf.shut);
+    // One that is ajar opens only the way it does.
+    if (!shut && depth * door.swingSign <= 0.0f) {
+        return false;
+    }
     const float into = glm::dot(goes, across) * (depth > 0.0f ? -1.0f : 1.0f);
     const float speed = glm::length(glm::vec2(goes.x, goes.z));
     return along > 0.0f && along < leaf.length && into > kLeansFastest && into > speed * kLeansInto &&
            std::abs(depth) < kBodyRadius + kLeansNear + (into * (runs ? kStrikesAhead : kLeansAhead));
+}
+
+/// Whether no one walks through as it stands: shut, or left ajar by less than a body needs.
+bool Bars(const Door& door) {
+    return door.ajar.has_value() ? door.rise < kDoorRise * 0.5f : !door.open && door.rise <= 0.0f;
 }
 
 ecs::Entity ShutDoorBetween(ecs::World& world, const glm::vec3& from, const glm::vec3& to, float reach) {
@@ -1119,7 +1137,7 @@ ecs::Entity ShutDoorBetween(ecs::World& world, const glm::vec3& from, const glm:
     world.Each<Door>([&](ecs::Entity entity, const Door& door) {
         const glm::vec3 off = door.middle - from;
         const float distance = glm::length(glm::vec2(off.x, off.z));
-        if (door.swing <= 0.0f || door.open || door.rise > 0.0f || distance > nearest || std::abs(off.y) > kBangFloor ||
+        if (door.swing <= 0.0f || !Bars(door) || distance > nearest || std::abs(off.y) > kBangFloor ||
             !GoesThrough(way, door.closedPosition, door.middle, 0.0f)) {
             return;
         }
@@ -1134,8 +1152,7 @@ ecs::Entity ShutDoorBetween(ecs::World& world, const glm::vec3& from, const glm:
         const glm::vec3 off = door.middle - from;
         const float distance = glm::length(glm::vec2(off.x, off.z));
         const glm::vec3 across = door.closedRotation * glm::vec3(0.0f, 0.0f, 1.0f);
-        if (door.swing > 0.0f && !door.open && door.rise <= 0.0f && distance <= nearest &&
-            std::abs(off.y) <= kBangFloor &&
+        if (door.swing > 0.0f && Bars(door) && distance <= nearest && std::abs(off.y) <= kBangFloor &&
             glm::dot(from - door.closedPosition, across) * glm::dot(to - door.closedPosition, across) < 0.0f &&
             GoesThrough(way, door.closedPosition, door.middle, kBangMargin)) {
             found = entity;
@@ -1205,8 +1222,19 @@ bool PushLeafShut(ecs::World& world, const glm::vec3& feet, float reach) {
 bool BangOnDoor(scene::Scene& scene, ecs::Entity player, ecs::Entity entity, const glm::vec3& from) {
     ecs::World& world = scene.World();
     Door* door = world.IsAlive(entity) ? world.TryGet<Door>(entity) : nullptr;
-    if (door == nullptr || door->open) {
+    if (door == nullptr || (door->open && !door->ajar.has_value())) {
         return false;
+    }
+    if (door->ajar.has_value()) {
+        // Nothing holds one that is ajar: whoever comes throws it open.
+        door->ajar.reset();
+        door->held = false;
+        door->burst = true;
+        if (const InteractionSounds* sounds = world.TryGet<InteractionSounds>(player);
+            sounds != nullptr && sounds->slam) {
+            scene.Sounds().Play(sounds->slam, {.position = door->middle + (math::kUp * 1.2f), .volume = kFirstBang});
+        }
+        return true;
     }
     const bool gives = !door->locked && !door->sealed;
     const float worn =
@@ -1253,7 +1281,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     // A wooden leaf on hinges is heard as one (ADR-0189), recorded: its latch and hinges as it opens, the frame it
     // meets as it closes (the recording a second long to it, as the leaf), its handle tried while locked, its key.
     // A door that rises or slides is heard by its motor as it starts and as it stops.
-    const auto play = [&](const Door& door, DoorSound sound, float delay = 0.0f) {
+    const auto play = [&](const Door& door, DoorSound sound, float delay = 0.0f, float level = 1.0f) {
         if (sounds == nullptr) {
             return;
         }
@@ -1279,7 +1307,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
         if (clip) {
             const bool handle = sound == DoorSound::Locked || sound == DoorSound::Unlock;
             const float volume = !wooden ? kMotorDoorVolume : handle ? kDoorHandleVolume : kHingedDoorVolume;
-            scene.Sounds().Play(clip, {.position = door.middle, .volume = volume, .delay = delay});
+            scene.Sounds().Play(clip, {.position = door.middle, .volume = volume * level, .delay = delay});
         }
         // Each with its caption (ADR-0075).
         static constexpr std::array<std::string_view, 4> kCaptions{"caption.door_open", "caption.door_close",
@@ -1322,6 +1350,27 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     bool leans = false;
     carrier.handAlong.reset();
     carrier.palmOff = glm::vec3(0.0f);
+    const bool lets = std::exchange(carrier.letsGo, false) || carrier.dead || !carrier.interactHeld;
+    carrier.holdsDoor = false;
+    // The way they face on the floor, and where they stand: a door they hold goes with these, not with the head's.
+    const glm::vec3 look = world.Get<ecs::LocalTransform>(entity).rotation * math::kForward;
+    const glm::quat facing = glm::angleAxis(std::atan2(-look.x, -look.z), math::kUp);
+    // Whether a hand that has got to a door's knob keeps it, as the button is still down.
+    const auto takes = [&](const Door& door, const ecs::LocalTransform& transform) {
+        const std::optional<glm::vec3> knob = KnobOf(door, transform, eye);
+        return knob.has_value() && carrier.handReaches > 0.0f && !lets && !camera.has_value() &&
+               glm::length(glm::vec2(knob->x - carrier.feet.x, knob->z - carrier.feet.z)) < kHoldReach;
+    };
+    const auto hold = [&](Door& door, const ecs::LocalTransform& transform, bool wasOpen) {
+        door.held = true;
+        door.heldFor = 0.0f;
+        door.heldOpen = wasOpen;
+        door.heldTurned = TurnedBy(door.swing, door.rise / kDoorRise);
+        door.heldFrom = *KnobOf(door, transform, eye);
+        door.heldAt = glm::inverse(facing) * (door.heldFrom - carrier.feet);
+        door.pushed = false;
+        door.burst = false;
+    };
     world.Each<Door, ecs::LocalTransform>([&](ecs::Entity hung, Door& door, ecs::LocalTransform& transform) {
         const float distance = glm::distance(door.middle, eye);
         const bool byHand = door.radius < 0.0f;
@@ -1331,7 +1380,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
         // The house moves it (ADR-0195), as a hand would, but none: never onto someone, never a lock.
         if (const std::optional<bool> wants = std::exchange(door.houseWants, std::nullopt); wants.has_value()) {
             const bool slam = std::exchange(door.houseSlam, false);
-            if (!*wants && door.open && !inTheWay(door)) {
+            if (!*wants && door.open && !door.held && !inTheWay(door)) {
                 door.open = false;
                 door.unlatched = door.unlatched && !slam;
                 door.openedForCamera = false;
@@ -1356,16 +1405,18 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             !camera.has_value() && LeansOn(door, carrier.feet, carrier.goes, carrier.runs)) {
             leans = true;
             if (carrier.runs || carrier.leans >= kLeansFor) {
+                // One left ajar goes on the way it opened, with no latch to hear.
+                const bool wasAjar = std::exchange(door.ajar, std::nullopt).has_value();
                 door.open = true;
                 door.openedForCamera = false;
-                door.openedFrom = eye;
+                door.openedFrom = wasAjar ? door.openedFrom : eye;
                 door.pushed = !carrier.runs;
                 const OpenLeaf leaf = LeafNow(door);
                 const float left = glm::dot(glm::cross(math::kUp, carrier.goes), leaf.shut) > 0.0f ? 1.0f : -1.0f;
                 door.palm = std::clamp(glm::dot(carrier.feet - leaf.hinge, leaf.shut) + (left * kPalmLeft),
                                        kPalmFromEdge, std::max(leaf.length - kPalmFromEdge, kPalmFromEdge));
                 door.burst = carrier.runs;
-                play(door, DoorSound::Open);
+                play(door, DoorSound::Open, 0.0f, wasAjar ? kHeldLevel : 1.0f);
                 if (carrier.runs) {
                     carrier.struckDoor = true;
                     scene.MakeNoise({.position = door.middle, .reach = kStruckNoise, .maker = entity});
@@ -1377,7 +1428,13 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
                 }
             }
         }
-        if (door.open && used && hinged) {
+        if (door.open && used && hinged && takes(door, transform)) {
+            hold(door, transform, !door.ajar.has_value());
+        } else if (door.open && used && hinged && door.ajar.has_value()) {
+            // On from where it was left.
+            door.ajar.reset();
+            play(door, DoorSound::Open, 0.0f, kHeldLevel);
+        } else if (door.open && used && hinged) {
             if (inTheWay(door)) {
                 Say(carrier, "message.door_blocked");
             } else {
@@ -1430,7 +1487,12 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
                 if (door.rise == 0.0f) {
                     door.openedFrom = eye;
                 }
-                play(door, DoorSound::Open, keyTurns ? kKeyTurnSeconds : 0.0f);
+                const bool held = hinged && !keyTurns && takes(door, transform);
+                if (held) {
+                    door.swingSign = SwingAwayFrom(eye, door.closedPosition, door.closedRotation);
+                    hold(door, transform, false);
+                }
+                play(door, DoorSound::Open, keyTurns ? kKeyTurnSeconds : 0.0f, held ? kHeldLevel : 1.0f);
             }
         }
         // A cinematic camera flies through the doors a player walks through (ADR-0120): those that open by
@@ -1442,6 +1504,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             (door.swing > 0.0f ? GoesThrough(cameraWay, door.closedPosition, door.middle, kCameraDoorMargin)
                                : glm::distance(door.middle, *camera) < kCameraDoorRadius);
         if (cameraComes && !door.sealed && (!byHand || door.cardReader || (door.swing > 0.0f && !door.locked))) {
+            door.ajar.reset();
             if (!door.open) {
                 door.open = true;
                 door.openedForCamera = true;
@@ -1470,7 +1533,61 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
         door.unlatched = door.unlatched || (door.open && door.rise > 0.0f);
         door.shakes = std::max(door.shakes - delta, 0.0f);
         const float step = kDoorSpeed * delta * (door.burst ? kBurstSpeed : door.pushed ? kPushedSpeed : 1.0f);
-        const float rise = std::clamp(door.rise + (door.open ? step : -step), 0.0f, kDoorRise);
+        door.held = door.held && door.open && !door.sealed;
+        if (!door.open) {
+            door.ajar.reset();
+        }
+        float rise = std::clamp(door.rise + (door.open ? step : -step), 0.0f, kDoorRise);
+        if (door.held) {
+            door.heldFor += delta;
+            const glm::vec3 wanted = carrier.feet + (facing * door.heldAt);
+            const std::optional<glm::vec3> knob = KnobOf(door, transform, eye);
+            const bool gone = !knob.has_value() ||
+                              glm::length(glm::vec2(knob->x - carrier.feet.x, knob->z - carrier.feet.z)) > kHoldsUntil;
+            const float turned = TurnedBy(door.swing, door.rise / kDoorRise);
+            if (lets || gone || camera.has_value()) {
+                door.held = false;
+                door.ajar.reset();
+                if (door.heldFor < kPressed) {
+                    // The button was only pressed: it shuts one that stood open, and opens any other.
+                    if (door.heldOpen && inTheWay(door)) {
+                        Say(carrier, "message.door_blocked");
+                    } else if (door.heldOpen) {
+                        door.open = false;
+                        play(door, DoorSound::Close);
+                    }
+                } else if (turned < kNearlyShut * door.swing) {
+                    door.open = false;
+                    play(door, DoorSound::Close, 0.0f, kHeldLevel);
+                } else if (turned < kNearlyOpen * door.swing) {
+                    door.ajar = door.rise;
+                }
+                rise = door.rise;
+            } else {
+                carrier.holdsDoor = true;
+                const float goal =
+                    HeldTurn(door.closedPosition, door.heldFrom, wanted, door.heldTurned, door.swingSign, door.swing);
+                const float follows = (goal - turned) * (1.0f - std::exp(-kHeldFollows * delta));
+                rise = kDoorRise * FractionTurned(door.swing, turned + std::clamp(follows, -kHeldFastest * delta,
+                                                                                  kHeldFastest * delta));
+            }
+        } else if (door.ajar.has_value()) {
+            rise = door.rise;
+        }
+        // It never goes through who stands before it: it waits for them.
+        if (hinged && door.open && !door.burst && !door.openedForCamera && rise != door.rise) {
+            const OpenLeaf now = LeafNow(door);
+            OpenLeaf next = now;
+            next.turned = door.swingSign * TurnedBy(door.swing, rise / kDoorRise);
+            const auto meets = [&](const glm::vec3& place) {
+                const float after = FromLeaf(next, place);
+                return std::abs(place.y - door.middle.y) < kBangFloor && after < kBodyRadius &&
+                       after < FromLeaf(now, place);
+            };
+            if (meets(carrier.feet) || std::ranges::any_of(standing, meets)) {
+                rise = door.rise;
+            }
+        }
         // A motor stops; a wooden leaf's recordings end where it does.
         if (rise != door.rise && (rise == 0.0f || rise == kDoorRise) && door.swing <= 0.0f && sounds != nullptr) {
             scene.Sounds().Play(sounds->doorStop, {.position = door.middle, .volume = kMotorDoorVolume});
@@ -1485,7 +1602,9 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             if (used && carrier.handReaches > 0.0f && !door.locked) {
                 door.led = kHandLeads;
             }
-            if (door.led > 0.0f) {
+            if (door.held) {
+                carrier.handAlong = KnobOf(door, transform, eye);
+            } else if (door.led > 0.0f) {
                 door.led = std::max(door.led - delta, 0.0f);
                 carrier.handAlong = KnobOf(door, transform, eye);
             }
@@ -1697,6 +1816,7 @@ void SaveDoor(const Door& door, const std::string& prefix, scene::SaveData& data
     data.Put(prefix + ".open", door.open);
     data.Put(prefix + ".rise", static_cast<double>(door.rise));
     data.Put(prefix + ".unlatched", door.unlatched);
+    data.Put(prefix + ".ajar", door.held || door.ajar.has_value());
 }
 
 void LoadDoor(Door& door, const std::string& prefix, const scene::SaveData& data) {
@@ -1716,6 +1836,9 @@ void LoadDoor(Door& door, const std::string& prefix, const scene::SaveData& data
     door.open = data.Flag(prefix + ".open").value_or(door.open);
     door.rise = static_cast<float>(data.Number(prefix + ".rise").value_or(door.rise));
     door.unlatched = data.Flag(prefix + ".unlatched").value_or(door.open);
+    if (data.Flag(prefix + ".ajar").value_or(false) && door.open) {
+        door.ajar = door.rise;
+    }
 }
 
 namespace {

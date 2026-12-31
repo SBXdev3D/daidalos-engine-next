@@ -234,3 +234,51 @@ TEST(DoorsTest, TheKnobOfALeafIsWhatStandsOutByItsFreeEdge) {
     hung.rotation = glm::angleAxis(glm::half_pi<float>(), glm::vec3(0.0f, 1.0f, 0.0f));
     EXPECT_NEAR(game::KnobOf(door, hung, {3.0f, 1.6f, 0.0f})->z, -1.04f, 1e-3f);
 }
+
+TEST(DoorsTest, ALeafsTurnAndItsFractionAreEachOthersInverse) {
+    for (float fraction = 0.0f; fraction <= 1.0f; fraction += 0.05f) {
+        EXPECT_NEAR(game::FractionTurned(1.7f, game::TurnedBy(1.7f, fraction)), fraction, 2e-3f);
+    }
+}
+
+TEST(DoorsTest, ADoorHeldByItsKnobGoesWithWhoHoldsIt) {
+    // Its hinge at the origin and its knob a meter along +X: it opens away from who stands at +Z, turning about +Y.
+    const glm::vec3 knob{1.0f, 1.0f, 0.0f};
+    const auto turn = [&](const glm::vec3& wanted, float turned, float sign) {
+        return game::HeldTurn({}, knob, wanted, turned, sign, 1.7f);
+    };
+    EXPECT_FLOAT_EQ(turn(knob, 0.0f, 1.0f), 0.0f);
+    EXPECT_NEAR(turn({1.0f, 1.0f, -1.0f}, 0.0f, 1.0f), glm::quarter_pi<float>(), 1e-4f) << "a step ahead pushes it";
+    EXPECT_FLOAT_EQ(turn({1.0f, 1.0f, 1.0f}, 0.0f, 1.0f), 0.0f) << "it does not come through its frame";
+    EXPECT_NEAR(turn({1.0f, 1.0f, 1.0f}, 1.0f, 1.0f), 1.0f - glm::quarter_pi<float>(), 1e-4f) << "a step back pulls it";
+    EXPECT_NEAR(turn({1.0f, 1.0f, 1.0f}, 0.0f, -1.0f), glm::quarter_pi<float>(), 1e-4f) << "and the other way round";
+    EXPECT_FLOAT_EQ(turn({-1.0f, 1.0f, -0.1f}, 0.0f, 1.0f), 1.7f) << "no further than its hinges let it";
+}
+
+TEST(DoorsTest, ADoorLeftAjarIsLeantOnTheWayItOpensAndBarsUntilABodyFits) {
+    Door door{.open = true,
+              .rise = 0.6f,
+              .swing = 1.5707963f,
+              .swingSign = 1.0f,
+              .middle = {0.5f, 0.0f, 0.0f},
+              .leafLength = 1.0f,
+              .ajar = 0.6f};
+    EXPECT_TRUE(game::LeansOn(door, {0.5f, 0.0f, 0.3f}, {0.0f, 0.0f, -1.6f}));
+    EXPECT_FALSE(game::LeansOn(door, {0.5f, 0.0f, -0.6f}, {0.0f, 0.0f, 1.6f})) << "it does not open towards them";
+    door.held = true;
+    EXPECT_FALSE(game::LeansOn(door, {0.5f, 0.0f, 0.3f}, {0.0f, 0.0f, -1.6f})) << "a hand has it";
+    // It is still ajar in a save made while it was held.
+    scene::SaveData data;
+    game::SaveDoor(door, "door.Hall#0", data);
+    Door built;
+    game::LoadDoor(built, "door.Hall#0", data);
+    ASSERT_TRUE(built.ajar.has_value());
+    EXPECT_NEAR(*built.ajar, 0.6f, 1e-4f);
+    EXPECT_FALSE(built.held);
+}
+
+TEST(DoorsTest, HowFarFromALeafAPlaceIs) {
+    const game::OpenLeaf leaf{.length = 1.0f, .turned = glm::half_pi<float>()};
+    EXPECT_NEAR(game::FromLeaf(leaf, {0.4f, 1.0f, -0.5f}), 0.4f, 1e-4f);
+    EXPECT_NEAR(game::FromLeaf(leaf, {0.0f, 0.0f, -1.5f}), 0.5f, 1e-4f) << "past its edge";
+}

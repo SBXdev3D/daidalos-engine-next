@@ -202,6 +202,16 @@ struct Door {
     /// hand stays on it once it has moved it.
     std::optional<glm::vec3> knob;
     float led = 0.0f;
+    /// It was left there, neither shut nor open: how far it had risen (ADR-0239).
+    std::optional<float> ajar;
+    /// A hand holds it by the knob: since when, how far it was turned then, and where the knob was, and from who holds
+    /// it in the space of the way they face. And whether it was shut, or ajar, before.
+    bool held = false;
+    float heldFor = 0.0f;
+    float heldTurned = 0.0f;
+    glm::vec3 heldFrom{0.0f};
+    glm::vec3 heldAt{0.0f};
+    bool heldOpen = false;
 };
 
 /// Where a door's knob is now, on the side of a place, or nothing for one without.
