@@ -17263,7 +17263,7 @@
       },
       "transform": {
         "translation": [
-          14.4575,
+          14.4675,
           0.0,
           -24.65
         ]
@@ -17276,7 +17276,7 @@
           0.0
         ],
         "size": [
-          4.685,
+          4.665,
           3.14,
           0.3
         ],
@@ -77274,8 +77274,8 @@
       },
       "decal": {
         "texture": "Decals/scrapes.png",
-        "roughness": 0.75,
-        "opacity": 0.75
+        "roughness": 0.8,
+        "opacity": 0.95
       }
     },
     {

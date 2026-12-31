@@ -20,7 +20,7 @@ from PIL import Image, ImageFilter
 MANOR = Path(__file__).resolve().parent.parent / "assets" / "Manor"
 ROOMS = MANOR / "Kit" / "Rooms"
 # The bays taken out, the middle of the doorway, and how wide and high it is cut for the kit's narrow frame.
-BAYS = (7.49, 12.115)
+BAYS = (7.49, 12.135)
 DOOR = 9.3
 CUT = (0.483, 2.243)
 # The case: half its width, half its depth and its height; where its middle stands, and how far it slides.
@@ -294,14 +294,21 @@ def scrapes(path):
                     skips = 0.6 + 0.4 * np.sin(x * 0.05 + y)
                     ends = min(1.0, way * 12, (1 - way) * 6)
                     depth[row, x] = max(depth[row, x], strength * skips * ends)
-    soft = Image.fromarray((np.clip(depth, 0, 1) * 255).astype(np.uint8)).filter(
-        ImageFilter.GaussianBlur(0.8)
-    )
-    alpha = np.asarray(soft).astype(float) / 255
-    alpha = np.clip(alpha * 1.7, 0, 1)
-    pale = np.array([168, 140, 104])  # The wood under the wax.
+
+    def blurred(values, by):
+        picture = Image.fromarray((np.clip(values, 0, 1) * 255).astype(np.uint8))
+        return np.asarray(picture.filter(ImageFilter.GaussianBlur(by))).astype(float) / 255
+
+    # Gouges with dirt in them, raw wood along their lips, and the wax rubbed off all around.
+    gouges = np.clip(blurred(depth, 1.3) * 2.6, 0, 1)
+    raw = np.clip(blurred(np.roll(depth, 4, 0), 1.0) * 1.5, 0, 1) * (1 - gouges)
+    rubbed = np.clip(blurred(depth, 16) * 2.2, 0, 0.42)
+    dirt, pale, dull = np.array([30, 19, 11]), np.array([206, 176, 134]), np.array([84, 60, 40])
+    alpha = np.maximum(np.maximum(gouges * 0.95, raw * 0.8), rubbed)
+    weight = np.maximum(gouges + raw + rubbed, 1e-3)[..., None]
+    color = (gouges[..., None] * dirt + raw[..., None] * pale + rubbed[..., None] * dull) / weight
     picture = np.zeros((tall, wide, 4), np.uint8)
-    picture[..., :3] = pale
+    picture[..., :3] = color
     picture[..., 3] = (alpha * 255).astype(np.uint8)
     Image.fromarray(picture).save(path, optimize=True)
 
@@ -395,7 +402,7 @@ def entities(level):
         (DOOR + HALF + SLIDES / 2 - 0.08, 0.0, STANDS),
         rotation=[-0.7071068, 0.0, 0.0, 0.7071068],
         scale=[round(SLIDES + 0.2, 3), 0.6, 0.2],
-        decal={"texture": "Decals/scrapes.png", "roughness": 0.75, "opacity": 0.75},
+        decal={"texture": "Decals/scrapes.png", "roughness": 0.8, "opacity": 0.95},
     )
 
     def prop(name, model, place, turn=0.0, **rest):
