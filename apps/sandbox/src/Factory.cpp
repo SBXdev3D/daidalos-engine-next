@@ -645,6 +645,7 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
         }
     }
     player.messageTime = std::max(player.messageTime - delta, 0.0f);
+    player.messageAge += delta;
 }
 
 /// The recorded steps a surface sounds like (ADR-0189): tiles, ceramic, plaster, brick and glass as stone; the
@@ -713,6 +714,7 @@ core::Result<void> KeepGame(scene::Scene& scene, scene::SaveData& data) {
         data.Put(prefix + ".magazine", static_cast<double>(player.weapons[kind].magazine));
         data.Put(prefix + ".reserve", static_cast<double>(player.weapons[kind].reserve));
     }
+    data.Put("player.knows_grab", player.knowsGrab);
     data.Put("player.flashlight", player.hasFlashlight);
     data.Put("player.flashlight_on", player.flashlightOn);
     data.Put("player.battery", static_cast<double>(player.torch.battery));
@@ -770,6 +772,7 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
         weapon.magazine = static_cast<int>(data.Number(prefix + ".magazine").value_or(weapon.magazine));
         weapon.reserve = static_cast<int>(data.Number(prefix + ".reserve").value_or(weapon.reserve));
     }
+    player.knowsGrab = data.Flag("player.knows_grab").value_or(player.knowsGrab);
     player.hasFlashlight = data.Flag("player.flashlight").value_or(player.hasFlashlight);
     player.flashlightOn = data.Flag("player.flashlight_on").value_or(player.flashlightOn);
     player.torch.battery = static_cast<float>(data.Number("player.battery").value_or(player.torch.battery));

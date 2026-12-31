@@ -68,6 +68,9 @@ void UpdateHerBody(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, 
 /// She has made a step: her clothes, and the keys she carries.
 void RustleOnStep(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
 
+/// Her effort against what holds her (ADR-0238), as strong as from 0 to 1.
+void StrainHerBody(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, float strength);
+
 /// All of it stops at once: she is dead.
 void SilenceHerBody(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
 

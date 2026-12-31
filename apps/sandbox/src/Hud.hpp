@@ -75,12 +75,18 @@ struct HudStyle {
     bool screen = true;
     /// Where that thing shows on the canvas, without the screen, when it is in front of the eyes.
     std::optional<glm::vec2> markAt;
+    /// The size the player chose for subtitles, which the words of a game without the screen follow (ADR-0238).
+    float textSize = 1.0f;
 };
+
+/// How much of a message shows, from 0 to 1: it comes in over a moment, and goes over its last second.
+[[nodiscard]] float MessageAlpha(const Player& player);
 
 /// The legacy demo's layout: health and armor at the bottom left, ammo at the bottom right, the
 /// flashlight icon at the top right and the crosshair in the middle, with the last message above it. Under the
 /// crosshair, what the action button would do now (ADR-0180), after the button's name. Wounds show as blood at the
-/// edges of the view (ADR-0187). Without the screen (ADR-0193), only the wounds, the mark and the message.
+/// edges of the view (ADR-0187). Without the screen (ADR-0193), only the wounds, the mark, and the message, low in the
+/// view as a film's subtitles are (ADR-0238); and two arrows for who is held and does nothing.
 void DrawHud(daidalos::ui::Canvas& canvas, const HudAssets& hud, const Player& player,
              std::string_view actionButton = {}, const HudStyle& style = {});
 

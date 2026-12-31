@@ -235,6 +235,8 @@ struct Player : game::Carrier {
     /// What holds her now (ADR-0222), and the seconds before anything may again.
     std::optional<Grab> grab;
     float grabRest = 0.0f;
+    /// She has shaken one off (ADR-0238): the screen never says how again. A save keeps it.
+    bool knowsGrab = false;
     /// The player reached the way out: a sequence's "exit" event (ADR-0084).
     bool escaped = false;
     bool hasFlashlight = false;

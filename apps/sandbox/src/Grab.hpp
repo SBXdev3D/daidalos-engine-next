@@ -8,20 +8,35 @@
 
 #include <glm/vec3.hpp>
 
+#include <cstdint>
+
 namespace sandbox {
 
-/// How far someone held has shaken free (ADR-0222): by pushing left and right in turn, or, for who asks for it, by
-/// holding one button.
+/// How far someone held has shaken free (ADR-0222): by pushing against the side they are thrown to, which throws them
+/// to the other (ADR-0238), by pressing anything fast, or, for who asks for it, by holding one button.
 struct Struggle {
     /// From 0 to 1: free.
     float free = 0.0f;
-    /// The side pushed last: -1 or 1, or 0 for none yet.
+    /// The side they are thrown to: -1 or 1. A push to the other one counts.
+    int thrown = -1;
+    /// The side pushed to now, so that one held is one push.
     int side = 0;
+    /// Seconds since they last did anything against it.
+    float idle = 0.0f;
 };
 
-/// A push to a side: -1, 1, or 0 for none now. The same side again does nothing; each other one takes them some of
-/// the way, and it is lost as time passes. Whether they are free.
-bool Shake(Struggle& struggle, int side, float seconds);
+/// What a step of shaking did.
+enum class Shaken : std::uint8_t {
+    Nothing,
+    /// A push against it: they are thrown to the other side now.
+    Push,
+    /// Anything else pressed, or a push the way they are thrown: it helps, a little less.
+    Press,
+};
+
+/// A push to a side, -1, 1, or 0 for none now, or another button pressed on this step. Each takes them some of the way,
+/// and it is lost as time passes: they are free at 1.
+Shaken Shake(Struggle& struggle, int side, bool pressed, float seconds);
 /// The same, by a button held. Slower than who alternates fast, as fast as who does it at ease.
 bool ShakeByHolding(Struggle& struggle, bool held, float seconds);
 
@@ -29,6 +44,11 @@ bool ShakeByHolding(Struggle& struggle, bool held, float seconds);
 inline constexpr float kFirstBite = 1.1f;
 inline constexpr float kNextBite = 1.2f;
 inline constexpr int kMostBites = 3;
+/// Seconds of doing nothing before the screen says how to shake it off (ADR-0238).
+inline constexpr float kTellsAfter = 2.0f;
+/// Whether it does: only to who does nothing, and never to who has shaken one off before.
+[[nodiscard]] bool TellsHow(const Struggle& struggle, bool knows);
+
 /// Seconds held before what frees her at once is used: long enough to see that she is held.
 inline constexpr float kDefends = 0.4f;
 
@@ -44,6 +64,10 @@ struct Grab {
     float held = 0.0f;
     int bites = 0;
     Struggle struggle;
+    /// How far its head is forced back now, from 1 at a push down to 0 (ADR-0238), and the seconds until her effort is
+    /// heard again.
+    float forced = 0.0f;
+    float strainRest = 0.0f;
 };
 
 } // namespace sandbox

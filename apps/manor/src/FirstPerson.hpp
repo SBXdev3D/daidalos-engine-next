@@ -75,7 +75,7 @@ struct ViewInput {
     /// The run is held and the body runs.
     bool running = false;
     bool reloading = false;
-    /// Something holds her (ADR-0222), and the side she last pushed to, to shake free: -1, 1, or 0 for none yet.
+    /// Something holds her (ADR-0222), and the side it throws her to, the one she last pushed to: -1 or 1.
     bool grabbed = false;
     int pushes = 0;
     /// The weapon in hand is held by hands that are seen (ADR-0178): they take it through a reload.

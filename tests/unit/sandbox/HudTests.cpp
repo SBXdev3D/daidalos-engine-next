@@ -141,3 +141,21 @@ TEST(PromptMarks, TheCamerasTurnIsFollowed) {
     EXPECT_NEAR(seen->x, 400.0f, 1e-3f);
     EXPECT_NEAR(seen->y, 300.0f, 1e-3f);
 }
+
+TEST(MessageAlpha, AMessageComesInAndGoesOut) {
+    Player player;
+    EXPECT_EQ(sandbox::MessageAlpha(player), 0.0f);
+    game::Say(player, "message.no_power", 4.0f);
+    EXPECT_EQ(sandbox::MessageAlpha(player), 0.0f);
+    player.messageAge = 1.0f;
+    player.messageTime = 3.0f;
+    EXPECT_EQ(sandbox::MessageAlpha(player), 1.0f);
+    // Said again while it shows, it stays; another comes in anew.
+    game::Say(player, "message.no_power", 4.0f);
+    EXPECT_EQ(sandbox::MessageAlpha(player), 1.0f);
+    game::Say(player, "message.locked", 4.0f);
+    EXPECT_EQ(sandbox::MessageAlpha(player), 0.0f);
+    player.messageAge = 3.5f;
+    player.messageTime = 0.5f;
+    EXPECT_FLOAT_EQ(sandbox::MessageAlpha(player), 0.5f);
+}
