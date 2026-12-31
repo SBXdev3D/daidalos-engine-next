@@ -247,7 +247,10 @@ def desk_drawers(model):
         node = model.node({"name": "drawer", "mesh": len(model.json["meshes"]) - 1})
         middle = (low + high) / 2
         model.opens(
-            node, (*((knob[0] + knob[1]) / 2)[:2], knob[1][2] - 0.011), middle + (0, 0, 0.06), slide=0.23
+            node,
+            (*((knob[0] + knob[1]) / 2)[:2], knob[1][2] - 0.011),
+            (middle[0], high[1] - 0.02, middle[2] + 0.1),
+            slide=0.23,
         )
     for number, (primitive, faces, _, _) in enumerate(parts):
         if taken[number].all():
@@ -354,7 +357,7 @@ def shipped_parts(model, slides):
         knob = knob_of(model, node["mesh"], side)
         if travel is not None:
             handle = knob if knob is not None else (middle[0], middle[1], high[2])
-            model.opens(index, handle, place + (0, middle[1], 0.05), slide=travel)
+            model.opens(index, handle, place + (0, high[1] - 0.04, travel * 0.5), slide=travel)
         else:
             handle = knob if knob is not None else (side, middle[1], high[2])
             inside = place + (middle[0], middle[1], -0.1)

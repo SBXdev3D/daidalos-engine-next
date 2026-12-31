@@ -3,7 +3,7 @@
 
     python scripts/make_reach_clips.py
 
-Adds five clips to the pistol's and the rifle's hands, on the left fingers alone: reach_out (they open on the way),
+Adds the rest of her left upper arm, and five clips on the left fingers alone, to the pistol's and the rifle's hands: reach_out (they open on the way),
 reach_pinch (a knob between the thumb and the first two), reach_let_go (they leave it and spread), reach_take (they
 close on a thing) and reach_point (the first finger, for a button). Run it again after make_rifle_hands.py, which
 writes its file anew. Needs numpy and scipy.
@@ -91,8 +91,8 @@ class Hands:
             skin[mine] = self.points[mine] @ placed[bone][:3, :3].T + placed[bone][:3, 3]
         return placed, skin
 
-    def add(self, values, kind):
-        values = np.asarray(values, "<f4")
+    def add(self, values, kind, store="<f4"):
+        values = np.asarray(values, store)
         while len(self.data) % 4:
             self.data.append(0)
         self.json["bufferViews"].append(
@@ -101,14 +101,54 @@ class Hands:
         self.data += values.tobytes()
         accessor = {
             "bufferView": len(self.json["bufferViews"]) - 1,
-            "componentType": 5126,
+            "componentType": 5126 if store == "<f4" else 5123,
             "count": len(values),
             "type": kind,
         }
         if kind == "SCALAR":
-            accessor["min"], accessor["max"] = [float(values.min())], [float(values.max())]
+            accessor["min"], accessor["max"] = [values.min().item()], [values.max().item()]
+        if kind == "VEC3":
+            accessor["min"], accessor["max"] = values.min(0).tolist(), values.max(0).tolist()
         self.json["accessors"].append(accessor)
         return len(self.json["accessors"]) - 1
+
+    def lengthen(self, by=0.22):
+        """The left arm's skin ends halfway up the upper arm, which shows when the shoulder goes along with it."""
+        mesh = self.json["meshes"][self.json["nodes"][self.index["arms_skin"]]["mesh"]]
+        skin = mesh["primitives"][0]
+        joints = [self.json["nodes"][i]["name"] for i in self.json["skins"][0]["joints"]]
+        inverse = self.read(self.json["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+        shoulder, elbow = (
+            np.linalg.inv(inverse[joints.index(b)].astype(float))[:3, 3] for b in ("upperarm_l", "lowerarm_l")
+        )
+        places, normals, uvs = (
+            self.read(skin["attributes"][a]) for a in ("POSITION", "NORMAL", "TEXCOORD_0")
+        )
+        faces = self.read(skin["indices"]).reshape(-1, 3).astype(int)
+        same = np.unique(np.round(places, 6), axis=0, return_inverse=True)[1].ravel()
+        edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+        whole = {tuple(edge) for edge in same[edges]}
+        border = [e for e in edges if (same[e[1]], same[e[0]]) not in whole]
+        border = np.array([e for e in border if np.linalg.norm(places[e] - shoulder, axis=1).max() < 0.2])
+        along = (shoulder - elbow) / np.linalg.norm(shoulder - elbow)
+        near = border.ravel()
+        corners = np.r_[places[near], places[near] + along * by]
+        first = 2 * np.arange(len(border))
+        other, up = first + 1, len(near)
+        # The border's edges turn the way of its own faces: the new ones go the other way along them.
+        sides = np.r_[np.c_[other, first, first + up], np.c_[other, first + up, other + up]]
+        bone = np.tile([joints.index("upperarm_l"), 0, 0, 0], (len(corners), 1))
+        attributes = {
+            "POSITION": self.add(corners, "VEC3"),
+            "NORMAL": self.add(np.tile(normals[near], (2, 1)), "VEC3"),
+            "TEXCOORD_0": self.add(np.tile(uvs[near], (2, 1)), "VEC2"),
+            "JOINTS_0": self.add(bone, "VEC4", "<u2"),
+            "WEIGHTS_0": self.add(np.tile([1.0, 0, 0, 0], (len(corners), 1)), "VEC4"),
+        }
+        indices = self.add(sides.ravel(), "SCALAR", "<u2")
+        mesh["primitives"].append(
+            {"attributes": attributes, "indices": indices, "material": skin["material"]}
+        )
 
     def clip(self, name, start, end, seconds, lag=0.12):
         """From one shape to another, the first finger ahead of the last."""
@@ -276,6 +316,7 @@ def main():
         if any(clip["name"].startswith("reach_") for clip in clips):
             print(hands.path.name, "has them already: start from the file without them")
             continue
+        hands.lengthen()
         hands.clip("reach_out", rest, ready, 0.24)
         hands.clip("reach_pinch", ready, pinch, 0.10, 0.2)
         hands.clip("reach_let_go", pinch, spread, 0.16)

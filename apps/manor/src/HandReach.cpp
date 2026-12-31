@@ -4,7 +4,10 @@
 
 #include "HandReach.hpp"
 
+#include <daidalos/math/Axes.hpp>
+
 #include <glm/common.hpp>
+#include <glm/ext/scalar_constants.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>
@@ -27,6 +30,9 @@ constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
 constexpr float kNear = 0.74f;
 constexpr float kLeans = 0.46f;
 
+// How far above the straight way the hand goes into furniture.
+constexpr float kGoesOver = 0.14f;
+
 float Smooth(float x) {
     x = std::clamp(x, 0.0f, 1.0f);
     return x * x * (3.0f - (2.0f * x));
@@ -38,7 +44,7 @@ float Shows(Touch touch) {
     case Touch::Take:
         return 1.0f;
     case Touch::Rummage:
-        return 0.6f;
+        return 0.15f;
     case Touch::Press:
         break;
     }
@@ -113,7 +119,10 @@ void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch) {
 }
 
 glm::vec3 PlaceOf(const HandReach& reach) {
-    return glm::mix(reach.from, reach.place, Smooth(reach.moving / kHandArrives));
+    const float way = Smooth(reach.moving / kHandArrives);
+    // Into a drawer it goes over the front.
+    const float over = reach.touch == Touch::Rummage ? kGoesOver * std::sin(way * glm::pi<float>()) : 0.0f;
+    return glm::mix(reach.from, reach.place, way) + (math::kUp * over);
 }
 
 void StepReach(HandReach& reach, float seconds, bool held) {
