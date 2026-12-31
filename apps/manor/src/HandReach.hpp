@@ -26,6 +26,9 @@ enum class Touch : std::uint8_t { Open, Grip };
 
 struct HandReach {
     glm::vec3 place{0.0f};
+    /// Where it was as it left for there, when it was already out, and the seconds since.
+    glm::vec3 from{0.0f};
+    float moving = kHandReaches;
     Touch touch = Touch::Open;
     /// Seconds since it left, or below 0 while it does nothing.
     float time = -1.0f;
@@ -37,8 +40,12 @@ struct HandReach {
 
 /// How much of the way the hand is there, from 0 to 1, at a time since it left: quick to go, slower to come back.
 [[nodiscard]] float ReachWeight(float time);
-/// Moves its time on; past its way back, it does nothing again.
-void StepReach(HandReach& reach, float seconds);
+/// Sends the hand to a thing: out, or on from where it is.
+void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch);
+/// The place it is over now.
+[[nodiscard]] glm::vec3 PlaceOf(const HandReach& reach);
+/// Moves its time on; held, it stays on the thing; past its way back, it does nothing again.
+void StepReach(HandReach& reach, float seconds, bool held = false);
 
 /// Where the wrist goes and the side the elbow bends to, in the world, for a thing at a place: the fingers on it, or as
 /// far towards it as the arm goes. The eyes and the turn of the look place the shoulder.

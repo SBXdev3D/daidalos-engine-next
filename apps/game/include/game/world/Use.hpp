@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -100,6 +101,10 @@ struct Use {
     std::string name;
     glm::vec3 place{0.0f};
 };
+
+/// Of the places of several handles, the one the eyes look at: the nearest to the middle of the view. Nothing of none.
+[[nodiscard]] std::optional<std::size_t> LookedAt(std::span<const glm::vec3> places, const glm::vec3& eye,
+                                                  const glm::vec3& look);
 
 /// Whether a hand goes to what is used (ADR-0239): to all that is touched, not to what is only looked at, nor to what
 /// both hands lift.

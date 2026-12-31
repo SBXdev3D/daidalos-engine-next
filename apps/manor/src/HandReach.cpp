@@ -4,9 +4,11 @@
 
 #include "HandReach.hpp"
 
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace manor {
 
@@ -51,11 +53,29 @@ float ReachWeight(float time) {
     return 1.0f - Smooth((time - kHandReaches - kHandStays) / kHandReturns);
 }
 
-void StepReach(HandReach& reach, float seconds) {
+void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch) {
+    const float weight = ReachWeight(reach.time);
+    reach.from = weight > 0.0f ? PlaceOf(reach) : place;
+    reach.moving = 0.0f;
+    reach.place = place;
+    reach.touch = touch;
+    // As far out as it is: the way out's time for that weight.
+    reach.time = kHandReaches * (1.0f - std::sqrt(1.0f - weight));
+}
+
+glm::vec3 PlaceOf(const HandReach& reach) {
+    return glm::mix(reach.from, reach.place, Smooth(reach.moving / kHandReaches));
+}
+
+void StepReach(HandReach& reach, float seconds, bool held) {
     if (!reach.Active()) {
         return;
     }
     reach.time += seconds;
+    reach.moving += seconds;
+    if (held) {
+        reach.time = std::min(reach.time, kHandReaches);
+    }
     if (reach.time >= kHandReaches + kHandStays + kHandReturns) {
         reach.time = -1.0f;
     }

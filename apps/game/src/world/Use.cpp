@@ -104,6 +104,20 @@ bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& hig
            at.y <= high.y - kOnTop;
 }
 
+std::optional<std::size_t> LookedAt(std::span<const glm::vec3> places, const glm::vec3& eye, const glm::vec3& look) {
+    std::optional<std::size_t> best;
+    float most = 0.0f;
+    for (std::size_t index = 0; index < places.size(); ++index) {
+        const glm::vec3 to = places[index] - eye;
+        const float along = glm::dot(to, look) / std::max(glm::length(to), 1e-4f);
+        if (!best.has_value() || along > most) {
+            best = index;
+            most = along;
+        }
+    }
+    return best;
+}
+
 bool IsTouched(UseKind kind) {
     switch (kind) {
     case UseKind::None:

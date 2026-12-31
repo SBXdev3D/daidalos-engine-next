@@ -94,6 +94,10 @@ struct Carrier {
     float handReaches = 0.0f;
     std::optional<Use> reaching;
     float touchesIn = 0.0f;
+    /// A drawer or a door of a piece of furniture on its way open: the hand is on its handle, here, and so many seconds
+    /// later goes in.
+    std::optional<glm::vec3> handOn;
+    float opensIn = 0.0f;
     /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;
     float messageTime = 0.0f;

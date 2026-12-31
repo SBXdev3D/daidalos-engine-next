@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/animation/Animation.hpp>
 #include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
@@ -85,6 +86,11 @@ constexpr float kKeyTurnSeconds = 1.0f;
 constexpr float kDialReach = 1.6f;
 // How near the eyes a thing must be for the action button (ADR-0180), and how big it counts as.
 constexpr float kTakeReach = 2.1f;
+// Seconds a drawer or a door slides or swings before a hand goes in (ADR-0239), past the end of any of their clips, and
+// how far behind the handle the hand goes.
+constexpr float kOpens = 0.5f;
+constexpr float kOpened = 10.0f;
+constexpr float kGoesIn = 0.12f;
 constexpr float kTakeRadius = 0.2f;
 constexpr float kTableReach = 2.2f;
 constexpr float kTableRadius = 0.6f;
@@ -388,6 +394,56 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
     return {};
 }
 
+// The drawer or the door the eyes look at of a piece still shut (ADR-0239), by its place in the piece's list.
+std::optional<std::size_t> OpeningFor(const Searchable& furniture, const ecs::LocalTransform& view) {
+    if (furniture.open.has_value()) {
+        return std::nullopt;
+    }
+    std::vector<glm::vec3> places;
+    for (const Opening& opening : furniture.openings) {
+        places.push_back(opening.place);
+    }
+    return LookedAt(places, view.translation, view.rotation * math::kForward);
+}
+
+// It opens; at once, for a game just loaded.
+void OpenPiece(ecs::World& world, ecs::Entity entity, std::size_t which, bool atOnce) {
+    Searchable& furniture = world.Get<Searchable>(entity);
+    if (which >= furniture.openings.size()) {
+        return;
+    }
+    furniture.open = which;
+    world.Each<animation::Animator>([&](ecs::Entity model, animation::Animator& animator) {
+        if (model == entity || world.IsDescendantOf(model, entity)) {
+            animator.Play(furniture.openings[which].clip,
+                          {.loop = false, .fade = 0.0f, .startTime = atOnce ? kOpened : 0.0f});
+        }
+    });
+}
+
+// What opens of a piece: its model's clips by their names, and its handles.
+std::vector<Opening> OpeningsOf(ecs::World& world, ecs::Entity piece) {
+    std::vector<Opening> openings;
+    world.Each<animation::Animator>([&](ecs::Entity model, const animation::Animator& animator) {
+        if (model != piece && !world.IsDescendantOf(model, piece)) {
+            return;
+        }
+        const animation::ClipSet& clips = animator.Clips();
+        for (std::size_t number = 1; clips.Find(std::format("open_{}", number)).has_value(); ++number) {
+            const auto handle = std::ranges::find(clips.names, std::format("handle_{}", number));
+            if (handle == clips.names.end()) {
+                break;
+            }
+            const ecs::Entity node =
+                animator.Targets()[static_cast<std::size_t>(std::distance(clips.names.begin(), handle))];
+            openings.push_back({.clip = std::format("open_{}", number),
+                                .handle = node,
+                                .place = glm::vec3(world.Get<ecs::WorldTransform>(node).matrix[3])});
+        }
+    });
+    return openings;
+}
+
 // A piece of furniture is searched (ADR-0182): what is in it is taken as a thing lying there is, and says so as it
 // does. What there is no room for stays in it, and it can be searched again.
 void Search(scene::Scene& scene, ecs::Entity carrierEntity, Carrier& carrier, ecs::Entity entity,
@@ -438,6 +494,7 @@ void FillFurniture(ecs::World& world, const scene::MeshPicker& picker) {
             furniture.place = (box.min + box.max) * 0.5f;
             furniture.radius =
                 std::clamp(std::max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5f, kTakeRadius, kTableRadius);
+            furniture.openings = OpeningsOf(world, piece);
             for (const auto& [thing, at] : things) {
                 // What lies on its top is not in it.
                 if (world.Has<PutAway>(thing) || !InFurniture(at, box.min, box.max)) {
@@ -748,6 +805,32 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
     ecs::World& world = scene.World();
     const bool pressed = std::exchange(carrier.interactPressed, false);
     Use use;
+    if (carrier.handOn.has_value() && carrier.reaching.has_value()) {
+        // A drawer comes open with the hand on it; then the hand goes in, unless she has gone.
+        carrier.use = {};
+        const Searchable* furniture = world.TryGet<Searchable>(carrier.reaching->entity);
+        const ecs::LocalTransform& view = world.Get<ecs::LocalTransform>(entity);
+        if (furniture == nullptr || !furniture->open.has_value() ||
+            glm::distance(view.translation, carrier.reaching->place) > kTableReach + 0.4f) {
+            carrier.handOn.reset();
+            carrier.reaching.reset();
+            return;
+        }
+        const Opening& opening = furniture->openings[*furniture->open];
+        if (const auto* handle = world.TryGet<ecs::WorldTransform>(opening.handle)) {
+            carrier.handOn = glm::vec3(handle->matrix[3]);
+        }
+        carrier.opensIn -= step;
+        if (carrier.opensIn > 0.0f) {
+            return;
+        }
+        carrier.handOn.reset();
+        glm::vec3 in = opening.place - view.translation;
+        in.y = 0.0f;
+        carrier.reaching->place = opening.place + (glm::normalize(in + glm::vec3(0.0f, 0.0f, 1e-4f)) * kGoesIn);
+        carrier.touchesIn = carrier.handReaches;
+        return;
+    }
     if (carrier.reaching.has_value()) {
         // A hand is on its way (ADR-0239): the thing is used when it is there, if it still is.
         carrier.use = {};
@@ -766,9 +849,31 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
         }
         use = std::exchange(carrier.use, {});
         if (carrier.handReaches > 0.0f && IsTouched(use.kind)) {
+            // The hand goes to the handle it looks at, of furniture that opens.
+            if (const Searchable* furniture = world.TryGet<Searchable>(use.entity)) {
+                if (const auto which = OpeningFor(*furniture, world.Get<ecs::LocalTransform>(entity))) {
+                    use.place = furniture->openings[*which].place;
+                }
+            }
             carrier.reaching = std::move(use);
             carrier.touchesIn = carrier.handReaches;
             return;
+        }
+    }
+    if (const Searchable* furniture = world.TryGet<Searchable>(use.entity);
+        use.kind == UseKind::Search && furniture != nullptr) {
+        if (const auto which = OpeningFor(*furniture, world.Get<ecs::LocalTransform>(entity))) {
+            if (rules.knock) {
+                rules.knock("wood", furniture->openings[*which].place);
+            }
+            use.place = furniture->openings[*which].place;
+            OpenPiece(world, use.entity, *which, false);
+            if (carrier.handReaches > 0.0f) {
+                carrier.handOn = use.place;
+                carrier.opensIn = kOpens;
+                carrier.reaching = std::move(use);
+                return;
+            }
         }
     }
     switch (use.kind) {
@@ -1501,6 +1606,9 @@ void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
     world.Each<Searchable, scene::SaveKey>(
         [&data](ecs::Entity, const Searchable& furniture, const scene::SaveKey& key) {
             data.Put("search." + key.value, furniture.searched);
+            if (furniture.open.has_value()) {
+                data.Put("open." + key.value, static_cast<double>(*furniture.open));
+            }
         });
     // The puzzles (ADR-0153): each dial's position, and which are solved.
     world.Each<PuzzleDial, scene::SaveKey>([&data](ecs::Entity, const PuzzleDial& dial, const scene::SaveKey& key) {
@@ -1538,9 +1646,16 @@ void LoadInteractables(scene::Scene& scene, const scene::SaveData& data) {
     world.Each<Puzzle, scene::SaveKey>([&data](ecs::Entity, Puzzle& puzzle, const scene::SaveKey& key) {
         puzzle.solved = data.Flag("puzzle." + key.value).value_or(puzzle.solved);
     });
-    world.Each<Searchable, scene::SaveKey>([&data](ecs::Entity, Searchable& furniture, const scene::SaveKey& key) {
+    std::vector<std::pair<ecs::Entity, std::size_t>> open;
+    world.Each<Searchable, scene::SaveKey>([&](ecs::Entity entity, Searchable& furniture, const scene::SaveKey& key) {
         furniture.searched = data.Flag("search." + key.value).value_or(furniture.searched);
+        if (const std::optional<double> which = data.Number("open." + key.value); which && *which >= 0.0) {
+            open.emplace_back(entity, static_cast<std::size_t>(*which));
+        }
     });
+    for (const auto& [entity, which] : open) {
+        OpenPiece(world, entity, which, true);
+    }
     std::vector<std::string> circuits;
     world.Each<LightSwitch>(
         [&circuits](ecs::Entity, const LightSwitch& lightSwitch) { circuits.push_back(lightSwitch.circuit); });

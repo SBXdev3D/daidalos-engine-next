@@ -35,6 +35,9 @@
     0.70871502161026,
     0.7437360286712646,
     0.44861799478530884
+   ],
+   "children": [
+    5
    ]
   },
   {
@@ -50,6 +53,9 @@
     -0.6909459829330444,
     0.7437360286712646,
     0.44861799478530884
+   ],
+   "children": [
+    6
    ]
   },
   {
@@ -65,6 +71,9 @@
     0.70871502161026,
     1.7461400032043457,
     0.44861799478530884
+   ],
+   "children": [
+    7
    ]
   },
   {
@@ -80,6 +89,41 @@
     -0.6909459829330444,
     1.7461400032043457,
     0.44861799478530884
+   ],
+   "children": [
+    8
+   ]
+  },
+  {
+   "name": "handle_1",
+   "translation": [
+    -0.6612,
+    -0.0019,
+    0.0089
+   ]
+  },
+  {
+   "name": "handle_2",
+   "translation": [
+    0.6443,
+    -0.0019,
+    0.0089
+   ]
+  },
+  {
+   "name": "handle_3",
+   "translation": [
+    -0.6612,
+    -0.0003,
+    0.0089
+   ]
+  },
+  {
+   "name": "handle_4",
+   "translation": [
+    0.6443,
+    -0.0003,
+    0.0089
    ]
   }
  ],
@@ -385,6 +429,78 @@
    "componentType": 5123,
    "count": 6345,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 20,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.550000011920929
+   ]
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 22,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.550000011920929
+   ]
+  },
+  {
+   "bufferView": 23,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 24,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.550000011920929
+   ]
+  },
+  {
+   "bufferView": 25,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 26,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.550000011920929
+   ]
+  },
+  {
+   "bufferView": 27,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC4"
   }
  ],
  "bufferViews": [
@@ -487,6 +603,46 @@
    "buffer": 0,
    "byteLength": 12690,
    "byteOffset": 473840
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 486532,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 486572,
+   "byteLength": 160
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 486732,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 486772,
+   "byteLength": 160
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 486932,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 486972,
+   "byteLength": 160
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 487132,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 487172,
+   "byteLength": 160
   }
  ],
  "samplers": [
@@ -497,7 +653,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 486532,
+   "byteLength": 487332,
    "uri": "GothicCabinet_01.bin"
   }
  ],
@@ -506,5 +662,83 @@
  ],
  "extensionsRequired": [
   "KHR_texture_basisu"
+ ],
+ "animations": [
+  {
+   "name": "open_1",
+   "samplers": [
+    {
+     "input": 20,
+     "output": 21,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 1,
+      "path": "rotation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_2",
+   "samplers": [
+    {
+     "input": 22,
+     "output": 23,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 2,
+      "path": "rotation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_3",
+   "samplers": [
+    {
+     "input": 24,
+     "output": 25,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 3,
+      "path": "rotation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_4",
+   "samplers": [
+    {
+     "input": 26,
+     "output": 27,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 4,
+      "path": "rotation"
+     }
+    }
+   ]
+  }
  ]
 }

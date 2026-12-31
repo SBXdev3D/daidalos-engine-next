@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <set>
 #include <string>
+#include <utility>
 
 #include "FirstPerson.hpp"
 #include "HandReach.hpp"
@@ -672,4 +673,45 @@ TEST(HandReachTest, TheFingersReachWhatIsNearAndTheArmIsNeverTooLong) {
     EXPECT_LT(glm::distance(far.wrist, eyes), 0.75f);
     EXPECT_LT(far.wrist.z, eyes.z);
     EXPECT_LT(far.elbow.y, far.wrist.y);
+}
+
+TEST(HandReachTest, FromTheHandleItGoesOnWithoutAJump) {
+    manor::HandReach reach;
+    const glm::vec3 handle(1.0f, 0.8f, 0.0f);
+    const glm::vec3 inside(1.0f, 0.8f, -0.3f);
+    manor::ReachOn(reach, handle, manor::Touch::Grip);
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 0.0f);
+    for (float time = 0.0f; time < 2.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    // Held, it stays.
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 1.0f);
+    EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), handle), 0.0f, 1e-4f);
+    manor::ReachOn(reach, inside, manor::Touch::Open);
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 1.0f);
+    EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), handle), 0.0f, 1e-4f);
+    for (float time = 0.0f; time <= manor::kHandReaches; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), inside), 0.0f, 0.01f);
+}
+
+TEST(HandReachTest, EveryPartOfTheFurnitureOpensByItsHandle) {
+    // open_furniture.py: how many doors, drawers and lids each has.
+    for (const auto& [model, parts] :
+         {std::pair("gothic_cabinet/gothic_cabinet", 4U), std::pair("vintage_cabinet/vintage_cabinet", 7U),
+          std::pair("gothic_commode/gothic_commode", 3U), std::pair("painted_cabinet/painted_cabinet", 4U),
+          std::pair("Made/desk", 7U), std::pair("Made/dressing_table", 4U), std::pair("Made/trunk", 1U),
+          std::pair("Made/trunk_small", 1U), std::pair("Made/chest", 1U)}) {
+        const auto data = daidalos::resources::LoadModelFile(std::filesystem::path(DAI_PROJECT_ASSET_DIR) /
+                                                             "Manor/Props" / (std::string(model) + ".gltf"));
+        ASSERT_TRUE(data.has_value()) << model;
+        ASSERT_EQ(data->animations.size(), parts) << model;
+        for (std::size_t index = 0; index < parts; ++index) {
+            EXPECT_EQ(data->animations[index].name, "open_" + std::to_string(index + 1)) << model;
+            EXPECT_TRUE(std::ranges::any_of(data->nodes, [index](const auto& node) {
+                return node.name == "handle_" + std::to_string(index + 1);
+            })) << model;
+        }
+    }
 }

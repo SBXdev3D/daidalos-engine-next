@@ -227,16 +227,22 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
     if (player.dead || player.grab.has_value()) {
         // Whatever it went for is forgotten.
         player.reaching.reset();
+        player.handOn.reset();
         hands.reach.time = -1.0f;
     } else if (touchesIn > hands.lastTouchesIn) {
-        hands.reach = {.place = player.reaching->place, .touch = TouchOf(player.reaching->kind), .time = 0.0f};
+        ReachOn(hands.reach, player.reaching->place, TouchOf(player.reaching->kind));
     } else {
-        StepReach(hands.reach, delta);
+        // It stays until the thing is done, and goes with the drawer it opens.
+        if (player.handOn.has_value()) {
+            hands.reach.place = *player.handOn;
+            hands.reach.touch = Touch::Grip;
+        }
+        StepReach(hands.reach, delta, player.reaching.has_value());
     }
     hands.lastTouchesIn = player.reaching.has_value() ? touchesIn : 0.0f;
     // Both hands are busy with a reload: the thing is used, and no hand is seen to.
     const HandReach shown = player.reloading ? HandReach{} : hands.reach;
-    const ArmReach arm = ReachFor(hands.reach.place, eyes, look);
+    const ArmReach arm = ReachFor(PlaceOf(hands.reach), eyes, look);
     for (WeaponHands& weapon : hands.weapons) {
         PoseReach(world, weapon, shown, arm);
     }

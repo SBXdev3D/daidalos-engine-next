@@ -143,3 +143,12 @@ TEST(UseTest, AHandGoesToWhatIsTouchedOnly) {
     EXPECT_FALSE(game::IsTouched(game::UseKind::Examine));
     EXPECT_FALSE(game::IsTouched(game::UseKind::Lift));
 }
+
+TEST(UseTest, TheHandleLookedAtIsTheOneNearestTheMiddle) {
+    const std::vector<glm::vec3> handles{{-0.4f, 1.0f, -1.0f}, {0.4f, 1.0f, -1.0f}, {0.4f, 0.4f, -1.0f}};
+    const glm::vec3 eye(0.0f, 1.6f, 0.0f);
+    for (std::size_t index = 0; index < handles.size(); ++index) {
+        EXPECT_EQ(game::LookedAt(handles, eye, glm::normalize(handles[index] - eye)), index);
+    }
+    EXPECT_FALSE(game::LookedAt({}, eye, glm::vec3(0.0f, 0.0f, -1.0f)).has_value());
+}
