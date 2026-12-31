@@ -226,7 +226,8 @@ TEST(DoorsTest, TheKnobOfALeafIsWhatStandsOutByItsFreeEdge) {
     EXPECT_FALSE(game::FindKnob(std::span(corners).first(1)).has_value());
     // It has one on each side, and goes with the leaf.
     const Door door{.knob = knob};
-    ecs::LocalTransform hung{.translation = {2.0f, 0.0f, 0.0f}};
+    ecs::LocalTransform hung;
+    hung.translation = {2.0f, 0.0f, 0.0f};
     EXPECT_GT(game::KnobOf(door, hung, {2.5f, 1.6f, 1.0f})->z, 0.0f);
     EXPECT_LT(game::KnobOf(door, hung, {2.5f, 1.6f, -1.0f})->z, 0.0f);
     hung.rotation = glm::angleAxis(glm::half_pi<float>(), glm::vec3(0.0f, 1.0f, 0.0f));
