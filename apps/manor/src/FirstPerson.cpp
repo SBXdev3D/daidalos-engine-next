@@ -249,7 +249,7 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
         const std::span<const glm::mat4> clip = animator->AnimatedModelPose();
         const glm::vec3 shoulder(placed->matrix * (clip.empty() ? pose : clip)[hands.shoulder][3]);
         const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held), ShownOf(reach),
-                                      reach.touch == Touch::Push);
+                                      reach.touch == Touch::Push ? reach.flat : glm::vec3(0.0f));
         animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight, kShoulderReaches);
         const glm::quat above = RotationOf(placed->matrix * pose[hands.arms]);
         animator->SetTurned({{.node = hands.hand,
@@ -289,10 +289,12 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
         ReachOn(hands.reach, player.reaching->place, TouchOf(*player.reaching));
     } else if (player.handAlong.has_value()) {
         // On the door she opens, by its knob or with her palm for one that her body opens, her hand goes with it.
-        if (!hands.reach.Active()) {
-            ReachOn(hands.reach, *player.handAlong, Touch::Push);
+        const bool palm = glm::dot(player.palmOff, player.palmOff) > 0.5f;
+        if (!hands.reach.Active() || (palm && hands.reach.touch != Touch::Push)) {
+            ReachOn(hands.reach, *player.handAlong, palm ? Touch::Push : Touch::Pinch);
         }
         hands.reach.place = *player.handAlong;
+        hands.reach.flat = palm ? player.palmOff : hands.reach.flat;
         StepReach(hands.reach, delta, true);
     } else {
         // It stays until the thing is done, and goes with the drawer it opens.

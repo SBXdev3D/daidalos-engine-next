@@ -87,7 +87,7 @@ constexpr float kHandLeads = 0.35f;
 // big one is at most.
 constexpr float kKnobFromEdge = 0.2f;
 constexpr float kKnobLow = 0.9f;
-constexpr float kKnobHigh = 1.15f;
+constexpr float kKnobHigh = 1.05f;
 constexpr float kKnobOut = 0.6f;
 constexpr float kKnobSize = 0.15f;
 constexpr float kFirstBang = 0.7f;
@@ -1321,6 +1321,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     std::vector<int> unlockedPairs;
     bool leans = false;
     carrier.handAlong.reset();
+    carrier.palmOff = glm::vec3(0.0f);
     world.Each<Door, ecs::LocalTransform>([&](ecs::Entity hung, Door& door, ecs::LocalTransform& transform) {
         const float distance = glm::distance(door.middle, eye);
         const bool byHand = door.radius < 0.0f;
@@ -1497,6 +1498,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
                                        (turned * leaf.shut * door.palm) + (side * kPalmOff);
                 if (glm::distance(palm, eye) < kPalmReach && glm::dot(eye - palm, side) > 0.0f) {
                     carrier.handAlong = palm;
+                    carrier.palmOff = side;
                 }
             }
             if (door.shakes > 0.0f) {

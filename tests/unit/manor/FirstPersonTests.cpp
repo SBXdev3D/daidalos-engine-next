@@ -780,3 +780,17 @@ TEST(HandReachTest, EveryDoorOfTheHouseHasAKnobForHerHand) {
     }
     EXPECT_GE(leaves, 12);
 }
+
+TEST(HandReachTest, APalmLiesAlongTheDoorItPushes) {
+    const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 shoulder(-0.2f, -0.25f, 0.05f);
+    const glm::vec3 place(-0.14f, -0.2f, -0.4f);
+    // Shut before her, and half open.
+    for (const glm::vec3 out : {glm::vec3(0.0f, 0.0f, 1.0f), glm::normalize(glm::vec3(1.0f, 0.0f, 1.0f))}) {
+        const manor::ArmReach arm = manor::ReachFor(place, {}, look, shoulder, 0.06f, 0.0f, out);
+        EXPECT_NEAR(glm::dot(arm.fingers, out), 0.0f, 1e-4f) << "no finger goes into the wood";
+        EXPECT_NEAR(glm::dot(arm.across, out), 0.0f, 1e-4f);
+        EXPECT_GT(arm.fingers.y, 0.95f) << "they point up";
+        EXPECT_GT(arm.across.x, 0.5f) << "a left hand's thumb is on its right";
+    }
+}

@@ -26,8 +26,8 @@ constexpr glm::vec3 kAcross{0.42f, 0.80f, 0.42f};
 // A hand that pinches: its thumb's side to her eyes, and what it adds to the forearm's way.
 constexpr glm::vec3 kShownAcross{-0.10f, 0.45f, 1.0f};
 constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
-// A palm that pushes: its fingers' way.
-const glm::vec3 kFlatFingers = glm::normalize(glm::vec3(0.12f, 0.90f, -0.42f));
+// How far the fingers of a palm that pushes lean to its right.
+constexpr float kFlatLeans = 0.13f;
 // She leans to what is further from her eyes than this, by this much at most.
 constexpr float kNear = 0.62f;
 constexpr float kLeans = 0.54f;
@@ -150,7 +150,7 @@ void StepReach(HandReach& reach, float seconds, bool held) {
 }
 
 ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look, const glm::vec3& shoulder,
-                  float hand, float shown, bool flat) {
+                  float hand, float shown, const glm::vec3& flat) {
     const glm::vec3 to = place - eyes;
     const float distance = glm::length(to);
     const glm::vec3 sight = distance > 1e-3f ? to / distance : look * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -165,12 +165,11 @@ ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat
     const glm::vec3 way = fingertips - shoulder;
     const glm::vec3 fingers = glm::normalize((glm::length(way) > 1e-3f ? glm::normalize(way) : sight) +
                                              glm::mix(sight * 0.6f, look * kShownWay, shown));
-    if (flat) {
-        const glm::vec3 up = look * kFlatFingers;
-        return {.wrist = fingertips - (up * hand),
-                .elbow = shoulder + (look * kElbow),
-                .fingers = up,
-                .across = look * glm::vec3(1.0f, 0.0f, 0.0f)};
+    if (glm::dot(flat, flat) > 0.5f) {
+        // Along what it lies on, whichever way that has turned.
+        const glm::vec3 right = glm::cross(daidalos::math::kUp, flat);
+        const glm::vec3 up = glm::normalize(daidalos::math::kUp + (right * kFlatLeans));
+        return {.wrist = fingertips - (up * hand), .elbow = shoulder + (look * kElbow), .fingers = up, .across = right};
     }
     return {.wrist = fingertips - (fingers * hand),
             .elbow = shoulder + (look * kElbow),
