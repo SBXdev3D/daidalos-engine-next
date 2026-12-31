@@ -143,7 +143,9 @@ public:
     /// A chain that two-bone IK bends, by its nodes' names: its index, or nothing for an unknown node.
     std::optional<std::size_t> AddTwoBoneIk(std::string_view root, std::string_view middle, std::string_view end);
     /// Where a chain's end reaches for, and the side its middle bends to, in the world; weight 0 leaves it be.
-    void SetIkTarget(std::size_t chain, const glm::vec3& target, const glm::vec3& pole, float weight);
+    /// Its root goes along to a target too far, by rootGoes at most.
+    void SetIkTarget(std::size_t chain, const glm::vec3& target, const glm::vec3& pole, float weight,
+                     float rootGoes = 0.0f);
     /// The chain a look-at turns, from the spine to the head, with each joint's share, and the head's forward in its
     /// own space. False for an unknown node.
     bool SetLookChain(std::span<const std::pair<std::string, float>> joints, const glm::vec3& forward, float maxAngle);
@@ -246,6 +248,7 @@ private:
         glm::vec3 target{0.0f};
         glm::vec3 pole{0.0f};
         float weight = 0.0f;
+        float rootGoes = 0.0f;
     };
 
     bool Start(Layer& layer, Track next, float fade, bool restart);

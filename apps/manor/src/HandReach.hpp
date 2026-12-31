@@ -28,6 +28,9 @@ inline constexpr float kHandReturns = 0.38f;
 enum class Touch : std::uint8_t { Pinch, Take, Press, Rummage };
 [[nodiscard]] Touch TouchOf(const game::Use& use);
 
+/// How far her shoulder goes along with an arm that reaches far.
+inline constexpr float kShoulderReaches = 0.34f;
+
 struct HandReach {
     glm::vec3 place{0.0f};
     /// Where it was as it left for there, when it was already out, and the seconds since.

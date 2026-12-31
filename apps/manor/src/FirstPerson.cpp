@@ -77,7 +77,6 @@ constexpr glm::vec3 kRifleHandsOffset{-0.005f, -0.005f, 0.02f};
 constexpr glm::vec3 kBoneAcrossPalm{-0.0411f, 0.0208f, 0.0414f};
 // Meters a bare arm comes up from, and that its shoulder goes ahead; how fast she leans, as a rate.
 constexpr float kArmRises = 0.35f;
-constexpr float kShoulderGoes = 0.12f;
 constexpr float kLeanRate = 9.0f;
 // Seconds the finger stays on the trigger after a shot from the hip.
 constexpr float kFingerStays = 1.2f;
@@ -240,9 +239,11 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
     const std::span<const glm::mat4> pose = animator->ModelPose();
     if (reach.Active() && placed != nullptr && !pose.empty()) {
         const glm::vec3 held = HeldAt(reach.touch);
-        const glm::vec3 shoulder(placed->matrix * pose[hands.shoulder][3]);
+        // Where the clip has it: its own reach moves it.
+        const std::span<const glm::mat4> clip = animator->AnimatedModelPose();
+        const glm::vec3 shoulder(placed->matrix * (clip.empty() ? pose : clip)[hands.shoulder][3]);
         const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held), ShownOf(reach));
-        animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight);
+        animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight, kShoulderReaches);
         const glm::quat above = RotationOf(placed->matrix * pose[hands.arms]);
         animator->SetTurned({{.node = hands.hand,
                               .against = hands.arms,
@@ -305,13 +306,12 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
                           eyes + (look * glm::vec3(0.45f, -0.5f, 0.4f)), 1.0f);
     }
     // From out of the view, not from the weapon that is not there: her shoulder where a shoulder is, coming up from
-    // below and going a little ahead of her with the arm.
+    // below.
     if (!bare->ModelPose().empty()) {
         const float weight = ReachWeight(shown.time);
-        const glm::vec3 shoulder(bare->ModelPose()[hands.bare.shoulder][3]);
-        const glm::vec3 ahead = glm::inverse(look) * (PlaceOf(hands.reach) - eyes);
-        const glm::vec3 wanted = kShoulder - (math::kUp * (kArmRises * (1.0f - weight))) +
-                                 (ahead * (kShoulderGoes * weight / std::max(glm::length(ahead), 1e-3f)));
+        const std::span<const glm::mat4> clip = bare->AnimatedModelPose();
+        const glm::vec3 shoulder((clip.empty() ? bare->ModelPose() : clip)[hands.bare.shoulder][3]);
+        const glm::vec3 wanted = kShoulder - (math::kUp * (kArmRises * (1.0f - weight)));
         placed->translation = wanted - (placed->rotation * shoulder);
     }
 }

@@ -74,10 +74,11 @@ void AddOnto(std::span<math::Transform> a, std::span<const math::Transform> b,
 
 /// Bends a chain of three nodes (a shoulder, an elbow, a hand; a hip, a knee, a foot) so that the last one reaches
 /// a target in model space, the middle one bending towards a pole, by changing the first two's local rotations.
-/// weight 0 changes nothing. A target out of reach stretches the chain straight towards it.
+/// weight 0 changes nothing. A target out of reach stretches the chain straight towards it, and has the first node go
+/// along by as much as rootGoes at most: a shoulder goes with an arm that reaches far.
 void SolveTwoBone(std::span<math::Transform> local, std::span<const std::int32_t> parents, std::uint32_t root,
-                  std::uint32_t middle, std::uint32_t end, const glm::vec3& target, const glm::vec3& pole,
-                  float weight);
+                  std::uint32_t middle, std::uint32_t end, const glm::vec3& target, const glm::vec3& pole, float weight,
+                  float rootGoes = 0.0f);
 
 /// A node of a look-at chain, and its share of the turn: a spine takes a little, the head the most.
 struct LookJoint {

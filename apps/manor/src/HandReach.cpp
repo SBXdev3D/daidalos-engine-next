@@ -17,15 +17,15 @@ namespace {
 // From the shoulder to the side the elbow hangs, in the space of the look.
 constexpr glm::vec3 kElbow{-0.30f, -0.60f, 0.05f};
 // The arm from the shoulder to the wrist, not quite straight.
-constexpr float kArm = 0.465f;
+constexpr float kArm = 0.465f + kShoulderReaches;
 // The thumb's side up and towards her, the palm to the right: she sees what her fingers do.
 constexpr glm::vec3 kAcross{0.42f, 0.80f, 0.42f};
 // A hand that pinches: its thumb's side to her eyes, and what it adds to the forearm's way.
 constexpr glm::vec3 kShownAcross{-0.10f, 0.45f, 1.0f};
 constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
 // She leans to what is further from her eyes than this, by this much at most.
-constexpr float kNear = 0.56f;
-constexpr float kLeans = 0.40f;
+constexpr float kNear = 0.74f;
+constexpr float kLeans = 0.46f;
 
 float Smooth(float x) {
     x = std::clamp(x, 0.0f, 1.0f);

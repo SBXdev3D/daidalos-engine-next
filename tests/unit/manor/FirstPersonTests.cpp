@@ -672,7 +672,7 @@ TEST(HandReachTest, TheFingersReachWhatIsNearAndAreSeenOnWhatIsFar) {
     const glm::vec3 far = eyes + glm::vec3(0.0f, -0.5f, -2.0f);
     const manor::ArmReach arm = manor::ReachFor(far, eyes, look, shoulder, 0.15f, 1.0f);
     const glm::vec3 fingertips = arm.wrist + (arm.fingers * 0.15f);
-    EXPECT_LT(glm::distance(arm.wrist, shoulder), 0.6f);
+    EXPECT_LT(glm::distance(arm.wrist, shoulder), 0.6f + manor::kShoulderReaches);
     EXPECT_NEAR(glm::dot(glm::normalize(fingertips - eyes), glm::normalize(far - eyes)), 1.0f, 1e-4f);
     EXPECT_LT(arm.elbow.y, arm.wrist.y);
     EXPECT_FLOAT_EQ(manor::LeanFor(0.5f), 0.0f);

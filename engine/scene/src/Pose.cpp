@@ -239,9 +239,12 @@ std::vector<float> MaskFrom(std::span<const std::int32_t> parents, std::span<con
     return mask;
 }
 
+// How much of its length a chain reaches with before its root goes along.
+constexpr float kReachesStraight = 0.97f;
+
 void SolveTwoBone(std::span<math::Transform> local, std::span<const std::int32_t> parents, std::uint32_t root,
-                  std::uint32_t middle, std::uint32_t end, const glm::vec3& target, const glm::vec3& pole,
-                  float weight) {
+                  std::uint32_t middle, std::uint32_t end, const glm::vec3& target, const glm::vec3& pole, float weight,
+                  float rootGoes) {
     weight = glm::clamp(weight, 0.0f, 1.0f);
     if (weight <= 0.0f) {
         return;
@@ -250,13 +253,26 @@ void SolveTwoBone(std::span<math::Transform> local, std::span<const std::int32_t
     const math::Transform middleBefore = local[middle];
     std::vector<glm::mat4> model(local.size());
     ModelSpace(local, parents, model);
-    const glm::vec3 a = PositionOf(model[root]);
-    const glm::vec3 b = PositionOf(model[middle]);
+    glm::vec3 a = PositionOf(model[root]);
+    glm::vec3 b = PositionOf(model[middle]);
     const glm::vec3 c = PositionOf(model[end]);
     const float lab = glm::distance(a, b);
     const float lcb = glm::distance(c, b);
     if (lab < kEpsilon || lcb < kEpsilon) {
         return;
+    }
+    if (rootGoes > 0.0f) {
+        // It goes before the arm is quite straight.
+        const float missing = glm::distance(target, a) - ((lab + lcb) * kReachesStraight);
+        if (missing > 0.0f) {
+            const glm::vec3 goes = glm::normalize(target - a) * std::min(missing, rootGoes);
+            const std::int32_t parent = parents[root];
+            const glm::mat4 above = parent == kNoParent ? glm::mat4(1.0f) : model[static_cast<std::size_t>(parent)];
+            local[root].translation += glm::vec3(glm::inverse(above) * glm::vec4(goes, 0.0f));
+            ModelSpace(local, parents, model);
+            a += goes;
+            b += goes;
+        }
     }
     // Where the middle joint goes: on the triangle of the two bones and the reach, on the pole's side of the line
     // to the target. Then the first bone turns onto it, and the second onto the target.
