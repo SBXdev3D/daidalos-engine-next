@@ -668,9 +668,9 @@ TEST(HandReachTest, TheFingersReachWhatIsNearAndAreSeenOnWhatIsFar) {
     const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
     const glm::vec3 shoulder = eyes + manor::kShoulder;
     const glm::vec3 near = eyes + glm::vec3(-0.1f, -0.3f, -0.45f);
-    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look, shoulder, 0.15f).wrist, near), 0.15f, 0.001f);
+    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look, shoulder, 0.15f, 1.0f).wrist, near), 0.15f, 0.001f);
     const glm::vec3 far = eyes + glm::vec3(0.0f, -0.5f, -2.0f);
-    const manor::ArmReach arm = manor::ReachFor(far, eyes, look, shoulder, 0.15f);
+    const manor::ArmReach arm = manor::ReachFor(far, eyes, look, shoulder, 0.15f, 1.0f);
     const glm::vec3 fingertips = arm.wrist + (arm.fingers * 0.15f);
     EXPECT_LT(glm::distance(arm.wrist, shoulder), 0.6f);
     EXPECT_NEAR(glm::dot(glm::normalize(fingertips - eyes), glm::normalize(far - eyes)), 1.0f, 1e-4f);
@@ -732,10 +732,13 @@ TEST(HandReachTest, TheFingersOpenCloseLetGoAndTake) {
     EXPECT_EQ(manor::FingersOf(reach), "reach_pinch");
     manor::ReachOn(reach, {0.0f, 1.0f, -0.3f}, manor::Touch::Rummage);
     EXPECT_EQ(manor::FingersOf(reach), "reach_let_go");
+    // The hand turns on the way, without a jump.
+    EXPECT_FLOAT_EQ(manor::ShownOf(reach), 1.0f);
     for (float time = 0.0f; time < 1.0f; time += kFrame) {
         manor::StepReach(reach, kFrame, true);
     }
     EXPECT_EQ(manor::FingersOf(reach), "reach_take");
+    EXPECT_FLOAT_EQ(manor::ShownOf(reach), 0.0f);
     EXPECT_EQ(manor::TouchOf({.kind = game::UseKind::SwitchOn}), manor::Touch::Press);
 }
 

@@ -241,7 +241,7 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
     if (reach.Active() && placed != nullptr && !pose.empty()) {
         const glm::vec3 held = HeldAt(reach.touch);
         const glm::vec3 shoulder(placed->matrix * pose[hands.shoulder][3]);
-        const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held));
+        const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held), ShownOf(reach));
         animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight);
         const glm::quat above = RotationOf(placed->matrix * pose[hands.arms]);
         animator->SetTurned({{.node = hands.hand,

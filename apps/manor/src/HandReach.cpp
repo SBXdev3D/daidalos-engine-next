@@ -20,6 +20,9 @@ constexpr glm::vec3 kElbow{-0.30f, -0.60f, 0.05f};
 constexpr float kArm = 0.465f;
 // The thumb's side up and towards her, the palm to the right: she sees what her fingers do.
 constexpr glm::vec3 kAcross{0.42f, 0.80f, 0.42f};
+// A hand that pinches: its thumb's side to her eyes, and what it adds to the forearm's way.
+constexpr glm::vec3 kShownAcross{-0.10f, 0.45f, 1.0f};
+constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
 // She leans to what is further from her eyes than this, by this much at most.
 constexpr float kNear = 0.72f;
 constexpr float kLeans = 0.24f;
@@ -27,6 +30,10 @@ constexpr float kLeans = 0.24f;
 float Smooth(float x) {
     x = std::clamp(x, 0.0f, 1.0f);
     return x * x * (3.0f - (2.0f * x));
+}
+
+float Shows(Touch touch) {
+    return touch == Touch::Pinch || touch == Touch::Take ? 1.0f : 0.0f;
 }
 
 } // namespace
@@ -69,6 +76,10 @@ glm::vec3 HeldAt(Touch touch) {
     return touch == Touch::Press ? glm::vec3(-0.0070f, 0.1567f, 0.0452f) : glm::vec3(0.0353f, 0.1032f, 0.0335f);
 }
 
+float ShownOf(const HandReach& reach) {
+    return glm::mix(reach.shownFrom, Shows(reach.touch), Smooth(reach.moving / kHandArrives));
+}
+
 float ReachWeight(float time) {
     if (time < 0.0f) {
         return 0.0f;
@@ -84,6 +95,7 @@ float ReachWeight(float time) {
 void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch) {
     const float weight = ReachWeight(reach.time);
     reach.from = weight > 0.0f ? PlaceOf(reach) : place;
+    reach.shownFrom = weight > 0.0f ? ShownOf(reach) : Shows(touch);
     reach.moving = 0.0f;
     reach.place = place;
     reach.touch = touch;
@@ -110,7 +122,7 @@ void StepReach(HandReach& reach, float seconds, bool held) {
 }
 
 ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look, const glm::vec3& shoulder,
-                  float hand) {
+                  float hand, float shown) {
     const glm::vec3 to = place - eyes;
     const float distance = glm::length(to);
     const glm::vec3 sight = distance > 1e-3f ? to / distance : look * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -120,13 +132,15 @@ ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat
     const float left = (along * along) - glm::dot(from, from) + ((kArm + hand) * (kArm + hand));
     const float most = left > 0.0f ? std::sqrt(left) - along : 0.0f;
     const glm::vec3 fingertips = eyes + (sight * std::min(distance, most));
-    // The hand goes on where the forearm goes, a little raised to where she looks.
+    // The hand goes on where the forearm goes, a little raised to where she looks; or across her sight, from the left
+    // and below, as far as a wrist bends.
     const glm::vec3 way = fingertips - shoulder;
-    const glm::vec3 fingers = glm::normalize((glm::length(way) > 1e-3f ? glm::normalize(way) : sight) + (sight * 0.6f));
+    const glm::vec3 fingers = glm::normalize((glm::length(way) > 1e-3f ? glm::normalize(way) : sight) +
+                                             glm::mix(sight * 0.6f, look * kShownWay, shown));
     return {.wrist = fingertips - (fingers * hand),
             .elbow = shoulder + (look * kElbow),
             .fingers = fingers,
-            .across = look * kAcross};
+            .across = look * glm::mix(kAcross, kShownAcross, shown)};
 }
 
 float LeanFor(float distance) {

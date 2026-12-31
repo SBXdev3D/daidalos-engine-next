@@ -33,6 +33,8 @@ struct HandReach {
     /// Where it was as it left for there, when it was already out, and the seconds since.
     glm::vec3 from{0.0f};
     float moving = kHandArrives;
+    /// How much the hand showed her its thumb's side when it went for this.
+    float shownFrom = 0.0f;
     Touch touch = Touch::Take;
     /// Seconds since it left, or below 0 while it does nothing.
     float time = -1.0f;
@@ -45,6 +47,10 @@ struct HandReach {
 /// Where in the space of the hand's bone a thing is held by them.
 [[nodiscard]] glm::vec3 HeldAt(Touch touch);
 
+/// How much the hand turns its thumb's side to her eyes, from 0 to 1: she sees what she pinches, and one that goes
+/// into a drawer or presses points ahead.
+[[nodiscard]] float ShownOf(const HandReach& reach);
+
 /// How much of the way the hand is there, from 0 to 1, at a time since it left: quick to go, slower to come back.
 [[nodiscard]] float ReachWeight(float time);
 /// Sends the hand to a thing: out, or on from where it is.
@@ -56,7 +62,7 @@ void StepReach(HandReach& reach, float seconds, bool held = false);
 
 /// Where the wrist goes, the side the elbow bends to and how the hand is turned, in the world. The fingers are on the
 /// thing, or, when it is further than the arm goes, before it on the line from the eyes, where they are seen on it.
-/// hand is how far from the wrist they hold it.
+/// hand is how far from the wrist they hold it, shown what ShownOf says.
 struct ArmReach {
     glm::vec3 wrist{0.0f};
     glm::vec3 elbow{0.0f};
@@ -65,7 +71,7 @@ struct ArmReach {
     glm::vec3 across{1.0f, 0.0f, 0.0f};
 };
 [[nodiscard]] ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look,
-                                const glm::vec3& shoulder, float hand);
+                                const glm::vec3& shoulder, float hand, float shown);
 
 /// From the eyes to the left shoulder, in the space of the look.
 inline constexpr glm::vec3 kShoulder{-0.17f, -0.23f, -0.02f};
