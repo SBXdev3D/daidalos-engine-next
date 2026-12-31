@@ -508,6 +508,52 @@ TEST(FirstPersonTest, TheHandsModelIsThePistolWithArms) {
     }
 }
 
+// The rifle with hands (ADR-0237): its parts, the same arms, and clips that last no longer than the game gives them.
+TEST(FirstPersonTest, TheRiflesHandsModelIsTheRifleWithArms) {
+    const std::filesystem::path folder =
+        std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared/Props/bolt_action_rifle_7_62";
+    const daidalos::core::Result<daidalos::resources::ModelData> rifle =
+        daidalos::resources::LoadModelFile(folder / "bolt_action_rifle_7_62.gltf");
+    const daidalos::core::Result<daidalos::resources::ModelData> hands =
+        daidalos::resources::LoadModelFile(folder / "bolt_action_rifle_7_62_hands.gltf");
+    ASSERT_TRUE(rifle.has_value());
+    ASSERT_TRUE(hands.has_value());
+
+    std::set<std::string> nodes;
+    for (const daidalos::resources::ModelNode& node : hands->nodes) {
+        nodes.insert(node.name);
+    }
+    for (const daidalos::resources::ModelNode& node : rifle->nodes) {
+        EXPECT_TRUE(nodes.contains(node.name)) << node.name;
+    }
+    for (const char* node : {"index_01_r", "hand_l", "magazine", "rounds"}) {
+        EXPECT_TRUE(nodes.contains(node)) << node;
+    }
+    EXPECT_EQ(hands->skins.size(), 1U);
+
+    std::set<std::string> clips;
+    for (const daidalos::resources::AnimationData& clip : hands->animations) {
+        clips.insert(clip.name);
+    }
+    for (const char* clip : {"fire", "reload", "reload_empty", "draw", "finger_trigger", "finger_pull"}) {
+        EXPECT_TRUE(clips.contains(clip)) << clip;
+    }
+    // The last round leaves the bolt closed on nothing: it is not held open, as the handgun's slide is.
+    EXPECT_FALSE(clips.contains("empty"));
+}
+
+TEST(FirstPersonTest, ARifleIsHeldInHandsWhereItsClipsAreMadeFor) {
+    manor::ViewState shortOne;
+    manor::ViewState longOne;
+    manor::ViewInput held = Standing();
+    held.hands = true;
+    const manor::ViewOutput handgun = Hold(shortOne, held, 1.0f);
+    held.longWeapon = true;
+    const manor::ViewOutput rifle = Hold(longOne, held, 1.0f);
+    EXPECT_LT(rifle.hold.offset.y, handgun.hold.offset.y - 0.01f);
+    EXPECT_TRUE(rifle.hold.reloads);
+}
+
 TEST(FirstPersonTest, AWallPushesTheWeaponBackAndUpAndOffTheEye) {
     manor::ViewState state;
     const manor::ViewOutput open = Hold(state, Standing(), 0.5f);

@@ -60,6 +60,9 @@ struct WeaponSpec {
     const char* reloadSound;
     /// The reload of an empty weapon, whose action is let go at its end (ADR-0192); none plays reloadSound.
     const char* reloadEmptySound;
+    /// Its action worked by hand after each shot (ADR-0237), as long as the "fire" clip that shows it; none is part of
+    /// the shot.
+    const char* boltSound;
     /// How loud a shot is heard, over the reference its sound is made at (ADR-0190).
     float fireVolume;
     int magazine;
@@ -92,18 +95,23 @@ struct WeaponSpec {
     /// Puffs of smoke a shot leaves at its muzzle: none for a handgun's smokeless rounds, whose barrel gives a
     /// wisp (the barrel's smoke) and no cloud.
     std::uint32_t puffs;
+    /// Seconds from a shot to its case leaving, where hands work the action (ADR-0237): the bolt drawn back throws it.
+    /// Without hands, and with an action that works itself, it leaves at the shot.
+    float ejects;
 };
 
 // The handgun is the project's own (ADR-0177, daidalos-engine-next-scripts/make_pistol.py): a compact 9 mm pistol
 // with a magazine of fifteen, whose slide, trigger and magazine move by its clips. The rifle is Poly Haven's
 // (fetch_showcase_props.py), at its real size: a bolt action, which replaced the legacy shotgun. It holds five
-// rounds, fires one at a time, slowly, and kills a zombie with one hit. The sounds are still the legacy handgun's and
-// shotgun's, but for the handgun's reloads, recorded on the times of its clips (ADR-0192).
+// rounds, fires one at a time, slowly, and kills a zombie with one hit. The shots are still the legacy handgun's and
+// shotgun's; the handgun's reloads (ADR-0192), the rifle's bolt and its reload (ADR-0237) are recorded, on the times of
+// their clips.
 constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
     {.model = "Shared/Weapons/pistol_9mm/pistol_9mm.gltf",
      .fireSound = "handgun_fire.wav",
      .reloadSound = "handgun_reload.wav",
      .reloadEmptySound = "handgun_reload_empty.wav",
+     .boltSound = nullptr,
      .fireVolume = 2.24f, // +7 dB
      .magazine = kHandgunMagazine,
      .maxReserve = 108,
@@ -122,11 +130,13 @@ constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
      .sight = glm::vec3(0.009f, 0.0546f, 0.0f),
      .eyeRelief = 0.44f,
      .port = glm::vec3(0.087f, 0.043f, 0.0135f),
-     .puffs = 0},
+     .puffs = 0,
+     .ejects = 0.0f},
     {.model = "Shared/Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62.gltf",
-     .fireSound = "shotgun_fire.wav",
-     .reloadSound = "shotgun_reload.wav",
-     .reloadEmptySound = nullptr,
+     .fireSound = "rifle_fire.wav",
+     .reloadSound = "rifle_reload.wav",
+     .reloadEmptySound = "rifle_reload_empty.wav",
+     .boltSound = "rifle_bolt.wav",
      .fireVolume = 2.8f, // +9 dB
      .magazine = 5,
      .maxReserve = 30,
@@ -145,7 +155,8 @@ constexpr std::array<WeaponSpec, kWeaponKinds> kWeapons{{
      .sight = glm::vec3(-0.205f, 0.118f, -0.007f),
      .eyeRelief = 0.22f,
      .port = glm::vec3(-0.2f, 0.06f, 0.02f),
-     .puffs = 6},
+     .puffs = 6,
+     .ejects = 0.64f},
 }};
 // How fast a kick settles: per second.
 constexpr float kKickSettle = 9.0f;
@@ -367,6 +378,9 @@ struct Arsenal {
     std::array<audio::ClipHandle, kWeaponKinds> fire;
     std::array<audio::ClipHandle, kWeaponKinds> reload;
     std::array<audio::ClipHandle, kWeaponKinds> reloadEmpty;
+    std::array<audio::ClipHandle, kWeaponKinds> bolt;
+    /// Seconds to a case that the bolt will throw (ADR-0237); below 0, none.
+    float caseIn = -1.0f;
     audio::ClipHandle change;
     /// The player's voice (ADR-0192): hurt, one of these in turn at random, never the same twice; killed. Her breath is
     /// her body's (ADR-0236).
@@ -1752,6 +1766,20 @@ Wounds WoundZombies(scene::Scene& scene, const WeaponSpec& spec, const glm::vec3
     return wounds;
 }
 
+/// The case of a round fired, out of the port of the weapon in hand.
+void ThrowCase(scene::Scene& scene, ecs::Entity playerEntity, const Player& player, const Arsenal* arsenal) {
+    ecs::World& world = scene.World();
+    const ParticleEffects* effects = world.TryGet<ParticleEffects>(playerEntity);
+    if (effects == nullptr) {
+        return;
+    }
+    const ecs::LocalTransform& eye = world.Get<ecs::LocalTransform>(playerEntity);
+    const WeaponSpec& spec = kWeapons[static_cast<std::size_t>(player.weapon)];
+    scene.SpawnParticles(effects->casings,
+                         eye.translation + eye.rotation * HeldPoint(world, arsenal, player.weapon, spec.port),
+                         eye.rotation * glm::normalize(kEjectDirection), 1);
+}
+
 void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsenal* arsenal) {
     ecs::World& world = scene.World();
     physics::PhysicsWorld& physics = scene.Physics();
@@ -1776,6 +1804,7 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
     std::minstd_rand& random = arsenal != nullptr ? arsenal->random : fallback;
     if (arsenal != nullptr) {
         scene.Sounds().Play(arsenal->fire[static_cast<std::size_t>(player.weapon)], {.volume = spec.fireVolume});
+        scene.Sounds().Play(arsenal->bolt[static_cast<std::size_t>(player.weapon)], {.volume = kReloadVolume});
         scene.MakeNoise({.position = player.feet, .reach = kGunshotNoise, .maker = playerEntity});
         const ecs::Entity model = arsenal->models[static_cast<std::size_t>(player.weapon)];
         // The last round leaves the action held open (ADR-0177), by the weapon's "empty" clip.
@@ -1812,9 +1841,12 @@ void Shoot(scene::Scene& scene, ecs::Entity playerEntity, Player& player, Arsena
         if (spec.puffs > 0) {
             scene.SpawnParticles(effects->gunSmoke, muzzle, math::kUp, spec.puffs);
         }
-        scene.SpawnParticles(effects->casings,
-                             eye.translation + eye.rotation * HeldPoint(world, arsenal, player.weapon, spec.port),
-                             eye.rotation * glm::normalize(kEjectDirection), 1);
+        if (arsenal != nullptr && spec.ejects > 0.0f &&
+            HasClip(world, arsenal->models[static_cast<std::size_t>(player.weapon)], "fire")) {
+            arsenal->caseIn = spec.ejects;
+        } else {
+            ThrowCase(scene, playerEntity, player, arsenal);
+        }
     }
     LandShot(scene, playerEntity, spec, eye.translation, aim, hits);
 
@@ -1891,7 +1923,9 @@ void StartReload(scene::Scene& scene, Player& player, Arsenal* arsenal) {
         const auto kind = static_cast<std::size_t>(player.weapon);
         const ecs::Entity model = arsenal->models[kind];
         // From an action held open, the clip that lets it go at the end (ADR-0177), and its sound (ADR-0192).
-        const bool open = std::exchange(arsenal->open[kind], false) && HasClip(scene.World(), model, "reload_empty");
+        // One whose bolt is worked by hand (ADR-0237) is empty behind a closed one.
+        const bool empty = std::exchange(arsenal->open[kind], false) || player.weapons[kind].magazine == 0;
+        const bool open = empty && HasClip(scene.World(), model, "reload_empty");
         scene.Sounds().Play(open && !arsenal->reloadEmpty[kind].IsNull() ? arsenal->reloadEmpty[kind]
                                                                          : arsenal->reload[kind],
                             {.volume = kReloadVolume});
@@ -2764,6 +2798,9 @@ void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
     for (std::size_t kind = 0; kind < kWeaponKinds; ++kind) {
         arsenal.fire[kind] = LoadSound(scene, kWeapons[kind].fireSound);
         arsenal.reload[kind] = LoadSound(scene, kWeapons[kind].reloadSound);
+        if (kWeapons[kind].boltSound != nullptr) {
+            arsenal.bolt[kind] = LoadSound(scene, kWeapons[kind].boltSound);
+        }
         if (kWeapons[kind].reloadEmptySound != nullptr) {
             arsenal.reloadEmpty[kind] = LoadSound(scene, kWeapons[kind].reloadEmptySound);
         }
@@ -3030,6 +3067,14 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     player.switching = std::min(player.switching + delta, kSwitchTime);
     player.hurtTime = std::max(player.hurtTime - delta, 0.0f);
     player.hurtMarker = std::max(player.hurtMarker - delta, 0.0f);
+    if (arsenal != nullptr && arsenal->caseIn >= 0.0f) {
+        arsenal->caseIn -= delta;
+        if (player.dead || player.weapon != WeaponKind::Rifle) {
+            arsenal->caseIn = -1.0f;
+        } else if (arsenal->caseIn < 0.0f) {
+            ThrowCase(scene, playerEntity, player, arsenal);
+        }
+    }
     Wind(player, delta);
     player.barrelHeat = std::max(player.barrelHeat - delta, 0.0f);
     player.sinceShot = std::min(player.sinceShot + delta, 10.0f);

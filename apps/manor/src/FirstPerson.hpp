@@ -80,6 +80,8 @@ struct ViewInput {
     int pushes = 0;
     /// The weapon in hand is held by hands that are seen (ADR-0178): they take it through a reload.
     bool hands = false;
+    /// And it is a long one, held where its own clips are made for (ADR-0237).
+    bool longWeapon = false;
     double gait = 0.0;
     /// Radians the view turned this frame, to the left and up.
     glm::vec2 turned{0.0f};
@@ -157,6 +159,8 @@ struct FirstPersonSetup {
     bool holdAim = false;
     /// The handgun with the hands that hold it (ADR-0178), a model under the asset root; empty for the handgun alone.
     std::string hands;
+    /// And the rifle (ADR-0237).
+    std::string rifleHands;
 };
 
 /// Gives the scene's player its first-person view (ADR-0177): the head's motion and the weapon's, the body's own

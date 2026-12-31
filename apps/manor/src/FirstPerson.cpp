@@ -17,9 +17,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Actions.hpp"
 #include "Combat.hpp"
@@ -66,8 +68,13 @@ constexpr float kStanceSpring = 2.3f;
 // With hands on the weapon (ADR-0178), it is held at the hip a little higher and nearer the middle of the view,
 // where more of them is seen. The hands' clips are made for this place (make_hands_clips_in_blender.py).
 constexpr glm::vec3 kHandsOffset{-0.012f, 0.02f, 0.0f};
+// And the rifle (ADR-0237), where its clips are made for.
+constexpr glm::vec3 kRifleHandsOffset{-0.005f, -0.005f, 0.02f};
 // Seconds the finger stays on the trigger after a shot from the hip.
 constexpr float kFingerStays = 1.2f;
+// On the rifle the hand leaves the trigger for the bolt, and is back so many seconds after the shot (its "fire" clip).
+constexpr float kFingerLeaves = 0.13f;
+constexpr float kFingerReturns = 1.22f;
 
 float Smooth(float amount) {
     amount = std::clamp(amount, 0.0f, 1.0f);
@@ -116,23 +123,33 @@ struct Eyes {
     float handoverLength = 0.0f;
 };
 
-/// The hands on the handgun (ADR-0178), as a component of the player's entity: the model that has them, and the
-/// layer that plays the finger that fires over what the rest of them do.
-struct Hands {
+/// The hands on a weapon (ADR-0178, ADR-0237): the model that has them, and the layer that plays the finger that fires
+/// over what the rest of them do.
+struct WeaponHands {
+    sandbox::WeaponKind kind = sandbox::WeaponKind::Handgun;
     ecs::Entity model;
     std::size_t finger = 0;
     bool onTrigger = false;
     float lastSwitching = 10.0f;
 };
 
+/// Those of the weapons that have some, as a component of the player's entity.
+struct Hands {
+    std::vector<WeaponHands> weapons;
+
+    [[nodiscard]] bool On(sandbox::WeaponKind kind) const {
+        return std::ranges::any_of(weapons, [kind](const WeaponHands& hands) { return hands.kind == kind; });
+    }
+};
+
 /// What the game does not ask of the hands itself: the left hand that comes to a weapon drawn, and the finger, on the
 /// trigger to fire and with the sights on the eye, along the frame the rest of the time.
-void MoveHands(ecs::World& world, const sandbox::Player& player, Hands& hands, bool shot, float aim) {
+void MoveHands(ecs::World& world, const sandbox::Player& player, WeaponHands& hands, bool shot, float aim) {
     animation::Animator* animator = world.TryGet<animation::Animator>(hands.model);
     if (animator == nullptr) {
         return;
     }
-    const bool inHand = player.weapon == sandbox::WeaponKind::Handgun && !player.dead && !player.holstered;
+    const bool inHand = player.weapon == hands.kind && !player.dead && !player.holstered;
     if (inHand && player.switching < hands.lastSwitching) {
         animator->Play("draw", {.loop = false, .fade = 0.0f, .restart = true});
     }
@@ -140,10 +157,13 @@ void MoveHands(ecs::World& world, const sandbox::Player& player, Hands& hands, b
     if (shot && inHand) {
         animator->Play("finger_pull", {.loop = false, .fade = 0.0f, .restart = true}, hands.finger);
     }
-    const bool wanted = inHand && !player.reloading && (aim > 0.4f || player.sinceShot < kFingerStays);
+    const bool works = hands.kind == sandbox::WeaponKind::Rifle && player.sinceShot > kFingerLeaves &&
+                       player.sinceShot < kFingerReturns;
+    const bool wanted = inHand && !player.reloading && !works && (aim > 0.4f || player.sinceShot < kFingerStays);
     if (wanted != hands.onTrigger) {
         hands.onTrigger = wanted;
-        animator->SetLayerWeight(hands.finger, wanted ? 1.0f : 0.0f, wanted ? (shot ? 0.0f : 0.1f) : 0.3f);
+        animator->SetLayerWeight(hands.finger, wanted ? 1.0f : 0.0f,
+                                 wanted ? (shot ? 0.0f : 0.1f) : (works ? 0.1f : 0.3f));
     }
 }
 
@@ -284,7 +304,10 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         told.pushes = player.grab->struggle.side;
     }
     Hands* hands = world.TryGet<Hands>(playerEntity);
-    told.hands = hands != nullptr && player.weapon == sandbox::WeaponKind::Handgun && !player.holstered;
+    told.hands = hands != nullptr && hands->On(player.weapon) && !player.holstered;
+    told.longWeapon = player.weapon == sandbox::WeaponKind::Rifle;
+    // Both hands are on a long weapon: the flashlight is clipped to her chest.
+    player.lightAtChest = told.hands && told.longWeapon;
     told.gait = glm::mix(player.previousGait, player.gait, static_cast<double>(scene.FixedAlpha()));
     told.turned = {std::remainder(player.yaw - eyes.lastYaw, glm::two_pi<float>()), player.pitch - eyes.lastPitch};
     told.health = std::clamp(static_cast<float>(player.health) / 80.0f, 0.0f, 1.0f);
@@ -317,7 +340,9 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     player.view = eyes.output.view;
     player.hold = eyes.output.hold;
     if (hands != nullptr) {
-        MoveHands(world, player, *hands, told.shot, eyes.output.hold.aim);
+        for (WeaponHands& weapon : hands->weapons) {
+            MoveHands(world, player, weapon, told.shot, eyes.output.hold.aim);
+        }
     }
     if (eyes.handoverLength > 0.0f) {
         AddHandover(eyes, player, player.view);
@@ -552,7 +577,7 @@ ViewOutput StepView(ViewState& state, const ViewInput& input, float delta) {
         // With hands on it (ADR-0178) the reload is theirs: their clip brings the weapon up to where the hand that
         // brings the magazine is seen to put it in, and neither the view nor the game moves it.
         out.hold.reloads = true;
-        out.hold.offset += kHandsOffset * (1.0f - aim);
+        out.hold.offset += (input.longWeapon ? kRifleHandsOffset : kHandsOffset) * (1.0f - aim);
     } else {
         out.hold.offset += glm::vec3(-0.035f, 0.1f, 0.02f) * reload;
         out.hold.turn += glm::vec3(glm::radians(34.0f), glm::radians(8.0f), glm::radians(-14.0f)) * reload;
@@ -622,17 +647,23 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
     eyes.lastPitch = player.pitch;
     eyes.lastHurtTime = player.hurtTime;
     world.Add<Eyes>(playerEntity, eyes);
-    if (!setup.hands.empty()) {
-        // The handgun, held by hands. Without the model the handgun stays as it was, alone.
-        const ecs::Entity model = sandbox::HoldWeaponAs(scene, playerEntity, sandbox::WeaponKind::Handgun, setup.hands);
-        if (animation::Animator* animator = world.TryGet<animation::Animator>(model)) {
-            Hands hands;
-            hands.model = model;
-            hands.finger = animator->AddLayer({.roots = {"index_01_r"}});
-            animator->Play("finger_trigger", {.fade = 0.0f}, hands.finger);
-            animator->SetLayerWeight(hands.finger, 0.0f, 0.0f);
-            world.Add<Hands>(playerEntity, hands);
+    // The weapons held by hands. Without its model a weapon stays as it was, alone.
+    Hands hands;
+    for (const auto& [kind, path] : {std::pair(sandbox::WeaponKind::Handgun, std::cref(setup.hands)),
+                                     std::pair(sandbox::WeaponKind::Rifle, std::cref(setup.rifleHands))}) {
+        if (path.get().empty()) {
+            continue;
         }
+        const ecs::Entity model = sandbox::HoldWeaponAs(scene, playerEntity, kind, path);
+        if (animation::Animator* animator = world.TryGet<animation::Animator>(model)) {
+            WeaponHands weapon{.kind = kind, .model = model, .finger = animator->AddLayer({.roots = {"index_01_r"}})};
+            animator->Play("finger_trigger", {.fade = 0.0f}, weapon.finger);
+            animator->SetLayerWeight(weapon.finger, 0.0f, 0.0f);
+            hands.weapons.push_back(weapon);
+        }
+    }
+    if (!hands.weapons.empty()) {
+        world.Add<Hands>(playerEntity, std::move(hands));
     }
 
     // After the game's own: its movement on the fixed steps, its look and its weapons on the frames.

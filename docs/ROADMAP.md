@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26; hair (41.5 to 41.7) on 2026-12-27. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), B1 (ADR-0236), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), D18 in part (ADR-0229), D19 (ADR-0235), D20 (ADR-0230), and D21 with D22 (ADR-0231). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), B1 (ADR-0236), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220), B6 (ADR-0237), D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), D18 in part (ADR-0229), D19 (ADR-0235), D20 (ADR-0230), and D21 with D22 (ADR-0231). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -72,7 +72,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | **B3. 31.10 + 35.1** Her body, in mirrors and shadows, then her legs | 1,500 | 33.2 (F1) |
 | ~~**B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, anchors to get on and off~~ Done (ADR-0220), by IK alone: the CC0 libraries have no ladder | 900 | — |
 | **B5. 38.2** Her climb: on with the action button (answer 18), off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes; the first ladder is the manor library's (answer 19) | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
-| **B6. 31.12** Hands on the rifle, as the handgun's (ADR-0178): the hold solved from its shape, the bolt worked by hand after each shot, the stripper-clip reload (answer 21), the light clipped to her chest (answer 20) | 400, the Blender scripts | — |
+| ~~**B6. 31.12** Hands on the rifle, as the handgun's: the hold solved from its shape, the bolt worked by hand after each shot, its magazine changed, the light clipped to her chest~~ Done (ADR-0237); to be judged by playing | 400, the scripts | — |
 
 ### C. The house's progression
 
@@ -253,7 +253,7 @@ From 44 steps in the proposals to 41: five merges, three steps added (the doors,
 | | Question | Answer | What it changes |
 |---|---|---|---|
 | 20 | The rifle's light? | Clipped to her chest | Both hands stay on the rifle; its light moves with her body (B6) |
-| 21 | The rifle's reload? | A stripper clip | Five rounds in 3 s, as the game reloads now; no reload by single rounds (B6) |
+| 21 | The rifle's reload? | Its box magazine is changed (a stripper clip was the first answer) | In 3 s, as the game reloads now; no reload by single rounds (B6) |
 | 22 | Blood on the walls? | It stays | The stain is saved with the house's act, dry (E6) |
 | 23 | Walking: a chair knocked over by the dead? | Silent | Seen, not heard; no noise for her or the dead (D12) |
 | 24 | Which dead walk the new way first? | The manor's | On her rig, with root-motion clips; the factory's hazmat zombie keeps today's walk (D10) |
