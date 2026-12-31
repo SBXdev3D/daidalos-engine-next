@@ -77165,7 +77165,13 @@
           2.7
         ]
       },
-      "cell": {}
+      "cell": {},
+      "game": {
+        "kind": "map_room",
+        "room": "hidden_room",
+        "floors": "0",
+        "secret": "true"
+      }
     },
     {
       "id": 2908,
@@ -77529,7 +77535,8 @@
       "model": "../Items/first_aid.gltf",
       "game": {
         "kind": "health",
-        "glint": "0.03"
+        "glint": "0.03",
+        "difficulty": "normal"
       }
     },
     {

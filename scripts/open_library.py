@@ -364,6 +364,7 @@ def entities(level):
         scale=[round(float(v), 4) for v in TOP - LOW + (0, 0.2, 0)],
         cell={},
     )
+    items[-1]["game"] = {"kind": "map_room", "room": "hidden_room", "floors": "0", "secret": "true"}
     put("Cell door Library - Hidden room", "Cells", (DOOR, 1.12, -25.0), scale=[0.966, 2.24, 1.0], cell={})
 
     put(
@@ -425,7 +426,7 @@ def entities(level):
             "../Items/first_aid.gltf",
             (10.3, 0.42, -27.5),
             20.0,
-            {"kind": "health", "glint": "0.03"},
+            {"kind": "health", "glint": "0.03", "difficulty": "normal"},
         ),
         (
             "Rifle ammo Hidden room",

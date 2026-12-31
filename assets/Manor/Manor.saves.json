@@ -36,6 +36,10 @@
     },
     {
       "comment": "Things in the way (ADR-0225): 22 chairs and stools are loose, so a save keeps where they are. An older save knows nothing of them, and they stand where the level has them."
+    },
+    {
+      "comment": "A room behind the library's bookcase (ADR-0239): what lies in it is new, and the bookcase stands before its door.",
+      "added": ["Health Hidden room#0", "Rifle ammo Hidden room#0"]
     }
   ]
 }

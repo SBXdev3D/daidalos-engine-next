@@ -139,6 +139,7 @@
   "inventory.map": "Map",
   "message.took.map": "A map of the floor",
   "options.control.map": "Map",
+  "room.hidden_room": "Hidden room",
   "room.front_court": "Front court",
   "room.entrance_hall": "Entrance hall",
   "room.dining_room": "Dining room",
