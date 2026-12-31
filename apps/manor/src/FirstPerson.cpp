@@ -291,7 +291,9 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
     // Both hands are busy with a reload: the thing is used, and no hand is seen to.
     const HandReach shown = player.reloading ? HandReach{} : hands.reach;
     for (WeaponHands& weapon : hands.weapons) {
-        PoseReach(world, weapon, shown, eyes, look);
+        // The other weapon's hands wait out of sight, and stay there.
+        const bool inHand = weapon.kind == player.weapon && !player.holstered;
+        PoseReach(world, weapon, inHand ? shown : HandReach{}, eyes, look);
     }
     animation::Animator* bare = world.TryGet<animation::Animator>(hands.bare.model);
     auto* placed = world.TryGet<ecs::LocalTransform>(hands.bare.model);
