@@ -6,6 +6,7 @@
 
 #include <daidalos/audio/Audio.hpp>
 #include <daidalos/core/Result.hpp>
+#include <daidalos/ecs/Transform.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/navigation/NavMesh.hpp>
 #include <daidalos/physics/PhysicsWorld.hpp>
@@ -195,7 +196,17 @@ struct Door {
     /// now, at a walk: it goes slowly.
     bool unlatched = false;
     bool pushed = false;
+    /// Its knob on the side of its own +Z, in the space of its leaf; it has the same on the other. And the seconds a
+    /// hand stays on it once it has moved it.
+    std::optional<glm::vec3> knob;
+    float led = 0.0f;
 };
+
+/// Where a door's knob is now, on the side of a place, or nothing for one without.
+[[nodiscard]] std::optional<glm::vec3> KnobOf(const Door& door, const daidalos::ecs::LocalTransform& hung,
+                                              const glm::vec3& from);
+/// The knob of a leaf from its corners: what stands out most by its free edge, at a hand's height.
+[[nodiscard]] std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners);
 
 /// Whether who stands there and goes that way, in meters a second, has a shut leaf on hinges against them.
 [[nodiscard]] bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes);

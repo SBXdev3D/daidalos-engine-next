@@ -78,6 +78,15 @@ constexpr float kPalmAlong = 0.62f;
 constexpr float kPalmHeight = 1.22f;
 constexpr float kPalmOff = 0.035f;
 constexpr float kPalmReach = 0.95f;
+// How long a hand stays on the knob of a door it has moved.
+constexpr float kHandLeads = 0.35f;
+// Where a leaf's knob is looked for: from its free edge, over the floor, how far out of it of the most that is, and how
+// big one is at most.
+constexpr float kKnobFromEdge = 0.2f;
+constexpr float kKnobLow = 0.8f;
+constexpr float kKnobHigh = 1.15f;
+constexpr float kKnobOut = 0.6f;
+constexpr float kKnobSize = 0.15f;
 constexpr float kFirstBang = 0.7f;
 constexpr float kLastBang = 1.8f;
 // How far to the side of a doorway's middle a way may cross it, more than its half width, and how far under or over.
@@ -880,6 +889,13 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
                     use.handle = true;
                 }
             }
+            if (const Door* door = world.TryGet<Door>(use.entity)) {
+                if (const auto knob = KnobOf(*door, world.Get<ecs::LocalTransform>(use.entity),
+                                             world.Get<ecs::LocalTransform>(entity).translation)) {
+                    use.place = *knob;
+                    use.handle = true;
+                }
+            }
             carrier.reaching = std::move(use);
             carrier.touchesIn = carrier.handReaches;
             return;
@@ -1039,6 +1055,43 @@ void OpenLock(Door& door, std::string_view lock) {
 
 bool InDoorsWay(const Door& door, const glm::vec3& feet) {
     return InLeafsWay(LeafNow(door), feet, kBodyRadius);
+}
+
+std::optional<glm::vec3> KnobOf(const Door& door, const ecs::LocalTransform& hung, const glm::vec3& from) {
+    if (!door.knob.has_value()) {
+        return std::nullopt;
+    }
+    glm::vec3 knob = *door.knob;
+    if ((glm::inverse(hung.rotation) * (from - hung.translation)).z < 0.0f) {
+        knob.z = -knob.z;
+    }
+    return hung.translation + (hung.rotation * (knob * hung.scale));
+}
+
+std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners) {
+    float edge = 0.0f;
+    for (const glm::vec3& corner : corners) {
+        edge = std::max(edge, corner.x);
+    }
+    const auto near = [edge](const glm::vec3& corner) {
+        return corner.x > edge - kKnobFromEdge && corner.y > kKnobLow && corner.y < kKnobHigh;
+    };
+    float out = 0.0f;
+    for (const glm::vec3& corner : corners) {
+        out = near(corner) ? std::max(out, corner.z) : out;
+    }
+    glm::vec3 low(std::numeric_limits<float>::max());
+    glm::vec3 high(std::numeric_limits<float>::lowest());
+    for (const glm::vec3& corner : corners) {
+        if (near(corner) && corner.z > out * kKnobOut) {
+            low = glm::min(low, corner);
+            high = glm::max(high, corner);
+        }
+    }
+    if (out <= 0.0f || std::max(high.x - low.x, high.y - low.y) > kKnobSize) {
+        return std::nullopt;
+    }
+    return (low + high) * 0.5f;
 }
 
 bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes) {
@@ -1264,7 +1317,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     // A pair's key unlocks both its leaves.
     std::vector<int> unlockedPairs;
     bool leans = false;
-    carrier.palmOn.reset();
+    carrier.handAlong.reset();
     world.Each<Door, ecs::LocalTransform>([&](ecs::Entity hung, Door& door, ecs::LocalTransform& transform) {
         const float distance = glm::distance(door.middle, eye);
         const bool byHand = door.radius < 0.0f;
@@ -1421,6 +1474,13 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             }
             door.rise = rise;
             transform.rotation = SwungRotation(door.closedRotation, door.swingSign * door.swing, door.rise / kDoorRise);
+            if (used && carrier.handReaches > 0.0f && !door.locked) {
+                door.led = kHandLeads;
+            }
+            if (door.led > 0.0f) {
+                door.led = std::max(door.led - delta, 0.0f);
+                carrier.handAlong = KnobOf(door, transform, eye);
+            }
             if (door.pushed) {
                 // On the side of the leaf that who pushes it is on.
                 const OpenLeaf leaf = LeafNow(door);
@@ -1429,7 +1489,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
                 const glm::vec3 palm = glm::vec3(leaf.hinge.x, door.middle.y + kPalmHeight, leaf.hinge.z) +
                                        (turned * leaf.shut * (leaf.length * kPalmAlong)) + (side * kPalmOff);
                 if (glm::distance(palm, eye) < kPalmReach && glm::dot(eye - palm, side) > 0.0f) {
-                    carrier.palmOn = palm;
+                    carrier.handAlong = palm;
                 }
             }
             if (door.shakes > 0.0f) {
@@ -1906,6 +1966,7 @@ core::Result<void> InteractableBuilder::AddDoor(ecs::Entity entity, const scene:
     door.swing = swing;
     door.radius = Number(tags, "radius", 1.0f) < 0.0f ? -1.0f : kDoorRadius;
     door.closable = tags.Value("closable") != "false";
+    door.unlatched = tags.Value("latched") == "false";
     door.locked = std::ranges::find(m_lockedDoors, door.id) != m_lockedDoors.end();
     door.cardReader = door.locked;
     // A door with a key is locked until the player has it, and one that slides goes into the wall on its
@@ -1983,6 +2044,9 @@ core::Result<void> InteractableBuilder::AddDoor(ecs::Entity entity, const scene:
                 for (const std::uint32_t vertex : model.parts[index].indices) {
                     indices.push_back(first + vertex);
                 }
+            }
+            if (swing > 0.0f) {
+                world.Get<Door>(entity).knob = FindKnob(positions);
             }
             const glm::mat4& doorPlacement = world.Get<ecs::WorldTransform>(entity).matrix;
             world.Add<DoorAcoustics>(

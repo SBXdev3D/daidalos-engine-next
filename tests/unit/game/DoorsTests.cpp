@@ -215,3 +215,20 @@ TEST(DoorsTest, ADoorOpenedOnceDoesNotLatchAndASaveKeepsIt) {
     game::LoadDoor(built, "door.Hall#0", old);
     EXPECT_TRUE(built.unlatched);
 }
+
+TEST(DoorsTest, TheKnobOfALeafIsWhatStandsOutByItsFreeEdge) {
+    // A plank with its knob by the far edge, and a stud that stands out as much in its middle.
+    const std::vector<glm::vec3> corners{{0.0f, 0.0f, -0.02f},  {1.1f, 2.2f, 0.02f},   {0.5f, 1.0f, 0.09f},
+                                         {1.01f, 0.98f, 0.08f}, {1.07f, 1.04f, 0.08f}, {1.04f, 0.9f, 0.026f}};
+    const std::optional<glm::vec3> knob = game::FindKnob(corners);
+    ASSERT_TRUE(knob.has_value());
+    EXPECT_NEAR(glm::distance(*knob, glm::vec3(1.04f, 1.01f, 0.08f)), 0.0f, 1e-4f);
+    EXPECT_FALSE(game::FindKnob(std::span(corners).first(1)).has_value());
+    // It has one on each side, and goes with the leaf.
+    const Door door{.knob = knob};
+    ecs::LocalTransform hung{.translation = {2.0f, 0.0f, 0.0f}};
+    EXPECT_GT(game::KnobOf(door, hung, {2.5f, 1.6f, 1.0f})->z, 0.0f);
+    EXPECT_LT(game::KnobOf(door, hung, {2.5f, 1.6f, -1.0f})->z, 0.0f);
+    hung.rotation = glm::angleAxis(glm::half_pi<float>(), glm::vec3(0.0f, 1.0f, 0.0f));
+    EXPECT_NEAR(game::KnobOf(door, hung, {3.0f, 1.6f, 0.0f})->z, -1.04f, 1e-3f);
+}

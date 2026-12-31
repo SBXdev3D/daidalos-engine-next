@@ -60,6 +60,8 @@ Touch TouchOf(const game::Use& use) {
     switch (use.kind) {
     case game::UseKind::Search:
         return use.handle ? Touch::Pinch : Touch::Rummage;
+    case game::UseKind::Open:
+    case game::UseKind::Close:
     case game::UseKind::Turn:
     case game::UseKind::PutFuse:
         return Touch::Pinch;

@@ -99,13 +99,14 @@ struct Carrier {
     std::optional<glm::vec3> handOn;
     float opensIn = 0.0f;
     /// Doors that do not latch open to a body that walks into them (ADR-0239), in a game that has it so. The way they
-    /// try to go, in meters a second, and whether at a run; for how long they have leant on a door; where their palm is
-    /// on one that opens; and that they ran into one on the last step, until someone reads it.
+    /// try to go, in meters a second, and whether at a run; for how long they have leant on a door; where the hand is
+    /// on one that moves, a palm that pushes it or the fingers that have just turned its knob; and that they ran into
+    /// one on the last step, until someone reads it.
     bool pushesDoors = false;
     glm::vec3 goes{0.0f};
     bool runs = false;
     float leans = 0.0f;
-    std::optional<glm::vec3> palmOn;
+    std::optional<glm::vec3> handAlong;
     bool struckDoor = false;
     /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;

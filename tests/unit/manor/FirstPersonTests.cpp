@@ -756,3 +756,27 @@ TEST(HandReachTest, BothWeaponsHandsHaveTheFingersClips) {
         }
     }
 }
+
+TEST(HandReachTest, EveryDoorOfTheHouseHasAKnobForHerHand) {
+    const std::filesystem::path doors = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor/Kit/Doors";
+    int leaves = 0;
+    for (const auto& file : std::filesystem::directory_iterator(doors)) {
+        const std::string name = file.path().filename().string();
+        if (!name.starts_with("leaf_") || file.path().extension() != ".gltf") {
+            continue;
+        }
+        const auto data = daidalos::resources::LoadModelFile(file.path());
+        ASSERT_TRUE(data.has_value()) << name;
+        std::vector<glm::vec3> corners;
+        for (const auto& primitive : data->primitives) {
+            for (const auto& vertex : primitive.mesh.vertices) {
+                corners.push_back(vertex.position);
+            }
+        }
+        const std::optional<glm::vec3> knob = game::FindKnob(corners);
+        ASSERT_TRUE(knob.has_value()) << name;
+        EXPECT_NEAR(knob->y, 1.0f, 0.06f) << name;
+        ++leaves;
+    }
+    EXPECT_GE(leaves, 12);
+}

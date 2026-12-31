@@ -282,12 +282,12 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
         hands.reach.time = -1.0f;
     } else if (touchesIn > hands.lastTouchesIn) {
         ReachOn(hands.reach, player.reaching->place, TouchOf(*player.reaching));
-    } else if (player.palmOn.has_value() && (!hands.reach.Active() || hands.reach.touch == Touch::Push)) {
-        // A door that her body opens: her palm is on it, and goes with it.
+    } else if (player.handAlong.has_value()) {
+        // On the door she opens, by its knob or with her palm for one that her body opens, her hand goes with it.
         if (!hands.reach.Active()) {
-            ReachOn(hands.reach, *player.palmOn, Touch::Push);
+            ReachOn(hands.reach, *player.handAlong, Touch::Push);
         }
-        hands.reach.place = *player.palmOn;
+        hands.reach.place = *player.handAlong;
         StepReach(hands.reach, delta, true);
     } else {
         // It stays until the thing is done, and goes with the drawer it opens.
