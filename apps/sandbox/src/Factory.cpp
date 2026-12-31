@@ -99,6 +99,11 @@ constexpr float kFlashlightOuterAngle = glm::radians(30.0f);
 // straight behind what casts them, out of sight. It aims at what the player looks at, a few meters ahead. It was
 // 30 cm to the left, which the owner found too far (ADR-0187).
 constexpr glm::vec3 kFlashlightHand{-0.12f, -0.15f, 0.0f};
+// Clipped to her chest (ADR-0237): on the strap of her left shoulder, where it sways and lags this much of what it
+// does in a hand, and nothing trembles. Seconds it takes to get there.
+constexpr glm::vec3 kFlashlightChest{-0.07f, -0.27f, -0.08f};
+constexpr float kChestSway = 0.3f;
+constexpr float kChestSeconds = 0.35f;
 constexpr float kFlashlightAimDistance = 8.0f;
 // The lens of the flashlight lying in a level (ADR-0189), the vintage one both games have: it lies along its +Z, its
 // glass 15 cm out and 11 cm up.
@@ -2138,8 +2143,14 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 // Afraid, her hand trembles (ADR-0236); the view does not.
                 const HerBody* her = world.TryGet<HerBody>(player());
                 const glm::vec2 tremble = her != nullptr ? her->tremble : glm::vec2(0.0f);
-                const glm::vec2 aim = (FlashlightAim(state->torch) + tremble) * scene.ShakeScale();
-                const glm::vec3 straight = glm::normalize(math::kForward * kFlashlightAimDistance - kFlashlightHand);
+                const float way = seconds / kChestSeconds;
+                state->lightChest = std::clamp(state->lightChest + (state->lightAtChest ? way : -way), 0.0f, 1.0f);
+                const float chest = glm::smoothstep(0.0f, 1.0f, state->lightChest);
+                const glm::vec2 aim =
+                    glm::mix(FlashlightAim(state->torch) + tremble, FlashlightAim(state->torch) * kChestSway, chest) *
+                    scene.ShakeScale();
+                hand->translation = glm::mix(kFlashlightHand, kFlashlightChest, chest);
+                const glm::vec3 straight = glm::normalize(math::kForward * kFlashlightAimDistance - hand->translation);
                 hand->rotation = glm::normalize(glm::angleAxis(aim.x, math::kUp) * glm::angleAxis(aim.y, math::kRight) *
                                                 glm::quatLookAtRH(straight, math::kUp));
             }

@@ -305,6 +305,10 @@ struct Player : game::Carrier {
     } kick;
     /// Where the heartbeat the gamepad gives under tension is in its beat, from 0 to 1.
     float heartbeat = 0.0f;
+    /// The flashlight is clipped to her chest (ADR-0237), both hands on a long weapon, and how far it is on its way
+    /// there from the hand, from 0 to 1.
+    bool lightAtChest = false;
+    float lightChest = 0.0f;
     /// How afraid she is, from 0 to 1 (ADR-0194): the dead about, the dark, her wounds, what startled her. Kept in a
     /// game whose house has a mind.
     float fear = 0.0f;

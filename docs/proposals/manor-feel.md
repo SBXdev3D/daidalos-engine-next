@@ -294,7 +294,7 @@ A content pass, wing by wing.
 **The owner's answers (2026-12-22):**
 
 1. **The rifle's light:** clipped to her chest.
-2. **The rifle's reload:** a stripper clip, in 3 s, as the game reloads now.
+2. **The rifle's reload:** a stripper clip, in 3 s, as the game reloads now. Corrected by the owner in B6: the rifle has a box magazine, which is changed (ADR-0237).
 3. **Blood on the walls:** it stays, saved.
 
 ## Order and reviews

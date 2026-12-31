@@ -1,6 +1,6 @@
 # Recorded sounds
 
-Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191; the creaks of ADR-0213 and the lifts' of ADR-0219 and her body's of ADR-0236 by hand, the same way), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
+Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191; the creaks of ADR-0213 and the lifts' of ADR-0219 and her body's of ADR-0236 and the rifle's of ADR-0237 by hand, the same way), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
 
 | Sounds | Recording | Author |
 |---|---|---|
@@ -27,6 +27,8 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Lifts/motor.wav`, `Lifts/stop.wav` | [Industrial Hydraulic Elevator Door Open / Close](https://freesound.org/s/845142/) | DanJFilms |
 | `Lifts/button.wav` | [Industrial Switch With Spring](https://freesound.org/s/556635/) | cookies+policy |
 | `handgun_reload.wav`, `handgun_reload_empty.wav` | [Browning Hi-Power handgun being reloaded while empty. Full sequence](https://freesound.org/s/674569/) | serøutōnin//deprivəd |
+| `rifle_bolt.wav`, `rifle_reload_empty.wav` (its bolt) | [Mosin Nagant Bolt (fast).wav](https://freesound.org/s/267895/) | rammbostein |
+| `rifle_reload.wav`, `rifle_reload_empty.wav` (its magazine) | [AR15 M4 Gun Hardware Magazine Movement Sounds](https://freesound.org/s/393732/) | jackthemurray |
 | `Surfaces/impact_concrete_1.wav`, `Surfaces/impact_concrete_2.wav`, `Surfaces/impact_concrete_3.wav`, `Physics/hit_concrete_heavy_2.wav`, `Physics/hit_concrete_heavy_3.wav` | [Rock Smash](https://freesound.org/s/512243/) | NeoSpica |
 | `Surfaces/impact_metal_1.wav`, `Surfaces/impact_metal_2.wav`, `Surfaces/impact_metal_3.wav` | [Foley bullet hit metal 02.wav](https://freesound.org/s/182263/) | martian |
 | `Surfaces/impact_tile_1.wav`, `Surfaces/impact_tile_2.wav`, `Surfaces/impact_tile_3.wav` | [Foley_Impact_Smash_Tiles_Stereo.wav](https://freesound.org/s/554367/) | Nox_Sound |
