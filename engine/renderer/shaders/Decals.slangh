@@ -54,11 +54,11 @@ static const float kWetBrighter = 1.25;
 static const uint kDebugDecals = 1;
 
 // Changes a surface by the decals of its draw's mask. footprint is the meters a pixel covers there, from which
-// the image's level is chosen; lod0 reads full detail instead, as ray hits do.
-void ApplyDecals(FrameData frame, uint2 mask, float3 position, float footprint, inout float3 baseColor,
+// the image's level is chosen; lod0 reads full detail instead, as ray hits do. Returns how much of it they cover.
+float ApplyDecals(FrameData frame, uint2 mask, float3 position, float footprint, inout float3 baseColor,
                  inout float metallic, inout float roughness, inout float3 normal) {
     if (frame.decalCount == 0 || all(mask == 0)) {
-        return;
+        return 0.0;
     }
     uint2 remaining = mask & MaterialCell(frame, position).xy;
     float covered = 0.0;
@@ -109,6 +109,7 @@ void ApplyDecals(FrameData frame, uint2 mask, float3 position, float footprint, 
     if ((frame.debugFlags & kDebugDecals) != 0) {
         baseColor = lerp(baseColor, float3(1.0, 0.0, 1.0), covered);
     }
+    return covered;
 }
 
 #endif

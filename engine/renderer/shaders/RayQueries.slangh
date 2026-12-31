@@ -436,8 +436,8 @@ Surface ShadeHit(Hit hit, float3 rayDirection, FrameData frame, uint instanceBuf
     float metallic = saturate(material.metallicFactor * metallicRoughness.b);
     surface.roughness = clamp(material.roughnessFactor * metallicRoughness.g, 0.045, 1.0);
     // Decals show in reflections and bounced light as on screen (ADR-0060), at a detail the hit's distance allows.
-    ApplyDecals(frame, instance.decalMask, surface.position, hit.distance * 0.002, baseColor.rgb, metallic,
-                surface.roughness, surface.normal);
+    const float covered = ApplyDecals(frame, instance.decalMask, surface.position, hit.distance * 0.002, baseColor.rgb,
+                                      metallic, surface.roughness, surface.normal);
     surface.layers.coat = material.clearcoat;
     surface.layers.coatRoughness = material.clearcoatRoughness;
     surface.layers.sheen = material.sheenColor;
@@ -447,8 +447,8 @@ Surface ShadeHit(Hit hit, float3 rayDirection, FrameData frame, uint instanceBuf
     surface.layers.strand = float3(0.0, 0.0, 0.0);
     // Age (ADR-0172): a hit takes the stains and the dust, without the fine mottle and runs.
     if (material.age > 0.0) {
-        ApplyAge(AgePlace(instance.world, surface.position), surface.faceNormal, material.age, false, baseColor.rgb,
-                 metallic, surface.roughness, surface.layers);
+        ApplyAge(AgePlace(instance.world, surface.position), surface.faceNormal, material.age, false, covered,
+                 baseColor.rgb, metallic, surface.roughness, surface.layers);
     }
     ApplyWetness(frame, surface.position, surface.faceNormal, material.porosity, baseColor.rgb, surface.roughness,
                  surface.normal, surface.layers);

@@ -139,12 +139,13 @@ GBufferOutput PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) {
                                          metallicRoughness.a);
     float metallic = saturate(material.metallicFactor * metallicRoughness.b);
     float roughness = clamp(material.roughnessFactor * metallicRoughness.g, 0.045, 1.0);
+    float covered = 0.0;
 #ifndef DAI_NO_INSTANCE_EMISSIVE_SCALE
     // Decals (ADR-0060): blood, grime, holes, over the material.
     {
         const float footprint = max(length(ddx(input.worldPosition)), length(ddy(input.worldPosition)));
-        ApplyDecals(frame, g_instances[g_push.instanceBuffer][g_push.instanceIndex].decalMask, input.worldPosition,
-                    footprint, baseColor.rgb, metallic, roughness, normal);
+        covered = ApplyDecals(frame, g_instances[g_push.instanceBuffer][g_push.instanceIndex].decalMask,
+                              input.worldPosition, footprint, baseColor.rgb, metallic, roughness, normal);
     }
 #endif
     // Water (ADR-0061): a film, puddles, streaks, over the material and its decals.
@@ -175,7 +176,7 @@ GBufferOutput PSMain(VertexOutput input, bool isFrontFace : SV_IsFrontFace) {
 #else
         const float3 place = input.worldPosition;
 #endif
-        ApplyAge(place, faceNormal, material.age, true, baseColor.rgb, metallic, roughness, layers);
+        ApplyAge(place, faceNormal, material.age, true, covered, baseColor.rgb, metallic, roughness, layers);
     }
     ApplyWetness(frame, input.worldPosition, faceNormal, material.porosity,
                  baseColor.rgb, roughness, normal, layers);
