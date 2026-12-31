@@ -34,7 +34,8 @@ class G:
     def __init__(s, p):
         s.p = p
         s.j = json.load(open(p))
-        s.b = [open(os.path.join(os.path.dirname(p), b["uri"]), "rb").read() for b in s.j["buffers"]]
+        # Its buffers lie beside it: only their names are read, never a path out of there.
+        s.b = [(Path(p).parent / os.path.basename(b["uri"])).read_bytes() for b in s.j["buffers"]]
 
     def acc(s, i):
         a = s.j["accessors"][i]
@@ -202,7 +203,7 @@ class Hand:
         for m in MESH:
             dom = m["j"][np.arange(len(m["j"])), m["w"].argmax(1)]
             ok = np.isin(dom, [JN.index(b) for b in h.b])
-            idx = np.where(ok)[0]
+            idx = np.nonzero(ok)[0]
             vs.append((m, idx, dom[idx]))
         tot = sum(len(i) for _, i, _ in vs)
         v = []
@@ -230,7 +231,7 @@ class Hand:
         h.loc = np.einsum("nij,nj->ni", np.stack([IB[k] for k in h.d]), h.v)[:, :3]
         h.pads = {}
         for b in h.b:
-            k = np.where(h.dn == b)[0]
+            k = np.nonzero(h.dn == b)[0]
             if len(k) < 4:
                 continue
             z = h.loc[k, 2]
