@@ -276,39 +276,41 @@ def room():
 
 
 def scrapes(path):
-    """What the case's foot has worn into the floor: two tracks along the picture, of many scratches each."""
+    """What the case's foot has worn into the floor: two tracks along the picture, and scratches all between."""
     dice = np.random.default_rng(239)
     wide, tall = 1024, 512
-    depth = np.zeros((tall, wide))
-    for middle, spread, count in ((0.30, 0.035, 60), (0.78, 0.028, 42)):
+    raw, gouges = np.zeros((tall, wide)), np.zeros((tall, wide))
+    tracks = [(raw, middle, 0.030, 26, (4, 9)) for middle in (0.26, 0.76)]
+    tracks += [(gouges, middle, 0.036, 22, (2, 5)) for middle in (0.26, 0.76)]
+    tracks += [(raw, 0.5, 0.16, 26, (1, 3)), (gouges, 0.5, 0.17, 20, (1, 3))]
+    for layer, middle, spread, count, widths in tracks:
         for _ in range(count):
             y = (middle + dice.normal(0, spread)) * tall
-            first = max(0.0, dice.normal(0.0, 0.09)) * wide
-            last = min(1.0, 1.0 - abs(dice.normal(0, 0.10))) * wide
-            strength = dice.uniform(0.15, 0.75)
-            bend = dice.normal(0, 3.0)
-            for x in range(int(first), int(last)):
-                way = (x - first) / max(last - first, 1)
-                row = int(round(y + bend * np.sin(way * 3.1)))
-                if 0 <= row < tall:
-                    skips = 0.6 + 0.4 * np.sin(x * 0.05 + y)
-                    ends = min(1.0, way * 12, (1 - way) * 6)
-                    depth[row, x] = max(depth[row, x], strength * skips * ends)
+            first = max(0.0, dice.normal(0.02, 0.08)) * wide
+            last = min(1.0, 1.0 - abs(dice.normal(0, 0.14))) * wide
+            strength, bend = dice.uniform(0.45, 1.0), dice.normal(0, 4.0)
+            x = np.arange(int(first), int(last))
+            way = (x - first) / max(last - first, 1)
+            rows = y + bend * np.sin(way * 3.1)
+            skips = np.clip(0.75 + 0.5 * np.sin(x * dice.uniform(0.01, 0.04) + y), 0, 1)
+            drawn = strength * skips * np.minimum(1.0, np.minimum(way * 14, (1 - way) * 7))
+            for off in range(dice.integers(*widths)):
+                at = np.clip(np.round(rows + off).astype(int), 0, tall - 1)
+                layer[at, x] = np.maximum(layer[at, x], drawn)
 
     def blurred(values, by):
         picture = Image.fromarray((np.clip(values, 0, 1) * 255).astype(np.uint8))
         return np.asarray(picture.filter(ImageFilter.GaussianBlur(by))).astype(float) / 255
 
-    # Gouges with dirt in them, raw wood along their lips, and the wax rubbed off all around.
-    gouges = np.clip(blurred(depth, 1.3) * 2.6, 0, 1)
-    raw = np.clip(blurred(np.roll(depth, 4, 0), 1.0) * 1.5, 0, 1) * (1 - gouges)
-    rubbed = np.clip(blurred(depth, 16) * 2.2, 0, 0.42)
-    dirt, pale, dull = np.array([30, 19, 11]), np.array([206, 176, 134]), np.array([84, 60, 40])
-    alpha = np.maximum(np.maximum(gouges * 0.95, raw * 0.8), rubbed)
-    weight = np.maximum(gouges + raw + rubbed, 1e-3)[..., None]
-    color = (gouges[..., None] * dirt + raw[..., None] * pale + rubbed[..., None] * dull) / weight
+    # Gouges with dirt in them, the raw wood beside them, and the wax rubbed off all around.
+    gouges = np.clip(blurred(gouges, 0.8) * 1.4, 0, 1)
+    raw = np.clip(blurred(raw, 0.8) * 1.2, 0, 1) * (1 - gouges)
+    rubbed = np.clip(blurred(np.maximum(raw, gouges), 14) * 1.3, 0, 0.55) * (1 - gouges) * (1 - raw)
+    dirt, pale, dull = np.array([16, 10, 6]), np.array([232, 204, 160]), np.array([62, 42, 27])
+    alpha = np.clip(gouges + raw * 0.9 + rubbed, 0, 1)
+    color = gouges[..., None] * dirt + raw[..., None] * pale + rubbed[..., None] * dull
     picture = np.zeros((tall, wide, 4), np.uint8)
-    picture[..., :3] = color
+    picture[..., :3] = color / np.maximum(gouges + raw + rubbed, 1e-3)[..., None]
     picture[..., 3] = (alpha * 255).astype(np.uint8)
     Image.fromarray(picture).save(path, optimize=True)
 
@@ -402,7 +404,7 @@ def entities(level):
         (DOOR + HALF + SLIDES / 2 - 0.08, 0.0, STANDS),
         rotation=[-0.7071068, 0.0, 0.0, 0.7071068],
         scale=[round(SLIDES + 0.2, 3), 0.6, 0.2],
-        decal={"texture": "Decals/scrapes.png", "roughness": 0.8, "opacity": 0.95},
+        decal={"texture": "Decals/scrapes.png", "roughness": 0.85},
     )
 
     def prop(name, model, place, turn=0.0, **rest):
