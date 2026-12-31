@@ -32,7 +32,7 @@ constexpr float kAside = 0.35f;
 constexpr float kFaces = 0.75f;
 // The palms: above the feet, apart, and off the thing by the thickness of a hand.
 constexpr float kPalmsUp = 1.27f;
-constexpr float kPalmsApart = 0.30f;
+constexpr float kPalmsApart = 0.23f;
 constexpr float kPalmsOff = 0.055f;
 // How much of its fastest is left between two steps, steps a second, and how long it takes to get going.
 constexpr float kBetweenSteps = 0.35f;

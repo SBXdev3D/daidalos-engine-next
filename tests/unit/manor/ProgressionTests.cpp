@@ -31,6 +31,8 @@ const std::filesystem::path kManor = std::filesystem::path(DAI_PROJECT_ASSET_DIR
 constexpr std::string_view kMastersRoom = "Chapel";
 // A safe room beside the way, needed for nothing: the owner dropped the seal that would have asked for it.
 constexpr std::string_view kPassed = "Cellar workshop";
+// Found by who looks behind the library's bookcase (ADR-0239): no one has to.
+constexpr std::string_view kHidden = "Hidden room";
 
 // The rooms after the master's.
 bool After(std::string_view room) {
@@ -41,7 +43,7 @@ bool After(std::string_view room) {
 
 TEST(ManorProgressionTest, TheHouseCanBeWalkedWhole) {
     const House house = house::Load();
-    ASSERT_EQ(house.rooms.size(), 30U);
+    ASSERT_EQ(house.rooms.size(), 31U);
     const std::set<std::string, std::less<>> reached = house::Reached(house);
     for (const game::MapRoom& room : house.rooms) {
         EXPECT_TRUE(reached.contains(room.id)) << "No way to the " << room.id;
@@ -57,7 +59,7 @@ TEST(ManorProgressionTest, EveryRoomIsNeededBeforeTheMaster) {
             continue;
         }
         const bool without = house::Reached(house, room.id).contains(kMastersRoom);
-        if (room.id == kPassed) {
+        if (room.id == kPassed || room.id == kHidden) {
             EXPECT_TRUE(without) << "The " << room.id << " is needed now: say so here";
             continue;
         }
