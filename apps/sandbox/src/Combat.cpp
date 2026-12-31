@@ -2023,6 +2023,12 @@ void LookTowards(ecs::World& world, Zombie& zombie, const scene::Hunter& hunter,
     }
     animator->SetGrounded(!zombie.crossing && hunter.state != scene::HunterState::Dying && !zombie.leaping &&
                           !zombie.lying && !zombie.breed->prone);
+    // One that lies in wait is still as the dead are; a fall, a leap and a hold are their clips' own.
+    const bool still = hunter.state == scene::HunterState::Dying || zombie.lying || zombie.leaping || zombie.holds;
+    const bool busy = zombie.breed->prone || hunter.state == scene::HunterState::Attacking || !zombie.door.IsNull();
+    animator->SetLivelinessWeights({.body = still ? 0.0f : 1.0f,
+                                    .arms = still || busy ? 0.0f : 1.0f,
+                                    .effort = scene::Hunting(hunter.state) ? 1.0f : 0.0f});
     std::optional<glm::vec3> at;
     if (zombie.holds || zombie.breed->prone) {
         // Its clips turn its head.
@@ -2863,6 +2869,17 @@ animation::FootworkOptions FeetOfPeople() {
             .stands = {"wait", "hit", "hit_head"}};
 }
 
+animation::LivelinessOptions LifeOfPeople(const glm::vec3& forward, std::uint32_t seed) {
+    return {.chest = {"spine_01", "spine_02", "spine_03"},
+            .neck = "neck_01",
+            .head = "head",
+            .arms = {{{"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"},
+                      {"clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"}}},
+            .forward = forward,
+            .uneven = {"wait", "walk", "hurry"},
+            .seed = seed};
+}
+
 void HideCutEnds(ecs::World& world, ecs::Entity model) {
     static_cast<void>(TakeCutEnds(world, model));
 }
@@ -2883,7 +2900,11 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
         // Those on her rig walk on their feet (ADR-0214); a dog and the factory's dead have their clips' own.
         if (animator->SetRootMotion("Root") && animator->SetFootwork(FeetOfPeople())) {
             const std::array<std::pair<std::string, float>, 2> neck{{{"neck_01", 0.4f}, {"head", 1.0f}}};
-            static_cast<void>(animator->SetLookChainFacing(neck, animator->Feet()->TheWalk().forward, kLookMost));
+            const glm::vec3 forward = animator->Feet()->TheWalk().forward;
+            static_cast<void>(animator->SetLookChainFacing(neck, forward, kLookMost));
+            // No two alike, and each the same whenever the level is played.
+            static_cast<void>(animator->SetLiveliness(
+                LifeOfPeople(forward, (static_cast<std::uint32_t>(node.Index()) * 2654435761U) + 11U)));
         }
     }
 

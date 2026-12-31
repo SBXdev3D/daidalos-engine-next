@@ -57,6 +57,9 @@ constexpr float kShortestStep = 0.25f;
 constexpr float kMostBehind = 0.55f;
 constexpr float kMostTwist = 0.9f;
 constexpr float kCatchUp = 0.22f;
+// Meters its leg is too short by when it is lifted, wherever the walk has it.
+constexpr float kStretch = 0.002f;
+constexpr float kReachAgain = 0.3f;
 // Meters the hips come down at most for a leg to reach.
 constexpr float kMostDrop = 0.2f;
 constexpr float kMostDropOnSteps = 0.3f;
@@ -452,6 +455,8 @@ void Footwork::Follow(const glm::mat4& modelToWorld, float delta, Gait gait) {
     const float shorter = glm::mix(1.0f, kStairsStride, glm::smoothstep(kFlat, kSteep, m_slope));
     m_pacing.stride *= shorter;
     m_pacing.rate /= shorter;
+    m_pacing.rate *= m_uneven;
+    m_pacing.stride /= m_uneven;
 }
 
 std::optional<float> Footwork::TakeStart() {
@@ -498,6 +503,7 @@ std::optional<float> Footwork::TakeStart() {
 
 void Footwork::Lift(Foot& foot, const glm::vec3& wanted, float seconds, float height) const {
     foot.planted = false;
+    foot.outOfReach = false;
     foot.offset = Flat(foot.place - wanted);
     foot.turn = Turned(foot.yaw - m_yaw);
     foot.elapsed = 0.0f;
@@ -554,8 +560,8 @@ void Footwork::Step(const std::array<glm::vec3, 2>& wanted, float phase) {
         }
         if (!TheWalk().feet[side].Holds(phase)) {
             Lift(foot, wanted[side], std::max(untilDown(side), kShortestStep), 0.0f);
-        } else if (away(side) > kMostBehind || twist(side) > kMostTwist) {
-            Lift(foot, wanted[side], kCatchUp, kStepHeight);
+        } else if (away(side) > kMostBehind || twist(side) > kMostTwist || foot.outOfReach) {
+            Lift(foot, wanted[side], foot.outOfReach ? kReachAgain : kCatchUp, kStepHeight);
         }
     }
     if (m_gait != Gait::Standing || !m_feet[0].planted || !m_feet[1].planted) {
@@ -831,6 +837,9 @@ void Footwork::Place(std::span<math::Transform> pose, std::span<const std::int32
     for (std::size_t side = 0; side < 2; ++side) {
         hips[side] = PositionOf(model[m_legs[side].thigh]);
         roll(side, kHeelLast);
+        const glm::vec3 leg = targets[side] - hips[side];
+        m_feet[side].outOfReach = m_feet[side].planted && glm::dot(leg, TheWalk().forward) < 0.0f &&
+                                  glm::length(leg) > reaches[side] + kStretch;
     }
     for (std::size_t side = 0; side < 2; ++side) {
         const Leg& leg = m_legs[side];

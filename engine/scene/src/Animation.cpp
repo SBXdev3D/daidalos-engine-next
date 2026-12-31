@@ -329,12 +329,32 @@ bool Animator::SetFootwork(const FootworkOptions& options) {
     return m_footwork.has_value();
 }
 
+bool Animator::SetLiveliness(const LivelinessOptions& options) {
+    m_liveliness = Liveliness::Make(*m_clips, options);
+    return m_liveliness.has_value();
+}
+
+void Animator::SetLivelinessWeights(const LivelinessWeights& weights) {
+    if (m_liveliness.has_value()) {
+        m_liveliness->SetWeights(weights);
+    }
+}
+
 bool Animator::SetClimber(const ClimberNames& names, float scale) {
     m_climber = ClimberRig::Make(*m_clips, names, scale);
     return m_climber.has_value();
 }
 
 void Animator::Follow(const glm::mat4& modelToWorld, float delta) {
+    if (m_liveliness.has_value()) {
+        m_liveliness->Follow(modelToWorld, delta);
+        const Clip* clip = Current();
+        const float rate = clip != nullptr ? m_liveliness->RateOf(clip->name) : 1.0f;
+        m_layers.front().uneven = rate;
+        if (m_footwork.has_value()) {
+            m_footwork->SetUneven(rate);
+        }
+    }
     if (!m_footwork.has_value()) {
         return;
     }
@@ -344,6 +364,7 @@ void Animator::Follow(const glm::mat4& modelToWorld, float delta) {
     if (ground == Footwork::Gait::Walking) {
         Track& walk = m_layers.front().current;
         walk.speed = m_footwork->Rate();
+        m_layers.front().uneven = 1.0f; // The feet's own rate has it.
         if (const std::optional<float> start = m_footwork->TakeStart()) {
             walk.time = *start * m_clips->clips[*walk.clip].duration;
         }
@@ -489,7 +510,7 @@ void Animator::Advance(float delta) {
     for (std::size_t index = 0; index < m_layers.size(); ++index) {
         Layer& layer = m_layers[index];
         const float from = layer.current.time;
-        const bool wrapped = AdvanceTrack(layer.current, layer.parameter, delta);
+        const bool wrapped = AdvanceTrack(layer.current, layer.parameter, delta * layer.uneven);
         if (layer.weight >= 0.5f) {
             PassEvents(layer.current, layer.parameter, from, layer.current.time, wrapped);
         }
@@ -646,6 +667,10 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
     if (!bending) {
         m_animated.clear();
     }
+    // Hands that climb hold on.
+    if (m_liveliness.has_value() && !Climbs()) {
+        m_liveliness->Apply(m_pose, m_parents, m_moved);
+    }
     if (!m_left.empty()) {
         const float share = m_leaves > 0.0f ? std::clamp(m_leaving / m_leaves, 0.0f, 1.0f) : 1.0f;
         const float weight = share * share * (3.0f - (2.0f * share));
@@ -703,7 +728,7 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
 void UpdateAnimators(ecs::World& world, float delta, const GroundProbe& probe) {
     DAI_PROFILE_SCOPE("animation::UpdateAnimators");
     world.Each<Animator>([&world, &probe, delta](ecs::Entity entity, Animator& animator) {
-        if (animator.Feet() != nullptr || animator.Climbs()) {
+        if (animator.Feet() != nullptr || animator.Climbs() || animator.Life() != nullptr) {
             // Feet stand still in the world, and hands hold what is there: they need the body where it is now, and not
             // where it was last drawn.
             glm::mat4 place(1.0f);

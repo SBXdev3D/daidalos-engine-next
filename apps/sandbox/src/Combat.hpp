@@ -129,6 +129,9 @@ void UpdateZombies(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, 
 /// The legs of a body on the investigator's rig, and the clips it walks and stands in (ADR-0214).
 [[nodiscard]] daidalos::animation::FootworkOptions FeetOfPeople();
 
+/// The chest, the head and the arms of a body on that rig, and the clips whose pace is uneven (ADR-0235).
+[[nodiscard]] daidalos::animation::LivelinessOptions LifeOfPeople(const glm::vec3& forward, std::uint32_t seed);
+
 /// Draws the zombies between their last two fixed steps.
 void PlaceZombies(daidalos::scene::Scene& scene);
 

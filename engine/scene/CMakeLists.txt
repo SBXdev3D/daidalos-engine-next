@@ -4,6 +4,7 @@ dai_add_module(NAME scene
         include/daidalos/animation/Animation.hpp
         include/daidalos/animation/Climbing.hpp
         include/daidalos/animation/Footwork.hpp
+        include/daidalos/animation/Liveliness.hpp
         include/daidalos/animation/Pose.hpp
         include/daidalos/ecs/ComponentPool.hpp
         include/daidalos/ecs/Entity.hpp
@@ -40,6 +41,7 @@ dai_add_module(NAME scene
         src/Animation.cpp
         src/Climbing.cpp
         src/Footwork.cpp
+        src/Liveliness.cpp
         src/Pose.cpp
         src/AssetLibrary.cpp
         src/Blocks.cpp
