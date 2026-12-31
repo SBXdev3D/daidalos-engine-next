@@ -2078,7 +2078,8 @@ core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tag
                      .low = middle - half,
                      .high = middle + half,
                      .safe = tags.Value("safe") == "1",
-                     .music = std::string(tags.Value("music"))};
+                     .music = std::string(tags.Value("music")),
+                     .secret = tags.Value("secret") == "true"};
         std::istringstream floors{std::string(tags.Value("floors"))};
         for (int floor = 0; floors >> floor;) {
             room.floors.push_back(floor);

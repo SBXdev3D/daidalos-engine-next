@@ -10,6 +10,7 @@
 #include <daidalos/scene/Components.hpp>
 
 #include <game/world/FuseBox.hpp>
+#include <game/world/HeavyThings.hpp>
 #include <game/world/Map.hpp>
 #include <game/world/Puzzles.hpp>
 #include <game/world/Walker.hpp>
@@ -49,6 +50,8 @@ constexpr float kLeadsUp = 1.2f;
 constexpr float kWayEvery = 0.5f;
 constexpr float kLooks = 2.0f;
 constexpr float kAfterPress = 0.6f;
+// Seconds it pushes something heavy before it gives up.
+constexpr float kPushes = 20.0f;
 // Held for this long, it steps aside for a moment; for half a minute, it is stuck.
 constexpr float kHeld = 0.8f;
 constexpr float kStepsAside = 0.5f;
@@ -159,6 +162,8 @@ void EachSceneToPlay(ecs::World& world, Function&& function) {
             return std::format("the door '{}'", name->value);
         }
         return "a door";
+    case UseKind::Push:
+        return "something heavy";
     default:
         return "a thing to look at";
     }
@@ -204,6 +209,10 @@ bool ToBeUsed(ecs::World& world, const Carrier& carrier, const Usable& thing, co
     case UseKind::Close: {
         const Door* door = world.TryGet<Door>(thing.entity);
         return door != nullptr && door->open && !InDoorsWay(*door, eye - (math::kUp * kEyes));
+    }
+    case UseKind::Push: {
+        const HeavyThing* heavy = world.TryGet<HeavyThing>(thing.entity);
+        return heavy != nullptr && !heavy->Done();
     }
     default:
         return false;
@@ -387,6 +396,28 @@ std::optional<Walker::Goal> Walker::Choose(scene::Scene& scene, const Carrier& c
     if (auto goal = nearest([](const Usable& thing) { return thing.kind != UseKind::Open; }); goal.has_value()) {
         return goal;
     }
+    // What is heavy is offered only to who stands behind it: that is where it goes.
+    std::optional<Goal> pushed;
+    scene.World().Each<HeavyThing>([&](ecs::Entity entity, const HeavyThing& heavy) {
+        const auto tried = m_tried.find(KeyOf(entity));
+        if (heavy.Done() || pushed.has_value() || (tried != m_tried.end() && tried->second.size() >= kMostTries)) {
+            return;
+        }
+        glm::vec3 behind = StandsBehind(heavy, heavy.from);
+        behind.y = heavy.from.y;
+        const std::optional<glm::vec3> stand = mesh.NearestPoint(behind, {0.3f, 0.5f, 0.3f});
+        if (!stand.has_value() || !CanPush(heavy, *stand, heavy.way) || WayTo(mesh, carrier.feet, *stand).empty()) {
+            return;
+        }
+        const std::array<glm::vec3, 2> palms = PalmsOn(heavy, *stand);
+        pushed = Goal{.thing = Usable{.kind = UseKind::Push, .place = (palms[0] + palms[1]) * 0.5f, .entity = entity},
+                      .room = {},
+                      .stand = *stand,
+                      .pressed = std::nullopt};
+    });
+    if (pushed.has_value()) {
+        return pushed;
+    }
     if (auto goal = nearest([&](const Usable& thing) { return thing.kind == UseKind::Open && !closedByIt(thing); });
         goal.has_value()) {
         return goal;
@@ -545,6 +576,13 @@ Walker::Moves Walker::Step(scene::Scene& scene, ecs::Entity entity, Carrier& car
         moves.look = goal.thing->place - eye;
         if (goal.pressed.has_value()) {
             *goal.pressed += delta;
+            // Something heavy goes on for as long as the button is down.
+            if (const HeavyThing* heavy = world.TryGet<HeavyThing>(goal.thing->entity);
+                goal.thing->kind == UseKind::Push && heavy != nullptr && !heavy->Done() && *goal.pressed < kPushes) {
+                moves.look = heavy->way;
+                moves.use = true;
+                return moves;
+            }
             if (*goal.pressed >= kAfterPress) {
                 const bool left = world.IsAlive(goal.thing->entity) &&
                                   ToBeUsed(world, carrier, *goal.thing, goal.stand + (math::kUp * kEyes));
