@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace daidalos::physics {
@@ -337,6 +338,8 @@ public:
     /// The body reaches this position and rotation at the end of the next Step, which takes that long.
     void MoveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float step);
     [[nodiscard]] glm::vec3 BodyPosition(BodyId body) const;
+    /// The box around it, along the world's axes: its lowest and highest corners.
+    [[nodiscard]] std::pair<glm::vec3, glm::vec3> BodyBounds(BodyId body) const;
 
     /// Moves the kinematic bodies by the fixed step, and the dynamic ones under gravity and what they touch.
     void Step(float step);

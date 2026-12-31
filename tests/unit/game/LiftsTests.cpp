@@ -269,6 +269,21 @@ TEST_F(LiftsTest, APlatformGoesToItsOtherLanding) {
     ASSERT_TRUE(RunUntil(Kind::Left, 0.1f));
 }
 
+TEST_F(LiftsTest, ItsSoundsFillWhatItCarries) {
+    // ADR-0234: its floor, 2 m by 2, and the car's door, wherever it is.
+    Make();
+    AddDoor(std::nullopt);
+    game::JoinLifts(m_world);
+    Run(0.1f);
+    const auto bounds = scene::CarriedBounds(m_world, m_physics, m_lift);
+    ASSERT_TRUE(bounds.has_value());
+    EXPECT_NEAR(bounds->first.x, -1.0f, 0.06f);
+    EXPECT_NEAR(bounds->second.z, 1.0f, 0.06f);
+    EXPECT_NEAR(bounds->first.y, Height() - 0.1f, 0.06f);
+    EXPECT_NEAR(bounds->second.y, Height() + 2.1f, 0.06f);
+    EXPECT_FALSE(scene::CarriedBounds(m_world, m_physics, m_world.Create()).has_value());
+}
+
 TEST_F(LiftsTest, StandsWithoutPowerAndGoesOn) {
     Make({{"power", "workshop"}});
     AddDoor(std::nullopt);

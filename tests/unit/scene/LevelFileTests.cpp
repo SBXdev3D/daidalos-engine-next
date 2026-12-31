@@ -511,6 +511,12 @@ TEST(LevelFileTest, AmbientSoundsKeepTheirClipAndReach) {
     LevelEntity hum{.id = 1, .name = "Hum"};
     hum.sound = scene::LevelSound{.clip = "Sounds/hum.wav", .volume = 0.4f, .maxDistance = 12.0f, .followsLight = true};
     level.entities.push_back(hum);
+    // Rain that fills a garden and the yard beside it (ADR-0234).
+    LevelEntity rain{.id = 2, .name = "Rain"};
+    rain.sound = scene::LevelSound{
+        .clip = "Sounds/rain.wav",
+        .area = {{.size = {22.0f, 14.0f, 18.0f}}, {.center = {5.0f, 1.0f, 15.0f}, .size = {12.0f, 14.0f, 14.0f}}}};
+    level.entities.push_back(rain);
     const core::Result<Level> read = ParseLevel(WriteLevel(level));
     ASSERT_TRUE(read.has_value()) << core::Format(read.error());
     EXPECT_EQ(*read, level);

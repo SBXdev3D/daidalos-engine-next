@@ -315,6 +315,17 @@ void StepLifts(ecs::World& world, const physics::PhysicsWorld& physics, const sc
     });
 }
 
+/// What a lift's own sounds fill (ADR-0234): its floor and its car, around its place, so that they are around who
+/// rides it. Its place alone if it has no body.
+std::vector<audio::SoundBox> FilledBy(scene::Scene& scene, ecs::Entity lift) {
+    const auto bounds = scene::CarriedBounds(scene.World(), scene.Physics(), lift);
+    if (!bounds.has_value()) {
+        return {};
+    }
+    const glm::vec3 place = scene::WorldPose(scene.World(), lift).translation;
+    return {{.center = (0.5f * (bounds->first + bounds->second)) - place, .size = bounds->second - bounds->first}};
+}
+
 LiftSounds LoadLiftSounds(scene::Scene& scene, std::string_view directory) {
     const auto load = [&](std::string_view name) {
         core::Result<audio::ClipHandle> clip = scene.Sounds().Load(std::string(directory) + std::string(name));
@@ -343,7 +354,9 @@ void UpdateLifts(scene::Scene& scene, ecs::Entity listener, std::span<const glm:
         };
         const auto play = [&](audio::ClipHandle LiftSounds::* clip, float volume) {
             if (sounds != nullptr && sounds->*clip) {
-                scene.Sounds().Play(sounds->*clip, {.position = place, .volume = volume});
+                scene.Sounds().Play(
+                    sounds->*clip,
+                    {.position = place - math::kUp, .volume = volume, .area = FilledBy(scene, event.lift)});
             }
         };
         switch (event.kind) {
@@ -375,7 +388,8 @@ void UpdateLifts(scene::Scene& scene, ecs::Entity listener, std::span<const glm:
         if (volume <= 0.0f) {
             scene.Sounds().Stop(std::exchange(motor.voice, {}));
         } else if (!scene.Sounds().IsPlaying(motor.voice)) {
-            motor.voice = scene.Sounds().Play(sounds->motor, {.position = place, .volume = volume, .loop = true});
+            motor.voice = scene.Sounds().Play(
+                sounds->motor, {.position = place, .volume = volume, .loop = true, .area = FilledBy(scene, lift)});
         } else {
             scene.Sounds().SetPosition(motor.voice, place);
             scene.Sounds().SetVolume(motor.voice, volume);

@@ -1981,7 +1981,21 @@
         "clip": "../Shared/Sounds/Ambience/rain.wav",
         "max_distance": 22.0,
         "min_distance": 4.0,
-        "volume": 1.0
+        "volume": 1.0,
+        "area": [
+          {
+            "center": [
+              0.0,
+              5.0,
+              -2.6
+            ],
+            "size": [
+              16,
+              13,
+              12.8
+            ]
+          }
+        ]
       },
       "transform": {
         "translation": [
@@ -2290,7 +2304,21 @@
         "clip": "../Shared/Sounds/Ambience/wind.wav",
         "max_distance": 16.0,
         "min_distance": 3.0,
-        "volume": 0.6
+        "volume": 0.6,
+        "area": [
+          {
+            "center": [
+              0.0,
+              -1.5,
+              0.5
+            ],
+            "size": [
+              10,
+              7,
+              10
+            ]
+          }
+        ]
       },
       "transform": {
         "translation": [
@@ -2746,7 +2774,21 @@
         "clip": "../Shared/Sounds/Ambience/wind.wav",
         "max_distance": 20.0,
         "min_distance": 3.0,
-        "volume": 1.0
+        "volume": 1.0,
+        "area": [
+          {
+            "center": [
+              -4.0,
+              0.0,
+              0.0
+            ],
+            "size": [
+              26,
+              5,
+              7.0
+            ]
+          }
+        ]
       },
       "transform": {
         "translation": [
@@ -3066,7 +3108,21 @@
         "clip": "../Shared/Sounds/Ambience/wind.wav",
         "max_distance": 16.0,
         "min_distance": 3.0,
-        "volume": 0.35
+        "volume": 0.35,
+        "area": [
+          {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "size": [
+              16,
+              6,
+              16
+            ]
+          }
+        ]
       },
       "transform": {
         "translation": [

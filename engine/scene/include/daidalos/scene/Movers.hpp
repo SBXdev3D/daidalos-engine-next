@@ -18,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Things that go between places and carry what is on them (ADR-0218): lifts, platforms, bridges, sliding walls.
@@ -95,6 +96,9 @@ struct BetweenSteps {
 
 /// Makes an entity a mover that stands where it is.
 void AddMover(ecs::World& world, ecs::Entity entity, const Mover& mover);
+/// The box around the bodies it carries, along the world's axes: its lowest and highest corners. None without one.
+[[nodiscard]] std::optional<std::pair<glm::vec3, glm::vec3>>
+CarriedBounds(const ecs::World& world, const physics::PhysicsWorld& physics, ecs::Entity mover);
 /// The nearest mover at or above an entity, which carries it; or none.
 [[nodiscard]] ecs::Entity MoverOf(const ecs::World& world, ecs::Entity entity);
 /// Sends it to a stop, from wherever it is. False if it is no mover or has no such stop.

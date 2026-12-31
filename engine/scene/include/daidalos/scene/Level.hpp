@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/audio/Audio.hpp>
 #include <daidalos/core/Result.hpp>
 #include <daidalos/ecs/Entity.hpp>
 #include <daidalos/math/Transform.hpp>
@@ -196,13 +197,15 @@ struct LevelCloth {
 };
 
 /// An ambient sound of a level (ADR-0116): a clip that loops where the entity is, from the level's directory, heard
-/// up to its distance; a hum that follows its light fades with it.
+/// up to its distance; a hum that follows its light fades with it. One with an area fills those boxes, around the
+/// entity and along the world's axes, instead of coming from a point (ADR-0234): rain, wind, water.
 struct LevelSound {
     std::string clip;
     float volume = 1.0f;
     float minDistance = 1.5f;
     float maxDistance = 20.0f;
     bool followsLight = false;
+    std::vector<audio::SoundBox> area;
     [[nodiscard]] bool operator==(const LevelSound&) const = default;
 };
 

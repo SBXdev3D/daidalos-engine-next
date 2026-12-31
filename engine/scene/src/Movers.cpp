@@ -280,6 +280,17 @@ std::optional<std::uint32_t> StopStoodAt(const Mover& mover, const MoverState& s
     return state.speed == 0.0f ? StandsAt(StopsAlong(mover), state.along) : std::nullopt;
 }
 
+std::optional<std::pair<glm::vec3, glm::vec3>> CarriedBounds(const ecs::World& world,
+                                                             const physics::PhysicsWorld& physics, ecs::Entity mover) {
+    std::optional<std::pair<glm::vec3, glm::vec3>> bounds;
+    for (const physics::KinematicMove& move : Carried(world, mover)) {
+        const auto [low, high] = physics.BodyBounds(move.body);
+        bounds = bounds.has_value() ? std::pair(glm::min(bounds->first, low), glm::max(bounds->second, high))
+                                    : std::pair(low, high);
+    }
+    return bounds;
+}
+
 void AddMover(ecs::World& world, ecs::Entity entity, const Mover& mover) {
     const math::Transform home = world.Get<ecs::LocalTransform>(entity);
     world.Add<Mover>(entity, mover);

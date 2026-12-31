@@ -592,6 +592,29 @@ bool InspectSound(scene::LevelSound& sound) {
     changed |= ImGui::DragFloat("Full within (m)", &sound.minDistance, 0.05f, 0.1f, 100.0f, "%.2f");
     changed |= ImGui::DragFloat("Fades out at (m)", &sound.maxDistance, 0.1f, 0.5f, 500.0f, "%.1f");
     changed |= ImGui::Checkbox("Fades with its light", &sound.followsLight);
+    // The boxes it fills (ADR-0234).
+    std::size_t removed = sound.area.size();
+    for (std::size_t index = 0; index < sound.area.size(); ++index) {
+        ImGui::PushID(static_cast<int>(index));
+        changed |= ImGui::DragFloat3("Fills (m)", &sound.area[index].size.x, 0.05f, 0.0f, 500.0f, "%.2f");
+        changed |= ImGui::DragFloat3("Around (m)", &sound.area[index].center.x, 0.05f, -500.0f, 500.0f, "%.2f");
+        if (ImGui::SmallButton("Remove")) {
+            removed = index;
+        }
+        ImGui::PopID();
+    }
+    if (removed < sound.area.size()) {
+        sound.area.erase(sound.area.begin() + static_cast<std::ptrdiff_t>(removed));
+        changed = true;
+    }
+    if (ImGui::SmallButton("Add an area")) {
+        sound.area.push_back({.size = glm::vec3(4.0f)});
+        changed = true;
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("A box the sound fills, as rain does a garden: even in both ears inside, and heard from its "
+                          "edge outside. Without one, the sound is a point");
+    }
     ImGui::TextDisabled("Show > Hear the level plays it in the editor.");
     return changed;
 }
