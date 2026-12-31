@@ -89,6 +89,7 @@ constexpr float kTakeReach = 2.1f;
 // Seconds a drawer or a door slides or swings before a hand goes in (ADR-0239), and past the
 // end of any of their clips.
 constexpr float kOpens = 0.5f;
+constexpr float kLetsGo = 0.36f;
 constexpr float kOpened = 10.0f;
 constexpr float kTakeRadius = 0.2f;
 constexpr float kTableReach = 2.2f;
@@ -827,6 +828,10 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
             carrier.handOn = glm::vec3(handle->matrix[3]);
         }
         carrier.opensIn -= step;
+        // A door swings on by itself: she lets it go before it takes her hand too far aside.
+        if (glm::distance(*carrier.handOn, opening.place) > kLetsGo) {
+            carrier.opensIn = 0.0f;
+        }
         if (carrier.opensIn > 0.0f) {
             return;
         }

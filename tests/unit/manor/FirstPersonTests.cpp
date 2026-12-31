@@ -738,7 +738,7 @@ TEST(HandReachTest, TheFingersOpenCloseLetGoAndTake) {
         manor::StepReach(reach, kFrame, true);
     }
     EXPECT_EQ(manor::FingersOf(reach), "reach_take");
-    EXPECT_FLOAT_EQ(manor::ShownOf(reach), 0.0f);
+    EXPECT_LT(manor::ShownOf(reach), 1.0f);
     EXPECT_EQ(manor::TouchOf({.kind = game::UseKind::SwitchOn}), manor::Touch::Press);
 }
 

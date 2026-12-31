@@ -33,7 +33,16 @@ float Smooth(float x) {
 }
 
 float Shows(Touch touch) {
-    return touch == Touch::Pinch || touch == Touch::Take ? 1.0f : 0.0f;
+    switch (touch) {
+    case Touch::Pinch:
+    case Touch::Take:
+        return 1.0f;
+    case Touch::Rummage:
+        return 0.6f;
+    case Touch::Press:
+        break;
+    }
+    return 0.0f;
 }
 
 } // namespace
