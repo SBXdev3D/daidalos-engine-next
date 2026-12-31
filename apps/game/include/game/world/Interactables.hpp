@@ -196,6 +196,8 @@ struct Door {
     /// now, at a walk: it goes slowly.
     bool unlatched = false;
     bool pushed = false;
+    /// How far along the leaf from its hinge the palm that pushes it is.
+    float palm = 0.0f;
     /// Its knob on the side of its own +Z, in the space of its leaf; it has the same on the other. And the seconds a
     /// hand stays on it once it has moved it.
     std::optional<glm::vec3> knob;
@@ -208,8 +210,9 @@ struct Door {
 /// The knob of a leaf from its corners: what stands out most by its free edge, at a hand's height.
 [[nodiscard]] std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners);
 
-/// Whether who stands there and goes that way, in meters a second, has a shut leaf on hinges against them.
-[[nodiscard]] bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes);
+/// Whether who stands there and goes that way, in meters a second, has a shut leaf on hinges before them: near
+/// enough for a hand at a walk, against them at a run.
+[[nodiscard]] bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes, bool runs = false);
 
 /// The door on hinges that stands shut between two places, seen from above, within reach meters of the first and on
 /// its floor: what is banged on there (ADR-0222). Null without one.

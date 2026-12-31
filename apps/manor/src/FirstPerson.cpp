@@ -51,6 +51,11 @@ constexpr float kRunNod = 0.55f;
 // A fall under this speed lands unfelt: a stair's step down is one.
 constexpr float kFeltLanding = 1.5f;
 constexpr float kFeltDoor = 2.6f;
+// What her left hand goes to is on her right from here on, and the weapon is out of its way after so much more.
+constexpr float kStraight = 0.05f;
+constexpr float kCrosses = 0.25f;
+constexpr glm::vec3 kGivesWay{0.07f, -0.17f, 0.04f};
+constexpr glm::vec3 kGivesWayTurn{-0.30f, 0.0f, 0.0f};
 // Aiming: slower on its feet and in its turns, the view drawn in, and how long held still steadies the hand.
 constexpr float kAimWalk = 0.6f;
 constexpr float kAimZoom = 0.2f;
@@ -517,6 +522,11 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             hands->leanWay = glm::inverse(facing) * glm::normalize(to + (look * math::kForward * 1e-3f));
         }
         player.view.offset += hands->leanWay * hands->lean;
+        // Her left hand crosses to what is on her right: the weapon goes down out of its way.
+        const float crosses = Smooth((hands->leanWay.x + kStraight) / kCrosses);
+        const float gives = player.reloading ? 0.0f : ReachWeight(hands->reach.time) * crosses;
+        player.hold.offset += kGivesWay * gives;
+        player.hold.turn += kGivesWayTurn * gives;
     }
     if (eyes.handoverLength > 0.0f) {
         AddHandover(eyes, player, player.view);

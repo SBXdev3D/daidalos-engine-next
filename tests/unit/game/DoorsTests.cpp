@@ -195,6 +195,7 @@ TEST(DoorsTest, ABodyLeansOnTheShutLeafItWalksInto) {
     EXPECT_FALSE(game::LeansOn(door, near, {1.6f, 0.0f, -0.5f})) << "walking past";
     EXPECT_FALSE(game::LeansOn(door, near, {})) << "standing";
     EXPECT_FALSE(game::LeansOn(door, {0.5f, 0.0f, 0.8f}, into)) << "too far";
+    EXPECT_FALSE(game::LeansOn(door, {0.5f, 0.0f, 0.7f}, into * 2.0f, true)) << "a runner strikes it, no sooner";
     EXPECT_FALSE(game::LeansOn(door, {1.4f, 0.0f, 0.36f}, into)) << "beside it";
     EXPECT_FALSE(game::LeansOn(door, {0.5f, 4.0f, 0.36f}, into)) << "a floor above";
     door.open = true;

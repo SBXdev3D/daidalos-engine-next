@@ -71,11 +71,14 @@ constexpr float kLeansFor = 0.12f;
 constexpr float kLeansInto = 0.65f;
 constexpr float kLeansFastest = 0.5f;
 constexpr float kLeansNear = 0.12f;
-constexpr float kLeansAhead = 0.05f;
+constexpr float kLeansAhead = 0.2f;
+constexpr float kStrikesAhead = 0.05f;
 constexpr float kStruckNoise = 14.0f;
-// Where a palm is on it: along the leaf, up from the floor, and off its middle.
-constexpr float kPalmAlong = 0.62f;
-constexpr float kPalmHeight = 1.22f;
+// Where a left palm is on it: this far left of who pushes and from the leaf's edges, up from the floor, and off its
+// middle.
+constexpr float kPalmLeft = 0.14f;
+constexpr float kPalmFromEdge = 0.15f;
+constexpr float kPalmHeight = 1.42f;
 constexpr float kPalmOff = 0.035f;
 constexpr float kPalmReach = 0.95f;
 // How long a hand stays on the knob of a door it has moved.
@@ -83,7 +86,7 @@ constexpr float kHandLeads = 0.35f;
 // Where a leaf's knob is looked for: from its free edge, over the floor, how far out of it of the most that is, and how
 // big one is at most.
 constexpr float kKnobFromEdge = 0.2f;
-constexpr float kKnobLow = 0.8f;
+constexpr float kKnobLow = 0.9f;
 constexpr float kKnobHigh = 1.15f;
 constexpr float kKnobOut = 0.6f;
 constexpr float kKnobSize = 0.15f;
@@ -1094,7 +1097,7 @@ std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners) {
     return (low + high) * 0.5f;
 }
 
-bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes) {
+bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes, bool runs) {
     if (door.swing <= 0.0f || door.open || door.rise > 0.0f || std::abs(feet.y - door.middle.y) > kBangFloor) {
         return false;
     }
@@ -1106,7 +1109,7 @@ bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes) {
     const float into = glm::dot(goes, across) * (depth > 0.0f ? -1.0f : 1.0f);
     const float speed = glm::length(glm::vec2(goes.x, goes.z));
     return along > 0.0f && along < leaf.length && into > kLeansFastest && into > speed * kLeansInto &&
-           std::abs(depth) < kBodyRadius + kLeansNear + (into * kLeansAhead);
+           std::abs(depth) < kBodyRadius + kLeansNear + (into * (runs ? kStrikesAhead : kLeansAhead));
 }
 
 ecs::Entity ShutDoorBetween(ecs::World& world, const glm::vec3& from, const glm::vec3& to, float reach) {
@@ -1349,13 +1352,17 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
         }
         // One that does not latch opens to a body: slowly at a walk, and with a bang at a run.
         if (carrier.pushesDoors && !carrier.dead && hinged && door.unlatched && !door.locked && !door.sealed && !used &&
-            !camera.has_value() && LeansOn(door, carrier.feet, carrier.goes)) {
+            !camera.has_value() && LeansOn(door, carrier.feet, carrier.goes, carrier.runs)) {
             leans = true;
             if (carrier.runs || carrier.leans >= kLeansFor) {
                 door.open = true;
                 door.openedForCamera = false;
                 door.openedFrom = eye;
                 door.pushed = !carrier.runs;
+                const OpenLeaf leaf = LeafNow(door);
+                const float left = glm::dot(glm::cross(math::kUp, carrier.goes), leaf.shut) > 0.0f ? 1.0f : -1.0f;
+                door.palm = std::clamp(glm::dot(carrier.feet - leaf.hinge, leaf.shut) + (left * kPalmLeft),
+                                       kPalmFromEdge, std::max(leaf.length - kPalmFromEdge, kPalmFromEdge));
                 door.burst = carrier.runs;
                 play(door, DoorSound::Open);
                 if (carrier.runs) {
@@ -1487,7 +1494,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
                 const glm::quat turned = glm::angleAxis(leaf.turned, math::kUp);
                 const glm::vec3 side = turned * door.closedRotation * glm::vec3(0.0f, 0.0f, door.swingSign);
                 const glm::vec3 palm = glm::vec3(leaf.hinge.x, door.middle.y + kPalmHeight, leaf.hinge.z) +
-                                       (turned * leaf.shut * (leaf.length * kPalmAlong)) + (side * kPalmOff);
+                                       (turned * leaf.shut * door.palm) + (side * kPalmOff);
                 if (glm::distance(palm, eye) < kPalmReach && glm::dot(eye - palm, side) > 0.0f) {
                     carrier.handAlong = palm;
                 }
