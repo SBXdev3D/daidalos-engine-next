@@ -73,6 +73,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | ~~**B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, anchors to get on and off~~ Done (ADR-0220), by IK alone: the CC0 libraries have no ladder | 900 | — |
 | **B5. 38.2** Her climb: on with the action button (answer 18), off as movements, hand over hand, the view and sounds from her body, the slide; the old ladder box goes; the first ladder is the manor library's (answer 19) | 1,100, clips, sounds | B4, A1, B2 (her hands seen) |
 | ~~**B6. 31.12** Hands on the rifle, as the handgun's: the hold solved from its shape, the bolt worked by hand after each shot, its magazine changed, the light clipped to her chest~~ Done (ADR-0237); to be judged by playing | 400, the scripts | — |
+| **B7** The words on the screen, as in a film: the manor's yellow message above the middle becomes off-white, smaller, low in the middle where subtitles are, with a soft shadow and no box, one at a time, fading in and out. And no text while one of the dead holds her: its weight throws the view to one side, and pushing the other way answers at once (its head forced back, her effort heard, the pad felt on that side), then it throws her the other way. Any fast pressing counts too, a little weaker. Only if she has not pushed after 2 s, and never again once she has broken free, two small arrows lean at the bottom. Holding the action button stays an option | 250 | — |
 
 ### C. The house's progression
 
@@ -189,7 +190,7 @@ Put aside by the owner's answers; kept in their proposals.
 Six waves. Within a wave, steps of different tracks can be stacked in any order their **Waits on** allows; the waves are the order between them. The reasons: what lowers the risk first, then what the player feels in every room, then the engine's depth.
 
 1. **Foundations.** A0 first, then A1, A2, A3, then A4 and A5. A6 at any time after A1, and before F3, which packs the assets by level. Nothing the player sees, but everything after it is cheaper or safer: the code where it belongs, the times known, the other GPUs run, every run replayable.
-2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B5 here too, by IK alone (answer 17); B4, which it uses, is done. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
+2. **Her and the house's chain.** B1, B2, C1, F1, then B3, C2. I1 alongside. B5 here too, by IK alone (answer 17); B4, which it uses, is done. B6 and E6 here as well: they end Phase 31 with the rest of `manor-feel.md`, and B6 waits on nothing. B7 waits on nothing either. The end of Phase 31, and the progression the owner asked for; the bot checks it from then on.
 3. **The dead.** D1, D2, D3, D9, D10, D11, D4, D6, then the owner's playthrough, then D7, D8, D12. D13 as soon as its questions are answered, as it touches no other step's code; D14 and D15 after the owner has judged it. D16 as a trial, then D17 to D19 once the owner has judged that. D20 as a trial, then D21 and D22 the same way. The dead walk as people do (D9 to D11) before the playthrough, where they are watched most closely. F2 once D3 is in. The fight, the senses and the ways to avoid them.
 4. **A house that breaks, and loading.** E1, E2, E3, E4, E5, and F3. I2 and I3 alongside.
 5. **The frame and the picture.** F4, F5, F6 if asked, F7, G1, G2, G3, H7. F7 moves earlier if A3 shows the 8 GB card running out of memory.
@@ -206,7 +207,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | Track | Steps | Lines |
 |---|---|---|
 | A. Foundations | 7 | 3,950 new, 3,500 moved |
-| B. Her | 6 | 7,200 |
+| B. Her | 7 | 7,450 |
 | C. Progression | 2 | 1,800 |
 | D. The dead | 18 | 11,700 |
 | E. A house that breaks | 6 | 4,800 |
@@ -215,9 +216,9 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **63** | **about 60,300 new, 3,500 moved** |
+| **All** | **64** | **about 60,550 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55; A6 (40.1), added the same day, makes 56; Phase 41, added on 26 December as three steps, makes 59; Phase 42, added the same day as four, makes 63.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55; A6 (40.1), added the same day, makes 56; Phase 41, added on 26 December as three steps, makes 59; Phase 42, added the same day as four, makes 63; B7, asked by the owner on 31 December, makes 64.
 
 ## The owner's answers (2026-12-18)
 
