@@ -109,7 +109,7 @@ private:
     std::array<Arm, 2> m_arms;
     glm::vec3 m_forward{0.0f, 0.0f, -1.0f};
     std::vector<std::string> m_uneven;
-    std::minstd_rand m_random;
+    std::minstd_rand m_random; // NOSONAR: when a body twitches, not a secret.
 
     LivelinessWeights m_wanted;
     LivelinessWeights m_weights;
