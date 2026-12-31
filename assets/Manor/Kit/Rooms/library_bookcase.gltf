@@ -1,0 +1,299 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "scripts/open_library.py",
+  "copyright": "Geometry: the project's (MIT OR Apache-2.0). Textures: see Kit/Materials/LICENSE.md."
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "library_bookcase",
+   "mesh": 0
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "library_bookcase.bin",
+   "byteLength": 77280
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3456,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3456,
+   "byteLength": 3456,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6912,
+   "byteLength": 2304,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9216,
+   "byteLength": 864,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10080,
+   "byteLength": 23040,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33120,
+   "byteLength": 23040,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 56160,
+   "byteLength": 15360,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 71520,
+   "byteLength": 5760,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 288,
+   "type": "VEC3",
+   "min": [
+    -0.6899999976158142,
+    0.0,
+    -0.23000000417232513
+   ],
+   "max": [
+    0.6899999976158142,
+    2.990000009536743,
+    0.23000000417232513
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 288,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 288,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 432,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 1920,
+   "type": "VEC3",
+   "min": [
+    -0.640999972820282,
+    0.12999999523162842,
+    -0.05532531812787056
+   ],
+   "max": [
+    0.640999972820282,
+    2.9071266651153564,
+    0.20000000298023224
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 1920,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 1920,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 2880,
+   "type": "SCALAR"
+  }
+ ],
+ "materials": [
+  {
+   "name": "oak",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.78,
+     0.7,
+     0.62,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   },
+   "extras": {
+    "surface": "wood",
+    "age": 0.6
+   },
+   "normalTexture": {
+    "index": 2
+   }
+  },
+  {
+   "name": "books",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.8,
+     0.76,
+     0.7,
+     1.0
+    ],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "baseColorTexture": {
+     "index": 3
+    },
+    "metallicRoughnessTexture": {
+     "index": 4
+    }
+   },
+   "extras": {
+    "surface": "wood",
+    "age": 0.9
+   },
+   "normalTexture": {
+    "index": 5
+   }
+  }
+ ],
+ "textures": [
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 0
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 1
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 2
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 3
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 4
+    }
+   }
+  },
+  {
+   "extensions": {
+    "KHR_texture_basisu": {
+     "source": 5
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "../Materials/oak_worn_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/oak_worn_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/oak_worn_n.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/books_d.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/books_mr.ktx2",
+   "mimeType": "image/ktx2"
+  },
+  {
+   "uri": "../Materials/books_n.ktx2",
+   "mimeType": "image/ktx2"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "library_bookcase",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_texture_basisu"
+ ]
+}

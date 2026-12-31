@@ -70,7 +70,7 @@ void StepReach(HandReach& reach, float seconds, bool held = false);
 /// Where the wrist goes, the side the elbow bends to and how the hand is turned, in the world. The fingers are on the
 /// thing, or, when it is further than the arm goes, before it on the line from the eyes, where they are seen on it.
 /// hand is how far from the wrist they hold it, shown what ShownOf says, and flat, unless
-/// it is zero, the way out of what a palm pushes, its fingers up.
+/// it is zero, the way out of what a palm pushes, its fingers up. For her right hand, all of it is the other way round.
 struct ArmReach {
     glm::vec3 wrist{0.0f};
     glm::vec3 elbow{0.0f};
@@ -80,7 +80,7 @@ struct ArmReach {
 };
 [[nodiscard]] ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look,
                                 const glm::vec3& shoulder, float hand, float shown,
-                                const glm::vec3& flat = glm::vec3(0.0f));
+                                const glm::vec3& flat = glm::vec3(0.0f), bool right = false);
 
 /// From the eyes to the left shoulder, in the space of the look.
 inline constexpr glm::vec3 kShoulder{-0.17f, -0.23f, -0.02f};

@@ -151,6 +151,7 @@ bool IsTouched(UseKind kind) {
     case UseKind::Examine:
     case UseKind::Lift:
     case UseKind::Drop:
+    case UseKind::Push:
         return false;
     default:
         return true;

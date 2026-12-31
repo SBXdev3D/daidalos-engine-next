@@ -5,7 +5,8 @@
 
 Adds the rest of her left upper arm, and five clips on the left fingers alone, to the pistol's and the rifle's hands: reach_out (they open on the way),
 reach_pinch (a knob between the thumb and the first two), reach_let_go (they leave it and spread), reach_take (they
-close on a thing) and reach_point (the first finger, for a button). Run it again after make_rifle_hands.py, which
+close on a thing) and reach_point (the first finger, for a button); and to the pistol's reach_flat_r, the right hand
+flat on what both push. Run it again after make_rifle_hands.py, which
 writes its file anew. Needs numpy and scipy.
 
 A finger is posed by the angles its joints have in a hand, not by eye: how far it bends at the knuckle, counted from
@@ -112,14 +113,15 @@ class Hands:
         self.json["accessors"].append(accessor)
         return len(self.json["accessors"]) - 1
 
-    def lengthen(self, by=0.22):
-        """The left arm's skin ends halfway up the upper arm, which shows when the shoulder goes along with it."""
+    def lengthen(self, by=0.22, side="l"):
+        """An arm's skin ends halfway up the upper arm, which shows when the shoulder goes along with it."""
         mesh = self.json["meshes"][self.json["nodes"][self.index["arms_skin"]]["mesh"]]
         skin = mesh["primitives"][0]
         joints = [self.json["nodes"][i]["name"] for i in self.json["skins"][0]["joints"]]
         inverse = self.read(self.json["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
         shoulder, elbow = (
-            np.linalg.inv(inverse[joints.index(b)].astype(float))[:3, 3] for b in ("upperarm_l", "lowerarm_l")
+            np.linalg.inv(inverse[joints.index(b)].astype(float))[:3, 3]
+            for b in (f"upperarm_{side}", f"lowerarm_{side}")
         )
         places, normals, uvs = (
             self.read(skin["attributes"][a]) for a in ("POSITION", "NORMAL", "TEXCOORD_0")
@@ -139,7 +141,8 @@ class Hands:
         sides = np.r_[np.c_[other, first, first + up], np.c_[other, first + up, other + up]]
         # The border moves as the skin it is on does.
         bone = np.r_[
-            self.read(skin["attributes"]["JOINTS_0"])[near], [[joints.index("upperarm_l"), 0, 0, 0]] * up
+            self.read(skin["attributes"]["JOINTS_0"])[near],
+            [[joints.index(f"upperarm_{side}"), 0, 0, 0]] * up,
         ]
         share = np.r_[self.read(skin["attributes"]["WEIGHTS_0"])[near], [[1.0, 0, 0, 0]] * up]
         attributes = {
@@ -168,6 +171,19 @@ class Hands:
             values = (base * Rotation.from_rotvec(turns)).as_quat()
             samplers.append({"input": clock, "output": self.add(values, "VEC4"), "interpolation": "LINEAR"})
             target = {"node": self.index[bone], "path": "rotation"}
+            channels.append({"sampler": len(samplers) - 1, "target": target})
+        self.json["animations"].append({"name": name, "samplers": samplers, "channels": channels})
+
+    def mirror(self, name, shape):
+        """The right hand's fingers held as the left's: her two hands are the same, seen in a mirror."""
+        clock = self.add([0.0, 0.1], "SCALAR")
+        samplers, channels = [], []
+        for bone in self.bones[1:]:
+            base = Rotation.from_matrix(self.local[bone][:3, :3])
+            x, y, z, w = (base * Rotation.from_rotvec(shape[bone])).as_quat()
+            values = np.tile([x, -y, -z, w], (2, 1))
+            samplers.append({"input": clock, "output": self.add(values, "VEC4"), "interpolation": "LINEAR"})
+            target = {"node": self.index[bone[:-1] + "r"], "path": "rotation"}
             channels.append({"sampler": len(samplers) - 1, "target": target})
         self.json["animations"].append({"name": name, "samplers": samplers, "channels": channels})
 
@@ -316,16 +332,21 @@ def main():
     for name, place in (("knob", knob), ("taken", held), ("tip", tip), ("into", into)):
         print(name, place.round(4).tolist())
     for hands in (pistol, Hands(RIFLE)):
-        clips = hands.json["animations"]
-        if any(clip["name"].startswith("reach_") for clip in clips):
+        clips = [clip["name"] for clip in hands.json["animations"]]
+        if "reach_out" not in clips:
+            hands.lengthen()
+            hands.clip("reach_out", rest, ready, 0.24)
+            hands.clip("reach_pinch", ready, pinch, 0.10, 0.2)
+            hands.clip("reach_let_go", pinch, spread, 0.16)
+            hands.clip("reach_take", spread, take, 0.16, 0.25)
+            hands.clip("reach_point", rest, point, 0.2)
+        # Only the arms without a weapon, which are the pistol's, push with both hands.
+        if hands is pistol and "reach_flat_r" not in clips:
+            hands.lengthen(side="r")
+            hands.mirror("reach_flat_r", spread)
+        elif "reach_out" in clips:
             print(hands.path.name, "has them already: start from the file without them")
             continue
-        hands.lengthen()
-        hands.clip("reach_out", rest, ready, 0.24)
-        hands.clip("reach_pinch", ready, pinch, 0.10, 0.2)
-        hands.clip("reach_let_go", pinch, spread, 0.16)
-        hands.clip("reach_take", spread, take, 0.16, 0.25)
-        hands.clip("reach_point", rest, point, 0.2)
         hands.json["buffers"][0]["byteLength"] = len(hands.data)
         hands.bin.write_bytes(hands.data)
         spaced = "\n" in hands.path.read_text()[:3]

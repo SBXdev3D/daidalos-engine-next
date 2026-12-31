@@ -48,7 +48,7 @@ class Model:
         return np.ndarray((accessor["count"], width), kind, bytes(self.data), start, strides).copy()
 
     def add(self, values, kind, target=None, bounds=False):
-        values = np.asarray(values, {5123: "<u2", 5126: "<f4"}[kind])
+        values = np.asarray(values, {5123: "<u2", 5125: "<u4", 5126: "<f4"}[kind])
         while len(self.data) % 4:
             self.data.append(0)
         view = {"buffer": 0, "byteOffset": len(self.data), "byteLength": values.nbytes}

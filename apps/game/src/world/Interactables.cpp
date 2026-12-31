@@ -14,6 +14,7 @@
 #include <game/world/CreakingFloors.hpp>
 #include <game/world/Files.hpp>
 #include <game/world/FuseBox.hpp>
+#include <game/world/HeavyThings.hpp>
 #include <game/world/Interactables.hpp>
 #include <game/world/Lifts.hpp>
 #include <game/world/Puzzles.hpp>
@@ -40,6 +41,10 @@ namespace {
 
 constexpr float kLadderReach = 0.5f; // Meters around a ladder that the player can hold it from.
 constexpr float kPickupRadius = 1.75f;
+// Something heavy (ADR-0239): how near the eyes are to it and how big it is for them, and how high it is looked at.
+constexpr float kHeavyReach = 1.6f;
+constexpr float kHeavyRadius = 0.45f;
+constexpr float kHeavySeen = 1.2f;
 constexpr float kEyeHeight = 1.5f; // Above the floor.
 
 // Items rest where they are, as they would (daidalos-engine-next-scripts/place_items.py): what shows them in the dark
@@ -358,6 +363,10 @@ void UsePuzzle(scene::Scene& scene, Carrier& carrier, ecs::Entity used, const In
         carrier.wantsFiles = true;
         return;
     }
+    if (world.Has<HeavyThing>(used)) {
+        Say(carrier, "message.heavy");
+        return;
+    }
     if (!world.Has<PuzzleDial>(used)) {
         return;
     }
@@ -393,6 +402,9 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
     }
     if (carrier.held.IsValid()) {
         return {.kind = UseKind::Drop, .entity = {}, .name = {}};
+    }
+    if (!carrier.pushes.IsNull()) {
+        return {};
     }
     const ecs::LocalTransform& view = world.Get<ecs::LocalTransform>(carrierEntity);
     const glm::vec3 eye = view.translation;
@@ -697,6 +709,29 @@ std::vector<Usable> ThingsToUse(scene::Scene& scene, const Carrier& carrier) {
                               .radius = kTakeRadius,
                               .entity = entity});
         });
+    // Something heavy: pushed from behind it, and from elsewhere looked at.
+    const glm::vec3 look = math::FromYawPitchRoll(carrier.yaw, 0.0f, 0.0f) * math::kForward;
+    world.Each<HeavyThing>([&](ecs::Entity entity, const HeavyThing& thing) {
+        if (thing.Done()) {
+            return;
+        }
+        if (CanPush(thing, carrier.feet, look)) {
+            const std::array<glm::vec3, 2> palms = PalmsOn(thing, carrier.feet);
+            things.push_back({.kind = UseKind::Push,
+                              .place = (palms[0] + palms[1]) * 0.5f,
+                              .reach = kHeavyReach,
+                              .radius = kHeavyRadius,
+                              .entity = entity});
+            return;
+        }
+        const glm::vec3 across = glm::cross(thing.way, math::kUp);
+        const glm::vec3 front = thing.from + (thing.way * thing.moved) + (across * thing.high.z);
+        things.push_back({.kind = UseKind::Examine,
+                          .place = front + (math::kUp * kHeavySeen),
+                          .reach = kHeavyReach,
+                          .radius = kHeavyRadius,
+                          .entity = entity});
+    });
     // The doors used by hand: on the leaf, at its handle, where it stands now (ADR-0199), never on the frame of a
     // doorway it stands open from; each leaf of a pair on its own. One that rises or slides closes by itself.
     world.Each<Door>([&](ecs::Entity entity, const Door& door) {
@@ -762,6 +797,8 @@ InteractionSounds LoadInteractionSounds(scene::Scene& scene, std::string_view di
     sounds.doorStart = load("door_start.wav");
     sounds.doorStop = load("door_stop.wav");
     sounds.click = load("flashlight.wav");
+    sounds.scrape = load("Physics/scrape_wood.wav");
+    sounds.thud = load("Physics/hit_wood_heavy_2.wav");
     return sounds;
 }
 
@@ -983,6 +1020,11 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
         }
         break;
     }
+    case UseKind::Push:
+        // The step of what is heavy goes on with it while the button is down.
+        carrier.pushes = use.entity;
+        carrier.pushing = 0.0f;
+        break;
     case UseKind::None:
     case UseKind::Drop:
         break;
@@ -1872,6 +1914,9 @@ void SaveInteractables(scene::Scene& scene, scene::SaveData& data) {
     world.Each<FuseBox, scene::SaveKey>([&data](ecs::Entity, const FuseBox& box, const scene::SaveKey& key) {
         data.Put("fuses." + key.value, static_cast<double>(box.fuses));
     });
+    world.Each<HeavyThing, scene::SaveKey>([&data](ecs::Entity, const HeavyThing& thing, const scene::SaveKey& key) {
+        data.Put("heavy." + key.value, static_cast<double>(thing.moved));
+    });
     world.Each<Lift, scene::SaveKey>([&data](ecs::Entity, const Lift& lift, const scene::SaveKey& key) {
         SaveLift(lift, "lift." + key.value, data);
     });
@@ -1911,6 +1956,9 @@ void LoadInteractables(scene::Scene& scene, const scene::SaveData& data) {
         [&data](ecs::Entity, Door& door, const scene::SaveKey& key) { LoadDoor(door, "door." + key.value, data); });
     world.Each<Lift, scene::SaveKey>(
         [&data](ecs::Entity, Lift& lift, const scene::SaveKey& key) { LoadLift(lift, "lift." + key.value, data); });
+    world.Each<HeavyThing, scene::SaveKey>([&](ecs::Entity entity, HeavyThing& thing, const scene::SaveKey& key) {
+        SetMoved(world, entity, thing, static_cast<float>(data.Number("heavy." + key.value).value_or(0.0)));
+    });
     world.Each<PuzzleDial, scene::SaveKey>([&](ecs::Entity entity, PuzzleDial& dial, const scene::SaveKey& key) {
         if (const std::optional<double> position = data.Number("dial." + key.value)) {
             SetDial(world, entity, dial, static_cast<int>(*position));
@@ -2047,6 +2095,8 @@ core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tag
         world.Add<CreakingFloor>(entity, MakeCreakingFloor(world.Get<ecs::WorldTransform>(entity).matrix));
     } else if (tags.kind == "ladder") {
         world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
+    } else if (tags.kind == "heavy") {
+        DAI_TRY(AddHeavyThing(entity, tags));
     } else if (tags.kind == "door" || tags.kind == "door_leaf") {
         DAI_TRY(AddDoor(entity, tags));
     } else if (const std::optional<PickupKind> pickup = PickupOf(tags.kind)) {
@@ -2121,75 +2171,114 @@ core::Result<void> InteractableBuilder::AddDoor(ecs::Entity entity, const scene:
     world.Add<Door>(entity, door);
     world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
 
-    if (const auto found = m_doorShapes.find(entity.Index()); found != m_doorShapes.end()) {
-        const scene::Model& model = *found->second.model;
-        glm::vec3 low(std::numeric_limits<float>::max());
-        glm::vec3 high(std::numeric_limits<float>::lowest());
-        for (const std::uint32_t index : found->second.node->parts) {
-            for (const glm::vec3& vertex : model.parts[index].positions) {
-                low = glm::min(low, vertex);
-                high = glm::max(high, vertex);
-            }
+    DAI_TRY_ASSIGN(const std::optional<Box> box, AddMovingSolid(entity));
+    if (box.has_value()) {
+        // The door's box where it stands closed, grown across its thickness to cover the doorway.
+        const glm::mat4& doorWorld = world.Get<ecs::WorldTransform>(entity).matrix;
+        glm::vec3 boxLow(std::numeric_limits<float>::max());
+        glm::vec3 boxHigh(std::numeric_limits<float>::lowest());
+        for (int corner = 0; corner < 8; ++corner) {
+            const glm::vec3 local((corner & 1) != 0 ? box->high.x : box->low.x,
+                                  (corner & 2) != 0 ? box->high.y : box->low.y,
+                                  (corner & 4) != 0 ? box->high.z : box->low.z);
+            const glm::vec3 at = math::TransformPoint(doorWorld, local);
+            boxLow = glm::min(boxLow, at);
+            boxHigh = glm::max(boxHigh, at);
         }
-        if (low.x <= high.x) {
-            math::Transform transform = scene::WorldPose(world, entity);
-            transform.scale = glm::vec3(1.0f);
-            const glm::vec3 halfExtents = glm::max((high - low) * 0.5f, glm::vec3(0.05f));
-            // The door's box where it stands closed, grown across its thickness to cover the doorway.
-            const glm::mat4& doorWorld = world.Get<ecs::WorldTransform>(entity).matrix;
-            glm::vec3 boxLow(std::numeric_limits<float>::max());
-            glm::vec3 boxHigh(std::numeric_limits<float>::lowest());
-            for (int corner = 0; corner < 8; ++corner) {
-                const glm::vec3 local((corner & 1) != 0 ? high.x : low.x, (corner & 2) != 0 ? high.y : low.y,
-                                      (corner & 4) != 0 ? high.z : low.z);
-                const glm::vec3 at = math::TransformPoint(doorWorld, local);
-                boxLow = glm::min(boxLow, at);
-                boxHigh = glm::max(boxHigh, at);
-            }
-            m_doorBoxes.push_back({boxLow - glm::vec3(0.6f, 0.5f, 0.6f), boxHigh + glm::vec3(0.6f, 0.0f, 0.6f)});
-            Door& made = world.Get<Door>(entity);
-            made.navBox = m_doorBoxes.back();
-            if (swing > 0.0f) {
-                // A leaf's position is its hinge: its doorway's middle is its box's.
-                made.middle =
-                    glm::vec3((boxLow.x + boxHigh.x) * 0.5f, door.closedPosition.y, (boxLow.z + boxHigh.z) * 0.5f);
-            }
-            DAI_TRY_ASSIGN(physics::BodyId box,
-                           m_scene.Physics().AddKinematicBox(halfExtents, (low + high) * 0.5f, transform));
-            world.Add<scene::KinematicBody>(entity, box);
-            // A door is made of what its first part with a surface is made of.
-            std::string_view surface;
-            for (const std::uint32_t index : found->second.node->parts) {
-                if (!model.parts[index].surface.empty()) {
-                    m_surfaces.surfaces.emplace(box.value, model.parts[index].surface);
-                    surface = model.parts[index].surface;
-                    break;
-                }
-            }
-            // In the acoustic scene, the door moves with its entity: closed, it muffles what is behind.
+        m_doorBoxes.push_back({boxLow - glm::vec3(0.6f, 0.5f, 0.6f), boxHigh + glm::vec3(0.6f, 0.0f, 0.6f)});
+        Door& made = world.Get<Door>(entity);
+        made.navBox = m_doorBoxes.back();
+        if (swing > 0.0f) {
+            // A leaf's position is its hinge: its doorway's middle is its box's.
+            made.middle =
+                glm::vec3((boxLow.x + boxHigh.x) * 0.5f, door.closedPosition.y, (boxLow.z + boxHigh.z) * 0.5f);
+            const DoorShape& shape = m_doorShapes.at(entity.Index());
             std::vector<glm::vec3> positions;
-            std::vector<std::uint32_t> indices;
-            for (const std::uint32_t index : found->second.node->parts) {
-                const auto first = static_cast<std::uint32_t>(positions.size());
-                positions.insert(positions.end(), model.parts[index].positions.begin(),
-                                 model.parts[index].positions.end());
-                for (const std::uint32_t vertex : model.parts[index].indices) {
-                    indices.push_back(first + vertex);
-                }
+            for (const std::uint32_t index : shape.node->parts) {
+                const std::vector<glm::vec3>& part = shape.model->parts[index].positions;
+                positions.insert(positions.end(), part.begin(), part.end());
             }
-            if (swing > 0.0f) {
-                world.Get<Door>(entity).knob = FindKnob(positions);
-            }
-            const glm::mat4& doorPlacement = world.Get<ecs::WorldTransform>(entity).matrix;
-            world.Add<DoorAcoustics>(
-                entity,
-                DoorAcoustics{m_scene.Sounds().AddMovableAcousticMesh(
-                                  positions, indices, audio::AcousticMaterialOf(surface.empty() ? "metal" : surface),
-                                  doorPlacement),
-                              doorPlacement});
+            made.knob = FindKnob(positions);
         }
     }
     return {};
+}
+
+core::Result<void> InteractableBuilder::AddHeavyThing(ecs::Entity entity, const scene::Tags& tags) {
+    ecs::World& world = m_scene.World();
+    DAI_TRY_ASSIGN(const std::optional<Box> box, AddMovingSolid(entity));
+    if (!box.has_value()) {
+        DAI_LOG_WARNING("game", "A heavy thing has no model: nothing to push");
+        return {};
+    }
+    const ecs::LocalTransform stands = world.Get<ecs::LocalTransform>(entity);
+    // Its way is its own X; the other way for a slide below 0. Its box is told along its way.
+    const float slide = Number(tags, "slide", 1.0f);
+    const float sign = slide < 0.0f ? -1.0f : 1.0f;
+    HeavyThing thing{.from = stands.translation,
+                     .way = stands.rotation * (math::kRight * sign),
+                     .slides = std::abs(slide),
+                     .low = box->low,
+                     .high = box->high};
+    if (sign < 0.0f) {
+        thing.low.x = -box->high.x;
+        thing.high.x = -box->low.x;
+        thing.low.z = -box->high.z;
+        thing.high.z = -box->low.z;
+    }
+    world.Add<HeavyThing>(entity, thing);
+    world.Add<scene::SaveKey>(entity, m_names.Of(world, entity));
+    return {};
+}
+
+core::Result<std::optional<InteractableBuilder::Box>> InteractableBuilder::AddMovingSolid(ecs::Entity entity) {
+    const auto found = m_doorShapes.find(entity.Index());
+    if (found == m_doorShapes.end()) {
+        return std::nullopt;
+    }
+    ecs::World& world = m_scene.World();
+    const scene::Model& model = *found->second.model;
+    const std::vector<std::uint32_t>& parts = found->second.node->parts;
+    // In the acoustic scene, it moves with its entity: a door closed muffles what is behind.
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    // It is made of what its first part with a surface is made of.
+    std::string_view surface;
+    for (const std::uint32_t index : parts) {
+        const scene::Model::Part& part = model.parts[index];
+        const auto first = static_cast<std::uint32_t>(positions.size());
+        positions.insert(positions.end(), part.positions.begin(), part.positions.end());
+        for (const std::uint32_t vertex : part.indices) {
+            indices.push_back(first + vertex);
+        }
+        if (surface.empty()) {
+            surface = part.surface;
+        }
+    }
+    if (positions.empty()) {
+        return std::nullopt;
+    }
+    Box box{.low = positions.front(), .high = positions.front()};
+    for (const glm::vec3& vertex : positions) {
+        box.low = glm::min(box.low, vertex);
+        box.high = glm::max(box.high, vertex);
+    }
+    math::Transform transform = scene::WorldPose(world, entity);
+    transform.scale = glm::vec3(1.0f);
+    const glm::vec3 halfExtents = glm::max((box.high - box.low) * 0.5f, glm::vec3(0.05f));
+    DAI_TRY_ASSIGN(physics::BodyId body,
+                   m_scene.Physics().AddKinematicBox(halfExtents, (box.low + box.high) * 0.5f, transform));
+    world.Add<scene::KinematicBody>(entity, body);
+    if (!surface.empty()) {
+        m_surfaces.surfaces.emplace(body.value, surface);
+    }
+    const glm::mat4& placement = world.Get<ecs::WorldTransform>(entity).matrix;
+    world.Add<DoorAcoustics>(
+        entity, DoorAcoustics{
+                    m_scene.Sounds().AddMovableAcousticMesh(
+                        positions, indices, audio::AcousticMaterialOf(surface.empty() ? "metal" : surface), placement),
+                    placement});
+    return box;
 }
 
 void InteractableBuilder::LayPickups() {

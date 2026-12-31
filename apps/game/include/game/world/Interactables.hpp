@@ -283,6 +283,9 @@ struct InteractionSounds {
     daidalos::audio::ClipHandle slam;
     daidalos::audio::ClipHandle doorStart;
     daidalos::audio::ClipHandle doorStop;
+    /// Something heavy pushed along the floor, and come to its stop (ADR-0239).
+    daidalos::audio::ClipHandle scrape;
+    daidalos::audio::ClipHandle thud;
     /// A switch on a wall.
     daidalos::audio::ClipHandle click;
     std::array<daidalos::audio::ClipHandle, kPickupKinds> pickups;
@@ -409,6 +412,15 @@ public:
 
 private:
     [[nodiscard]] daidalos::core::Result<void> AddDoor(daidalos::ecs::Entity entity, const daidalos::scene::Tags& tags);
+    [[nodiscard]] daidalos::core::Result<void> AddHeavyThing(daidalos::ecs::Entity entity,
+                                                             const daidalos::scene::Tags& tags);
+    /// The box of what a model's node makes a door or a heavy thing look like, in its own space, and a body and a shape
+    /// for sound that move with it. None for one without geometry.
+    struct Box {
+        glm::vec3 low{0.0f};
+        glm::vec3 high{0.0f};
+    };
+    [[nodiscard]] daidalos::core::Result<std::optional<Box>> AddMovingSolid(daidalos::ecs::Entity entity);
     void AddPickup(daidalos::ecs::Entity entity, const daidalos::scene::Tags& tags, PickupKind kind);
 
     struct DoorShape {

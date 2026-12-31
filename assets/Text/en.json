@@ -140,6 +140,7 @@
   "prompt.call_lift": "Call the lift",
   "prompt.ride_lift": "Start the lift",
   "prompt.lift": "Lift",
+  "prompt.push": "Push (hold)",
   "prompt.drop": "Put down",
   "prompt.named": "{}: {}",
 

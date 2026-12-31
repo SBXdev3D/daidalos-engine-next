@@ -45,6 +45,8 @@ enum class UseKind : std::uint8_t {
     /// A loose object, lifted, and the one held, put down (ADR-0073).
     Lift,
     Drop,
+    /// Something too heavy to lift, pushed with both hands while the button is held (ADR-0239).
+    Push,
 };
 
 /// Something the action button can be used on: where it is, how near the eyes must be to use it, and how big it is,

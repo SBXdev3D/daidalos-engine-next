@@ -10,6 +10,7 @@
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/scene/Components.hpp>
 
+#include <game/world/HeavyThings.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -85,6 +86,15 @@ constexpr glm::vec3 kHandsOffset{-0.012f, 0.02f, 0.0f};
 constexpr glm::vec3 kRifleHandsOffset{-0.005f, -0.005f, 0.02f};
 // In the space of the hands' left hand bone: across the palm from the last finger to the first.
 constexpr glm::vec3 kBoneAcrossPalm{-0.0411f, 0.0208f, 0.0414f};
+// What is told of the left hand in its bone's space, for the right one's.
+constexpr glm::vec3 kOtherHand{-1.0f, 1.0f, 1.0f};
+// With both hands on something heavy (ADR-0239): how fast the weapon goes down to be put away, and where to; and how
+// she leans into it.
+constexpr float kStowsIn = 0.22f;
+constexpr glm::vec3 kStowed{0.05f, -0.30f, 0.10f};
+constexpr glm::vec3 kPushLeans{0.0f, -0.10f, -0.10f};
+constexpr float kPushLooks = 0.10f;
+constexpr float kHeavesRate = 5.0f;
 // Meters a bare arm comes up from, and that its shoulder goes ahead; how fast she leans, as a rate.
 constexpr float kArmRises = 0.35f;
 constexpr float kLeanRate = 9.0f;
@@ -170,6 +180,19 @@ struct Hands {
     /// Seconds the last frame's reach had still to go: more of them is another reach.
     float lastTouchesIn = 0.0f;
     std::optional<std::size_t> bareRight;
+    /// Whether it pushes with the left one, and where its palm is. Its fingers, which then lie flat, and the nodes of
+    /// that hand and that shoulder.
+    std::size_t rightFingers = 0;
+    std::uint32_t rightHand = 0;
+    std::uint32_t rightShoulder = 0;
+    /// How far down the weapon is on its way to be put away for both hands, from 0 to 1, and whether they had it put
+    /// away, to draw it again.
+    bool both = false;
+    glm::vec3 palm{0.0f};
+    float stows = 0.0f;
+    bool putAway = false;
+    /// How much she leans into it.
+    float heaves = 0.0f;
     /// Meters she leans to it now.
     float lean = 0.0f;
     float glance = 0.0f;
@@ -205,14 +228,15 @@ void MoveHands(ecs::World& world, const sandbox::Player& player, WeaponHands& ha
 }
 
 /// Gives a model of hands what a reach needs.
+std::uint32_t NodeNamed(const std::vector<std::string>& names, std::string_view name) {
+    return static_cast<std::uint32_t>(std::distance(names.begin(), std::ranges::find(names, name)));
+}
+
 void SetUpReach(animation::Animator& animator, WeaponHands& hands) {
     const std::vector<std::string>& names = animator.Clips().names;
-    const auto node = [&names](std::string_view name) {
-        return static_cast<std::uint32_t>(std::distance(names.begin(), std::ranges::find(names, name)));
-    };
-    hands.hand = node("hand_l");
-    hands.shoulder = node("upperarm_l");
-    hands.arms = node("arms");
+    hands.hand = NodeNamed(names, "hand_l");
+    hands.shoulder = NodeNamed(names, "upperarm_l");
+    hands.arms = NodeNamed(names, "arms");
     if (std::max({hands.hand, hands.shoulder, hands.arms}) >= names.size()) {
         return;
     }
@@ -229,18 +253,19 @@ glm::quat RotationOf(const glm::mat4& matrix) {
 }
 
 /// The turn that has a hand's bone hold what is at a place in its space one way, its first finger's side another.
-glm::quat HandTurn(const glm::vec3& held, const glm::vec3& fingers, const glm::vec3& across) {
+glm::quat HandTurn(const glm::vec3& held, const glm::vec3& fingers, const glm::vec3& across, bool right = false) {
     const auto axes = [](const glm::vec3& along, const glm::vec3& side) {
         const glm::vec3 y = glm::normalize(along);
         const glm::vec3 x = glm::normalize(side - (y * glm::dot(side, y)));
         return glm::mat3(x, y, glm::cross(x, y));
     };
-    return glm::normalize(glm::quat_cast(axes(fingers, across) * glm::transpose(axes(held, kBoneAcrossPalm))));
+    return glm::normalize(glm::quat_cast(
+        axes(fingers, across) * glm::transpose(axes(held, right ? kBoneAcrossPalm * kOtherHand : kBoneAcrossPalm))));
 }
 
 /// Her left arm on its way to what she uses, over whatever the model plays.
 void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, const glm::vec3& eyes,
-               const glm::quat& look) {
+               const glm::quat& look, std::vector<animation::TurnedNode> turned = {}) {
     animation::Animator* animator = world.TryGet<animation::Animator>(hands.model);
     if (animator == nullptr || !hands.arm.has_value()) {
         return;
@@ -257,10 +282,11 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
                                       reach.touch == Touch::Push ? reach.flat : glm::vec3(0.0f));
         animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight, kShoulderReaches);
         const glm::quat above = RotationOf(placed->matrix * pose[hands.arms]);
-        animator->SetTurned({{.node = hands.hand,
-                              .against = hands.arms,
-                              .rotation = glm::inverse(above) * HandTurn(held, arm.fingers, arm.across),
-                              .weight = weight}});
+        turned.push_back({.node = hands.hand,
+                          .against = hands.arms,
+                          .rotation = glm::inverse(above) * HandTurn(held, arm.fingers, arm.across),
+                          .weight = weight});
+        animator->SetTurned(std::move(turned));
     } else {
         animator->SetIkTarget(*hands.arm, {}, {}, 0.0f);
         animator->SetTurned({});
@@ -281,6 +307,48 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
     }
 }
 
+/// Her right arm, with the left on something heavy that both push: its palm goes to its own place on it. Returns how
+/// her hand is turned.
+std::vector<animation::TurnedNode> PoseRightArm(ecs::World& world, const Hands& hands, const HandReach& reach,
+                                                const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look) {
+    animation::Animator& animator = world.Get<animation::Animator>(hands.bare.model);
+    const auto* placed = world.TryGet<ecs::WorldTransform>(hands.bare.model);
+    const std::span<const glm::mat4> pose = animator.ModelPose();
+    if (placed == nullptr || pose.empty()) {
+        return {};
+    }
+    const float weight = ReachWeight(reach.time);
+    const glm::vec3 held = HeldAt(Touch::Push) * kOtherHand;
+    const std::span<const glm::mat4> clip = animator.AnimatedModelPose();
+    const glm::vec3 shoulder(placed->matrix * (clip.empty() ? pose : clip)[hands.rightShoulder][3]);
+    const ArmReach arm = ReachFor(place, eyes, look, shoulder, glm::length(held), 0.0f, reach.flat, true);
+    animator.SetIkTarget(*hands.bareRight, arm.wrist, arm.elbow, 1.0f, kShoulderReaches);
+    const glm::quat above = RotationOf(placed->matrix * pose[hands.bare.arms]);
+    return {{.node = hands.rightHand,
+             .against = hands.bare.arms,
+             .rotation = glm::inverse(above) * HandTurn(held, arm.fingers, arm.across, true),
+             .weight = weight}};
+}
+
+/// The weapon goes down and is put away while both her hands are on something heavy, and is drawn again after.
+void StowForBothHands(sandbox::Player& player, Hands& hands, float delta) {
+    if (!player.pushes.IsNull()) {
+        if (!player.holstered) {
+            hands.stows = std::min(hands.stows + (delta / kStowsIn), 1.0f);
+            player.hold.offset += kStowed * Smooth(hands.stows);
+            if (hands.stows >= 1.0f) {
+                player.holstered = true;
+                hands.putAway = true;
+            }
+        }
+        return;
+    }
+    hands.stows = 0.0f;
+    if (std::exchange(hands.putAway, false)) {
+        sandbox::DrawWeapon(player);
+    }
+}
+
 /// Starts, moves and shows the hand that goes to what the action button is used on.
 void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const glm::vec3& eyes, const glm::quat& look,
                  float delta) {
@@ -294,6 +362,17 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
         ReachOn(hands.reach, player.reaching->place, TouchOf(*player.reaching));
         hands.reach.door =
             player.reaching->kind == game::UseKind::Open || player.reaching->kind == game::UseKind::Close;
+    } else if (player.palms.has_value() && player.holstered) {
+        // Both palms on something heavy; the right one goes with the left (PoseRightArm).
+        if (!hands.reach.Active() || hands.reach.touch != Touch::Push) {
+            ReachOn(hands.reach, player.palms->front(), Touch::Push);
+        }
+        hands.reach.door = true;
+        hands.reach.place = player.palms->front();
+        hands.reach.flat = -player.takenTo;
+        hands.palm = player.palms->back();
+        StepReach(hands.reach, delta, true);
+        hands.both = true;
     } else if (player.handAlong.has_value()) {
         // On the door she opens, by its knob or with her palm for one that her body opens, her hand goes with it.
         const bool palm = glm::dot(player.palmOff, player.palmOff) > 0.5f;
@@ -323,10 +402,19 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
     if (bare == nullptr || placed == nullptr) {
         return;
     }
-    PoseReach(world, hands.bare, shown, eyes, look);
+    hands.both = hands.both && shown.Active() && shown.touch == Touch::Push;
+    const bool both = hands.both && hands.bareRight.has_value();
+    std::vector<animation::TurnedNode> right;
+    if (both) {
+        right = PoseRightArm(world, hands, shown, hands.palm, eyes, look);
+    }
+    PoseReach(world, hands.bare, shown, eyes, look, std::move(right));
     placed->scale = glm::vec3(player.holstered && shown.Active() ? 1.0f : 0.0f);
     // The other hand is not seen: down by her side.
     if (hands.bareRight.has_value()) {
+        bare->SetLayerWeight(hands.rightFingers, both ? 1.0f : 0.0f, 0.1f);
+    }
+    if (hands.bareRight.has_value() && !both) {
         bare->SetIkTarget(*hands.bareRight, eyes + (look * glm::vec3(0.25f, -0.75f, 0.15f)),
                           eyes + (look * glm::vec3(0.45f, -0.5f, 0.4f)), 1.0f);
     }
@@ -531,6 +619,15 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
             hands->leanWay = glm::inverse(facing) * glm::normalize(to + (look * math::kForward * 1e-3f));
         }
         player.view.offset += hands->leanWay * hands->lean;
+        StowForBothHands(player, *hands, delta);
+        // Into what she pushes with both hands she puts her weight, more as it gives.
+        const float heaves =
+            player.palms.has_value() && player.holstered
+                ? 0.6f + (0.4f * game::HeavySpeed(player.pushing - game::kHeavyGivesAfter) / game::kHeavyFastest)
+                : 0.0f;
+        hands->heaves = glm::mix(heaves, hands->heaves, std::exp(-kHeavesRate * delta));
+        player.view.offset += kPushLeans * hands->heaves;
+        player.view.pitch -= kPushLooks * hands->heaves;
         // With a door in her hand she glances down at it.
         hands->glance = glm::mix(player.holdsDoor ? kGlance : 0.0f, hands->glance, std::exp(-kGlanceRate * delta));
         player.view.pitch -= hands->glance;
@@ -867,6 +964,16 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
             animator->Play("reload", {.loop = false, .speed = 0.0f, .fade = 0.0f});
             SetUpReach(*animator, hands.bare);
             hands.bareRight = animator->AddTwoBoneIk("upperarm_r", "lowerarm_r", "hand_r");
+            hands.rightFingers =
+                animator->AddLayer({.roots = {"thumb_01_r", "index_01_r", "middle_01_r", "ring_01_r", "pinky_01_r"}});
+            animator->Play("reach_flat_r", {.loop = false, .fade = 0.0f}, hands.rightFingers);
+            animator->SetLayerWeight(hands.rightFingers, 0.0f, 0.0f);
+            const std::vector<std::string>& names = animator->Clips().names;
+            hands.rightHand = NodeNamed(names, "hand_r");
+            hands.rightShoulder = NodeNamed(names, "upperarm_r");
+            if (std::max(hands.rightHand, hands.rightShoulder) >= names.size()) {
+                hands.bareRight.reset();
+            }
             world.Get<sandbox::Player>(playerEntity).handReaches = kHandReaches;
             world.Get<sandbox::Player>(playerEntity).pushesDoors = true;
         }

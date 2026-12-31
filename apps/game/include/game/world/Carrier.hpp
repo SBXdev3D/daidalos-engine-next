@@ -11,6 +11,7 @@
 #include <glm/vec3.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -115,6 +116,13 @@ struct Carrier {
     bool interactHeld = false;
     bool letsGo = false;
     bool holdsDoor = false;
+    /// What they push with both hands (HeavyThing), for how many seconds, the speed their feet are taken at for it and
+    /// the way they face, and where the left and the right palm are on it.
+    daidalos::ecs::Entity pushes;
+    float pushing = 0.0f;
+    std::optional<glm::vec3> taken;
+    glm::vec3 takenTo{0.0f};
+    std::optional<std::array<glm::vec3, 2>> palms;
     /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;
     float messageTime = 0.0f;

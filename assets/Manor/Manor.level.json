@@ -3937,7 +3937,7 @@
       },
       "transform": {
         "translation": [
-          12.0,
+          7.9085,
           0.0,
           -24.9
         ]
@@ -3945,7 +3945,7 @@
       "block": {
         "shape": "box",
         "size": [
-          10,
+          1.817,
           7.6,
           0.2
         ],
@@ -17263,7 +17263,7 @@
       },
       "transform": {
         "translation": [
-          12.0,
+          14.4575,
           0.0,
           -24.65
         ]
@@ -17276,7 +17276,7 @@
           0.0
         ],
         "size": [
-          9.6,
+          4.685,
           3.14,
           0.3
         ],
@@ -76840,6 +76840,721 @@
         "target": "Bathroom stool flame #84, Bedroom dressing table flame #61, Bedroom mantel flame #48, Bedroom night flame #33, Candle Dining room 1, Candle Dining room 2, Candle Dining room 3, Candle Dining room 4, Candle Dining room 5, Candle Hall console left, Candle Hall console right, Candle Kitchen table, Chapel altar flame #158, Chapel altar flame #160, Chapel altar flame #164, Chapel altar flame #166, Chapel corona flame #178, Chapel corona flame #179, Chapel corona flame #180, Chapel corona flame #181, Chapel corona flame #182, Chapel corona flame #184, Chapel corona flame #185, Chapel corona flame #186, Chapel corona flame #187, Chapel corona flame #188, Chapel stand flame #170, Chapel stand flame #174, Corridor sconce flame #170, Corridor sconce flame #171, Corridor sconce flame #174, Corridor sconce flame #175, Corridor sconce flame #178, Corridor sconce flame #179, Dining mantel flame #150, Dining mantel flame #152, Dining sconce flame #160, Dining sconce flame #161, Dining sconce flame #164, Dining sconce flame #165, Drawing console flame #49, Drawing mantel flame #6, Drawing mantel flame #8, Drawing sconce east flame #13, Drawing sconce east flame #14, Drawing sconce east flame #17, Drawing sconce east flame #18, Drawing sconce north flame #40, Drawing sconce north flame #41, Drawing sconce north flame #44, Drawing sconce north flame #45, East corridor sconce flame #87, East corridor sconce flame #88, East corridor sconce flame #91, East corridor sconce flame #92, Gallery sconce flame #256, Gallery sconce flame #257, Gallery sconce flame #260, Gallery sconce flame #261, Hall candle stand flame #90, Hall candle stand flame #94, Hall candle stand flame #98, Hall mantel flame #35, Hall mantel flame #37, Hall sconce east flame #42, Hall sconce east flame #43, Hall sconce east flame #46, Hall sconce east flame #47, Hall sconce north flame #105, Hall sconce north flame #106, Hall sconce north flame #109, Hall sconce north flame #110, Hall sconce south flame #72, Hall sconce south flame #73, Hall sconce south flame #76, Hall sconce south flame #77, Hall sconce west flame #58, Hall sconce west flame #59, Hall sconce west flame #62, Hall sconce west flame #63, Hall sconce west flame #68, Hall sconce west flame #69, Library candle stand flame #140, Library candle stand flame #144, Library fire table flame #109, Linen sconce flame #169, Linen sconce flame #170, Nursery sconce flame #146, Nursery sconce flame #147, Nursery table flame #132, Pantry crate flame #246, Study mantel flame #169, Study mantel flame #171, Study sconce flame #187, Study sconce flame #188, Study sconce flame #191, Study sconce flame #192, Upper corridor sconce flame #14, Upper corridor sconce flame #15, Wine cellar table flame #56",
         "clip": "Manor/Sounds/House/gutter.wav",
         "volume": "0.6"
+      }
+    },
+    {
+      "id": 2896,
+      "name": "Library wall n 2",
+      "editor": {
+        "folder": "Rooms/Library"
+      },
+      "transform": {
+        "translation": [
+          9.3,
+          2.243,
+          -24.9
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.966,
+          5.357,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2897,
+      "name": "Library wall n 3",
+      "editor": {
+        "folder": "Rooms/Library"
+      },
+      "transform": {
+        "translation": [
+          13.3915,
+          0.0,
+          -24.9
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          7.217,
+          7.6,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2898,
+      "name": "Hidden room floor",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          9.1,
+          -0.2,
+          -26.55
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          3.8,
+          0.2,
+          3.1
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "wood",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2899,
+      "name": "Hidden room ceiling",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          9.1,
+          2.7,
+          -26.55
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          3.8,
+          0.2,
+          3.1
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2900,
+      "name": "Hidden room wall n",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          9.1,
+          0.0,
+          -28.0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          3.8,
+          2.7,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2901,
+      "name": "Hidden room wall w",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          7.3,
+          0.0,
+          -26.45
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.2,
+          2.7,
+          2.9
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2902,
+      "name": "Hidden room wall e",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          10.95,
+          0.0,
+          -26.45
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.1,
+          2.7,
+          2.9
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2903,
+      "name": "Hidden room wall s 1",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          8.1085,
+          0.0,
+          -25.1
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.417,
+          2.7,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2904,
+      "name": "Hidden room wall s 2",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          9.3,
+          2.243,
+          -25.1
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.966,
+          0.457,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2905,
+      "name": "Hidden room wall s 3",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          10.3415,
+          0.0,
+          -25.1
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.117,
+          2.7,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "surface": "plaster",
+        "hidden": true
+      }
+    },
+    {
+      "id": 2906,
+      "name": "Hidden room: shell",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "model": "Kit/Rooms/hidden_room.gltf"
+    },
+    {
+      "id": 2907,
+      "name": "Cell Hidden room",
+      "editor": {
+        "folder": "Cells"
+      },
+      "transform": {
+        "translation": [
+          9.15,
+          1.35,
+          -26.55
+        ],
+        "scale": [
+          3.5,
+          2.9,
+          2.7
+        ]
+      },
+      "cell": {}
+    },
+    {
+      "id": 2908,
+      "name": "Cell door Library - Hidden room",
+      "editor": {
+        "folder": "Cells"
+      },
+      "transform": {
+        "translation": [
+          9.3,
+          1.12,
+          -25.0
+        ],
+        "scale": [
+          0.966,
+          2.24,
+          1.0
+        ]
+      },
+      "cell": {}
+    },
+    {
+      "id": 2909,
+      "name": "Frame Library - Hidden room",
+      "editor": {
+        "folder": "Doors"
+      },
+      "transform": {
+        "translation": [
+          9.3,
+          0.0,
+          -25.0
+        ]
+      },
+      "model": "Kit/Doors/frame_narrow_plain_plain.gltf"
+    },
+    {
+      "id": 2910,
+      "name": "Door Library - Hidden room",
+      "editor": {
+        "folder": "Doors"
+      },
+      "transform": {
+        "translation": [
+          8.85,
+          0.0,
+          -25.0
+        ]
+      },
+      "model": "Kit/Doors/leaf_narrow.gltf",
+      "game": {
+        "kind": "door",
+        "id": "30",
+        "radius": "-1",
+        "swing": "100"
+      }
+    },
+    {
+      "id": 2911,
+      "name": "Heavy bookcase",
+      "editor": {
+        "folder": "Rooms/Library"
+      },
+      "transform": {
+        "translation": [
+          9.3,
+          0.0,
+          -24.53
+        ]
+      },
+      "model": "Kit/Rooms/library_bookcase.gltf",
+      "game": {
+        "kind": "heavy",
+        "slide": "1.34"
+      }
+    },
+    {
+      "id": 2912,
+      "name": "Library floor scrapes",
+      "editor": {
+        "folder": "Rooms/Library"
+      },
+      "transform": {
+        "translation": [
+          10.58,
+          0.0,
+          -24.53
+        ],
+        "rotation": [
+          -0.7071068,
+          0.0,
+          0.0,
+          0.7071068
+        ],
+        "scale": [
+          1.54,
+          0.6,
+          0.2
+        ]
+      },
+      "decal": {
+        "texture": "Decals/scrapes.png",
+        "roughness": 0.75,
+        "opacity": 0.75
+      }
+    },
+    {
+      "id": 2913,
+      "name": "Hidden room bed",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          7.79,
+          0.0,
+          -27.0
+        ],
+        "rotation": [
+          0.0,
+          0.707107,
+          0.0,
+          0.707107
+        ]
+      },
+      "model": "Props/Made/child_bed.gltf",
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.25,
+          0.0
+        ],
+        "size": [
+          1.4,
+          0.5,
+          0.7
+        ],
+        "surface": "cloth"
+      }
+    },
+    {
+      "id": 2914,
+      "name": "Hidden room trunk",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          10.35,
+          0.0,
+          -27.55
+        ],
+        "rotation": [
+          0.0,
+          -0.104528,
+          0.0,
+          0.994522
+        ]
+      },
+      "model": "Props/Made/trunk_small.gltf",
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "size": [
+          0.72,
+          0.38,
+          0.4
+        ],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 2915,
+      "name": "Hidden room table",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          8.62,
+          0.0,
+          -27.6
+        ],
+        "rotation": [
+          0.0,
+          0.069756,
+          0.0,
+          0.997564
+        ]
+      },
+      "model": "Props/tall_side_table/tall_side_table.gltf",
+      "body": {
+        "mass": 0,
+        "center": [
+          0.0,
+          0.38,
+          0.0
+        ],
+        "size": [
+          0.38,
+          0.76,
+          0.38
+        ],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 2916,
+      "name": "Hidden room candle",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          8.71,
+          0.762,
+          -27.68
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "model": "Props/candlestick.gltf"
+    },
+    {
+      "id": 2917,
+      "name": "Hidden room doll",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          7.82,
+          0.62,
+          -27.25
+        ],
+        "rotation": [
+          0.0,
+          0.573576,
+          0.0,
+          0.819152
+        ]
+      },
+      "model": "Props/Made/doll.gltf"
+    },
+    {
+      "id": 2918,
+      "name": "Hidden room books",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          9.55,
+          0.0,
+          -27.6
+        ],
+        "rotation": [
+          0.0,
+          0.996195,
+          0.0,
+          0.087156
+        ]
+      },
+      "model": "Props/Made/book_pile_0.gltf"
+    },
+    {
+      "id": 2919,
+      "name": "Hidden room blocks",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          9.0,
+          0.0,
+          -26.6
+        ],
+        "rotation": [
+          0.0,
+          0.300706,
+          0.0,
+          0.953717
+        ]
+      },
+      "model": "Props/Made/toy_blocks_0.gltf"
+    },
+    {
+      "id": 2920,
+      "name": "Hidden room cobweb",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          10.88,
+          2.68,
+          -27.88
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "model": "Props/cobweb.gltf"
+    },
+    {
+      "id": 2921,
+      "name": "Note Hidden room",
+      "editor": {
+        "folder": "Rooms/Hidden room"
+      },
+      "transform": {
+        "translation": [
+          8.57,
+          0.765,
+          -27.52
+        ],
+        "rotation": [
+          0.0,
+          -0.130526,
+          0.0,
+          0.991445
+        ]
+      },
+      "model": "Props/paper.gltf",
+      "game": {
+        "kind": "examine",
+        "file": "hiding_place"
+      }
+    },
+    {
+      "id": 2922,
+      "name": "Health Hidden room",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          10.3,
+          0.42,
+          -27.5
+        ],
+        "rotation": [
+          0.0,
+          0.173648,
+          0.0,
+          0.984808
+        ]
+      },
+      "model": "../Items/first_aid.gltf",
+      "game": {
+        "kind": "health",
+        "glint": "0.03"
+      }
+    },
+    {
+      "id": 2923,
+      "name": "Rifle ammo Hidden room",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          10.55,
+          0.42,
+          -27.6
+        ],
+        "rotation": [
+          0.0,
+          -0.258819,
+          0.0,
+          0.965926
+        ]
+      },
+      "model": "../Items/rifle_rounds.gltf",
+      "game": {
+        "kind": "rifle_ammo",
+        "glint": "0.02"
       }
     }
   ],

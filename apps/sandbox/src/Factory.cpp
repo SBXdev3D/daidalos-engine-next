@@ -67,6 +67,9 @@ constexpr float kStandHeight = 1.7f;
 constexpr float kCrouchHeight = 0.9f;
 constexpr float kEyeHeight = 1.5f; // Above the floor.
 constexpr float kCrouchEyeHeight = 0.75f;
+// How far from straight ahead one looks who pushes something heavy, in radians, and how fast they come back to it.
+constexpr float kPushingLooks = 0.30f;
+constexpr float kPushingTurns = 7.0f;
 constexpr float kEyeSpeed = 4.0f; // Meters per second, when crouching and standing up.
 // A wish to move shorter than this is standing still: a toggled run ends (ADR-0192).
 constexpr float kStillWish = 0.2f;
@@ -603,6 +606,13 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     }
     player.yaw += (stickYaw * help.kept) + help.yaw;
     player.pitch += (stickPitch * help.kept) + help.pitch;
+    // Pushing something heavy, they face it, and look about only a little (ADR-0239).
+    if (player.taken.has_value()) {
+        const float off =
+            std::remainder(player.yaw - std::atan2(-player.takenTo.x, -player.takenTo.z), glm::two_pi<float>());
+        player.yaw +=
+            (std::clamp(off, -kPushingLooks, kPushingLooks) - off) * (1.0f - std::exp(-kPushingTurns * delta));
+    }
     player.pitch = std::clamp(player.pitch, -kMaxPitch, kMaxPitch);
     // A shot kicks the view up, and it springs back over a quarter of a second (ADR-0085).
     player.recoil *= std::exp(-delta * 9.0f);
@@ -1142,6 +1152,12 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
         player.verticalSpeed =
             std::min(player.verticalSpeed, physics.CharacterVelocity(player.character).y) - movement.gravity * step;
     }
+    // Behind something heavy that they push, their feet go with it (ADR-0239).
+    if (player.taken.has_value()) {
+        velocity = *player.taken;
+        player.walkVelocity = velocity;
+        wish = glm::vec3(0.0f);
+    }
     velocity.y = player.verticalSpeed;
 
     // What they try, before what stops them: a door gives to it.
@@ -1358,7 +1374,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     for (const auto& [owner, placed] : instances) {
         // A level entity tagged as a door, such as a block (ADR-0141), is a door made of its model's geometry.
         const scene::Tags* ownerTags = world.TryGet<scene::Tags>(owner);
-        if (ownerTags != nullptr && (ownerTags->kind == "door" || ownerTags->kind == "door_leaf")) {
+        if (ownerTags != nullptr &&
+            (ownerTags->kind == "door" || ownerTags->kind == "door_leaf" || ownerTags->kind == "heavy")) {
             for (const scene::Model::Node& node : placed->model->nodes) {
                 if (!node.parts.empty()) {
                     doorShapes.push_back({owner, placed->model, &node});
@@ -1815,8 +1832,11 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
     // Before the player and the dead, as all that moves with others against it.
     scene.CarrierSystems().Add("Doors", [&scene, player](ecs::World& world, core::Seconds step) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity)) {
-            UpdateDoors(scene, entity, world.Get<Player>(entity), ZombiePlaces(scene),
-                        static_cast<float>(step.count()));
+            Player& carrier = world.Get<Player>(entity);
+            const std::vector<glm::vec3> standing = ZombiePlaces(scene);
+            // Before the doors, which forget what was let go.
+            game::UpdateHeavyThings(scene, entity, carrier, standing, static_cast<float>(step.count()));
+            UpdateDoors(scene, entity, carrier, standing, static_cast<float>(step.count()));
         }
         game::UpdateDoorways(scene);
     });

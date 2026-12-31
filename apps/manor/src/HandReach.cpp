@@ -151,7 +151,7 @@ void StepReach(HandReach& reach, float seconds, bool held) {
 }
 
 ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look, const glm::vec3& shoulder,
-                  float hand, float shown, const glm::vec3& flat) {
+                  float hand, float shown, const glm::vec3& flat, bool right) {
     const glm::vec3 to = place - eyes;
     const float distance = glm::length(to);
     const glm::vec3 sight = distance > 1e-3f ? to / distance : look * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -164,18 +164,23 @@ ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat
     // The hand goes on where the forearm goes, a little raised to where she looks; or across her sight, from the left
     // and below, as far as a wrist bends.
     const glm::vec3 way = fingertips - shoulder;
+    const float side = right ? -1.0f : 1.0f;
+    const glm::vec3 mirrored(side, 1.0f, 1.0f);
     const glm::vec3 fingers = glm::normalize((glm::length(way) > 1e-3f ? glm::normalize(way) : sight) +
-                                             glm::mix(sight * 0.6f, look * kShownWay, shown));
+                                             glm::mix(sight * 0.6f, look * (kShownWay * mirrored), shown));
     if (glm::dot(flat, flat) > 0.5f) {
         // Along what it lies on, whichever way that has turned.
-        const glm::vec3 right = glm::cross(daidalos::math::kUp, flat);
-        const glm::vec3 up = glm::normalize(daidalos::math::kUp + (right * kFlatLeans));
-        return {.wrist = fingertips - (up * hand), .elbow = shoulder + (look * kElbow), .fingers = up, .across = right};
+        const glm::vec3 across = glm::cross(daidalos::math::kUp, flat) * side;
+        const glm::vec3 up = glm::normalize(daidalos::math::kUp + (across * kFlatLeans));
+        return {.wrist = fingertips - (up * hand),
+                .elbow = shoulder + (look * (kElbow * mirrored)),
+                .fingers = up,
+                .across = across};
     }
     return {.wrist = fingertips - (fingers * hand),
-            .elbow = shoulder + (look * kElbow),
+            .elbow = shoulder + (look * (kElbow * mirrored)),
             .fingers = fingers,
-            .across = look * glm::mix(kAcross, kShownAcross, shown)};
+            .across = look * (glm::mix(kAcross, kShownAcross, shown) * mirrored)};
 }
 
 float LeanFor(float distance, bool door) {
