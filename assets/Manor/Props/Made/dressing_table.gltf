@@ -12,8 +12,12 @@
     0,
     1,
     3,
-    5,
-    7
+    4,
+    6,
+    7,
+    9,
+    10,
+    12
    ]
   }
  ],
@@ -43,10 +47,18 @@
    ]
   },
   {
+   "name": "inside_1",
+   "translation": [
+    -0.395,
+    0.66,
+    0.545
+   ]
+  },
+  {
    "name": "drawer",
    "mesh": 2,
    "children": [
-    4
+    5
    ],
    "translation": [
     0,
@@ -63,10 +75,18 @@
    ]
   },
   {
+   "name": "inside_2",
+   "translation": [
+    0.395,
+    0.66,
+    0.545
+   ]
+  },
+  {
    "name": "drawer",
    "mesh": 3,
    "children": [
-    6
+    8
    ],
    "translation": [
     0,
@@ -83,10 +103,18 @@
    ]
   },
   {
+   "name": "inside_3",
+   "translation": [
+    -0.395,
+    0.535,
+    0.545
+   ]
+  },
+  {
    "name": "drawer",
    "mesh": 4,
    "children": [
-    8
+    11
    ],
    "translation": [
     0,
@@ -100,6 +128,14 @@
     0.395,
     0.535,
     0.5166
+   ]
+  },
+  {
+   "name": "inside_4",
+   "translation": [
+    0.395,
+    0.535,
+    0.545
    ]
   }
  ],
@@ -1383,7 +1419,7 @@
     {
      "sampler": 0,
      "target": {
-      "node": 3,
+      "node": 4,
       "path": "translation"
      }
     }
@@ -1402,7 +1438,7 @@
     {
      "sampler": 0,
      "target": {
-      "node": 5,
+      "node": 7,
       "path": "translation"
      }
     }
@@ -1421,7 +1457,7 @@
     {
      "sampler": 0,
      "target": {
-      "node": 7,
+      "node": 10,
       "path": "translation"
      }
     }

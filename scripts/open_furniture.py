@@ -87,10 +87,12 @@ class Model:
         }
         return {"attributes": attributes, "indices": self.add(faces, 5123, 34963), "material": material}
 
-    def opens(self, node, handle, turn=None, slide=0.0, seconds=0.45):
-        """A clip that turns a node about an axis by degrees, or slides it out towards +Z, and its handle's place."""
+    def opens(self, node, handle, inside, turn=None, slide=0.0, seconds=0.45):
+        """A clip that turns a node about an axis by degrees, or slides it out towards +Z; its handle's place
+        in it, and in the furniture the place where a hand goes in."""
         number = len(self.json.setdefault("animations", [])) + 1
         self.node({"name": f"handle_{number}", "translation": [round(float(v), 4) for v in handle]}, node)
+        self.node({"name": f"inside_{number}", "translation": [round(float(v), 4) for v in inside]})
         times = np.linspace(0, seconds, 10)
         # It gives, goes, and comes to rest.
         way = times / seconds
@@ -243,7 +245,8 @@ def desk_drawers(model):
         primitives.append(model.primitive(*joined(walls), len(model.json["materials"])))
         model.json["meshes"].append({"name": "drawer", "primitives": primitives})
         node = model.node({"name": "drawer", "mesh": len(model.json["meshes"]) - 1})
-        model.opens(node, (*((knob[0] + knob[1]) / 2)[:2], knob[1][2]), slide=0.23)
+        middle = (low + high) / 2
+        model.opens(node, (*((knob[0] + knob[1]) / 2)[:2], knob[1][2]), middle + (0, 0, 0.06), slide=0.23)
     for number, (primitive, faces, _, _) in enumerate(parts):
         if taken[number].all():
             # All its knobs left with their drawers.
@@ -306,7 +309,9 @@ def trunk_lid(model, seam):
     model.node(
         {"name": "lid_mesh", "mesh": len(model.json["meshes"]) - 1, "translation": (-hinge).tolist()}, pivot
     )
-    model.opens(pivot, np.array([0.0, seam + 0.03, high[2]]) - hinge, turn=(0, -78), seconds=0.6)
+    model.opens(
+        pivot, np.array([0.0, seam + 0.03, high[2]]) - hinge, (0, seam - 0.08, 0), turn=(0, -78), seconds=0.6
+    )
 
 
 def shipped_parts(model, slides):
@@ -321,14 +326,20 @@ def shipped_parts(model, slides):
             ]
         )
         low, high = corners.min(0), corners.max(0)
+        place = np.array(node.get("translation", [0, 0, 0]))
         travel = next((far for part, far in slides.items() if part in node["name"]), None)
         middle = (low + high) / 2
         if travel is not None:
-            model.opens(index, (middle[0], middle[1], high[2]), slide=travel)
+            # By its left knob where it has two, a third of the way along it.
+            left = middle[0] - (0.27 * (high[0] - low[0]) if high[0] - low[0] > 0.8 else 0)
+            model.opens(index, (left, middle[1], high[2]), place + (0, middle[1], 0.05), slide=travel)
         else:
             right = middle[0] < 0
             edge = low[0] + 0.05 if right else high[0] - 0.05
-            model.opens(index, (edge, middle[1], high[2]), turn=(1, 95 if right else -95), seconds=0.55)
+            inside = place + (middle[0], middle[1], -0.1)
+            model.opens(
+                index, (edge, middle[1], high[2]), inside, turn=(1, 95 if right else -95), seconds=0.55
+            )
 
 
 def main():

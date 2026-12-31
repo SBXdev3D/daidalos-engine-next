@@ -714,9 +714,11 @@ TEST(HandReachTest, EveryPartOfTheFurnitureOpensByItsHandle) {
         ASSERT_EQ(data->animations.size(), parts) << model;
         for (std::size_t index = 0; index < parts; ++index) {
             EXPECT_EQ(data->animations[index].name, "open_" + std::to_string(index + 1)) << model;
-            EXPECT_TRUE(std::ranges::any_of(data->nodes, [index](const auto& node) {
-                return node.name == "handle_" + std::to_string(index + 1);
-            })) << model;
+            for (const std::string place : {"handle_", "inside_"}) {
+                EXPECT_TRUE(std::ranges::any_of(data->nodes, [&](const auto& node) {
+                    return node.name == place + std::to_string(index + 1);
+                })) << model;
+            }
         }
     }
 }

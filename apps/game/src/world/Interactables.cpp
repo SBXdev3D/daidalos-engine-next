@@ -86,11 +86,10 @@ constexpr float kKeyTurnSeconds = 1.0f;
 constexpr float kDialReach = 1.6f;
 // How near the eyes a thing must be for the action button (ADR-0180), and how big it counts as.
 constexpr float kTakeReach = 2.1f;
-// Seconds a drawer or a door slides or swings before a hand goes in (ADR-0239), past the end of any of their clips, and
-// how far behind the handle the hand goes.
+// Seconds a drawer or a door slides or swings before a hand goes in (ADR-0239), and past the
+// end of any of their clips.
 constexpr float kOpens = 0.5f;
 constexpr float kOpened = 10.0f;
-constexpr float kGoesIn = 0.12f;
 constexpr float kTakeRadius = 0.2f;
 constexpr float kTableReach = 2.2f;
 constexpr float kTableRadius = 0.6f;
@@ -429,16 +428,23 @@ std::vector<Opening> OpeningsOf(ecs::World& world, ecs::Entity piece) {
             return;
         }
         const animation::ClipSet& clips = animator.Clips();
+        const auto named = [&](const std::string& name) -> std::optional<ecs::Entity> {
+            const auto found = std::ranges::find(clips.names, name);
+            if (found == clips.names.end()) {
+                return std::nullopt;
+            }
+            return animator.Targets()[static_cast<std::size_t>(std::distance(clips.names.begin(), found))];
+        };
         for (std::size_t number = 1; clips.Find(std::format("open_{}", number)).has_value(); ++number) {
-            const auto handle = std::ranges::find(clips.names, std::format("handle_{}", number));
-            if (handle == clips.names.end()) {
+            const std::optional<ecs::Entity> handle = named(std::format("handle_{}", number));
+            const std::optional<ecs::Entity> inside = named(std::format("inside_{}", number));
+            if (!handle.has_value() || !inside.has_value()) {
                 break;
             }
-            const ecs::Entity node =
-                animator.Targets()[static_cast<std::size_t>(std::distance(clips.names.begin(), handle))];
             openings.push_back({.clip = std::format("open_{}", number),
-                                .handle = node,
-                                .place = glm::vec3(world.Get<ecs::WorldTransform>(node).matrix[3])});
+                                .handle = *handle,
+                                .place = glm::vec3(world.Get<ecs::WorldTransform>(*handle).matrix[3]),
+                                .inside = glm::vec3(world.Get<ecs::WorldTransform>(*inside).matrix[3])});
         }
     });
     return openings;
@@ -825,9 +831,7 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
             return;
         }
         carrier.handOn.reset();
-        glm::vec3 in = opening.place - view.translation;
-        in.y = 0.0f;
-        carrier.reaching->place = opening.place + (glm::normalize(in + glm::vec3(0.0f, 0.0f, 1e-4f)) * kGoesIn);
+        carrier.reaching->place = opening.inside;
         carrier.touchesIn = carrier.handReaches;
         return;
     }

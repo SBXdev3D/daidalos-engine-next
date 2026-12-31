@@ -77,17 +77,18 @@ struct ItemBox {};
 /// Where the typewriters are (ADR-0152): an entity tagged "typewriter", which saves on the action button.
 struct Typewriter {};
 
-/// A piece of furniture that is searched with the action button (ADR-0182): an entity tagged "search". The things
-/// that lie inside its box when the level is built are in it: not seen and not taken until it is searched.
-///
-/// What opens of it (ADR-0239): each clip of its model named "open_<n>", and the node "handle_<n>" where a hand takes
-/// it.
+/// What opens of it (ADR-0239): each clip of its model named "open_<n>", the node "handle_<n>" where a hand takes it,
+/// and the node "inside_<n>" where the hand then goes.
 struct Opening {
     std::string clip;
     daidalos::ecs::Entity handle;
     /// Where the handle is while it is shut.
     glm::vec3 place{0.0f};
+    glm::vec3 inside{0.0f};
 };
+
+/// A piece of furniture that is searched with the action button (ADR-0182): an entity tagged "search". The things
+/// that lie inside its box when the level is built are in it: not seen and not taken until it is searched.
 struct Searchable {
     /// Where the action button is used on it, and how big it is there.
     glm::vec3 place{0.0f};
