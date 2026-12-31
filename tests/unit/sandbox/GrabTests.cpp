@@ -6,6 +6,7 @@
 
 #include "Grab.hpp"
 
+using sandbox::Shaken;
 using sandbox::Struggle;
 
 namespace {
@@ -19,9 +20,24 @@ float ShakenBy(float pushesASecond) {
     while (time < 10.0f) {
         const int side = static_cast<int>(time * pushesASecond) % 2 == 0 ? -1 : 1;
         time += kStep;
-        if (sandbox::Shake(struggle, side, kStep)) {
+        static_cast<void>(sandbox::Shake(struggle, side, false, kStep));
+        if (struggle.free >= 1.0f) {
             break;
         }
+    }
+    return time;
+}
+
+/// The same by any other button, pressed so many times a second.
+float PressedBy(float pressesASecond) {
+    Struggle struggle;
+    float time = 0.0f;
+    int presses = 0;
+    while (time < 10.0f && struggle.free < 1.0f) {
+        time += kStep;
+        const bool pressed = static_cast<int>(time * pressesASecond) > presses;
+        presses += pressed ? 1 : 0;
+        static_cast<void>(sandbox::Shake(struggle, 0, pressed, kStep));
     }
     return time;
 }
@@ -37,18 +53,44 @@ TEST(GrabTest, PushingLeftAndRightInTurnShakesItOff) {
     EXPECT_GE(ShakenBy(1.0f), 10.0f);
 }
 
-TEST(GrabTest, OneSideHeldDoesNothing) {
+TEST(GrabTest, OneSideHeldIsOnePush) {
     Struggle struggle;
+    EXPECT_EQ(sandbox::Shake(struggle, 1, false, kStep), Shaken::Push);
     for (int step = 0; step < 600; ++step) {
-        EXPECT_FALSE(sandbox::Shake(struggle, 1, kStep));
+        EXPECT_EQ(sandbox::Shake(struggle, 1, false, kStep), Shaken::Nothing);
     }
     EXPECT_FLOAT_EQ(struggle.free, 0.0f);
-    // Letting go between two pushes to the same side does not count them twice.
-    static_cast<void>(sandbox::Shake(struggle, -1, kStep));
-    const float once = struggle.free;
-    static_cast<void>(sandbox::Shake(struggle, 0, kStep));
-    static_cast<void>(sandbox::Shake(struggle, -1, kStep));
-    EXPECT_LT(struggle.free, once);
+}
+
+TEST(GrabTest, APushAgainstItThrowsHerToTheOtherSide) {
+    Struggle struggle{.thrown = -1};
+    EXPECT_EQ(sandbox::Shake(struggle, 1, false, kStep), Shaken::Push);
+    EXPECT_EQ(struggle.thrown, 1);
+    const float against = struggle.free;
+    // Let go and pushed the way she is thrown: it helps less, and she stays there.
+    static_cast<void>(sandbox::Shake(struggle, 0, false, kStep));
+    const float before = struggle.free;
+    EXPECT_EQ(sandbox::Shake(struggle, 1, false, kStep), Shaken::Press);
+    EXPECT_EQ(struggle.thrown, 1);
+    EXPECT_GT(struggle.free, before);
+    EXPECT_LT(struggle.free - before, against);
+}
+
+TEST(GrabTest, AnyButtonPressedFastHelpsALittleLess) {
+    EXPECT_LT(PressedBy(7.0f), sandbox::kFirstBite + (2.0f * sandbox::kNextBite));
+    EXPECT_GT(PressedBy(7.0f), ShakenBy(7.0f));
+    EXPECT_GE(PressedBy(1.0f), 10.0f);
+}
+
+TEST(GrabTest, OnlyWhoDoesNothingIsToldHowAndNeverAgain) {
+    Struggle struggle;
+    static_cast<void>(sandbox::Shake(struggle, 0, false, sandbox::kTellsAfter - 0.1f));
+    EXPECT_FALSE(sandbox::TellsHow(struggle, false));
+    static_cast<void>(sandbox::Shake(struggle, 0, false, 0.2f));
+    EXPECT_TRUE(sandbox::TellsHow(struggle, false));
+    EXPECT_FALSE(sandbox::TellsHow(struggle, true));
+    static_cast<void>(sandbox::Shake(struggle, 0, true, kStep));
+    EXPECT_FALSE(sandbox::TellsHow(struggle, false));
 }
 
 TEST(GrabTest, HoldingAButtonDoesAsWellAsPushingAtEase) {

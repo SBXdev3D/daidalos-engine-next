@@ -89,13 +89,16 @@ struct Carrier {
     std::vector<std::string> files;
     bool wantsFiles = false;
     std::string openFile;
-    /// Last thing that happened, and how long it stays on screen, in seconds.
+    /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;
     float messageTime = 0.0f;
+    float messageAge = 0.0f;
 };
 
-/// Shows a message, a text key, for a few seconds.
+/// Shows a message, a text key, for a few seconds or as many as asked for. The one that shows already stays, and does
+/// not come in again.
 void Say(Carrier& carrier, std::string message);
+void Say(Carrier& carrier, std::string message, float seconds);
 
 /// Whether a key is carried.
 [[nodiscard]] inline bool HasKey(const Carrier& carrier, std::string_view key) {

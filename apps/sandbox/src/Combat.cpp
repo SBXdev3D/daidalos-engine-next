@@ -332,6 +332,12 @@ constexpr float kGrabReach = 1.25f;
 constexpr float kGrabFacing = 0.7f;
 constexpr float kHoldsAt = 0.62f; // Against her: the two bodies touch at 0.6.
 constexpr float kHoldsPull = 5.0f;
+// Forced back by a push (ADR-0238), and by how far she is from free, in metres, and the seconds a push lasts.
+constexpr float kForcedBack = 0.11f;
+constexpr float kFreeBack = 0.07f;
+constexpr float kForcedFor = 0.3f;
+// The seconds between two efforts of hers that are heard, however fast she pushes.
+constexpr float kStrainEvery = 0.55f;
 constexpr float kGrabRest = 4.0f;
 // Thrown off it goes back, and staggers: long enough to run, or for two shots. When it lets go by itself, less.
 constexpr float kThrownFor = 0.35f;
@@ -508,8 +514,7 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     player.dead = true;
     Kick(player, 1.0f, 0.8f, 0.9f);
     player.reloading = false;
-    player.message = "message.dead";
-    player.messageTime = kDeadMessageTime;
+    Say(player, "message.dead", kDeadMessageTime);
     if (arsenal != nullptr) {
         SilenceHerBody(scene, playerEntity);
         scene.Sounds().Play(arsenal->die, {.volume = kDieVolume});
@@ -2108,8 +2113,13 @@ void TakeHold(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie) {
             head = entity;
         }
     });
-    player.grab =
-        Grab{.by = owner, .head = head, .face = zombie.feet + (math::kUp * zombie.breed->eye), .struggle = {}};
+    // Its weight throws her on to the side of it she is on (ADR-0238).
+    const glm::vec3 right{std::cos(player.yaw), 0.0f, -std::sin(player.yaw)};
+    const int thrown = glm::dot(player.feet - zombie.feet, right) > 0.0f ? 1 : -1;
+    player.grab = Grab{.by = owner,
+                       .head = head,
+                       .face = zombie.feet + (math::kUp * zombie.breed->eye),
+                       .struggle = {.thrown = thrown}};
     player.reloading = false;
     player.runToggled = false;
     player.held = {};
@@ -2225,6 +2235,7 @@ void HoldHer(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scen
     }
     if (player.grab->struggle.free >= 1.0f) {
         DAI_LOG_INFO("sandbox", "The player shakes free after {:.1f} s", player.grab->held);
+        player.knowsGrab = true;
         LoseHold(world, player, zombie, hunter, kThrownStagger, true);
         return;
     }
@@ -2239,7 +2250,8 @@ void HoldHer(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scen
     glm::vec3 velocity{0.0f};
     if (distance > 0.05f) {
         zombie.yaw += std::remainder(YawOf(to) - zombie.yaw, glm::two_pi<float>()) * std::min(step * 10.0f, 1.0f);
-        velocity = to / distance * std::clamp((distance - kHoldsAt) / step, -kHoldsPull, kHoldsPull);
+        const float at = kHoldsAt + (kForcedBack * player.grab->forced) + (kFreeBack * player.grab->struggle.free);
+        velocity = to / distance * std::clamp((distance - at) / step, -kHoldsPull, kHoldsPull);
     }
     zombie.flinch = 0.0f;
     static_cast<void>(scene::WalkAmongOthers(hunter,
@@ -3023,8 +3035,7 @@ void DrawWeapon(Player& player) {
         return;
     }
     if (player.weaponHeld) {
-        player.message = "message.weapon_held";
-        player.messageTime = kHeldMessageTime;
+        Say(player, "message.weapon_held", kHeldMessageTime);
         return;
     }
     player.drawWanted = true;
@@ -3042,19 +3053,33 @@ void ShakeFree(scene::Scene& scene, ecs::Entity playerEntity, const input::Input
         player.grabRest = std::max(player.grabRest - delta, 0.0f);
         return;
     }
-    // How, said while it lasts: nothing on the screen shows it.
-    player.message = byHolding ? "message.break_free.hold" : "message.break_free";
-    player.messageTime = std::max(player.messageTime, 0.3f);
-    Struggle& struggle = player.grab->struggle;
+    Grab& grab = *player.grab;
+    grab.forced = std::max(grab.forced - (delta / kForcedFor), 0.0f);
+    grab.strainRest = std::max(grab.strainRest - delta, 0.0f);
     if (byHolding) {
-        static_cast<void>(ShakeByHolding(struggle, actions.IsDown(input, Interact), delta));
+        static_cast<void>(ShakeByHolding(grab.struggle, actions.IsDown(input, Interact), delta));
+        // The option asks for one button, which only words can name.
+        if (TellsHow(grab.struggle, player.knowsGrab)) {
+            Say(player, "message.break_free.hold", 1.0f);
+        }
         return;
     }
     const float aside = actions.Value(input, MoveRight);
-    const int before = struggle.side;
-    static_cast<void>(Shake(struggle, aside > 0.5f ? 1 : (aside < -0.5f ? -1 : 0), delta));
-    if (struggle.side != before) {
-        Kick(player, 0.2f, 0.4f, 0.08f);
+    // Whatever the hands go for in a fright counts, not only the sides.
+    const bool pressed = std::ranges::any_of(std::array{Interact, Jump, Fire, Reload, Crouch},
+                                             [&](Action action) { return actions.WasPressed(input, action); });
+    const Shaken shaken = Shake(grab.struggle, aside > 0.5f ? 1 : (aside < -0.5f ? -1 : 0), pressed, delta);
+    if (shaken == Shaken::Nothing) {
+        return;
+    }
+    const float strength = shaken == Shaken::Push ? 1.0f : 0.6f;
+    grab.forced = std::max(grab.forced, strength);
+    // Felt on the side she is thrown to: the heavy motor is in the left hand, the light one in the right.
+    const bool left = grab.struggle.thrown < 0;
+    Kick(player, left ? 0.7f * strength : 0.1f, left ? 0.1f : 0.9f * strength, 0.12f);
+    if (grab.strainRest <= 0.0f) {
+        grab.strainRest = kStrainEvery;
+        StrainHerBody(scene, playerEntity, strength);
     }
 }
 
@@ -3361,8 +3386,7 @@ bool RiseAgain(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity
     // Once, she says what she sees: what lies here does not stay down unless its head is gone.
     if (!player.toldTheyRise && away < kRisesTold && !player.dead) {
         player.toldTheyRise = true;
-        player.message = "message.they_rise";
-        player.messageTime = kRisesMessage;
+        Say(player, "message.they_rise", kRisesMessage);
     }
     DAI_LOG_INFO("sandbox", "One that fell gets up again at {:.1f} {:.1f} {:.1f}, by '{}', {:.2f} m off", feet.x,
                  feet.y, feet.z, way->clip, way->error);

@@ -1,6 +1,6 @@
 # ADR-0222: The fight with the dead: the lunge, the grab, crawling, and doors banged on
 
-- **Status:** Accepted
+- **Status:** Accepted; how it is shaken off, and told, changed by ADR-0238
 - **Date:** 2026-12-25
 - The second half of the roadmap's step D6: 32.3 of `docs/proposals/manor-depth.md`. The first is ADR-0221.
 

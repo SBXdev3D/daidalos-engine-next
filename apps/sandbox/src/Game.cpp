@@ -155,6 +155,8 @@ public:
         m_aimAssist = cvars.Obtain<double>(
             "input.aim_assist", sandbox::kAimAssistDefault,
             "How much a gamepad's aim is helped onto the dead (ADR-0192), from 0, none, to 1; the mouse's never is");
+        // The interface's own (ADR-0075), which it declares before the game starts.
+        m_textSize = cvars.Obtain<double>("game.text_size", 1.0, "Size of subtitles and captions, 1 by default");
         m_holdToEscape =
             cvars.Obtain<bool>("input.hold_to_escape", false,
                                "Shake free of a grab by holding the action button (ADR-0222), instead of pushing left "
@@ -513,6 +515,7 @@ public:
             sandbox::HudStyle style{.screen = m_options.hud};
             if (!m_options.hud) {
                 style.markAt = MarkAt(canvas, scene, *player);
+                style.textSize = static_cast<float>(m_textSize->Get());
             }
             sandbox::DrawHud(canvas, m_hud, *player, ActionButton(), style);
         }
@@ -791,6 +794,7 @@ private:
 
     std::optional<core::CVar<std::string>> m_runMode;
     std::optional<core::CVar<bool>> m_holdToEscape;
+    std::optional<core::CVar<double>> m_textSize;
     std::optional<core::CVar<double>> m_fieldOfView;
     std::optional<core::CVar<double>> m_aimAssist;
     bool m_restlessHouse = false;

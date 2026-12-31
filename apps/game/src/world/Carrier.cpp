@@ -62,8 +62,15 @@ Inventory ReadSlots(const scene::SaveData& data, std::string_view prefix, std::s
 } // namespace
 
 void Say(Carrier& carrier, std::string message) {
+    Say(carrier, std::move(message), kMessageTime);
+}
+
+void Say(Carrier& carrier, std::string message, float seconds) {
+    if (carrier.messageTime <= 0.0f || carrier.message != message) {
+        carrier.messageAge = 0.0f;
+    }
     carrier.message = std::move(message);
-    carrier.messageTime = kMessageTime;
+    carrier.messageTime = seconds;
 }
 
 bool Meets(const Carrier& carrier, std::string_view need) {

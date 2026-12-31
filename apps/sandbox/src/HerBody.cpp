@@ -25,6 +25,9 @@ namespace {
 constexpr std::array<float, game::kBreathKinds> kBreathVolumes{0.45f, 0.8f, 0.8f, 1.0f};
 constexpr float kGaspVolume = 1.0f;
 constexpr float kOutVolume = 0.8f;
+// Her effort against what holds her (ADR-0238): a gasp, lower.
+constexpr float kStrainVolume = 0.9f;
+constexpr float kStrainPitch = 0.84f;
 constexpr float kHeartVolume = 0.55f;
 constexpr float kClothVolume = 1.0f;
 constexpr float kKeysVolume = 0.7f;
@@ -45,12 +48,12 @@ constexpr float kLongSilence = 150.0f;
 
 /// One of them, never the same twice in a row.
 void PlayOne(scene::Scene& scene, HerBody& her, const std::vector<audio::ClipHandle>& clips, std::size_t& last,
-             float volume, float ducking = 0.0f) {
+             float volume, float ducking = 0.0f, float pitch = 1.0f) {
     if (clips.empty() || volume <= 0.0f) {
         return;
     }
     last = clips.size() == 1 ? 0 : (last + 1 + (her.random() % (clips.size() - 1))) % clips.size();
-    scene.Sounds().Play(clips[last], {.volume = volume, .ducking = ducking});
+    scene.Sounds().Play(clips[last], {.volume = volume, .ducking = ducking, .pitch = pitch});
 }
 
 /// What happened that she may speak of.
@@ -198,6 +201,12 @@ void RustleOnStep(scene::Scene& scene, ecs::Entity playerEntity) {
     // One key alone makes no sound; a bunch does, at a walk or faster.
     const float bunch = std::clamp((static_cast<float>(player.keys.size()) - 1.0f) / 4.0f, 0.0f, 1.0f);
     PlayOne(scene, *her, her->keys, her->lastKeys, player.crouching ? 0.0f : kKeysVolume * share * bunch);
+}
+
+void StrainHerBody(scene::Scene& scene, ecs::Entity player, float strength) {
+    if (HerBody* her = scene.World().TryGet<HerBody>(player)) {
+        PlayOne(scene, *her, her->gasps, her->lastGasp, kStrainVolume * strength, 0.0f, kStrainPitch);
+    }
 }
 
 void SilenceHerBody(scene::Scene& scene, ecs::Entity player) {

@@ -36,6 +36,17 @@ constexpr float kMessageSize = 34.0f;
 constexpr float kPromptSize = 28.0f;
 constexpr float kCrosshairSize = 32.0f;
 constexpr glm::vec4 kShadow{0.0f, 0.0f, 0.0f, 0.6f};
+// Without the screen, the words are a film's (ADR-0238): off-white, low in the middle, under the subtitles.
+constexpr float kFilmSize = 32.0f;
+constexpr float kFilmFromBottom = 104.0f;
+constexpr float kFilmSides = 160.0f;
+constexpr glm::vec3 kFilmColor{0.93f, 0.92f, 0.88f};
+constexpr float kComesIn = 0.35f;
+// The arrows of who is held: apart from the middle, their size, how far the one to push to leans, and how often.
+constexpr float kArrowsApart = 78.0f;
+constexpr float kArrowSize = 92.0f;
+constexpr float kArrowLeans = 24.0f;
+constexpr float kArrowsBeat = 2.2f;
 
 // Places of the icons in hud.png, in its pixels: square cells, each with its icon and drop shadow.
 constexpr glm::vec2 kIconsSize{384.0f, 432.0f};
@@ -148,7 +159,55 @@ void DrawMessage(ui::Canvas& canvas, const HudAssets& hud, const Player& player)
                      .shadowColor = {0.0f, 0.0f, 0.0f, 0.6f * alpha}});
 }
 
+/// Text over a shadow with no edge: dark copies of it around it, faint, which add up behind it.
+void DrawSoftText(ui::Canvas& canvas, const ui::Font& font, std::string_view text, glm::vec2 at, float size,
+                  float alpha) {
+    ui::TextStyle style{.size = size, .horizontal = ui::Align::Center, .vertical = ui::Align::Center};
+    style.color = {0.0f, 0.0f, 0.0f, 0.16f * alpha};
+    constexpr int kAround = 8;
+    for (const float out : {0.05f, 0.11f}) {
+        for (int copy = 0; copy < kAround; ++copy) {
+            const float angle = glm::two_pi<float>() * static_cast<float>(copy) / static_cast<float>(kAround);
+            canvas.DrawText(font, text, at + (glm::vec2(std::cos(angle), std::sin(angle)) * size * out), style);
+        }
+    }
+    style.color = glm::vec4(kFilmColor, alpha);
+    canvas.DrawText(font, text, at, style);
+}
+
+/// The last message as a film says it (ADR-0238), and how to shake off what holds her when she does nothing.
+void DrawFilmWords(ui::Canvas& canvas, const HudAssets& hud, const Player& player, float textSize) {
+    const glm::vec2 size = canvas.Size();
+    const glm::vec2 at{size.x * 0.5f, size.y - kFilmFromBottom};
+    if (const float alpha = MessageAlpha(player); alpha > 0.0f) {
+        const std::string_view text = T(hud, player.message);
+        const float wanted = kFilmSize * std::clamp(textSize, 0.5f, 2.5f);
+        const float width = ui::MeasureText(*hud.font, text, wanted).x;
+        DrawSoftText(canvas, *hud.font, text, at,
+                     wanted * std::min(1.0f, (size.x - (2.0f * kFilmSides)) / std::max(width, 1.0f)), 0.95f * alpha);
+        return;
+    }
+    if (!player.grab.has_value() || player.dead || !TellsHow(player.grab->struggle, player.knowsGrab)) {
+        return;
+    }
+    const float shown = std::min((player.grab->struggle.idle - kTellsAfter) / kComesIn, 1.0f);
+    const float lean = 0.5f + (0.5f * std::sin(player.grab->held * glm::two_pi<float>() * kArrowsBeat));
+    for (const int side : {-1, 1}) {
+        const bool here = side != player.grab->struggle.thrown;
+        const float x = static_cast<float>(side) * (kArrowsApart + (here ? kArrowLeans * lean : 0.0f));
+        DrawSoftText(canvas, *hud.boldFont, side < 0 ? "<" : ">", at + glm::vec2(x, 0.0f), kArrowSize,
+                     shown * (here ? 0.95f : 0.35f));
+    }
+}
+
 } // namespace
+
+float MessageAlpha(const Player& player) {
+    if (player.messageTime <= 0.0f || player.message.empty()) {
+        return 0.0f;
+    }
+    return std::clamp(std::min(player.messageAge / kComesIn, player.messageTime), 0.0f, 1.0f);
+}
 
 core::Result<HudAssets> LoadHud(scene::AssetLibrary& assets) {
     HudAssets hud;
@@ -247,7 +306,7 @@ void DrawHud(ui::Canvas& canvas, const HudAssets& hud, const Player& player, std
             canvas.DrawImage(hud.marks, {at - (kMarkSize * 0.5f), glm::vec2(kMarkSize)},
                              {.source = {{cell, 0.0f}, {0.5f, 1.0f}}, .color = {1.0f, 1.0f, 1.0f, kMarkAlpha}});
         }
-        DrawMessage(canvas, hud, player);
+        DrawFilmWords(canvas, hud, player, style.textSize);
         return;
     }
     if (!player.dead && !player.holstered && player.showCrosshair) {

@@ -301,7 +301,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     told.reloading = player.reloading;
     if (player.grab.has_value()) {
         told.grabbed = true;
-        told.pushes = player.grab->struggle.side;
+        told.pushes = player.grab->struggle.thrown;
     }
     Hands* hands = world.TryGet<Hands>(playerEntity);
     told.hands = hands != nullptr && hands->On(player.weapon) && !player.holstered;
@@ -499,7 +499,7 @@ ViewOutput StepView(ViewState& state, const ViewInput& input, float delta) {
     out.view.roll += state.hurtRoll.value * blow;
     out.view.pitch += state.hurtPitch.value * blow;
 
-    // Held (ADR-0222): pulled in to it, thrown to the side she pushes to, shaken all the while, and the weapon down.
+    // Held (ADR-0222): pulled in to it, thrown to the side it throws her to, shaken all the while, and the weapon down.
     state.grabbed.Step(input.grabbed ? 1.0f : 0.0f, 2.6f, 0.75f, delta);
     state.pushed.Step(input.grabbed ? static_cast<float>(input.pushes) : 0.0f, 3.2f, 0.5f, delta);
     const float grabbed = std::clamp(state.grabbed.value, 0.0f, 1.0f);
