@@ -17,6 +17,7 @@
 #include <string>
 
 #include "FirstPerson.hpp"
+#include "HandReach.hpp"
 
 namespace {
 
@@ -643,4 +644,32 @@ TEST(FirstPersonTest, ALongRunShortensTheBreath) {
     // And it comes back.
     static_cast<void>(Hold(state, Standing(), 15.0f));
     EXPECT_NEAR(breath(5.0f), rested, rested * 0.2f);
+}
+
+TEST(HandReachTest, TheHandGoesOutStaysAndComesBack) {
+    manor::HandReach reach{.time = 0.0f};
+    float last = 0.0f;
+    for (float time = 0.0f; time < manor::kHandReaches; time += kFrame) {
+        EXPECT_GE(manor::ReachWeight(reach.time), last);
+        last = manor::ReachWeight(reach.time);
+        manor::StepReach(reach, kFrame);
+    }
+    EXPECT_TRUE(reach.Touches());
+    EXPECT_FLOAT_EQ(manor::ReachWeight(manor::kHandReaches + (manor::kHandStays * 0.5f)), 1.0f);
+    for (float time = 0.0f; time < 1.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame);
+    }
+    EXPECT_FALSE(reach.Active());
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 0.0f);
+}
+
+TEST(HandReachTest, TheFingersReachWhatIsNearAndTheArmIsNeverTooLong) {
+    const glm::vec3 eyes(1.0f, 1.6f, 2.0f);
+    const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 near = eyes + glm::vec3(-0.1f, -0.3f, -0.45f);
+    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look).wrist, near), 0.13f, 0.001f);
+    const manor::ArmReach far = manor::ReachFor(eyes + glm::vec3(0.0f, -0.5f, -2.0f), eyes, look);
+    EXPECT_LT(glm::distance(far.wrist, eyes), 0.75f);
+    EXPECT_LT(far.wrist.z, eyes.z);
+    EXPECT_LT(far.elbow.y, far.wrist.y);
 }

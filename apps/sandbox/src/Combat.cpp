@@ -2784,6 +2784,30 @@ ecs::Entity HeldModel(scene::Scene& scene, ecs::Entity playerEntity, const std::
 
 } // namespace
 
+ecs::Entity AddBareArms(scene::Scene& scene, ecs::Entity playerEntity, WeaponKind weapon, const std::string& path) {
+    ecs::World& world = scene.World();
+    const ecs::Entity model = HeldModel(scene, playerEntity, path);
+    if (model.IsNull()) {
+        return {};
+    }
+    // The weapon's parts are rigid, the arms skinned.
+    std::vector<ecs::Entity> parts;
+    world.Each<scene::MeshRenderer>([&](ecs::Entity entity, const scene::MeshRenderer& /*renderer*/) {
+        if (world.IsDescendantOf(entity, model)) {
+            parts.push_back(entity);
+        }
+    });
+    for (const ecs::Entity part : parts) {
+        world.Remove<scene::MeshRenderer>(part);
+    }
+    const WeaponSpec& spec = kWeapons[static_cast<std::size_t>(weapon)];
+    auto& transform = world.Get<ecs::LocalTransform>(model);
+    transform.translation = spec.offset;
+    transform.rotation = HeldRotation(spec);
+    transform.scale = glm::vec3(0.0f);
+    return model;
+}
+
 ecs::Entity HoldWeaponAs(scene::Scene& scene, ecs::Entity playerEntity, WeaponKind weapon, const std::string& path) {
     ecs::World& world = scene.World();
     Arsenal* arsenal = world.TryGet<Arsenal>(playerEntity);

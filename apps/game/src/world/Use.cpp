@@ -104,4 +104,16 @@ bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& hig
            at.y <= high.y - kOnTop;
 }
 
+bool IsTouched(UseKind kind) {
+    switch (kind) {
+    case UseKind::None:
+    case UseKind::Examine:
+    case UseKind::Lift:
+    case UseKind::Drop:
+        return false;
+    default:
+        return true;
+    }
+}
+
 } // namespace game

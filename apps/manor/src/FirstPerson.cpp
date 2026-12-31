@@ -26,6 +26,7 @@
 #include "Actions.hpp"
 #include "Combat.hpp"
 #include "Controls.hpp"
+#include "HandReach.hpp"
 
 namespace manor {
 
@@ -70,6 +71,11 @@ constexpr float kStanceSpring = 2.3f;
 constexpr glm::vec3 kHandsOffset{-0.012f, 0.02f, 0.0f};
 // And the rifle (ADR-0237), where its clips are made for.
 constexpr glm::vec3 kRifleHandsOffset{-0.005f, -0.005f, 0.02f};
+// Moments of the two reloads whose left fingers a reach takes (ADR-0239): open, and closed on a thing.
+constexpr float kPistolOpens = 0.3f;
+constexpr float kPistolGrips = 0.7f;
+constexpr float kRifleOpens = 0.25f;
+constexpr float kRifleGrips = 0.8f;
 // Seconds the finger stays on the trigger after a shot from the hip.
 constexpr float kFingerStays = 1.2f;
 // On the rifle the hand leaves the trigger for the bolt, and is back so many seconds after the shot (its "fire" clip).
@@ -131,11 +137,22 @@ struct WeaponHands {
     std::size_t finger = 0;
     bool onTrigger = false;
     float lastSwitching = 10.0f;
+    /// What her left hand reaches out with (ADR-0239): its arm, and the layer that shapes its fingers.
+    std::optional<std::size_t> arm;
+    std::size_t fingers = 0;
+    std::optional<Touch> shaped;
 };
 
 /// Those of the weapons that have some, as a component of the player's entity.
 struct Hands {
     std::vector<WeaponHands> weapons;
+    /// Her arms alone, seen only while one reaches out with no weapon in hand.
+    WeaponHands bare;
+    HandReach reach;
+    /// Seconds the last frame's reach had still to go: more of them is another reach.
+    float lastTouchesIn = 0.0f;
+    std::optional<std::size_t> bareRight;
+    float bareHeight = 0.0f;
 
     [[nodiscard]] bool On(sandbox::WeaponKind kind) const {
         return std::ranges::any_of(weapons, [kind](const WeaponHands& hands) { return hands.kind == kind; });
@@ -165,6 +182,78 @@ void MoveHands(ecs::World& world, const sandbox::Player& player, WeaponHands& ha
         animator->SetLayerWeight(hands.finger, wanted ? 1.0f : 0.0f,
                                  wanted ? (shot ? 0.0f : 0.1f) : (works ? 0.1f : 0.3f));
     }
+}
+
+/// Gives a model of hands what a reach needs.
+void SetUpReach(animation::Animator& animator, WeaponHands& hands) {
+    hands.arm = animator.AddTwoBoneIk("upperarm_l", "lowerarm_l", "hand_l");
+    hands.fingers =
+        animator.AddLayer({.roots = {"thumb_01_l", "index_01_l", "middle_01_l", "ring_01_l", "pinky_01_l"}});
+    animator.SetLayerWeight(hands.fingers, 0.0f, 0.0f);
+}
+
+/// Her left arm on its way to what she uses, over whatever the model plays.
+void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, const ArmReach& arm) {
+    animation::Animator* animator = world.TryGet<animation::Animator>(hands.model);
+    if (animator == nullptr || !hands.arm.has_value()) {
+        return;
+    }
+    const float weight = ReachWeight(reach.time);
+    animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight);
+    if (!reach.Active()) {
+        if (hands.shaped.has_value()) {
+            hands.shaped.reset();
+            animator->SetLayerWeight(hands.fingers, 0.0f, 0.1f);
+        }
+        return;
+    }
+    // The fingers' shapes are moments of the reload: open to leave the grip, and closed on the magazine.
+    const Touch shape = reach.touch == Touch::Grip && reach.Touches() ? Touch::Grip : Touch::Open;
+    if (hands.shaped != shape) {
+        const bool pistol = hands.kind == sandbox::WeaponKind::Handgun;
+        const float at =
+            shape == Touch::Grip ? (pistol ? kPistolGrips : kRifleGrips) : (pistol ? kPistolOpens : kRifleOpens);
+        animator->Play("reload", {.loop = false, .speed = 0.0f, .fade = 0.08f, .startTime = at, .restart = true},
+                       hands.fingers);
+        animator->SetLayerWeight(hands.fingers, 1.0f, 0.1f);
+        hands.shaped = shape;
+    }
+}
+
+/// Starts, moves and shows the hand that goes to what the action button is used on.
+void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const glm::vec3& eyes, const glm::quat& look,
+                 float delta) {
+    const float touchesIn = player.reaching.has_value() ? player.touchesIn : 0.0f;
+    if (player.dead || player.grab.has_value()) {
+        // Whatever it went for is forgotten.
+        player.reaching.reset();
+        hands.reach.time = -1.0f;
+    } else if (touchesIn > hands.lastTouchesIn) {
+        hands.reach = {.place = player.reaching->place, .touch = TouchOf(player.reaching->kind), .time = 0.0f};
+    } else {
+        StepReach(hands.reach, delta);
+    }
+    hands.lastTouchesIn = player.reaching.has_value() ? touchesIn : 0.0f;
+    // Both hands are busy with a reload: the thing is used, and no hand is seen to.
+    const HandReach shown = player.reloading ? HandReach{} : hands.reach;
+    const ArmReach arm = ReachFor(hands.reach.place, eyes, look);
+    for (WeaponHands& weapon : hands.weapons) {
+        PoseReach(world, weapon, shown, arm);
+    }
+    animation::Animator* bare = world.TryGet<animation::Animator>(hands.bare.model);
+    auto* placed = world.TryGet<ecs::LocalTransform>(hands.bare.model);
+    if (bare == nullptr || placed == nullptr) {
+        return;
+    }
+    PoseReach(world, hands.bare, shown, arm);
+    placed->scale = glm::vec3(player.holstered && shown.Active() ? 1.0f : 0.0f);
+    // The other hand is not seen: down by her side.
+    if (hands.bareRight.has_value()) {
+        bare->SetIkTarget(*hands.bareRight, eyes + (look * glm::vec3(0.25f, -0.75f, 0.15f)),
+                          eyes + (look * glm::vec3(0.45f, -0.5f, 0.4f)), 1.0f);
+    }
+    // From out of the view, not from the weapon that is not there: below it, where the arms hang.
+    placed->translation.y = hands.bareHeight - (0.35f * (1.0f - ReachWeight(shown.time)));
 }
 
 glm::vec3 EyePosition(const scene::Scene& scene, const sandbox::Player& player) {
@@ -341,6 +430,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         for (WeaponHands& weapon : hands->weapons) {
             MoveHands(world, player, weapon, told.shot, eyes.output.hold.aim);
         }
+        UpdateReach(world, player, *hands, eye, look, delta);
     }
     if (eyes.handoverLength > 0.0f) {
         AddHandover(eyes, player, player.view);
@@ -657,7 +747,18 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
             WeaponHands weapon{.kind = kind, .model = model, .finger = animator->AddLayer({.roots = {"index_01_r"}})};
             animator->Play("finger_trigger", {.fade = 0.0f}, weapon.finger);
             animator->SetLayerWeight(weapon.finger, 0.0f, 0.0f);
+            SetUpReach(*animator, weapon);
             hands.weapons.push_back(weapon);
+        }
+    }
+    if (!setup.hands.empty()) {
+        hands.bare = {.model = sandbox::AddBareArms(scene, playerEntity, sandbox::WeaponKind::Handgun, setup.hands)};
+        if (animation::Animator* animator = world.TryGet<animation::Animator>(hands.bare.model)) {
+            animator->Play("reload", {.loop = false, .speed = 0.0f, .fade = 0.0f});
+            SetUpReach(*animator, hands.bare);
+            hands.bareRight = animator->AddTwoBoneIk("upperarm_r", "lowerarm_r", "hand_r");
+            hands.bareHeight = world.Get<ecs::LocalTransform>(hands.bare.model).translation.y;
+            world.Get<sandbox::Player>(playerEntity).handReaches = kHandReaches;
         }
     }
     if (!hands.weapons.empty()) {

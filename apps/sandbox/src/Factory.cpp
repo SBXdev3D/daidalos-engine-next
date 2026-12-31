@@ -1805,7 +1805,7 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
     fixed.Add("Hands", [&scene, player, rules](ecs::World& world, core::Seconds step) {
         if (const ecs::Entity entity = player(); world.IsAlive(entity)) {
             UpdateHands(scene, entity, static_cast<float>(step.count()));
-            UpdateUse(scene, entity, world.Get<Player>(entity), rules);
+            UpdateUse(scene, entity, world.Get<Player>(entity), rules, static_cast<float>(step.count()));
         }
     });
     // Before the player and the dead, as all that moves with others against it.

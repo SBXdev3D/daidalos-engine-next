@@ -30,6 +30,11 @@ namespace sandbox {
 /// directory's under the assets (ADR-0192, FactoryOptions::voice), or the factory's.
 void SetUpCombat(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, std::string_view voice = {});
 
+/// The arms of a weapon's model without the weapon (ADR-0239), held where they hold it, of no size until they are
+/// shown. Null when the model cannot be loaded.
+daidalos::ecs::Entity AddBareArms(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, WeaponKind weapon,
+                                  const std::string& path);
+
 /// Holds a weapon as another model (ADR-0178): the weapon with the hands that hold it, for a first person. The model
 /// stands where the weapon's own did, in the weapon's space, and plays the clips of the same names. path is under the
 /// asset root. Returns the model's root, which carries its animator; a null entity when the model cannot be loaded,

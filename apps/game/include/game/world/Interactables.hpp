@@ -271,8 +271,10 @@ inline constexpr float kMostLifted = 40.0f;
 
 /// The action button (ADR-0180): finds what it would be used on, for the prompt, and on a press does it. entity is
 /// the player's, whose place is their eyes'.
+///
+/// With hands that are seen (Carrier::handReaches), it is done as the hand touches it.
 void UpdateUse(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, Carrier& carrier,
-               const InteractionRules& rules);
+               const InteractionRules& rules, float step);
 
 /// The light whose beam makes things glint: the flashlight's entity, how far from its axis it reaches, in radians, and
 /// the spark it draws.

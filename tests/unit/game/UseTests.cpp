@@ -134,3 +134,12 @@ TEST(UseTest, WhatIsInAPieceOfFurnitureAndWhatLiesOnIt) {
 }
 
 } // namespace
+
+TEST(UseTest, AHandGoesToWhatIsTouchedOnly) {
+    EXPECT_TRUE(game::IsTouched(game::UseKind::Take));
+    EXPECT_TRUE(game::IsTouched(game::UseKind::Open));
+    EXPECT_TRUE(game::IsTouched(game::UseKind::SwitchOn));
+    EXPECT_FALSE(game::IsTouched(game::UseKind::None));
+    EXPECT_FALSE(game::IsTouched(game::UseKind::Examine));
+    EXPECT_FALSE(game::IsTouched(game::UseKind::Lift));
+}

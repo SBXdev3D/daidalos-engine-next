@@ -101,4 +101,8 @@ struct Use {
     glm::vec3 place{0.0f};
 };
 
+/// Whether a hand goes to what is used (ADR-0239): to all that is touched, not to what is only looked at, nor to what
+/// both hands lift.
+[[nodiscard]] bool IsTouched(UseKind kind);
+
 } // namespace game

@@ -89,6 +89,11 @@ struct Carrier {
     std::vector<std::string> files;
     bool wantsFiles = false;
     std::string openFile;
+    /// Seconds a hand takes to what the action button is used on (ADR-0239), 0 for a game that shows none: it is done
+    /// when the hand is there. What it reaches for now, and the seconds until it touches it.
+    float handReaches = 0.0f;
+    std::optional<Use> reaching;
+    float touchesIn = 0.0f;
     /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;
     float messageTime = 0.0f;

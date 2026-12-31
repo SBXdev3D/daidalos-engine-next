@@ -744,13 +744,33 @@ void UseLiftButton(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, ec
 }
 
 /// The action button (ADR-0180): finds what it would be used on, for the prompt, and on a press does it.
-void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const InteractionRules& rules) {
+void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const InteractionRules& rules, float step) {
     ecs::World& world = scene.World();
-    carrier.use = FindUse(scene, entity, carrier);
-    if (!std::exchange(carrier.interactPressed, false)) {
-        return;
+    const bool pressed = std::exchange(carrier.interactPressed, false);
+    Use use;
+    if (carrier.reaching.has_value()) {
+        // A hand is on its way (ADR-0239): the thing is used when it is there, if it still is.
+        carrier.use = {};
+        carrier.touchesIn -= step;
+        if (carrier.touchesIn > 0.0f) {
+            return;
+        }
+        use = *std::exchange(carrier.reaching, std::nullopt);
+        if (!world.IsAlive(use.entity)) {
+            return;
+        }
+    } else {
+        carrier.use = FindUse(scene, entity, carrier);
+        if (!pressed) {
+            return;
+        }
+        use = std::exchange(carrier.use, {});
+        if (carrier.handReaches > 0.0f && IsTouched(use.kind)) {
+            carrier.reaching = std::move(use);
+            carrier.touchesIn = carrier.handReaches;
+            return;
+        }
     }
-    const Use use = std::exchange(carrier.use, {});
     switch (use.kind) {
     case UseKind::Take:
         static_cast<void>(TakePickup(scene, entity, carrier, use.entity, rules));
