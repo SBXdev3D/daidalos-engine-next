@@ -1659,6 +1659,7 @@ void InteractableBuilder::AddPickup(ecs::Entity entity, const scene::Tags& tags,
     ecs::World& world = m_scene.World();
     world.Add<Pickup>(entity, Pickup{.kind = kind,
                                      .glint = Number(tags, "glint", 0.1f),
+                                     .lens = {0.0f, Number(tags, "lens_up", 0.106f), Number(tags, "lens_out", 0.165f)},
                                      .key = std::string(tags.Value("key")),
                                      .item = std::string(tags.Value("item")),
                                      .floor = static_cast<int>(Number(tags, "floor", 0.0f)),

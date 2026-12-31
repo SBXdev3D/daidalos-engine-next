@@ -49,6 +49,9 @@ struct Pickup {
     PickupKind kind = PickupKind::Item;
     /// Meters above its origin where the flashlight's glint shows: the level's "glint" tag.
     float glint = 0.1f;
+    /// Where a flashlight's light leaves it, shining along its +Z (ADR-0189): the level's "lens_up" and "lens_out"
+    /// tags.
+    glm::vec3 lens{0.0f, 0.106f, 0.165f};
     /// A key's name, which the doors it opens name too (ADR-0141): the level's "key" tag.
     std::string key;
     /// An item's id, for an "item" (ADR-0150): the level's "item" tag.

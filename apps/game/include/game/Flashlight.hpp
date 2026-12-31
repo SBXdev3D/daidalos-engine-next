@@ -4,7 +4,9 @@
 
 #pragma once
 
+#include <glm/gtc/quaternion.hpp>
 #include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 namespace game {
 
@@ -30,6 +32,17 @@ void SwayFlashlight(FlashlightState& state, float yawTurned, float pitchTurned, 
 
 /// The beam's turn from the camera's aim this frame, the bob included: around up, then around right.
 [[nodiscard]] glm::vec2 FlashlightAim(const FlashlightState& state);
+
+/// Where a flashlight is, and the way it shines, down its -Z.
+struct BeamPlace {
+    glm::vec3 position{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+};
+
+/// The one worn on the strap of her left shoulder (ADR-0239), in the space of her eyes: their turn from her body's
+/// heading, the radians she looks up, the beam's sway and how fear moves it. It stays on her body whatever way she
+/// looks; bending to look up or down turns her chest, and the beam, most of the way.
+[[nodiscard]] BeamPlace ChestBeam(const glm::quat& eyes, float pitch, glm::vec2 sway, glm::vec2 tremble);
 
 /// Drains the battery while the light is on. lifetime is the seconds a full battery lasts; 0 never drains.
 void DrainFlashlight(FlashlightState& state, float seconds, float lifetime);

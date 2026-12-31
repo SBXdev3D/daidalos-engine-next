@@ -99,15 +99,7 @@ constexpr float kFlashlightOuterAngle = glm::radians(30.0f);
 // straight behind what casts them, out of sight. It aims at what the player looks at, a few meters ahead. It was
 // 30 cm to the left, which the owner found too far (ADR-0187).
 constexpr glm::vec3 kFlashlightHand{-0.12f, -0.15f, 0.0f};
-// Clipped to her chest (ADR-0237): on the strap of her left shoulder, where it sways and lags this much of what it
-// does in a hand, and nothing trembles. Seconds it takes to get there.
-constexpr glm::vec3 kFlashlightChest{-0.07f, -0.27f, -0.08f};
-constexpr float kChestSway = 0.3f;
-constexpr float kChestSeconds = 0.35f;
 constexpr float kFlashlightAimDistance = 8.0f;
-// The lens of the flashlight lying in a level (ADR-0189), the vintage one both games have: it lies along its +Z, its
-// glass 15 cm out and 11 cm up.
-constexpr glm::vec3 kLyingFlashlightLens{0.0f, 0.106f, 0.165f};
 // The light of a shot, after the legacy handgun's: 0.7 grey, 45 degrees, 0.7 m in front of the eye.
 constexpr glm::vec3 kMuzzleFlashColor{1.11f, 1.0f, 0.72f};
 constexpr float kMuzzleFlashCandela = 150.0f; // As bright as before 2 m away.
@@ -1291,15 +1283,16 @@ std::filesystem::path PathsCache(const scene::Scene& scene, std::string_view lev
 /// A flashlight left in the level is on (ADR-0189): the player's own light, from its lens. It goes out in an instant,
 /// so the radiance cache, which lags, leaves it out as it does the one carried (ADR-0137).
 ecs::Entity LightLyingFlashlight(ecs::World& world, ecs::Entity pickup, const Player& player) {
-    const ecs::Entity beam = AddLight(world, pickup, kLyingFlashlightLens, glm::angleAxis(glm::pi<float>(), math::kUp),
-                                      {.type = renderer::LightType::Spot,
-                                       .color = kFlashlightColor,
-                                       .intensity = player.flashlightCandela,
-                                       .range = kFlashlightRange,
-                                       .innerAngle = kFlashlightInnerAngle,
-                                       .outerAngle = kFlashlightOuterAngle,
-                                       .radius = 0.02f,
-                                       .moves = true});
+    const ecs::Entity beam =
+        AddLight(world, pickup, world.Get<game::Pickup>(pickup).lens, glm::angleAxis(glm::pi<float>(), math::kUp),
+                 {.type = renderer::LightType::Spot,
+                  .color = kFlashlightColor,
+                  .intensity = player.flashlightCandela,
+                  .range = kFlashlightRange,
+                  .innerAngle = kFlashlightInnerAngle,
+                  .outerAngle = kFlashlightOuterAngle,
+                  .radius = 0.02f,
+                  .moves = true});
     if (const scene::LightTextures* textures = world.TryGet<scene::LightTextures>(player.flashlight)) {
         world.Add<scene::LightTextures>(beam, *textures);
     }
@@ -1480,6 +1473,7 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     newPlayer.hard = options.hard;
     newPlayer.takesByHand = options.takeByHand;
     newPlayer.liftsObjects = options.liftObjects;
+    newPlayer.lightAtChest = options.flashlightAtChest;
     newPlayer.flashlightCandela = options.flashlightCandela > 0.0f ? options.flashlightCandela : kFlashlightCandela;
     newPlayer.litLux = options.litLux;
     newPlayer.holstered = options.startHolstered;
@@ -2143,19 +2137,27 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 flashlight->intensity = state->flashlightCandela * brightness;
             }
             if (ecs::LocalTransform* hand = world.TryGet<ecs::LocalTransform>(state->flashlight)) {
-                // Afraid, her hand trembles (ADR-0236); the view does not.
+                // Afraid, her hand trembles (ADR-0236), or her breath moves it; the view does not.
                 const HerBody* her = world.TryGet<HerBody>(player());
                 const glm::vec2 tremble = her != nullptr ? her->tremble : glm::vec2(0.0f);
-                const float way = seconds / kChestSeconds;
-                state->lightChest = std::clamp(state->lightChest + (state->lightAtChest ? way : -way), 0.0f, 1.0f);
-                const float chest = glm::smoothstep(0.0f, 1.0f, state->lightChest);
-                const glm::vec2 aim =
-                    glm::mix(FlashlightAim(state->torch) + tremble, FlashlightAim(state->torch) * kChestSway, chest) *
-                    scene.ShakeScale();
-                hand->translation = glm::mix(kFlashlightHand, kFlashlightChest, chest);
-                const glm::vec3 straight = glm::normalize(math::kForward * kFlashlightAimDistance - hand->translation);
-                hand->rotation = glm::normalize(glm::angleAxis(aim.x, math::kUp) * glm::angleAxis(aim.y, math::kRight) *
-                                                glm::quatLookAtRH(straight, math::kUp));
+                if (const auto* eyes = world.TryGet<ecs::LocalTransform>(player());
+                    state->lightAtChest && eyes != nullptr) {
+                    // On her chest (ADR-0239): with her body, and only in part with her head.
+                    const glm::quat body = math::FromYawPitchRoll(state->yaw, 0.0f, 0.0f);
+                    const game::BeamPlace worn =
+                        game::ChestBeam(glm::conjugate(body) * eyes->rotation, state->pitch,
+                                        FlashlightAim(state->torch) * scene.ShakeScale(), tremble * scene.ShakeScale());
+                    hand->translation = worn.position;
+                    hand->rotation = worn.rotation;
+                } else {
+                    const glm::vec2 aim = (FlashlightAim(state->torch) + tremble) * scene.ShakeScale();
+                    const glm::vec3 straight =
+                        glm::normalize(math::kForward * kFlashlightAimDistance - kFlashlightHand);
+                    hand->translation = kFlashlightHand;
+                    hand->rotation =
+                        glm::normalize(glm::angleAxis(aim.x, math::kUp) * glm::angleAxis(aim.y, math::kRight) *
+                                       glm::quatLookAtRH(straight, math::kUp));
+                }
             }
             if (scene::Light* flash = world.TryGet<scene::Light>(state->muzzleFlash)) {
                 flash->enabled = state->muzzleFlashTime > 0.0f;

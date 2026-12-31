@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <game/Flashlight.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -41,6 +43,28 @@ TEST(Flashlight, WalkingSwaysTheBeamAndStandingDoesNot) {
     }
     EXPECT_EQ(game::FlashlightAim(standing).y, 0.0f);
     EXPECT_GT(moved, 0.005f);
+}
+
+TEST(Flashlight, OnHerChestItStaysOnHerBodyWhateverWaySheLooks) {
+    const glm::vec3 forward{0.0f, 0.0f, -1.0f};
+    const auto worn = [](float pitch) {
+        const glm::quat eyes = glm::angleAxis(pitch, glm::vec3(1.0f, 0.0f, 0.0f));
+        const game::BeamPlace place = game::ChestBeam(eyes, pitch, {0.0f, 0.0f}, {0.0f, 0.0f});
+        // From the space of her eyes to that of her body.
+        return game::BeamPlace{.position = eyes * place.position, .rotation = eyes * place.rotation};
+    };
+    const game::BeamPlace level = worn(0.0f);
+    const game::BeamPlace down = worn(-1.0f);
+    EXPECT_LT(level.position.x, 0.0f) << "On her left";
+    EXPECT_LT(level.position.y, -0.2f) << "Under her chin";
+    EXPECT_NEAR(glm::distance(level.position, down.position), 0.0f, 1e-5f);
+    // Level, it meets her look some metres off; looking down, it follows, but not all the way.
+    const glm::vec3 far = level.position + (level.rotation * forward * 6.0f);
+    EXPECT_NEAR(far.x, 0.0f, 0.02f);
+    EXPECT_NEAR(far.y, 0.0f, 0.02f);
+    const float lowered = std::asin((down.rotation * forward).y);
+    EXPECT_LT(lowered, -0.6f);
+    EXPECT_GT(lowered, -1.0f);
 }
 
 TEST(Flashlight, TheBatteryRunsDownDimsAndDies) {

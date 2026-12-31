@@ -306,8 +306,6 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     Hands* hands = world.TryGet<Hands>(playerEntity);
     told.hands = hands != nullptr && hands->On(player.weapon) && !player.holstered;
     told.longWeapon = player.weapon == sandbox::WeaponKind::Rifle;
-    // Both hands are on a long weapon: the flashlight is clipped to her chest.
-    player.lightAtChest = told.hands && told.longWeapon;
     told.gait = glm::mix(player.previousGait, player.gait, static_cast<double>(scene.FixedAlpha()));
     told.turned = {std::remainder(player.yaw - eyes.lastYaw, glm::two_pi<float>()), player.pitch - eyes.lastPitch};
     told.health = std::clamp(static_cast<float>(player.health) / 80.0f, 0.0f, 1.0f);

@@ -70,6 +70,7 @@ public:
                                                            .liftObjects = false,
                                                            .backOpensMenu = false,
                                                            .flashlightCandela = kFlashlightCandela,
+                                                           .flashlightAtChest = true,
                                                            // Its lamps give a lux or less (ADR-0216): five, as
                                                            // right beside one, show her plainly, and an unlit
                                                            // room hides her.

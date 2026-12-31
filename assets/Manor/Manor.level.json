@@ -24812,10 +24812,12 @@
           -0.5735764
         ]
       },
-      "model": "../Shared/Props/vintage_flashlight/vintage_flashlight.gltf",
+      "model": "../Items/flashlight.gltf",
       "game": {
         "kind": "flashlight",
-        "glint": "0.1"
+        "glint": "0.14",
+        "lens_up": "0.142",
+        "lens_out": "0.055"
       }
     },
     {
