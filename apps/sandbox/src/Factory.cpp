@@ -18,6 +18,7 @@
 
 #include <game/world/CreakingFloors.hpp>
 #include <game/world/Files.hpp>
+#include <game/world/HeavyThings.hpp>
 #include <game/world/Lifts.hpp>
 #include <game/world/TagValues.hpp>
 #include <glm/common.hpp>
