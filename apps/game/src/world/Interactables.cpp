@@ -79,7 +79,7 @@ constexpr float kStruckNoise = 14.0f;
 constexpr float kPalmLeft = 0.14f;
 constexpr float kPalmFromEdge = 0.15f;
 constexpr float kPalmHeight = 1.42f;
-constexpr float kPalmOff = 0.035f;
+constexpr float kPalmOff = 0.055f;
 constexpr float kPalmReach = 0.95f;
 // How long a hand stays on the knob of a door it has moved.
 constexpr float kHandLeads = 0.35f;
