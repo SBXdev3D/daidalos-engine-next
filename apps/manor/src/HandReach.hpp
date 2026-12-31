@@ -24,8 +24,8 @@ inline constexpr float kHandStays = 0.14f;
 inline constexpr float kHandReturns = 0.38f;
 
 /// What the fingers do on a thing: they pinch a knob, close on what is taken, or one of them presses; and in a drawer
-/// or a cupboard, they let the knob go, spread, and close.
-enum class Touch : std::uint8_t { Pinch, Take, Press, Rummage };
+/// or a cupboard, they let the knob go, spread, and close. On a door that her body opens, the palm lies flat.
+enum class Touch : std::uint8_t { Pinch, Take, Press, Rummage, Push };
 [[nodiscard]] Touch TouchOf(const game::Use& use);
 
 /// How far her shoulder goes along with an arm that reaches far.
@@ -65,7 +65,8 @@ void StepReach(HandReach& reach, float seconds, bool held = false);
 
 /// Where the wrist goes, the side the elbow bends to and how the hand is turned, in the world. The fingers are on the
 /// thing, or, when it is further than the arm goes, before it on the line from the eyes, where they are seen on it.
-/// hand is how far from the wrist they hold it, shown what ShownOf says.
+/// hand is how far from the wrist they hold it, shown what ShownOf says, and flat a palm
+/// that pushes, its fingers up.
 struct ArmReach {
     glm::vec3 wrist{0.0f};
     glm::vec3 elbow{0.0f};
@@ -74,7 +75,7 @@ struct ArmReach {
     glm::vec3 across{1.0f, 0.0f, 0.0f};
 };
 [[nodiscard]] ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look,
-                                const glm::vec3& shoulder, float hand, float shown);
+                                const glm::vec3& shoulder, float hand, float shown, bool flat = false);
 
 /// From the eyes to the left shoulder, in the space of the look.
 inline constexpr glm::vec3 kShoulder{-0.17f, -0.23f, -0.02f};

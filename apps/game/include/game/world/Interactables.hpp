@@ -191,7 +191,14 @@ struct Door {
     int holds = kDoorHolds;
     float shakes = 0.0f;
     bool burst = false;
+    /// It was opened once, and does not latch when it is pulled shut: a body pushes it open (ADR-0239). And one does
+    /// now, at a walk: it goes slowly.
+    bool unlatched = false;
+    bool pushed = false;
 };
+
+/// Whether who stands there and goes that way, in meters a second, has a shut leaf on hinges against them.
+[[nodiscard]] bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes);
 
 /// The door on hinges that stands shut between two places, seen from above, within reach meters of the first and on
 /// its floor: what is banged on there (ADR-0222). Null without one.

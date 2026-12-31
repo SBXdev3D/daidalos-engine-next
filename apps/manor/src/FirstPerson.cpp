@@ -50,6 +50,7 @@ constexpr float kWalkNod = 0.22f;
 constexpr float kRunNod = 0.55f;
 // A fall under this speed lands unfelt: a stair's step down is one.
 constexpr float kFeltLanding = 1.5f;
+constexpr float kFeltDoor = 2.6f;
 // Aiming: slower on its feet and in its turns, the view drawn in, and how long held still steadies the hand.
 constexpr float kAimWalk = 0.6f;
 constexpr float kAimZoom = 0.2f;
@@ -242,7 +243,8 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
         // Where the clip has it: its own reach moves it.
         const std::span<const glm::mat4> clip = animator->AnimatedModelPose();
         const glm::vec3 shoulder(placed->matrix * (clip.empty() ? pose : clip)[hands.shoulder][3]);
-        const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held), ShownOf(reach));
+        const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held), ShownOf(reach),
+                                      reach.touch == Touch::Push);
         animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight, kShoulderReaches);
         const glm::quat above = RotationOf(placed->matrix * pose[hands.arms]);
         animator->SetTurned({{.node = hands.hand,
@@ -280,6 +282,13 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
         hands.reach.time = -1.0f;
     } else if (touchesIn > hands.lastTouchesIn) {
         ReachOn(hands.reach, player.reaching->place, TouchOf(*player.reaching));
+    } else if (player.palmOn.has_value() && (!hands.reach.Active() || hands.reach.touch == Touch::Push)) {
+        // A door that her body opens: her palm is on it, and goes with it.
+        if (!hands.reach.Active()) {
+            ReachOn(hands.reach, *player.palmOn, Touch::Push);
+        }
+        hands.reach.place = *player.palmOn;
+        StepReach(hands.reach, delta, true);
     } else {
         // It stays until the thing is done, and goes with the drawer it opens.
         if (player.handOn.has_value()) {
@@ -366,6 +375,10 @@ void StepBody(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     eyes.velocity = moved / std::max(step, 1e-4f);
 
     // The speed of the fall as it ended, which the game has set to nothing by now; and a jump as it starts.
+    // Her shoulder against a door she runs into is felt as a landing is.
+    if (std::exchange(player.struckDoor, false)) {
+        eyes.landed = std::max(eyes.landed, kFeltDoor);
+    }
     if (eyes.lastVertical < -kFeltLanding && player.verticalSpeed >= 0.0f) {
         eyes.landed = std::max(eyes.landed, -eyes.lastVertical);
     }
@@ -831,6 +844,7 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
             SetUpReach(*animator, hands.bare);
             hands.bareRight = animator->AddTwoBoneIk("upperarm_r", "lowerarm_r", "hand_r");
             world.Get<sandbox::Player>(playerEntity).handReaches = kHandReaches;
+            world.Get<sandbox::Player>(playerEntity).pushesDoors = true;
         }
     }
     if (!hands.weapons.empty()) {

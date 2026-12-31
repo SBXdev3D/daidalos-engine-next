@@ -183,3 +183,35 @@ TEST(DoorsTest, WhoIsHeldByAnOpenLeafPushesItShutFromBehind) {
     EXPECT_TRUE(game::PushLeafShut(world, {-0.45f, 0.0f, -0.6f}, 0.6f));
     EXPECT_EQ(world.Get<Door>(entity).houseWants, std::optional(false));
 }
+
+TEST(DoorsTest, ABodyLeansOnTheShutLeafItWalksInto) {
+    // Along +X from its hinge.
+    Door door{.swing = 1.5707963f, .middle = {0.5f, 0.0f, 0.0f}, .leafLength = 1.0f};
+    const glm::vec3 near{0.5f, 0.0f, 0.36f};
+    const glm::vec3 into{0.0f, 0.0f, -1.6f};
+    EXPECT_TRUE(game::LeansOn(door, near, into));
+    EXPECT_TRUE(game::LeansOn(door, {0.5f, 0.0f, -0.36f}, -into)) << "from its other side";
+    EXPECT_FALSE(game::LeansOn(door, near, -into)) << "walking away";
+    EXPECT_FALSE(game::LeansOn(door, near, {1.6f, 0.0f, -0.5f})) << "walking past";
+    EXPECT_FALSE(game::LeansOn(door, near, {})) << "standing";
+    EXPECT_FALSE(game::LeansOn(door, {0.5f, 0.0f, 0.8f}, into)) << "too far";
+    EXPECT_FALSE(game::LeansOn(door, {1.4f, 0.0f, 0.36f}, into)) << "beside it";
+    EXPECT_FALSE(game::LeansOn(door, {0.5f, 4.0f, 0.36f}, into)) << "a floor above";
+    door.open = true;
+    EXPECT_FALSE(game::LeansOn(door, near, into));
+}
+
+TEST(DoorsTest, ADoorOpenedOnceDoesNotLatchAndASaveKeepsIt) {
+    scene::SaveData data;
+    const Door left{.unlatched = true};
+    game::SaveDoor(left, "door.Hall#0", data);
+    Door built;
+    game::LoadDoor(built, "door.Hall#0", data);
+    EXPECT_TRUE(built.unlatched);
+    // Saved before there were such doors: one that stood open.
+    scene::SaveData old;
+    old.Put("door.Hall#0.open", true);
+    built = Door{};
+    game::LoadDoor(built, "door.Hall#0", old);
+    EXPECT_TRUE(built.unlatched);
+}

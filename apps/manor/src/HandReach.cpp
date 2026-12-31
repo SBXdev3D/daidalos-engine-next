@@ -26,6 +26,8 @@ constexpr glm::vec3 kAcross{0.42f, 0.80f, 0.42f};
 // A hand that pinches: its thumb's side to her eyes, and what it adds to the forearm's way.
 constexpr glm::vec3 kShownAcross{-0.10f, 0.45f, 1.0f};
 constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
+// A palm that pushes: its fingers' way.
+const glm::vec3 kFlatFingers = glm::normalize(glm::vec3(0.12f, 0.90f, -0.42f));
 // She leans to what is further from her eyes than this, by this much at most.
 constexpr float kNear = 0.62f;
 constexpr float kLeans = 0.54f;
@@ -46,6 +48,7 @@ float Shows(Touch touch) {
     case Touch::Rummage:
         return 0.15f;
     case Touch::Press:
+    case Touch::Push:
         break;
     }
     return 0.0f;
@@ -80,6 +83,8 @@ std::string_view FingersOf(const HandReach& reach) {
         return there ? "reach_take" : "reach_out";
     case Touch::Press:
         return "reach_point";
+    case Touch::Push:
+        return "reach_let_go";
     case Touch::Rummage:
         return there ? "reach_take" : "reach_let_go";
     }
@@ -87,7 +92,10 @@ std::string_view FingersOf(const HandReach& reach) {
 }
 
 glm::vec3 HeldAt(Touch touch) {
-    // As make_reach_clips.py prints them.
+    // As make_reach_clips.py prints them; and the middle of the palm.
+    if (touch == Touch::Push) {
+        return {-0.004f, 0.057f, 0.021f};
+    }
     return touch == Touch::Press ? glm::vec3(-0.0070f, 0.1567f, 0.0452f) : glm::vec3(0.0404f, 0.0955f, 0.0339f);
 }
 
@@ -140,7 +148,7 @@ void StepReach(HandReach& reach, float seconds, bool held) {
 }
 
 ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look, const glm::vec3& shoulder,
-                  float hand, float shown) {
+                  float hand, float shown, bool flat) {
     const glm::vec3 to = place - eyes;
     const float distance = glm::length(to);
     const glm::vec3 sight = distance > 1e-3f ? to / distance : look * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -155,6 +163,13 @@ ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat
     const glm::vec3 way = fingertips - shoulder;
     const glm::vec3 fingers = glm::normalize((glm::length(way) > 1e-3f ? glm::normalize(way) : sight) +
                                              glm::mix(sight * 0.6f, look * kShownWay, shown));
+    if (flat) {
+        const glm::vec3 up = look * kFlatFingers;
+        return {.wrist = fingertips - (up * hand),
+                .elbow = shoulder + (look * kElbow),
+                .fingers = up,
+                .across = look * glm::vec3(1.0f, 0.0f, 0.0f)};
+    }
     return {.wrist = fingertips - (fingers * hand),
             .elbow = shoulder + (look * kElbow),
             .fingers = fingers,

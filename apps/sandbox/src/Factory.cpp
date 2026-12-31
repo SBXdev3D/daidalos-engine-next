@@ -1143,6 +1143,9 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     }
     velocity.y = player.verticalSpeed;
 
+    // What they try, before what stops them: a door gives to it.
+    player.goes = wish * speed;
+    player.runs = player.running;
     physics.MoveCharacter(player.character, velocity, step);
     player.previousFeet = player.feet;
     player.feet = physics.CharacterPosition(player.character);
