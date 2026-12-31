@@ -18,8 +18,8 @@ namespace manor {
 
 /// Seconds until it is there, until it has closed on the thing, which is then used, how long it stays, and how long it
 /// takes back.
-inline constexpr float kHandArrives = 0.26f;
-inline constexpr float kHandReaches = 0.36f;
+inline constexpr float kHandArrives = 0.30f;
+inline constexpr float kHandReaches = 0.42f;
 inline constexpr float kHandStays = 0.14f;
 inline constexpr float kHandReturns = 0.38f;
 

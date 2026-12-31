@@ -25,7 +25,7 @@ SHARED = Path(__file__).resolve().parent.parent / "assets" / "Shared"
 PISTOL = SHARED / "Weapons/pistol_9mm/pistol_9mm_hands.gltf"
 RIFLE = SHARED / "Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62_hands.gltf"
 FINGERS = ("index", "middle", "ring", "pinky")
-KNOB = 0.011
+KNOB = 0.008
 KINDS = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -195,7 +195,7 @@ class Shapes:
 
     def pinch(self):
         """The pads of the thumb and of the first two fingers on a knob; the other two bent out of the way."""
-        others = [(48, 55, 0), (54, 58, 0)]
+        others = [(62, 72, 0), (68, 78, 0)]
         hope = self.place(4.2, -1.2, 5.2)
 
         def shape(x):

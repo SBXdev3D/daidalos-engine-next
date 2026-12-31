@@ -78,7 +78,7 @@ constexpr glm::vec3 kBoneAcrossPalm{-0.0411f, 0.0208f, 0.0414f};
 // Meters a bare arm comes up from, and that its shoulder goes ahead; how fast she leans, as a rate.
 constexpr float kArmRises = 0.35f;
 constexpr float kShoulderGoes = 0.12f;
-constexpr float kLeanRate = 7.0f;
+constexpr float kLeanRate = 9.0f;
 // Seconds the finger stays on the trigger after a shot from the hip.
 constexpr float kFingerStays = 1.2f;
 // On the rifle the hand leaves the trigger for the bolt, and is back so many seconds after the shot (its "fire" clip).

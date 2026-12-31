@@ -24,8 +24,8 @@ constexpr glm::vec3 kAcross{0.42f, 0.80f, 0.42f};
 constexpr glm::vec3 kShownAcross{-0.10f, 0.45f, 1.0f};
 constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
 // She leans to what is further from her eyes than this, by this much at most.
-constexpr float kNear = 0.72f;
-constexpr float kLeans = 0.24f;
+constexpr float kNear = 0.56f;
+constexpr float kLeans = 0.40f;
 
 float Smooth(float x) {
     x = std::clamp(x, 0.0f, 1.0f);
@@ -82,7 +82,7 @@ std::string_view FingersOf(const HandReach& reach) {
 
 glm::vec3 HeldAt(Touch touch) {
     // As make_reach_clips.py prints them.
-    return touch == Touch::Press ? glm::vec3(-0.0070f, 0.1567f, 0.0452f) : glm::vec3(0.0353f, 0.1032f, 0.0335f);
+    return touch == Touch::Press ? glm::vec3(-0.0070f, 0.1567f, 0.0452f) : glm::vec3(0.0404f, 0.0955f, 0.0339f);
 }
 
 float ShownOf(const HandReach& reach) {
