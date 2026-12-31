@@ -137,13 +137,17 @@ class Hands:
         other, up = first + 1, len(near)
         # The border's edges turn the way of its own faces: the new ones go the other way along them.
         sides = np.r_[np.c_[other, first, first + up], np.c_[other, first + up, other + up]]
-        bone = np.tile([joints.index("upperarm_l"), 0, 0, 0], (len(corners), 1))
+        # The border moves as the skin it is on does.
+        bone = np.r_[
+            self.read(skin["attributes"]["JOINTS_0"])[near], [[joints.index("upperarm_l"), 0, 0, 0]] * up
+        ]
+        share = np.r_[self.read(skin["attributes"]["WEIGHTS_0"])[near], [[1.0, 0, 0, 0]] * up]
         attributes = {
             "POSITION": self.add(corners, "VEC3"),
             "NORMAL": self.add(np.tile(normals[near], (2, 1)), "VEC3"),
             "TEXCOORD_0": self.add(np.tile(uvs[near], (2, 1)), "VEC2"),
             "JOINTS_0": self.add(bone, "VEC4", "<u2"),
-            "WEIGHTS_0": self.add(np.tile([1.0, 0, 0, 0], (len(corners), 1)), "VEC4"),
+            "WEIGHTS_0": self.add(share, "VEC4"),
         }
         indices = self.add(sides.ravel(), "SCALAR", "<u2")
         mesh["primitives"].append(

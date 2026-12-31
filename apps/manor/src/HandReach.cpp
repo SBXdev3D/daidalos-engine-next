@@ -27,8 +27,8 @@ constexpr glm::vec3 kAcross{0.42f, 0.80f, 0.42f};
 constexpr glm::vec3 kShownAcross{-0.10f, 0.45f, 1.0f};
 constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
 // She leans to what is further from her eyes than this, by this much at most.
-constexpr float kNear = 0.74f;
-constexpr float kLeans = 0.46f;
+constexpr float kNear = 0.62f;
+constexpr float kLeans = 0.54f;
 
 // How far above the straight way the hand goes into furniture.
 constexpr float kGoesOver = 0.14f;
@@ -91,6 +91,14 @@ glm::vec3 HeldAt(Touch touch) {
     return touch == Touch::Press ? glm::vec3(-0.0070f, 0.1567f, 0.0452f) : glm::vec3(0.0404f, 0.0955f, 0.0339f);
 }
 
+void Follow(HandReach& reach, const glm::vec3& held) {
+    if (reach.followed.has_value() && *reach.followed != held) {
+        reach.ahead = held - *reach.followed;
+    }
+    reach.followed = held;
+    reach.place = held + reach.ahead;
+}
+
 float ShownOf(const HandReach& reach) {
     return glm::mix(reach.shownFrom, Shows(reach.touch), Smooth(reach.moving / kHandArrives));
 }
@@ -113,6 +121,8 @@ void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch) {
     reach.shownFrom = weight > 0.0f ? ShownOf(reach) : Shows(touch);
     reach.moving = 0.0f;
     reach.place = place;
+    reach.ahead = {};
+    reach.followed.reset();
     reach.touch = touch;
     // As far out as it is: the way out's time for that weight.
     reach.time = kHandArrives * (1.0f - std::sqrt(1.0f - weight));
@@ -122,7 +132,7 @@ glm::vec3 PlaceOf(const HandReach& reach) {
     const float way = Smooth(reach.moving / kHandArrives);
     // Into a drawer it goes over the front.
     const float over = reach.touch == Touch::Rummage ? kGoesOver * std::sin(way * glm::pi<float>()) : 0.0f;
-    return glm::mix(reach.from, reach.place, way) + (math::kUp * over);
+    return glm::mix(reach.from, reach.place, way) + (daidalos::math::kUp * over);
 }
 
 void StepReach(HandReach& reach, float seconds, bool held) {
