@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <numbers>
@@ -583,6 +584,215 @@ TEST_F(AudioTest, ASoundFadesOutPastTwiceItsMaximumDistance) {
     RecordProperty("gone", std::to_string(gone));
     EXPECT_GT(far, 0.001f) << "past the maximum, still heard";
     EXPECT_LT(gone, 1.0e-4f) << "past twice the maximum, silent";
+    // Nothing is worked out for it out there; back in reach, it is as loud as it was.
+    for (int block = 0; block < 10; ++block) {
+        Mix();
+    }
+    m_sounds->SetPosition(voice, {0.0f, 0.0f, -30.0f});
+    m_sounds->Update();
+    for (int block = 0; block < 4; ++block) {
+        Mix();
+    }
+    EXPECT_NEAR(Mix().left, far, far * 0.1f);
+}
+
+TEST_F(AudioTest, ASoundThatFillsAnAreaIsEvenInsideIt) {
+    // ADR-0234: rain on a garden is around her, not in its middle.
+    const audio::SoundBox garden{.size = {40.0f, 10.0f, 20.0f}};
+    const std::vector<audio::SoundBox> area{garden};
+    const auto levels = [&](const std::optional<glm::vec3>& position, const std::vector<audio::SoundBox>& fills) {
+        const audio::VoiceHandle voice =
+            m_sounds->Play(Clip("long.wav"),
+                           {.position = position, .volume = 0.3f, .loop = true, .minDistance = 12.0f, .area = fills});
+        for (int block = 0; block < 4; ++block) {
+            m_sounds->Update();
+            Mix();
+        }
+        const Levels heard = Mix();
+        m_sounds->Stop(voice);
+        for (int block = 0; block < 20; ++block) {
+            Mix();
+        }
+        return heard;
+    };
+    const Levels everywhere = levels(std::nullopt, {});
+    // Its middle to her left, to her right, and behind her.
+    for (const glm::vec3& middle : {glm::vec3(-8.0f, 3.0f, 0.0f), glm::vec3(8.0f, 3.0f, 0.0f), glm::vec3(4, 0, 9)}) {
+        const Levels point = levels(middle, {});
+        const Levels filled = levels(middle, area);
+        EXPECT_NEAR(filled.left, filled.right, filled.left * 0.01f);
+        EXPECT_NEAR(filled.left, everywhere.left, everywhere.left * 0.1f) << "as loud as it is";
+        EXPECT_GT(std::abs(point.left - point.right), point.left * 0.1f) << "a point is on one side";
+    }
+    // Outside, far to the left of it, it is on her right.
+    const Levels outside = levels(glm::vec3(60.0f, 0.0f, 0.0f), area);
+    EXPECT_GT(outside.right, outside.left * 1.1f);
+}
+
+TEST_F(AudioTest, TheMixFavorsNeitherEar) {
+    // ADR-0234: every way a sound takes to the ears is as loud in both for what is in the middle, and mirrored for
+    // what is on one side: the HRTF, the panner, the world's muffling, the reverb, and the buses without a place.
+    // Noise, since one tone meets one notch of an ear.
+    {
+        std::vector<char> bytes;
+        const std::uint32_t frames = kSampleRate * 2;
+        AppendText(bytes, "RIFF");
+        Append(bytes, 36 + (frames * 2), 4);
+        AppendText(bytes, "WAVEfmt ");
+        Append(bytes, 16, 4);
+        Append(bytes, 1, 2);
+        Append(bytes, 1, 2);
+        Append(bytes, kSampleRate, 4);
+        Append(bytes, kSampleRate * 2, 4);
+        Append(bytes, 2, 2);
+        Append(bytes, 16, 2);
+        AppendText(bytes, "data");
+        Append(bytes, frames * 2, 4);
+        std::uint32_t state = 1;
+        for (std::uint32_t frame = 0; frame < frames; ++frame) {
+            state = (state * 1664525U) + 1013904223U;
+            Append(bytes, state >> 18U, 2); // From 0 to a quarter of full scale: its middle is taken out by the mix.
+        }
+        std::ofstream(m_root / "noise.wav", std::ios::binary)
+            .write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    }
+    // How much louder the left ear is, in decibels.
+    const auto balance = [this](const audio::PlayOptions& options) {
+        const audio::VoiceHandle voice = m_sounds->Play(Clip("noise.wav"), options);
+        for (int block = 0; block < 6; ++block) {
+            m_sounds->Update();
+            Mix();
+        }
+        std::vector<float> samples(std::size_t{kBlockFrames} * kChannels * 16);
+        m_engine->Read(samples);
+        std::array<double, 2> mean{};
+        std::array<double, 2> power{};
+        const double frames = static_cast<double>(samples.size()) / 2.0;
+        for (std::size_t index = 0; index < samples.size(); ++index) {
+            mean[index % 2] += samples[index] / frames;
+        }
+        for (std::size_t index = 0; index < samples.size(); ++index) {
+            const double value = samples[index] - mean[index % 2];
+            power[index % 2] += value * value;
+        }
+        m_sounds->Stop(voice);
+        for (int block = 0; block < 10; ++block) {
+            Mix();
+        }
+        EXPECT_GT(power[0], 0.0);
+        return 10.0 * std::log10(power[0] / power[1]);
+    };
+    for (const bool steam : {true, false}) {
+        if (!steam) {
+            m_sounds.reset();
+            m_engine.reset();
+            core::Result<AudioEngine> engine = AudioEngine::Create(
+                {.useDevice = false, .steamAudio = false, .sampleRate = kSampleRate, .channels = kChannels});
+            ASSERT_TRUE(engine.has_value()) << core::Format(engine.error());
+            m_engine.emplace(std::move(*engine));
+            m_sounds.emplace(&*m_engine, m_root);
+            m_sounds->SetListener({0.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
+        }
+        for (const glm::vec3& place : {glm::vec3(0, 0, -4), glm::vec3(0, 0, 4), glm::vec3(0, 4, 0.01f),
+                                       glm::vec3(0, -1.6f, 0.01f), glm::vec3(0, 2, -3), glm::vec3(0, -2, 3)}) {
+            const double level = balance({.position = place, .volume = 0.5f, .loop = true});
+            RecordProperty(std::format("steam{}_{}_{}_{}", steam, place.x, place.y, place.z), std::to_string(level));
+            EXPECT_NEAR(level, 0.0, 0.1) << steam << " (" << place.x << ", " << place.y << ", " << place.z << ")";
+        }
+        for (const glm::vec3& place : {glm::vec3(-4, 0, 0), glm::vec3(-3, 0, -3), glm::vec3(-3, 2, 3)}) {
+            const double left = balance({.position = place, .volume = 0.5f, .loop = true});
+            const double right = balance({.position = place * glm::vec3(-1, 1, 1), .volume = 0.5f, .loop = true});
+            EXPECT_GT(left, 1.0);
+            EXPECT_NEAR(left, -right, 0.1) << steam << " (" << place.x << ", " << place.y << ", " << place.z << ")";
+        }
+        for (const audio::Bus bus :
+             {audio::Bus::Effects, audio::Bus::Music, audio::Bus::Ambience, audio::Bus::Interface}) {
+            EXPECT_NEAR(balance({.volume = 0.5f, .loop = true, .bus = bus}), 0.0, 0.01);
+        }
+        m_sounds->SetSnapshot({.lowpass = 900.0f}, 0.0f);
+        EXPECT_NEAR(balance({.volume = 0.5f, .loop = true}), 0.0, 0.01);
+        m_sounds->SetSnapshot({}, 0.0f);
+    }
+}
+
+TEST_F(AudioTest, WithoutSteamAudioAnAreaIsEvenInsideItToo) {
+    m_sounds.reset();
+    m_engine.reset();
+    core::Result<AudioEngine> engine = AudioEngine::Create(
+        {.useDevice = false, .steamAudio = false, .sampleRate = kSampleRate, .channels = kChannels});
+    ASSERT_TRUE(engine.has_value()) << core::Format(engine.error());
+    m_engine.emplace(std::move(*engine));
+    m_sounds.emplace(&*m_engine, m_root);
+    m_sounds->SetListener({0.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
+    m_sounds->Play(Clip("long.wav"), {.position = glm::vec3(-8.0f, 0.0f, 0.0f),
+                                      .volume = 0.3f,
+                                      .loop = true,
+                                      .area = {{.size = {40.0f, 10.0f, 20.0f}}}});
+    Mix();
+    const Levels inside = Mix();
+    EXPECT_GT(inside.left, 0.05f);
+    EXPECT_NEAR(inside.left, inside.right, inside.left * 0.01f);
+    // She walks out of it, far to its right: it is on her left.
+    m_sounds->SetListener({60.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
+    for (int block = 0; block < 4; ++block) {
+        Mix();
+    }
+    const Levels outside = Mix();
+    EXPECT_GT(outside.left, outside.right * 1.1f);
+}
+
+TEST_F(AudioTest, AWallAtHerBackDoesNotMuffleWhatIsAroundHer) {
+    if (!m_sounds->HearsGeometry()) {
+        GTEST_SKIP() << "Steam Audio did not start";
+    }
+    std::vector<glm::vec3> positions;
+    std::vector<std::uint32_t> indices;
+    AddQuad(positions, indices, {-10.0f, -2.0f, 0.1f}, {10.0f, -2.0f, 0.1f}, {10.0f, 4.0f, 0.1f}, {-10.0f, 4.0f, 0.1f});
+    const auto level = [&] {
+        const audio::VoiceHandle voice = m_sounds->Play(Clip("long.wav"), {.position = glm::vec3(0.0f, 0.0f, 5.0f),
+                                                                           .volume = 0.3f,
+                                                                           .loop = true,
+                                                                           .area = {{.size = glm::vec3(12.0f)}}});
+        for (int block = 0; block < 4; ++block) {
+            m_sounds->Update();
+            Mix();
+        }
+        const float heard = Mix().left;
+        m_sounds->Stop(voice);
+        for (int block = 0; block < 20; ++block) {
+            Mix();
+        }
+        return heard;
+    };
+    const float open = level();
+    m_sounds->AddAcousticMesh(positions, indices, audio::AcousticMaterialOf("concrete"));
+    EXPECT_NEAR(level(), open, open * 0.05f);
+}
+
+TEST(ArrivalTest, AnAreaIsHeardFromItsNearestPointAndNarrowsWithDistance) {
+    const std::vector<audio::SoundBox> area{{.size = {40.0f, 10.0f, 20.0f}},
+                                            {.center = {15.0f, 0.0f, 20.0f}, .size = {10.0f, 10.0f, 20.0f}}};
+    const glm::vec3 place(100.0f, 0.0f, 0.0f);
+    const auto at = [&](const glm::vec3& listener) { return audio::ArrivalOf(place, area, listener); };
+    // In either box.
+    for (const glm::vec3& inside : {glm::vec3(85.0f, 1.0f, 5.0f), glm::vec3(115.0f, 1.0f, 25.0f)}) {
+        EXPECT_EQ(at(inside).from, inside);
+        EXPECT_FLOAT_EQ(at(inside).directness, 0.0f);
+    }
+    EXPECT_EQ(at({70.0f, 1.0f, 5.0f}).from, glm::vec3(80.0f, 1.0f, 5.0f));
+    // It grows into a direction as she walks away, without a jump at the edge.
+    float last = 0.0f;
+    for (const float away : {0.01f, 1.0f, 5.0f, 20.0f, 200.0f}) {
+        const float directness = at({80.0f - away, 0.0f, 0.0f}).directness;
+        EXPECT_GT(directness, last);
+        last = directness;
+    }
+    EXPECT_LT(at({79.99f, 0.0f, 0.0f}).directness, 0.01f);
+    EXPECT_GT(last, 0.9f);
+    // A point is one, but for the last half a meter.
+    EXPECT_FLOAT_EQ(audio::ArrivalOf(place, {}, {99.0f, 0.0f, 0.0f}).directness, 1.0f);
+    EXPECT_FLOAT_EQ(audio::ArrivalOf(place, {}, {99.75f, 0.0f, 0.0f}).directness, 0.5f);
+    EXPECT_FLOAT_EQ(audio::ArrivalOf(place, {}, place).directness, 0.0f);
 }
 
 TEST_F(AudioTest, ASoundOutsideAClosedRoomDoesNotRingInIt) {
@@ -656,6 +866,49 @@ TEST_F(AudioTest, SoundFindsTheWayAroundAWall) {
     RecordProperty("muffled", std::to_string(muffled));
     RecordProperty("around", std::to_string(around));
     EXPECT_GT(around, muffled * 2.0f);
+}
+
+TEST_F(AudioTest, AWayAroundOnOneSideMirrorsTheOther) {
+    // A thick wall before her, open on the right in one world and on the left in the other: the sound comes from the
+    // open side, and as much from one as from the other (ADR-0234).
+    if (!m_sounds->HearsGeometry()) {
+        GTEST_SKIP() << "Steam Audio did not start";
+    }
+    std::array<Levels, 2> heard{};
+    for (std::size_t world = 0; world < heard.size(); ++world) {
+        const float side = world == 0 ? 1.0f : -1.0f;
+        m_sounds.emplace(&*m_engine, m_root);
+        std::vector<glm::vec3> positions;
+        std::vector<std::uint32_t> indices;
+        AddQuad(positions, indices, {-10.0f, -1.5f, -10.0f}, {10.0f, -1.5f, -10.0f}, {10.0f, -1.5f, 10.0f},
+                {-10.0f, -1.5f, 10.0f});
+        for (const float z : {-3.0f, -3.2f, -3.4f}) {
+            AddQuad(positions, indices, {-10.0f * side, -1.5f, z}, {2.0f * side, -1.5f, z}, {2.0f * side, 3.0f, z},
+                    {-10.0f * side, 3.0f, z});
+        }
+        m_sounds->AddAcousticMesh(positions, indices, audio::AcousticMaterialOf("concrete"));
+        m_sounds->SetListener({0.0f, 0.0f, 0.0f}, math::kForward, math::kUp);
+        m_sounds->StartPathing(1.0f);
+        for (int wait = 0; wait < 600 && m_sounds->Pathing() == audio::PathingState::Baking; ++wait) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        ASSERT_EQ(m_sounds->Pathing(), audio::PathingState::Ready);
+        m_sounds->Play(Clip("long.wav"), {.position = glm::vec3(0.0f, 0.0f, -6.0f), .loop = true});
+        for (int round = 0; round < 8; ++round) {
+            m_sounds->Update();
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+        for (int block = 0; block < 4; ++block) {
+            Mix();
+        }
+        heard[world] = Mix();
+        RecordProperty(std::format("left{}", world), std::to_string(heard[world].left));
+        RecordProperty(std::format("right{}", world), std::to_string(heard[world].right));
+    }
+    EXPECT_GT(heard[0].right, heard[0].left * 1.02f) << "from the opening on the right";
+    EXPECT_GT(heard[1].left, heard[1].right * 1.02f) << "from the opening on the left";
+    EXPECT_NEAR(heard[0].right, heard[1].left, heard[0].right * 0.1f);
+    EXPECT_NEAR(heard[0].left, heard[1].right, heard[0].left * 0.1f);
 }
 
 TEST_F(AudioTest, AKeptBakeIsReadBackForTheSameGeometryAndRemadeForOther) {

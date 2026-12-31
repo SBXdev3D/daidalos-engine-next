@@ -3412,6 +3412,12 @@ void Editor::DrawMarkers() {
         const ImU32 alpha = static_cast<ImU32>(fade * 255.0f) << 24;
         const ImU32 color = selected ? IM_COL32(255, 220, 60, 255) : ((MarkerColor(entity) & 0x00FFFFFFU) | alpha);
         if (entity.sound && selected) {
+            for (const audio::SoundBox& box : entity.sound->area) {
+                // What it fills: the distances count from there (ADR-0234).
+                const glm::vec3 center = glm::vec3(matrix[3]) + box.center;
+                Box3D(draw, glm::mat4(1.0f), center - 0.5f * box.size, center + 0.5f * box.size,
+                      IM_COL32(150, 120, 240, 220), 1.5f);
+            }
             // Where it is heard in full, and where it fades out.
             for (const float radius : {entity.sound->minDistance, entity.sound->maxDistance}) {
                 glm::vec3 previous{0.0f};

@@ -31823,7 +31823,21 @@
         "clip": "../Shared/Sounds/Ambience/hum.wav",
         "max_distance": 14.0,
         "min_distance": 2.0,
-        "volume": 0.4
+        "volume": 0.4,
+        "area": [
+          {
+            "center": [
+              0.0,
+              0.55,
+              0.0
+            ],
+            "size": [
+              7.7,
+              0.1,
+              0.9
+            ]
+          }
+        ]
       },
       "transform": {
         "translation": [

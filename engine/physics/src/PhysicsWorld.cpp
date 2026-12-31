@@ -834,6 +834,12 @@ void PhysicsWorld::ReleaseBody(BodyId body) {
     }
 }
 
+std::pair<glm::vec3, glm::vec3> PhysicsWorld::BodyBounds(BodyId body) const {
+    const JPH::AABox box =
+        m_state->system.GetBodyInterface().GetTransformedShape(JPH::BodyID(body.value)).GetWorldSpaceBounds();
+    return {ToGlm(box.mMin), ToGlm(box.mMax)};
+}
+
 bool PhysicsWorld::IsHeld(BodyId body) const {
     const JPH::BodyLockRead lock(m_state->system.GetBodyLockInterface(), JPH::BodyID(body.value));
     return lock.Succeeded() && lock.GetBody().IsKinematic() && lock.GetBody().CanBeKinematicOrDynamic();

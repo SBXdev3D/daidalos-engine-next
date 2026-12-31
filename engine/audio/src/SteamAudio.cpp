@@ -188,6 +188,15 @@ void Ring::PushSilence(std::uint32_t frames) {
 
 namespace {
 
+/// A first-order field with the listener's left and right exchanged. Steam Audio keeps the directional part as the
+/// Ambisonic Y, Z and X, which are its world's -x, y and -z.
+std::array<float, 4> Mirrored(const std::array<float, 4>& field, const IPLCoordinateSpace3& listener) {
+    const glm::vec3 right(listener.right.x, listener.right.y, listener.right.z);
+    glm::vec3 way(-field[1], field[2], -field[3]);
+    way -= 2.0f * glm::dot(way, right) * right;
+    return {field[0], -way.x, way.y, -way.z};
+}
+
 ma_node_vtable g_spatialVtable{};
 ma_node_vtable g_reverbVtable{};
 
@@ -202,16 +211,20 @@ std::shared_ptr<SpatialNode> SpatialNode::Create(const Context& context, ma_engi
         return nullptr;
     }
     IPLBinauralEffectSettings binaural{.hrtf = context.Hrtf()};
-    if (iplBinauralEffectCreate(context.Get(), &settings, &binaural, &node->m_binaural) != IPL_STATUS_SUCCESS) {
-        return nullptr;
+    for (IPLBinauralEffect& ear : node->m_binaural) {
+        if (iplBinauralEffectCreate(context.Get(), &settings, &binaural, &ear) != IPL_STATUS_SUCCESS) {
+            return nullptr;
+        }
     }
     IPLPathEffectSettings path{};
     path.maxOrder = 1;
     path.spatialize = IPL_TRUE;
     path.speakerLayout.type = IPL_SPEAKERLAYOUTTYPE_STEREO;
     path.hrtf = context.Hrtf();
-    if (iplPathEffectCreate(context.Get(), &settings, &path, &node->m_path) != IPL_STATUS_SUCCESS) {
-        return nullptr;
+    for (IPLPathEffect& ear : node->m_path) {
+        if (iplPathEffectCreate(context.Get(), &settings, &path, &ear) != IPL_STATUS_SUCCESS) {
+            return nullptr;
+        }
     }
     // The node's first output block is silence: the latency of one block.
     node->m_out.PushSilence(kFrameSize);
@@ -244,8 +257,12 @@ SpatialNode::~SpatialNode() {
     if (m_nodeReady) {
         ma_node_uninit(&m_node.base, nullptr);
     }
-    iplPathEffectRelease(&m_path);
-    iplBinauralEffectRelease(&m_binaural);
+    for (IPLPathEffect& ear : m_path) {
+        iplPathEffectRelease(&ear);
+    }
+    for (IPLBinauralEffect& ear : m_binaural) {
+        iplBinauralEffectRelease(&ear);
+    }
     iplDirectEffectRelease(&m_direct);
 }
 
@@ -304,15 +321,30 @@ void SpatialNode::ProcessBlock() {
         m_audioPath = m_pathParams;
     }
     const DirectParams& params = m_audioParams;
+    // Faded out by its distance (Scene::Placed): once what the effects still hold has been heard, nothing to do. Most
+    // of a level's loops are, at any time.
+    constexpr std::uint32_t kTailBlocks = 3;
+    if (params.distanceAttenuation > 0.0f) {
+        m_silentBlocks = 0;
+    } else if (++m_silentBlocks > kTailBlocks) {
+        if (m_silentBlocks == kTailBlocks + 1) {
+            iplDirectEffectReset(m_direct);
+            for (std::size_t ear = 0; ear < m_ears.size(); ++ear) {
+                iplBinauralEffectReset(m_binaural[ear]);
+                iplPathEffectReset(m_path[ear]);
+            }
+        } else {
+            m_silentBlocks = kTailBlocks + 2; // It does not count for ever.
+        }
+        m_out.PushSilence(kFrameSize);
+        m_send.PushSilence(kFrameSize);
+        return;
+    }
 
     float* blockChannels[1] = {m_block.data()};
     float* directedChannels[1] = {m_directed.data()};
-    float* stereoChannels[2] = {m_left.data(), m_right.data()};
-    float* pathChannels[2] = {m_pathLeft.data(), m_pathRight.data()};
     IPLAudioBuffer in{.numChannels = 1, .numSamples = kFrameSize, .data = blockChannels};
     IPLAudioBuffer directed{.numChannels = 1, .numSamples = kFrameSize, .data = directedChannels};
-    IPLAudioBuffer stereo{.numChannels = 2, .numSamples = kFrameSize, .data = stereoChannels};
-    IPLAudioBuffer pathed{.numChannels = 2, .numSamples = kFrameSize, .data = pathChannels};
 
     IPLDirectEffectParams direct{};
     direct.flags = static_cast<IPLDirectEffectFlags>(
@@ -327,24 +359,34 @@ void SpatialNode::ProcessBlock() {
     iplDirectEffectApply(m_direct, &direct, &in, &directed);
 
     IPLBinauralEffectParams binaural{};
-    binaural.direction = params.direction;
     binaural.interpolation = IPL_HRTFINTERPOLATION_BILINEAR;
-    binaural.spatialBlend = 1.0f;
+    binaural.spatialBlend = params.directness;
     binaural.hrtf = m_context->Hrtf();
-    iplBinauralEffectApply(m_binaural, &binaural, &directed, &stereo);
+    for (std::size_t ear = 0; ear < m_ears.size(); ++ear) {
+        const float side = ear == 0 ? 1.0f : -1.0f;
+        binaural.direction = {side * params.direction.x, params.direction.y, params.direction.z};
+        float* channels[2] = {m_ears[ear].data(), m_otherEar.data()};
+        IPLAudioBuffer heard{.numChannels = 2, .numSamples = kFrameSize, .data = channels};
+        iplBinauralEffectApply(m_binaural[ear], &binaural, &directed, &heard);
+    }
 
     // The way around what blocks the direct path, as much as it is blocked (ADR-0066).
     const float around = m_audioPath.valid ? (1.0f - params.occlusion) * params.distanceAttenuation : 0.0f;
     if (around > 0.0f) {
         IPLPathEffectParams path{};
         std::memcpy(path.eqCoeffs, m_audioPath.eq.data(), sizeof(path.eqCoeffs));
-        path.shCoeffs = m_audioPath.sh.data();
+        std::array<std::array<float, 4>, 2> fields{m_audioPath.sh, Mirrored(m_audioPath.sh, m_audioPath.listener)};
         path.order = 1;
         path.binaural = IPL_TRUE;
         path.hrtf = m_context->Hrtf();
         path.listener = m_audioPath.listener;
         path.normalizeEQ = IPL_TRUE;
-        iplPathEffectApply(m_path, &path, &in, &pathed);
+        for (std::size_t ear = 0; ear < m_pathEars.size(); ++ear) {
+            path.shCoeffs = fields[ear].data();
+            float* channels[2] = {m_pathEars[ear].data(), m_otherEar.data()};
+            IPLAudioBuffer heard{.numChannels = 2, .numSamples = kFrameSize, .data = channels};
+            iplPathEffectApply(m_path[ear], &path, &in, &heard);
+        }
     }
     // To the reverb: the sound itself, quieter with distance, but less than the direct path; and only as much of it
     // as comes through the walls, or a sound in another room rings in this one.
@@ -352,10 +394,10 @@ void SpatialNode::ProcessBlock() {
     const float through = params.occlusion + (1.0f - params.occlusion) * transmitted;
     const float sendGain = std::sqrt(params.distanceAttenuation) * through;
     for (std::uint32_t frame = 0; frame < kFrameSize; ++frame) {
-        float out[2] = {m_left[frame], m_right[frame]};
+        float out[2] = {m_ears[0][frame], m_ears[1][frame]};
         if (around > 0.0f) {
-            out[0] += m_pathLeft[frame] * around;
-            out[1] += m_pathRight[frame] * around;
+            out[0] += m_pathEars[0][frame] * around;
+            out[1] += m_pathEars[1][frame] * around;
         }
         m_out.Push(out);
         const float send = m_block[frame] * sendGain;
@@ -818,6 +860,13 @@ DirectParams Scene::Placed(const Listener& listener, const Voice& voice) const {
     const float maximum = std::max(voice.maxDistance, voice.minDistance);
     const float beyond = maximum > 0.0f ? std::clamp((distance - maximum) / maximum, 0.0f, 1.0f) : 0.0f;
     params.distanceAttenuation = voice.minDistance / std::clamp(distance, voice.minDistance, maximum) * (1.0f - beyond);
+    params.directness = voice.directness;
+    if (voice.around) {
+        // A wall within the simulated ball around the ears would muffle what is on this side of it.
+        params.occlusion = 1.0f;
+        params.transmission = {1.0f, 1.0f, 1.0f};
+        params.airAbsorption = {1.0f, 1.0f, 1.0f};
+    }
     return params;
 }
 
@@ -857,9 +906,9 @@ void Scene::Simulate(const Listener& listener, std::span<const Voice> voices) {
         IPLSimulationInputs inputs{};
         inputs.flags = IPL_SIMULATIONFLAGS_DIRECT;
         inputs.source = PointSpace(voice.position);
-        if (!Heard(listener, voice)) {
-            // Faded out by its distance: no ray for it, and what hid it stays as last found (ADR-0168). The
-            // simulator runs every source it was given, so this one is told to do nothing.
+        if (voice.around || !Heard(listener, voice)) {
+            // All around the listener, or faded out by its distance: no ray for it, and what hid it stays as last
+            // found (ADR-0168). The simulator runs every source it was given, so this one is told to do nothing.
             iplSourceSetInputs(voice.source, IPL_SIMULATIONFLAGS_DIRECT, &inputs);
             Place(listener, voice);
             continue;
@@ -1163,8 +1212,8 @@ void Scene::Work() {
                     continue;
                 }
                 IPLSimulationInputs inputs{};
-                if (!Heard(listener, voice)) {
-                    // Faded out by its distance: no path is sought for it.
+                if (voice.around || !Heard(listener, voice)) {
+                    // All around the listener, or faded out by its distance: no path is sought for it.
                     iplSourceSetInputs(voice.source, IPL_SIMULATIONFLAGS_PATHING, &inputs);
                     continue;
                 }

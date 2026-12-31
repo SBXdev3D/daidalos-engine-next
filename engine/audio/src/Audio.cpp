@@ -8,6 +8,7 @@
 #include <daidalos/core/SlotPool.hpp>
 #include <daidalos/logging/Log.hpp>
 
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <miniaudio.h>
@@ -17,6 +18,7 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -303,10 +305,13 @@ struct SoundWorld::State {
         std::shared_ptr<steam::SpatialNode> node;
         std::unique_ptr<Sound> sound;
         glm::vec3 position{0.0f};
+        std::vector<SoundBox> area;
         float minDistance = 1.0f;
         float maxDistance = 35.0f;
         float ducking = 0.0f;
         float volume = 1.0f;
+        /// Played with a position, not everywhere.
+        bool inWorld = false;
         /// A sound in the world played before the world had a listener: it starts when it has one (ADR-0192).
         bool waits = false;
     };
@@ -327,6 +332,24 @@ struct SoundWorld::State {
         }
         return scene.get();
     }
+    /// The voice as the acoustic scene takes it: from where it reaches the listener now.
+    [[nodiscard]] steam::Scene::Voice Heard(const Voice& voice) const {
+        const Arrival arrival = ArrivalOf(voice.position, voice.area, listener.position);
+        return {.source = voice.source.source,
+                .position = arrival.from,
+                .minDistance = voice.minDistance,
+                .maxDistance = voice.maxDistance,
+                .node = voice.node,
+                .directness = arrival.directness,
+                .around = !voice.area.empty() && arrival.from == listener.position};
+    }
+    /// The same for a voice that miniaudio pans.
+    void Pan(const Voice& voice) const {
+        const Arrival arrival = ArrivalOf(voice.position, voice.area, listener.position);
+        ma_sound* sound = voice.sound->Get();
+        ma_sound_set_position(sound, arrival.from.x, arrival.from.y, arrival.from.z);
+        ma_sound_set_directional_attenuation_factor(sound, arrival.directness);
+    }
     void Simulate(std::span<const VoiceHandle> handles) {
         if (scene == nullptr) {
             return;
@@ -335,8 +358,7 @@ struct SoundWorld::State {
         for (const VoiceHandle handle : handles) {
             Voice& voice = voices.Get(handle);
             if (voice.node != nullptr && voice.source.source != nullptr) {
-                simulated.push_back(
-                    {voice.source.source, voice.position, voice.minDistance, voice.maxDistance, voice.node});
+                simulated.push_back(Heard(voice));
             }
         }
         scene->Simulate(listener, simulated);
@@ -372,6 +394,34 @@ struct SoundWorld::State {
     /// world would be heard from there (ADR-0192).
     bool listenerPlaced = false;
 };
+
+Arrival ArrivalOf(const glm::vec3& position, std::span<const SoundBox> area, const glm::vec3& listener) {
+    if (area.empty()) {
+        constexpr float kHead = 0.5f;
+        return {.from = position, .directness = std::min(glm::distance(position, listener) / kHead, 1.0f)};
+    }
+    Arrival nearest;
+    float least = std::numeric_limits<float>::max();
+    for (const SoundBox& box : area) {
+        const glm::vec3 half = 0.5f * glm::abs(box.size);
+        const glm::vec3 center = position + box.center;
+        const glm::vec3 from = glm::clamp(listener, center - half, center + half);
+        const glm::vec3 offset = from - listener;
+        const float distance = glm::length(offset);
+        if (distance >= least) {
+            continue;
+        }
+        least = distance;
+        if (distance <= 0.0f) {
+            return {.from = listener, .directness = 0.0f};
+        }
+        // Half its size across the way to it, on average: seen wide it surrounds, seen small it is a point.
+        const glm::vec3 way = offset / distance;
+        const float across = glm::length(half - glm::abs(way) * glm::dot(half, glm::abs(way))) / std::sqrt(2.0f);
+        nearest = {.from = from, .directness = distance / (distance + across)};
+    }
+    return nearest;
+}
 
 SoundWorld::SoundWorld(AudioEngine* engine, std::filesystem::path root)
     : m_state(std::make_unique<State>(engine, std::move(root))) {}
@@ -449,9 +499,14 @@ VoiceHandle SoundWorld::Play(ClipHandle clip, const PlayOptions& options) {
     if (steamed) {
         ma_node_attach_output_bus(voice->Get(), 0, playing.node->Node(), 0);
         playing.source = State::Source(state.scene.get(), state.scene->AddSource());
-        playing.position = *options.position;
         playing.minDistance = std::max(options.minDistance, 0.01f);
         playing.maxDistance = options.maxDistance;
+    }
+
+    if (options.position.has_value()) {
+        playing.position = *options.position;
+        playing.area = options.area;
+        playing.inWorld = true;
     }
 
     ma_sound* sound = voice->Get();
@@ -462,7 +517,6 @@ VoiceHandle SoundWorld::Play(ClipHandle clip, const PlayOptions& options) {
     ma_sound_set_looping(sound, options.loop ? MA_TRUE : MA_FALSE);
     ma_sound_set_doppler_factor(sound, 0.0f);
     if (options.position.has_value() && !steamed) {
-        ma_sound_set_position(sound, options.position->x, options.position->y, options.position->z);
         ma_sound_set_attenuation_model(sound, ma_attenuation_model_inverse);
         ma_sound_set_min_distance(sound, options.minDistance);
         ma_sound_set_max_distance(sound, options.maxDistance);
@@ -478,6 +532,9 @@ VoiceHandle SoundWorld::Play(ClipHandle clip, const PlayOptions& options) {
             now + static_cast<ma_uint64>(options.delay * static_cast<float>(ma_engine_get_sample_rate(engine))));
     }
     playing.sound = std::move(voice);
+    if (playing.inWorld && !steamed) {
+        state.Pan(playing);
+    }
     const VoiceHandle handle = state.voices.Insert(std::move(playing));
     if (steamed) {
         // Heard through the walls from its first sample.
@@ -516,10 +573,11 @@ void SoundWorld::SetPosition(VoiceHandle voice, const glm::vec3& position) {
     if (State::Voice* found = state.voices.TryGet(voice)) {
         found->position = position;
         if (found->node == nullptr) {
-            ma_sound_set_position(found->sound->Get(), position.x, position.y, position.z);
+            if (found->inWorld) {
+                state.Pan(*found);
+            }
         } else if (state.scene != nullptr) {
-            state.scene->Place(state.listener,
-                               {found->source.source, position, found->minDistance, found->maxDistance, found->node});
+            state.scene->Place(state.listener, state.Heard(*found));
         }
     }
 }
@@ -607,6 +665,12 @@ void SoundWorld::SetListener(const glm::vec3& position, const glm::vec3& forward
         ma_engine_listener_set_position(engine, 0, position.x, position.y, position.z);
         ma_engine_listener_set_direction(engine, 0, forward.x, forward.y, forward.z);
         ma_engine_listener_set_world_up(engine, 0, up.x, up.y, up.z);
+        for (const VoiceHandle handle : state.playing) {
+            // Where a sound that fills an area comes from follows the listener.
+            if (const State::Voice& voice = state.voices.Get(handle); voice.inWorld && voice.node == nullptr) {
+                state.Pan(voice);
+            }
+        }
     }
     if (state.listenerPlaced) {
         return;

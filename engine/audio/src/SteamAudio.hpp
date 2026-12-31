@@ -56,6 +56,7 @@ private:
 struct DirectParams {
     IPLVector3 direction{0.0f, 0.0f, -1.0f}; // Towards the source, in the listener's frame.
     float distanceAttenuation = 1.0f;
+    float directness = 1.0f; // 0: even in both ears, as inside the area a sound fills (ADR-0234).
     std::array<float, 3> airAbsorption{1.0f, 1.0f, 1.0f};
     float occlusion = 1.0f;
     std::array<float, 3> transmission{1.0f, 1.0f, 1.0f};
@@ -138,8 +139,10 @@ private:
     bool m_nodeReady = false;
     std::atomic<ReverbNode*> m_sending{nullptr};
     IPLDirectEffect m_direct = nullptr;
-    IPLBinauralEffect m_binaural = nullptr;
-    IPLPathEffect m_path = nullptr;
+    /// The left ear's, then the right's (ADR-0234): the HRTF was measured on a head whose ears differ, by 2 dB for a
+    /// sound straight ahead, so both ears are its left one, the right hearing the world mirrored.
+    std::array<IPLBinauralEffect, 2> m_binaural{};
+    std::array<IPLPathEffect, 2> m_path{};
 
     std::mutex m_paramsMutex;
     DirectParams m_params;
@@ -153,10 +156,10 @@ private:
     Ring m_send{1};
     std::array<float, kFrameSize> m_block{};
     std::array<float, kFrameSize> m_directed{};
-    std::array<float, kFrameSize> m_left{};
-    std::array<float, kFrameSize> m_right{};
-    std::array<float, kFrameSize> m_pathLeft{};
-    std::array<float, kFrameSize> m_pathRight{};
+    std::uint32_t m_silentBlocks = 0; // Since it faded out.
+    std::array<std::array<float, kFrameSize>, 2> m_ears{};
+    std::array<std::array<float, kFrameSize>, 2> m_pathEars{};
+    std::array<float, kFrameSize> m_otherEar{}; // What the head's right ear hears, not used.
 };
 
 /// A reverb of the world (ADR-0066): voices send to it, and it plays their sound through the reverb traced around
@@ -248,6 +251,10 @@ public:
         float minDistance;
         float maxDistance;
         std::shared_ptr<SpatialNode> node;
+        /// As audio::ArrivalOf gives it, with the position above.
+        float directness = 1.0f;
+        /// The listener is inside the area the sound fills: nothing stands between them.
+        bool around = false;
     };
     /// Commits what changed, simulates each voice's direct path and hands the result to its node, and gives
     /// the worker the listener and the voices for its next round.

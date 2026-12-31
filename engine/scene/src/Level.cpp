@@ -383,7 +383,8 @@ void LevelInstance::Make(const LevelEntity& entity) {
                                                                  .loop = true,
                                                                  .bus = audio::Bus::Ambience,
                                                                  .minDistance = entity.sound->minDistance,
-                                                                 .maxDistance = entity.sound->maxDistance});
+                                                                 .maxDistance = entity.sound->maxDistance,
+                                                                 .area = entity.sound->area});
             world.Add<SoundEmitter>(created, voice, entity.sound->volume, entity.sound->followsLight);
         } else {
             DAI_LOG_WARNING(kModule, "Level entity {} '{}': {}", entity.id, entity.name, core::Format(clip.error()));

@@ -488,6 +488,28 @@ core::Result<LevelSound> ReadSound(Reader reader) {
     DAI_LEVEL_TRY(reader.Number("min_distance", sound.minDistance));
     DAI_LEVEL_TRY(reader.Number("max_distance", sound.maxDistance));
     DAI_LEVEL_TRY(reader.Flag("follows_light", sound.followsLight));
+    if (const Json* area = reader.Take("area")) {
+        const std::string where = reader.Where() + ".area";
+        const JsonArray* boxes = std::get_if<JsonArray>(&area->value);
+        if (boxes == nullptr) {
+            return Invalid(where, "must be an array");
+        }
+        for (std::size_t slot = 0; slot < boxes->size(); ++slot) {
+            const JsonObject* fields = std::get_if<JsonObject>(&(*boxes)[slot].value);
+            if (fields == nullptr) {
+                return Invalid(std::format("{}[{}]", where, slot), "must be an object");
+            }
+            Reader each(*fields, std::format("{}[{}]", where, slot));
+            audio::SoundBox box;
+            DAI_LEVEL_TRY(each.Vector("center", box.center));
+            DAI_LEVEL_TRY(each.Vector("size", box.size));
+            DAI_LEVEL_TRY(each.Finish());
+            if (!(box.size.x >= 0.0f && box.size.y >= 0.0f && box.size.z >= 0.0f)) {
+                return Invalid(each.Where() + ".size", "must be 0 or more");
+            }
+            sound.area.push_back(box);
+        }
+    }
     DAI_LEVEL_TRY(reader.Finish());
     return sound;
 }
@@ -1284,6 +1306,16 @@ Json WriteEntity(const LevelEntity& entity) {
         Put(sound, "min_distance", entity.sound->minDistance, fallback.minDistance);
         Put(sound, "max_distance", entity.sound->maxDistance, fallback.maxDistance);
         Put(sound, "follows_light", entity.sound->followsLight, fallback.followsLight);
+        if (!entity.sound->area.empty()) {
+            JsonArray boxes;
+            for (const audio::SoundBox& box : entity.sound->area) {
+                JsonObject each;
+                Put(each, "center", box.center, glm::vec3(0.0f));
+                each.emplace("size", Vector(box.size));
+                boxes.push_back(Json{std::move(each)});
+            }
+            sound.emplace("area", Json{std::move(boxes)});
+        }
         object.emplace("sound", Json{std::move(sound)});
     }
     if (entity.block) {

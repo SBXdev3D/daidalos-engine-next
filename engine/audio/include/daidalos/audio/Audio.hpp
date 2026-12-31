@@ -100,6 +100,25 @@ struct ClipOptions {
     bool stream = false;
 };
 
+/// A box a sound fills (ADR-0234), along the world's axes, in meters: its middle, from the sound's position, and its
+/// whole size.
+struct SoundBox {
+    glm::vec3 center{0.0f};
+    glm::vec3 size{0.0f};
+
+    bool operator==(const SoundBox&) const = default;
+};
+
+/// How a sound that fills boxes reaches a listener (ADR-0234): from the nearest point of the nearest box, the
+/// listener's own place inside one; and how much it comes from there, from 0, even in both ears, to 1, a point.
+struct Arrival {
+    glm::vec3 from{0.0f};
+    float directness = 1.0f;
+};
+/// Without a box the sound is a point: even only within half a meter, so that it does not jump from one ear to the
+/// other as the listener goes through it. A box is even inside, and the less so the smaller it is seen.
+[[nodiscard]] Arrival ArrivalOf(const glm::vec3& position, std::span<const SoundBox> area, const glm::vec3& listener);
+
 struct PlayOptions {
     /// Where the sound is in the world. Without one, it plays at the same level in both ears.
     std::optional<glm::vec3> position;
@@ -118,6 +137,10 @@ struct PlayOptions {
     float delay = 0.0f;
     /// Playback speed: 2 is an octave up and twice as short (ADR-0125).
     float pitch = 1.0f;
+    /// What the sound fills, around its position: rain on a garden, wind in a hall (ADR-0234). Inside, it is heard
+    /// evenly, at full volume and through no wall; outside, from its nearest point, and the distances count from
+    /// there. Empty: a point.
+    std::vector<SoundBox> area;
 };
 
 /// How a surface treats sound (ADR-0065), in three bands, low (around 400 Hz), middle (2.5 kHz) and high
