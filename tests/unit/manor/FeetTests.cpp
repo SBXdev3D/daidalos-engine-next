@@ -54,6 +54,8 @@ public:
         m_world.Add<ecs::LocalTransform>(m_root);
         animation::Animator animator(m_clips, nodes);
         made = animator.SetRootMotion("Root") && animator.SetFootwork(sandbox::FeetOfPeople());
+        // Alive (ADR-0235): their pace is uneven, and their feet must stand all the same.
+        made = made && animator.SetLiveliness(sandbox::LifeOfPeople(animator.Feet()->TheWalk().forward, 7));
         for (std::size_t side = 0; side < 2; ++side) {
             const auto found = std::ranges::find(m_clips->names, side == 0 ? "ball_l" : "ball_r");
             m_balls[side] = static_cast<std::size_t>(found - m_clips->names.begin());

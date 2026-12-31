@@ -41,6 +41,8 @@ Done for the crawl, lying in wait, the drop to the floor and getting up, from ge
 
 What no loop has, made by the engine and different for each: breath, a twitch, a head that hangs and catches up, arms with weight, uneven time.
 
+Done (ADR-0235).
+
 ## Questions for the owner
 
 1. **Which gait for whom?** Proposed from films of 42.1.

@@ -116,6 +116,9 @@ public:
     void Follow(const glm::mat4& modelToWorld, float delta, Gait gait);
     /// Metres a second of one of its walks as it was made; 0 for a clip that is not one.
     [[nodiscard]] float SpeedOf(std::string_view clip) const;
+    /// Plays the walk so many times faster (ADR-0235), its strides as much shorter: the body goes as fast. Before
+    /// Follow.
+    void SetUneven(float rate) { m_uneven = rate; }
     /// The rate its walk plays at, at its speed.
     [[nodiscard]] float Rate() const { return m_pacing.rate; }
     /// The share of the walk to start from, once: as it sets off, where the foot that is behind is lifted, of its
@@ -145,6 +148,8 @@ private:
     };
     struct Foot {
         bool planted = false;
+        /// It stands behind, farther than its leg reaches: it is lifted, as a person's would be.
+        bool outOfReach = false;
         /// Where it stands, in the world, and the way it points.
         glm::vec3 place{0.0f};
         float yaw = 0.0f;
@@ -218,6 +223,7 @@ private:
     /// How far the hips come down for the legs to reach.
     float m_drop = 0.0f;
     Pacing m_pacing;
+    float m_uneven = 1.0f;
     float m_stride = 1.0f; // As the feet were last put.
     bool m_setsOff = false;
     std::array<Foot, 2> m_feet;
