@@ -17,6 +17,8 @@ add_library(sandbox_game STATIC
     src/Game.cpp
     src/Grab.cpp
     src/Game.hpp
+    src/HerBody.cpp
+    src/HerBody.hpp
     src/HouseEvents.cpp
     src/HouseEvents.hpp
     src/Hud.cpp

@@ -25,6 +25,7 @@
 
 #include "Combat.hpp"
 #include "Factory.hpp"
+#include "HerBody.hpp"
 
 using namespace daidalos;
 
@@ -725,6 +726,11 @@ void UpdateHouseEvents(scene::Scene& scene, ecs::Entity playerEntity, House& hou
     event.lastTarget = on.target.IsNull() ? std::string{} : NameOf(world, on.target);
     house.mind.Acted(event.cost, event.peak);
     house.startle += event.startle;
+    if (HerBody* her = world.TryGet<HerBody>(playerEntity)) {
+        her->startle = std::max(her->startle, event.startle);
+        // After the gasp, if she says anything.
+        her->remarks.Ask(event.act == HouseAct::Slam ? game::Remark::Slam : game::Remark::House, kSaysAfter);
+    }
     DAI_LOG_INFO("house", "{}{}{} ({} house, her fear {:.2f})", event.id, event.lastTarget.empty() ? "" : ": ",
                  event.lastTarget, game::NameOf(house.mind.Mood()), player.fear);
 }

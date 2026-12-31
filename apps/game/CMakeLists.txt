@@ -2,6 +2,7 @@
 # controls that players rebind, the flashlight's beam, the house's mind (ADR-0194), and what someone who explores a level
 # carries and uses (ADR-0202). The factory (apps/sandbox) and the manor (apps/manor) are its rules.
 add_library(game STATIC
+    include/game/Body.hpp
     include/game/Controls.hpp
     include/game/Credits.hpp
     include/game/Flashlight.hpp
@@ -10,6 +11,7 @@ add_library(game STATIC
     include/game/Menus.hpp
     include/game/PhotoMode.hpp
     include/game/Playtest.hpp
+    include/game/Remarks.hpp
     include/game/Shell.hpp
     include/game/world/Carrier.hpp
     include/game/world/CreakingFloors.hpp
@@ -28,6 +30,7 @@ add_library(game STATIC
     include/game/world/TypewriterScreen.hpp
     include/game/world/Use.hpp
     include/game/world/Walker.hpp
+    src/Body.cpp
     src/Controls.cpp
     src/Credits.cpp
     src/Flashlight.cpp
@@ -36,6 +39,7 @@ add_library(game STATIC
     src/Menus.cpp
     src/PhotoMode.cpp
     src/Playtest.cpp
+    src/Remarks.cpp
     src/Shell.cpp
     src/world/Carrier.cpp
     src/world/CreakingFloors.cpp

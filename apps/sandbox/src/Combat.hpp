@@ -151,6 +151,8 @@ void HideWeapons(daidalos::scene::Scene& scene, daidalos::ecs::Entity player);
 struct Threat {
     float tension = 0.0f;
     int hunting = 0;
+    /// Meters to the nearest that is up and has not found her (ADR-0236).
+    std::optional<float> unaware;
 };
 /// The zombies' part of a saved game (ADR-0072), by their save keys.
 void SaveZombies(daidalos::scene::Scene& scene, daidalos::scene::SaveData& data);

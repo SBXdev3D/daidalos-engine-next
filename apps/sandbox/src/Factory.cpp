@@ -50,6 +50,7 @@
 #include "AimAssist.hpp"
 #include "Balance.hpp"
 #include "Combat.hpp"
+#include "HerBody.hpp"
 #include "HouseEvents.hpp"
 
 using namespace daidalos;
@@ -126,6 +127,8 @@ constexpr float kBlowStartle = 0.15f;
 // Below this tension (ADR-0068), with the house awake, the score is a murmur at this share of its volume (ADR-0195).
 constexpr float kQuietThreat = 0.05f;
 constexpr float kQuietScore = 0.3f;
+// The layer of the score that is a heartbeat (ADR-0068).
+constexpr std::size_t kHeartLayer = 1;
 
 /// A sound that plays for as long as the level does, from where its entity is.
 struct LoopedSound {
@@ -983,6 +986,7 @@ void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, 
             scene.Sounds().Play(steps->second[bank->lastStep], {.volume = kStepVolume * player.stepVolume});
         }
     }
+    RustleOnStep(scene, entity);
     // A step carries a few meters, less crouching (ADR-0070).
     scene.MakeNoise({.position = player.feet, .reach = player.crouching ? 1.5f : 6.0f, .maker = entity});
     // In a puddle, the step rings the water (ADR-0061); elsewhere the ring shows on nothing.
@@ -1551,6 +1555,14 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
     scene.LoadPhysicsSounds("Shared/Sounds/Physics", EffectPath("dust_puff"));
     // After the level's tags are listed: the weapons have tagged nodes too, which are not the level's.
     SetUpCombat(scene, playerEntity, options.voice);
+    SetUpHerBody(scene, playerEntity, options.voice);
+    // A heart of her own is heard in place of the score's (ADR-0236): its layer stays, silent, and the others come in
+    // when they did.
+    if (const HerBody* her = world.TryGet<HerBody>(playerEntity); her != nullptr && her->HasHeart()) {
+        if (SoundBank* sounds = world.TryGet<SoundBank>(playerEntity)) {
+            sounds->tension[kHeartLayer] = {};
+        }
+    }
     // Where the level's animated props start: a game's dice, not a secret, and the same when a run is played again.
     std::minstd_rand random{scene.NextSeed()}; // NOSONAR
     // What a saved game knows them by (ADR-0072), named in the order of the level's things.
@@ -2087,6 +2099,13 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
             UpdateHouseEvents(scene, entity, *house, seconds);
         }
     });
+    // Her body, heard (ADR-0236), once her fear is known; in a sequence, what is heard is the sequence's.
+    systems.Add("Her body", [&scene, player](ecs::World& world, core::Seconds delta) {
+        const ecs::Entity entity = player();
+        if (world.IsAlive(entity) && !scene.InCinematic()) {
+            UpdateHerBody(scene, entity, static_cast<float>(delta.count()));
+        }
+    });
     systems.Add("Lights", [&, player, handedOver = false](ecs::World& world, core::Seconds delta) mutable {
         const float seconds = static_cast<float>(delta.count());
         ApplyAtmosphere(scene, settings);
@@ -2116,7 +2135,10 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                 flashlight->intensity = state->flashlightCandela * brightness;
             }
             if (ecs::LocalTransform* hand = world.TryGet<ecs::LocalTransform>(state->flashlight)) {
-                const glm::vec2 aim = FlashlightAim(state->torch) * scene.ShakeScale();
+                // Afraid, her hand trembles (ADR-0236); the view does not.
+                const HerBody* her = world.TryGet<HerBody>(player());
+                const glm::vec2 tremble = her != nullptr ? her->tremble : glm::vec2(0.0f);
+                const glm::vec2 aim = (FlashlightAim(state->torch) + tremble) * scene.ShakeScale();
                 const glm::vec3 straight = glm::normalize(math::kForward * kFlashlightAimDistance - kFlashlightHand);
                 hand->rotation = glm::normalize(glm::angleAxis(aim.x, math::kUp) * glm::angleAxis(aim.y, math::kRight) *
                                                 glm::quatLookAtRH(straight, math::kUp));

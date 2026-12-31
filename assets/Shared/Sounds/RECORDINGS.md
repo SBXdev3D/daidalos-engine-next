@@ -1,6 +1,6 @@
 # Recorded sounds
 
-Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191; the creaks of ADR-0213 and the lifts' of ADR-0219 by hand, the same way), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
+Written by `make_recorded_sounds.py` (the content scripts' repository, engine ADR-0189 and ADR-0191; the creaks of ADR-0213 and the lifts' of ADR-0219 and her body's of ADR-0236 by hand, the same way), from these recordings on [Freesound](https://freesound.org), each under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is owed, and their authors are named here with thanks.
 
 | Sounds | Recording | Author |
 |---|---|---|
@@ -91,6 +91,16 @@ Written by `make_recorded_sounds.py` (the content scripts' repository, engine AD
 | `Manor/Sounds/Ambience/drip.wav` | [Water Drops](https://freesound.org/s/554161/) | ianna.lpl |
 | `Manor/Sounds/Ambience/music_box.wav` | [Music Box Slowing Down.wav](https://freesound.org/s/346181/) | VSokorelos |
 | `Manor/Sounds/Voice/breath_run.wav` | [woman run and breath.wav](https://freesound.org/s/435468/) | MelvinJaepel |
+| `Manor/Sounds/Voice/breath_uneasy.wav` | [Breathing Mouth.aiff](https://freesound.org/s/112555/) | nickrave |
+| `Manor/Sounds/Voice/breath_afraid.wav` | [Frightened Breathing.aiff](https://freesound.org/s/112557/) | nickrave |
+| `Manor/Sounds/Voice/breath_hurt.wav` | [woman softly breathing in pain](https://freesound.org/s/845823/) | Barboo |
+| `Manor/Sounds/Voice/breath_out.wav` | [Woman, female, inhale, exhale, sigh, breathing.wav](https://freesound.org/s/218311/) | SpliceSound |
+| `Manor/Sounds/Voice/gasp_1.wav` | [female_gasp.wav](https://freesound.org/s/509883/) | slamaxu |
+| `Manor/Sounds/Voice/gasp_2.wav` | [Gasp.mp3](https://freesound.org/s/437667/) | laft2k |
+| `Manor/Sounds/Voice/gasp_3.wav` | [Whimper_Gasp_1_Female](https://freesound.org/s/318078/) | Drkvixn91 |
+| `Manor/Sounds/Voice/heart_1.wav`, `Manor/Sounds/Voice/heart_2.wav` | [Heartbeat.wav](https://freesound.org/s/384662/) | morganpurkis |
+| `Manor/Sounds/Voice/keys_*.wav` | [Keys_Jingling_from_beltloop.wav](https://freesound.org/s/138043/) | daboy291 |
+| `Manor/Sounds/Voice/cloth_*.wav` | [Clothes rustling when running](https://freesound.org/s/611276/) | xkeril |
 | `Physics/roll_glass.wav` | [Foley Rolling Glass Bottle](https://freesound.org/s/535410/) | Kinoton |
 | `Physics/roll_metal.wav` | [Metal barrel rolling](https://freesound.org/s/432217/) | caquet |
 | `Physics/roll_wood.wav` | [Foley_Elements_Wood_Small-Wooden-Wheeled-Cart-Rolling-On-Wooden-Surface_Mono_192000.wav](https://freesound.org/s/518790/) | Sonicquinn |
