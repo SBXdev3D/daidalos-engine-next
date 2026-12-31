@@ -49,6 +49,8 @@ The creatures are the same, as many and as strong: a hard game is learnt on a no
 | Chapel | 1, 1, 1 | 1, 1, 1 |
 | **The house** | **17, 4, 7** | **12, 4, 5** |
 
+Since ADR-0239 the hidden room behind the library adds 0, 1, 1 on normal and 0, 1, 0 on hard. No one has to find it, so the counts below were made without it.
+
 A box of handgun rounds is 12, a box of rifle rounds 10, first aid gives back 50 of 100. Normal gained six boxes over what the house held: at the gate beside the flashlight, on the dining table, on the kitchen's table, by the library's fire, on the study's mantel and on the conservatory's staging. The rooms where a save is made keep their first aid on both difficulties, and so does the room before the master.
 
 **Playthroughs are counted, not played** (`sandbox::PlayThrough`). A playthrough is a list of rooms in the order they are walked, each with what it holds and who is in it, and a way of playing:
