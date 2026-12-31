@@ -47,12 +47,21 @@ void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch);
 /// Moves its time on; held, it stays on the thing; past its way back, it does nothing again.
 void StepReach(HandReach& reach, float seconds, bool held = false);
 
-/// Where the wrist goes and the side the elbow bends to, in the world, for a thing at a place: the fingers on it, or as
-/// far towards it as the arm goes. The eyes and the turn of the look place the shoulder.
+/// Where the wrist goes, the side the elbow bends to and how the hand is turned, in the world. The fingers are on the
+/// thing, or, when it is further than the arm goes, before it on the line from the eyes, where they are seen on it.
 struct ArmReach {
     glm::vec3 wrist{0.0f};
     glm::vec3 elbow{0.0f};
+    /// The way the fingers point, and the way across the palm to the first of them.
+    glm::vec3 fingers{0.0f, 0.0f, -1.0f};
+    glm::vec3 across{1.0f, 0.0f, 0.0f};
 };
-[[nodiscard]] ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look);
+[[nodiscard]] ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look,
+                                const glm::vec3& shoulder);
+
+/// From the eyes to the left shoulder, in the space of the look.
+inline constexpr glm::vec3 kShoulder{-0.17f, -0.23f, -0.02f};
+/// Meters the body leans towards a thing this far from the eyes.
+[[nodiscard]] float LeanFor(float distance);
 
 } // namespace manor

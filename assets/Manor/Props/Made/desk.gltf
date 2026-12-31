@@ -283,16 +283,6 @@
      },
      "indices": 9,
      "material": 1
-    },
-    {
-     "attributes": {
-      "POSITION": 10,
-      "NORMAL": 11,
-      "TEXCOORD_0": 12,
-      "TANGENT": 13
-     },
-     "indices": 72,
-     "material": 2
     }
    ]
   },
@@ -1109,12 +1099,6 @@
    "componentType": 5123,
    "count": 2580,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 72,
-   "componentType": 5123,
-   "count": 0,
-   "type": "SCALAR"
   }
  ],
  "bufferViews": [
@@ -1534,12 +1518,6 @@
    "buffer": 0,
    "byteOffset": 148324,
    "byteLength": 5160,
-   "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 153484,
-   "byteLength": 0,
    "target": 34963
   }
  ],

@@ -14,12 +14,16 @@ namespace manor {
 
 namespace {
 
-// From the eyes to the left shoulder, in the space of the look; and to the side the elbow hangs.
-constexpr glm::vec3 kShoulder{-0.17f, -0.22f, 0.02f};
-constexpr glm::vec3 kElbow{-0.30f, -0.60f, -0.10f};
-// The arm from the shoulder to the wrist, not quite straight, and from the wrist to the pads of the fingers.
-constexpr float kArm = 0.50f;
-constexpr float kFingers = 0.13f;
+// From the shoulder to the side the elbow hangs, in the space of the look.
+constexpr glm::vec3 kElbow{-0.30f, -0.60f, 0.05f};
+// The arm from the shoulder to the wrist, not quite straight, and from the wrist to the fingers as they take a thing.
+constexpr float kArm = 0.465f;
+constexpr float kFingers = 0.15f;
+// The palm half down, half inwards: the thumb's side is up and to the right.
+constexpr glm::vec3 kAcross{0.80f, 0.60f, 0.0f};
+// She leans to what is further from her eyes than this, by this much at most.
+constexpr float kNear = 0.72f;
+constexpr float kLeans = 0.24f;
 
 float Smooth(float x) {
     x = std::clamp(x, 0.0f, 1.0f);
@@ -81,13 +85,27 @@ void StepReach(HandReach& reach, float seconds, bool held) {
     }
 }
 
-ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look) {
-    const glm::vec3 shoulder = eyes + (look * kShoulder);
-    const glm::vec3 to = place - shoulder;
+ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look, const glm::vec3& shoulder) {
+    const glm::vec3 to = place - eyes;
     const float distance = glm::length(to);
-    const glm::vec3 way = distance > 1e-3f ? to / distance : look * glm::vec3(0.0f, 0.0f, -1.0f);
-    return {.wrist = shoulder + (way * std::clamp(distance - kFingers, 0.15f, kArm)),
-            .elbow = shoulder + (look * kElbow)};
+    const glm::vec3 sight = distance > 1e-3f ? to / distance : look * glm::vec3(0.0f, 0.0f, -1.0f);
+    // How far along the sight the arm goes: where the line leaves the ball it can reach.
+    const glm::vec3 from = eyes - shoulder;
+    const float along = glm::dot(from, sight);
+    const float left = (along * along) - glm::dot(from, from) + ((kArm + kFingers) * (kArm + kFingers));
+    const float most = left > 0.0f ? std::sqrt(left) - along : 0.0f;
+    const glm::vec3 fingertips = eyes + (sight * std::min(distance, most));
+    // The hand goes on where the forearm goes, a little raised to where she looks.
+    const glm::vec3 way = fingertips - shoulder;
+    const glm::vec3 fingers = glm::normalize((glm::length(way) > 1e-3f ? glm::normalize(way) : sight) + (sight * 0.6f));
+    return {.wrist = fingertips - (fingers * kFingers),
+            .elbow = shoulder + (look * kElbow),
+            .fingers = fingers,
+            .across = look * kAcross};
+}
+
+float LeanFor(float distance) {
+    return std::clamp(distance - kNear, 0.0f, kLeans);
 }
 
 } // namespace manor

@@ -245,7 +245,10 @@ def desk_drawers(model):
         node = model.node({"name": "drawer", "mesh": len(model.json["meshes"]) - 1})
         model.opens(node, (*((knob[0] + knob[1]) / 2)[:2], knob[1][2]), slide=0.23)
     for number, (primitive, faces, _, _) in enumerate(parts):
-        if taken[number].any():
+        if taken[number].all():
+            # All its knobs left with their drawers.
+            mesh["primitives"].remove(primitive)
+        elif taken[number].any():
             primitive["indices"] = model.add(faces[~taken[number]].ravel(), 5123, 34963)
     model.json["materials"].append(LINING)
 

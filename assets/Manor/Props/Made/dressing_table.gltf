@@ -250,16 +250,6 @@
     },
     {
      "attributes": {
-      "POSITION": 5,
-      "NORMAL": 6,
-      "TEXCOORD_0": 7,
-      "TANGENT": 8
-     },
-     "indices": 63,
-     "material": 1
-    },
-    {
-     "attributes": {
       "POSITION": 10,
       "NORMAL": 11,
       "TEXCOORD_0": 12,
@@ -939,12 +929,6 @@
    "componentType": 5123,
    "count": 8976,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 63,
-   "componentType": 5123,
-   "count": 0,
-   "type": "SCALAR"
   }
  ],
  "bufferViews": [
@@ -1316,12 +1300,6 @@
    "buffer": 0,
    "byteOffset": 228892,
    "byteLength": 17952,
-   "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 246844,
-   "byteLength": 0,
    "target": 34963
   }
  ],

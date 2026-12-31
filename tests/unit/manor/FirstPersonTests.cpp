@@ -664,15 +664,20 @@ TEST(HandReachTest, TheHandGoesOutStaysAndComesBack) {
     EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 0.0f);
 }
 
-TEST(HandReachTest, TheFingersReachWhatIsNearAndTheArmIsNeverTooLong) {
+TEST(HandReachTest, TheFingersReachWhatIsNearAndAreSeenOnWhatIsFar) {
     const glm::vec3 eyes(1.0f, 1.6f, 2.0f);
     const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 shoulder = eyes + manor::kShoulder;
     const glm::vec3 near = eyes + glm::vec3(-0.1f, -0.3f, -0.45f);
-    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look).wrist, near), 0.13f, 0.001f);
-    const manor::ArmReach far = manor::ReachFor(eyes + glm::vec3(0.0f, -0.5f, -2.0f), eyes, look);
-    EXPECT_LT(glm::distance(far.wrist, eyes), 0.75f);
-    EXPECT_LT(far.wrist.z, eyes.z);
-    EXPECT_LT(far.elbow.y, far.wrist.y);
+    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look, shoulder).wrist, near), 0.15f, 0.001f);
+    const glm::vec3 far = eyes + glm::vec3(0.0f, -0.5f, -2.0f);
+    const manor::ArmReach arm = manor::ReachFor(far, eyes, look, shoulder);
+    const glm::vec3 fingertips = arm.wrist + (arm.fingers * 0.15f);
+    EXPECT_LT(glm::distance(arm.wrist, shoulder), 0.6f);
+    EXPECT_NEAR(glm::dot(glm::normalize(fingertips - eyes), glm::normalize(far - eyes)), 1.0f, 1e-4f);
+    EXPECT_LT(arm.elbow.y, arm.wrist.y);
+    EXPECT_FLOAT_EQ(manor::LeanFor(0.5f), 0.0f);
+    EXPECT_GT(manor::LeanFor(1.0f), 0.2f);
 }
 
 TEST(HandReachTest, FromTheHandleItGoesOnWithoutAJump) {
