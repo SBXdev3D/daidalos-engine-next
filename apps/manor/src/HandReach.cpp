@@ -16,11 +16,10 @@ namespace {
 
 // From the shoulder to the side the elbow hangs, in the space of the look.
 constexpr glm::vec3 kElbow{-0.30f, -0.60f, 0.05f};
-// The arm from the shoulder to the wrist, not quite straight, and from the wrist to the fingers as they take a thing.
+// The arm from the shoulder to the wrist, not quite straight.
 constexpr float kArm = 0.465f;
-constexpr float kFingers = 0.15f;
-// The palm half down, half inwards: the thumb's side is up and to the right.
-constexpr glm::vec3 kAcross{0.80f, 0.60f, 0.0f};
+// The thumb's side up and towards her, the palm to the right: she sees what her fingers do.
+constexpr glm::vec3 kAcross{0.42f, 0.80f, 0.42f};
 // She leans to what is further from her eyes than this, by this much at most.
 constexpr float kNear = 0.72f;
 constexpr float kLeans = 0.24f;
@@ -32,26 +31,51 @@ float Smooth(float x) {
 
 } // namespace
 
-Touch TouchOf(game::UseKind kind) {
-    switch (kind) {
-    case game::UseKind::Open:
-    case game::UseKind::Close:
-    case game::UseKind::Take:
+Touch TouchOf(const game::Use& use) {
+    switch (use.kind) {
+    case game::UseKind::Search:
+        return use.handle ? Touch::Pinch : Touch::Rummage;
     case game::UseKind::Turn:
     case game::UseKind::PutFuse:
-        return Touch::Grip;
+        return Touch::Pinch;
+    case game::UseKind::SwitchOn:
+    case game::UseKind::SwitchOff:
+    case game::UseKind::CallLift:
+    case game::UseKind::RideLift:
+        return Touch::Press;
     default:
-        return Touch::Open;
+        return Touch::Take;
     }
+}
+
+std::string_view FingersOf(const HandReach& reach) {
+    // They close as the hand arrives, from wherever it came.
+    const bool there = reach.time >= kHandArrives && reach.moving >= kHandArrives;
+    switch (reach.touch) {
+    case Touch::Pinch:
+        return there ? "reach_pinch" : "reach_out";
+    case Touch::Take:
+        return there ? "reach_take" : "reach_out";
+    case Touch::Press:
+        return "reach_point";
+    case Touch::Rummage:
+        return there ? "reach_take" : "reach_let_go";
+    }
+    return "reach_out";
+}
+
+glm::vec3 HeldAt(Touch touch) {
+    // As make_reach_clips.py prints them.
+    return touch == Touch::Press ? glm::vec3(-0.0070f, 0.1567f, 0.0452f) : glm::vec3(0.0353f, 0.1032f, 0.0335f);
 }
 
 float ReachWeight(float time) {
     if (time < 0.0f) {
         return 0.0f;
     }
-    if (time < kHandReaches) {
+    if (time < kHandArrives) {
         // It leaves fast and slows as it arrives.
-        const float left = 1.0f - (time / kHandReaches);
+        const float left = 1.0f - (time / kHandArrives);
         return 1.0f - (left * left);
     }
     return 1.0f - Smooth((time - kHandReaches - kHandStays) / kHandReturns);
@@ -64,11 +88,11 @@ void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch) {
     reach.place = place;
     reach.touch = touch;
     // As far out as it is: the way out's time for that weight.
-    reach.time = kHandReaches * (1.0f - std::sqrt(1.0f - weight));
+    reach.time = kHandArrives * (1.0f - std::sqrt(1.0f - weight));
 }
 
 glm::vec3 PlaceOf(const HandReach& reach) {
-    return glm::mix(reach.from, reach.place, Smooth(reach.moving / kHandReaches));
+    return glm::mix(reach.from, reach.place, Smooth(reach.moving / kHandArrives));
 }
 
 void StepReach(HandReach& reach, float seconds, bool held) {
@@ -85,20 +109,21 @@ void StepReach(HandReach& reach, float seconds, bool held) {
     }
 }
 
-ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look, const glm::vec3& shoulder) {
+ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look, const glm::vec3& shoulder,
+                  float hand) {
     const glm::vec3 to = place - eyes;
     const float distance = glm::length(to);
     const glm::vec3 sight = distance > 1e-3f ? to / distance : look * glm::vec3(0.0f, 0.0f, -1.0f);
     // How far along the sight the arm goes: where the line leaves the ball it can reach.
     const glm::vec3 from = eyes - shoulder;
     const float along = glm::dot(from, sight);
-    const float left = (along * along) - glm::dot(from, from) + ((kArm + kFingers) * (kArm + kFingers));
+    const float left = (along * along) - glm::dot(from, from) + ((kArm + hand) * (kArm + hand));
     const float most = left > 0.0f ? std::sqrt(left) - along : 0.0f;
     const glm::vec3 fingertips = eyes + (sight * std::min(distance, most));
     // The hand goes on where the forearm goes, a little raised to where she looks.
     const glm::vec3 way = fingertips - shoulder;
     const glm::vec3 fingers = glm::normalize((glm::length(way) > 1e-3f ? glm::normalize(way) : sight) + (sight * 0.6f));
-    return {.wrist = fingertips - (fingers * kFingers),
+    return {.wrist = fingertips - (fingers * hand),
             .elbow = shoulder + (look * kElbow),
             .fingers = fingers,
             .across = look * kAcross};

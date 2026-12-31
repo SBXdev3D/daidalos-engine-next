@@ -246,7 +246,9 @@ def desk_drawers(model):
         model.json["meshes"].append({"name": "drawer", "primitives": primitives})
         node = model.node({"name": "drawer", "mesh": len(model.json["meshes"]) - 1})
         middle = (low + high) / 2
-        model.opens(node, (*((knob[0] + knob[1]) / 2)[:2], knob[1][2]), middle + (0, 0, 0.06), slide=0.23)
+        model.opens(
+            node, (*((knob[0] + knob[1]) / 2)[:2], knob[1][2] - 0.011), middle + (0, 0, 0.06), slide=0.23
+        )
     for number, (primitive, faces, _, _) in enumerate(parts):
         if taken[number].all():
             # All its knobs left with their drawers.
@@ -314,6 +316,23 @@ def trunk_lid(model, seam):
     )
 
 
+def knob_of(model, mesh, side):
+    """The middle of the small piece that stands out most on the half of a part nearest to a side, or nothing."""
+    best = None
+    for primitive in model.json["meshes"][mesh]["primitives"]:
+        corners = model.read(primitive["attributes"]["POSITION"])
+        faces = model.read(primitive["indices"])[:, 0].astype(int).reshape(-1, 3)
+        lump = lumps(corners, faces)
+        reach = np.ptp(corners[:, 0]) / 2
+        for which in np.unique(lump):
+            points = corners[faces[lump == which].ravel()]
+            low, high = points.min(0), points.max(0)
+            small = np.all(high - low < 0.12) and np.all((high - low)[:2] > 0.03)
+            if small and abs((low + high)[0] / 2 - side) < reach and (best is None or high[2] > best[2]):
+                best = (*((low + high) / 2)[:2], high[2])
+    return None if best is None else (best[0], best[1], best[2] - 0.011)
+
+
 def shipped_parts(model, slides):
     """Doors and drawers that came as nodes: a drawer slides, a door turns about its origin, the way its mesh lies."""
     for index, node in enumerate(list(model.json["nodes"])):
@@ -329,17 +348,17 @@ def shipped_parts(model, slides):
         place = np.array(node.get("translation", [0, 0, 0]))
         travel = next((far for part, far in slides.items() if part in node["name"]), None)
         middle = (low + high) / 2
+        right = middle[0] < 0
+        # A door is taken by its free edge, a drawer by its left knob where it has two.
+        side = low[0] + 0.05 if right or travel is not None else high[0] - 0.05
+        knob = knob_of(model, node["mesh"], side)
         if travel is not None:
-            # By its left knob where it has two, a third of the way along it.
-            left = middle[0] - (0.27 * (high[0] - low[0]) if high[0] - low[0] > 0.8 else 0)
-            model.opens(index, (left, middle[1], high[2]), place + (0, middle[1], 0.05), slide=travel)
+            handle = knob if knob is not None else (middle[0], middle[1], high[2])
+            model.opens(index, handle, place + (0, middle[1], 0.05), slide=travel)
         else:
-            right = middle[0] < 0
-            edge = low[0] + 0.05 if right else high[0] - 0.05
+            handle = knob if knob is not None else (side, middle[1], high[2])
             inside = place + (middle[0], middle[1], -0.1)
-            model.opens(
-                index, (edge, middle[1], high[2]), inside, turn=(1, 95 if right else -95), seconds=0.55
-            )
+            model.opens(index, handle, inside, turn=(1, 95 if right else -95), seconds=0.55)
 
 
 def main():

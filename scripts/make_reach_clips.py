@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Gives her left fingers what they do when her hand goes to a thing (ADR-0239).
+
+    python scripts/make_reach_clips.py
+
+Adds five clips to the pistol's and the rifle's hands, on the left fingers alone: reach_out (they open on the way),
+reach_pinch (a knob between the thumb and the first two), reach_let_go (they leave it and spread), reach_take (they
+close on a thing) and reach_point (the first finger, for a button). Run it again after make_rifle_hands.py, which
+writes its file anew. Needs numpy and scipy.
+
+A finger is posed by the angles its joints have in a hand, not by eye: how far it bends at the knuckle, counted from
+straight, and at the next two joints. The thumb, which has no such simple hinge, and the pinch are found by least
+squares: the pads of the thumb and of the first two fingers on a knob, from its two sides, nothing deeper in it than
+flesh gives. Prints where in the hand's space each shape touches what it holds: those are HandReach.cpp's.
+"""
+
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import least_squares
+from scipy.spatial.transform import Rotation
+
+SHARED = Path(__file__).resolve().parent.parent / "assets" / "Shared"
+PISTOL = SHARED / "Weapons/pistol_9mm/pistol_9mm_hands.gltf"
+RIFLE = SHARED / "Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62_hands.gltf"
+FINGERS = ("index", "middle", "ring", "pinky")
+KNOB = 0.011
+KINDS = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+
+class Hands:
+    """A file of hands: its bones as they were bound, and its left hand's skin as points that follow them."""
+
+    def __init__(self, path):
+        self.path = path
+        self.json = json.loads(path.read_text())
+        self.bin = path.parent / Path(self.json["buffers"][0]["uri"]).name
+        self.data = bytearray(self.bin.read_bytes())
+        nodes = self.json["nodes"]
+        self.index = {node["name"]: i for i, node in enumerate(nodes)}
+        skin = self.json["skins"][0]
+        joints = [nodes[i]["name"] for i in skin["joints"]]
+        inverse = self.read(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
+        parents = {nodes[c]["name"]: node["name"] for node in nodes for c in node.get("children", [])}
+        bound = {name: np.linalg.inv(matrix) for name, matrix in zip(joints, inverse)}
+        self.bones = ["hand_l"] + [f"{f}_0{k}_l" for f in ("thumb", *FINGERS) for k in (1, 2, 3)]
+        self.parents = {bone: parents[bone] for bone in self.bones}
+        self.local = {bone: np.linalg.inv(bound[parents[bone]]) @ bound[bone] for bone in self.bones[1:]}
+        for finger in FINGERS:  # Straight along the finger: they bend about their own axis.
+            for k in (2, 3):
+                self.local[f"{finger}_0{k}_l"][:3, :3] = np.eye(3)
+        points, owners = [], []
+        for name in ("arms_gloves", "arms_skin"):
+            attributes = self.json["meshes"][nodes[self.index[name]]["mesh"]]["primitives"][0]["attributes"]
+            places = self.read(attributes["POSITION"]).astype(float)
+            which = self.read(attributes["JOINTS_0"]).astype(int)
+            most = which[np.arange(len(which)), self.read(attributes["WEIGHTS_0"]).argmax(1)]
+            for bone in self.bones:
+                mine = most == joints.index(bone)
+                flat = np.c_[places[mine], np.ones(mine.sum())] @ inverse[joints.index(bone)].T
+                points.append(flat[::3, :3])
+                owners += [bone] * len(flat[::3])
+        self.points, self.owners = np.concatenate(points), np.array(owners)
+        self.pads = {}
+        for finger in ("thumb", *FINGERS):
+            mine = np.nonzero(self.owners == f"{finger}_03_l")[0]
+            depth = self.points[mine, 2]
+            self.pads[finger] = mine[depth > np.quantile(depth, 0.7)]
+
+    def read(self, number):
+        accessor = self.json["accessors"][number]
+        view = self.json["bufferViews"][accessor["bufferView"]]
+        kind, width = np.dtype(KINDS[accessor["componentType"]]), WIDTHS[accessor["type"]]
+        start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        strides = (view.get("byteStride", kind.itemsize * width), kind.itemsize)
+        values = np.ndarray((accessor["count"], width), kind, bytes(self.data), start, strides).copy()
+        return values / np.iinfo(kind).max if accessor.get("normalized") else values
+
+    def posed(self, turns):
+        """The bones in the hand's space, and the skin's points, for turns of the bones from how they were bound."""
+        placed = {"hand_l": np.eye(4)}
+        for bone in self.bones[1:]:
+            turn = np.eye(4)
+            turn[:3, :3] = Rotation.from_rotvec(turns.get(bone, (0, 0, 0))).as_matrix()
+            placed[bone] = placed[self.parents[bone]] @ self.local[bone] @ turn
+        skin = np.empty_like(self.points)
+        for bone in self.bones:
+            mine = self.owners == bone
+            skin[mine] = self.points[mine] @ placed[bone][:3, :3].T + placed[bone][:3, 3]
+        return placed, skin
+
+    def add(self, values, kind):
+        values = np.asarray(values, "<f4")
+        while len(self.data) % 4:
+            self.data.append(0)
+        self.json["bufferViews"].append(
+            {"buffer": 0, "byteOffset": len(self.data), "byteLength": values.nbytes}
+        )
+        self.data += values.tobytes()
+        accessor = {
+            "bufferView": len(self.json["bufferViews"]) - 1,
+            "componentType": 5126,
+            "count": len(values),
+            "type": kind,
+        }
+        if kind == "SCALAR":
+            accessor["min"], accessor["max"] = [float(values.min())], [float(values.max())]
+        self.json["accessors"].append(accessor)
+        return len(self.json["accessors"]) - 1
+
+    def clip(self, name, start, end, seconds, lag=0.12):
+        """From one shape to another, the first finger ahead of the last."""
+        times = np.linspace(0, seconds, 9)
+        clock = self.add(times, "SCALAR")
+        samplers, channels = [], []
+        for bone in self.bones[1:]:
+            late = lag * ("index", "thumb", "middle", "ring", "pinky").index(bone.split("_")[0]) / 4
+            way = np.clip((times / seconds - late) / (1 - lag), 0, 1)
+            way = way * way * (3 - 2 * way)
+            turns = np.outer(1 - way, start[bone]) + np.outer(way, end[bone])
+            base = Rotation.from_matrix(self.local[bone][:3, :3])
+            values = (base * Rotation.from_rotvec(turns)).as_quat()
+            samplers.append({"input": clock, "output": self.add(values, "VEC4"), "interpolation": "LINEAR"})
+            target = {"node": self.index[bone], "path": "rotation"}
+            channels.append({"sampler": len(samplers) - 1, "target": target})
+        self.json["animations"].append({"name": name, "samplers": samplers, "channels": channels})
+
+
+class Shapes:
+    def __init__(self, hands):
+        self.hands = hands
+        rest = hands.posed({})[0]
+        # The hand's own directions: ahead along the palm, across it to the first finger, and out of the palm.
+        self.ahead = np.array([0.0, 1.0, 0.0])
+        across = rest["index_01_l"][:3, 3] - rest["pinky_01_l"][:3, 3]
+        across -= self.ahead * across[1]
+        self.across = across / np.linalg.norm(across)
+        self.out = np.cross(self.ahead, self.across)
+        self.knuckle = rest["index_01_l"][:3, 3]
+        self.bound = {}
+        for finger in FINGERS:
+            along = rest[f"{finger}_01_l"][:3, 1]
+            self.bound[finger] = np.arctan2(along @ self.out, along @ self.ahead)
+
+    def place(self, ahead, across, out):
+        """A place told in centimetres from the first knuckle."""
+        return self.knuckle + (self.ahead * ahead + self.across * across + self.out * out) / 100
+
+    def fingers(self, angles):
+        """Turns for each finger's bend at its knuckle and its middle joint, and its spread, in degrees."""
+        turns = {}
+        for finger, (knuckle, middle, spread) in zip(FINGERS, angles):
+            turns[f"{finger}_01_l"] = np.array(
+                [np.radians(knuckle) - self.bound[finger], 0, np.radians(spread)]
+            )
+            turns[f"{finger}_02_l"] = np.array([np.radians(middle), 0, 0])
+            turns[f"{finger}_03_l"] = np.array([np.radians(middle * 0.55), 0, 0])
+        return turns
+
+    @staticmethod
+    def thumb(x):
+        return {
+            "thumb_01_l": np.array(x[:3]),
+            "thumb_02_l": np.array([x[3], 0, 0]),
+            "thumb_03_l": np.array([x[4], 0, 0]),
+        }
+
+    @staticmethod
+    def thumb_limits(x):
+        # It turns at its root, and its two hinges bend one way only, but for a little.
+        return [
+            *(0.012 * np.asarray(x[:3])),
+            0.006 * x[3],
+            0.006 * x[4],
+            0.2 * min(0, x[3] + 0.2),
+            0.2 * max(0, x[3] - 0.9),
+            0.2 * min(0, x[4] + 0.2),
+            0.2 * max(0, x[4] - 1.2),
+            *(0.2 * np.maximum(0, np.abs(x[:3]) - 0.8)),
+        ]
+
+    def with_thumb(self, angles, pad):
+        """Fingers as told, and the thumb's pad at a place."""
+        turns = self.fingers(angles)
+
+        def miss(x):
+            _, skin = self.hands.posed({**turns, **self.thumb(x)})
+            return np.r_[skin[self.hands.pads["thumb"]].mean(0) - pad, self.thumb_limits(x)]
+
+        found = least_squares(miss, np.zeros(5), max_nfev=80, diff_step=1e-3)
+        print("   thumb misses by", round(1000 * np.linalg.norm(found.fun[:3]), 1), "mm")
+        return {**turns, **self.thumb(found.x)}
+
+    def pinch(self):
+        """The pads of the thumb and of the first two fingers on a knob; the other two bent out of the way."""
+        others = [(48, 55, 0), (54, 58, 0)]
+        hope = self.place(4.2, -1.2, 5.2)
+
+        def shape(x):
+            angles = [(*np.degrees(x[0:2]), 0), (*np.degrees(x[2:4]), 0), *others]
+            return {**self.fingers(angles), **self.thumb(x[4:9])}
+
+        def miss(x, tell=False):
+            centre = hope + x[9:12] * 0.1
+            _, skin = self.hands.posed(shape(x))
+            depth = np.linalg.norm(skin - centre, axis=1) - KNOB
+            gaps, sides = {}, {}
+            for finger in ("thumb", "index", "middle"):
+                pad = self.hands.pads[finger]
+                gaps[finger] = np.sort(depth[pad])[: max(3, len(pad) // 4)].mean() + 0.001
+                side = skin[pad].mean(0) - centre
+                sides[finger] = side / np.linalg.norm(side)
+            if tell:
+                print("   pads off the knob, mm:", {f: round(1000 * g, 1) for f, g in gaps.items()})
+                print("   deepest in it, mm:", round(-1000 * depth.min(), 1))
+                print(
+                    "   bends:",
+                    np.degrees(x[:4]).round().tolist(),
+                    "thumb",
+                    np.degrees(x[4:9]).round().tolist(),
+                )
+                return None
+            facing = sides["index"] + sides["middle"]
+            return np.r_[
+                [3 * gap for gap in gaps.values()],
+                0.03 * (sides["thumb"] + facing / np.linalg.norm(facing)),
+                np.minimum(0, depth + 0.0025),
+                0.008 * (x[:4] - np.radians([48, 42, 54, 44])),
+                self.thumb_limits(x[4:9]),
+                0.02 * x[9:12],
+            ]
+
+        start = np.r_[np.radians([48, 42, 54, 44]), np.zeros(8)]
+        found = least_squares(miss, start, max_nfev=120, diff_step=1e-3)
+        miss(found.x, True)
+        return shape(found.x), hope + found.x[9:12] * 0.1
+
+
+def main():
+    pistol = Hands(PISTOL)
+    shapes = Shapes(pistol)
+    print("rest")
+    rest = shapes.with_thumb(
+        [(18, 22, 0), (24, 27, 0), (30, 31, 0), (35, 33, 0)], shapes.place(-1.0, 1.0, 3.2)
+    )
+    print("pinch")
+    pinch, knob = shapes.pinch()
+    # On the way to it the fingers are half open, and the thumb already faces them.
+    ready = {
+        bone: turn * (0.45 if bone.startswith("thumb") else 1)
+        for bone, turn in {
+            **pinch,
+            **shapes.fingers([(28, 30, 3), (32, 32, 0), (40, 46, 0), (46, 50, 0)]),
+        }.items()
+    }
+    print("spread")
+    spread = shapes.with_thumb(
+        [(8, 16, 5), (12, 18, 1), (18, 22, -3), (22, 25, -7)], shapes.place(-0.6, 2.6, 3.4)
+    )
+    take = {**pinch, **shapes.fingers([(50, 50, 0), (54, 54, 0), (57, 57, 0), (60, 58, 0)])}
+    print("point")
+    point = shapes.with_thumb(
+        [(10, 14, 0), (66, 84, 0), (70, 88, 0), (72, 86, 0)], shapes.place(1.4, -1.0, 4.4)
+    )
+    tip = pistol.posed(point)[1][pistol.pads["index"]].mean(0)
+    held = pistol.posed(take)[1]
+    held = np.mean([held[pistol.pads[f]].mean(0) for f in ("thumb", "index", "middle")], axis=0)
+    into = pistol.posed(spread)[1][pistol.pads["middle"]].mean(0)
+    print("palm: across", shapes.across.round(4).tolist(), "out", shapes.out.round(4).tolist())
+    for name, place in (("knob", knob), ("taken", held), ("tip", tip), ("into", into)):
+        print(name, place.round(4).tolist())
+    for hands in (pistol, Hands(RIFLE)):
+        clips = hands.json["animations"]
+        if any(clip["name"].startswith("reach_") for clip in clips):
+            print(hands.path.name, "has them already: start from the file without them")
+            continue
+        hands.clip("reach_out", rest, ready, 0.24)
+        hands.clip("reach_pinch", ready, pinch, 0.10, 0.2)
+        hands.clip("reach_let_go", pinch, spread, 0.16)
+        hands.clip("reach_take", spread, take, 0.16, 0.25)
+        hands.clip("reach_point", rest, point, 0.2)
+        hands.json["buffers"][0]["byteLength"] = len(hands.data)
+        hands.bin.write_bytes(hands.data)
+        spaced = "\n" in hands.path.read_text()[:3]
+        hands.path.write_text(
+            json.dumps(hands.json, **({"indent": 1} if spaced else {"separators": (",", ":")}))
+        )
+
+
+if __name__ == "__main__":
+    main()

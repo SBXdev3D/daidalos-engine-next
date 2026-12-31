@@ -832,6 +832,7 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
         }
         carrier.handOn.reset();
         carrier.reaching->place = opening.inside;
+        carrier.reaching->handle = false;
         carrier.touchesIn = carrier.handReaches;
         return;
     }
@@ -857,6 +858,7 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
             if (const Searchable* furniture = world.TryGet<Searchable>(use.entity)) {
                 if (const auto which = OpeningFor(*furniture, world.Get<ecs::LocalTransform>(entity))) {
                     use.place = furniture->openings[*which].place;
+                    use.handle = true;
                 }
             }
             carrier.reaching = std::move(use);

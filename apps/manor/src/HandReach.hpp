@@ -9,34 +9,41 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <string_view>
 
 namespace manor {
 
 // Her left hand goes to what she uses (ADR-0239): out, on it for a moment, and back to where it was. As numbers, so
 // that it is tested without a scene.
 
-/// Seconds it takes to get there, stays, and takes back.
-inline constexpr float kHandReaches = 0.2f;
-inline constexpr float kHandStays = 0.16f;
+/// Seconds until it is there, until it has closed on the thing, which is then used, how long it stays, and how long it
+/// takes back.
+inline constexpr float kHandArrives = 0.26f;
+inline constexpr float kHandReaches = 0.36f;
+inline constexpr float kHandStays = 0.14f;
 inline constexpr float kHandReturns = 0.38f;
 
-/// How a hand meets a thing: flat fingers that push or press, or closed on it.
-enum class Touch : std::uint8_t { Open, Grip };
-[[nodiscard]] Touch TouchOf(game::UseKind kind);
+/// What the fingers do on a thing: they pinch a knob, close on what is taken, or one of them presses; and in a drawer
+/// or a cupboard, they let the knob go, spread, and close.
+enum class Touch : std::uint8_t { Pinch, Take, Press, Rummage };
+[[nodiscard]] Touch TouchOf(const game::Use& use);
 
 struct HandReach {
     glm::vec3 place{0.0f};
     /// Where it was as it left for there, when it was already out, and the seconds since.
     glm::vec3 from{0.0f};
-    float moving = kHandReaches;
-    Touch touch = Touch::Open;
+    float moving = kHandArrives;
+    Touch touch = Touch::Take;
     /// Seconds since it left, or below 0 while it does nothing.
     float time = -1.0f;
 
     [[nodiscard]] bool Active() const { return time >= 0.0f; }
-    /// It has touched the thing: what grips has closed.
-    [[nodiscard]] bool Touches() const { return time >= kHandReaches * 0.75f; }
 };
+
+/// The clip that has the fingers do what they do now (make_reach_clips.py).
+[[nodiscard]] std::string_view FingersOf(const HandReach& reach);
+/// Where in the space of the hand's bone a thing is held by them.
+[[nodiscard]] glm::vec3 HeldAt(Touch touch);
 
 /// How much of the way the hand is there, from 0 to 1, at a time since it left: quick to go, slower to come back.
 [[nodiscard]] float ReachWeight(float time);
@@ -49,15 +56,16 @@ void StepReach(HandReach& reach, float seconds, bool held = false);
 
 /// Where the wrist goes, the side the elbow bends to and how the hand is turned, in the world. The fingers are on the
 /// thing, or, when it is further than the arm goes, before it on the line from the eyes, where they are seen on it.
+/// hand is how far from the wrist they hold it.
 struct ArmReach {
     glm::vec3 wrist{0.0f};
     glm::vec3 elbow{0.0f};
-    /// The way the fingers point, and the way across the palm to the first of them.
+    /// The way from the wrist to what is held, and the way across the palm to the first of them.
     glm::vec3 fingers{0.0f, 0.0f, -1.0f};
     glm::vec3 across{1.0f, 0.0f, 0.0f};
 };
 [[nodiscard]] ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look,
-                                const glm::vec3& shoulder);
+                                const glm::vec3& shoulder, float hand);
 
 /// From the eyes to the left shoulder, in the space of the look.
 inline constexpr glm::vec3 kShoulder{-0.17f, -0.23f, -0.02f};

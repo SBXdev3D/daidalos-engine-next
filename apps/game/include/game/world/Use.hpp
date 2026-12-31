@@ -100,6 +100,8 @@ struct Use {
     daidalos::ecs::Entity entity;
     std::string name;
     glm::vec3 place{0.0f};
+    /// Its place is a handle, a knob or an edge that opens it (ADR-0239).
+    bool handle = false;
 };
 
 /// Of the places of several handles, the one the eyes look at: the nearest to the middle of the view. Nothing of none.

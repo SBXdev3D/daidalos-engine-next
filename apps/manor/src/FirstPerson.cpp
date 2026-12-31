@@ -73,13 +73,7 @@ constexpr float kStanceSpring = 2.3f;
 constexpr glm::vec3 kHandsOffset{-0.012f, 0.02f, 0.0f};
 // And the rifle (ADR-0237), where its clips are made for.
 constexpr glm::vec3 kRifleHandsOffset{-0.005f, -0.005f, 0.02f};
-// Moments of the two reloads whose left fingers a reach takes (ADR-0239): open, and closed on a thing.
-constexpr float kPistolOpens = 0.3f;
-constexpr float kPistolGrips = 0.7f;
-constexpr float kRifleOpens = 0.25f;
-constexpr float kRifleGrips = 0.8f;
-// In the space of the hands' left hand bone: the way to the fingers, and across the palm from the last to the first.
-constexpr glm::vec3 kBoneToFingers{0.0022f, 0.0954f, -0.0108f};
+// In the space of the hands' left hand bone: across the palm from the last finger to the first.
 constexpr glm::vec3 kBoneAcrossPalm{-0.0411f, 0.0208f, 0.0414f};
 // Meters a bare arm comes up from, and that its shoulder goes ahead; how fast she leans, as a rate.
 constexpr float kArmRises = 0.35f;
@@ -149,7 +143,7 @@ struct WeaponHands {
     /// What her left hand reaches out with (ADR-0239): its arm, and the layer that shapes its fingers.
     std::optional<std::size_t> arm;
     std::size_t fingers = 0;
-    std::optional<Touch> shaped;
+    std::string_view fingersDo;
     /// The nodes of the hand, of the shoulder, and of what the arm hangs on.
     std::uint32_t hand = 0;
     std::uint32_t shoulder = 0;
@@ -224,15 +218,14 @@ glm::quat RotationOf(const glm::mat4& matrix) {
                                  glm::normalize(glm::vec3(matrix[2])))));
 }
 
-/// The turn that has a hand's bone point its fingers one way and its first finger's side another.
-glm::quat HandTurn(const glm::vec3& fingers, const glm::vec3& across) {
+/// The turn that has a hand's bone hold what is at a place in its space one way, its first finger's side another.
+glm::quat HandTurn(const glm::vec3& held, const glm::vec3& fingers, const glm::vec3& across) {
     const auto axes = [](const glm::vec3& along, const glm::vec3& side) {
         const glm::vec3 y = glm::normalize(along);
         const glm::vec3 x = glm::normalize(side - (y * glm::dot(side, y)));
         return glm::mat3(x, y, glm::cross(x, y));
     };
-    return glm::normalize(
-        glm::quat_cast(axes(fingers, across) * glm::transpose(axes(kBoneToFingers, kBoneAcrossPalm))));
+    return glm::normalize(glm::quat_cast(axes(fingers, across) * glm::transpose(axes(held, kBoneAcrossPalm))));
 }
 
 /// Her left arm on its way to what she uses, over whatever the model plays.
@@ -246,35 +239,32 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
     const auto* placed = world.TryGet<ecs::WorldTransform>(hands.model);
     const std::span<const glm::mat4> pose = animator->ModelPose();
     if (reach.Active() && placed != nullptr && !pose.empty()) {
+        const glm::vec3 held = HeldAt(reach.touch);
         const glm::vec3 shoulder(placed->matrix * pose[hands.shoulder][3]);
-        const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder);
+        const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held));
         animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight);
         const glm::quat above = RotationOf(placed->matrix * pose[hands.arms]);
         animator->SetTurned({{.node = hands.hand,
                               .against = hands.arms,
-                              .rotation = glm::inverse(above) * HandTurn(arm.fingers, arm.across),
+                              .rotation = glm::inverse(above) * HandTurn(held, arm.fingers, arm.across),
                               .weight = weight}});
     } else {
         animator->SetIkTarget(*hands.arm, {}, {}, 0.0f);
         animator->SetTurned({});
     }
     if (!reach.Active()) {
-        if (hands.shaped.has_value()) {
-            hands.shaped.reset();
-            animator->SetLayerWeight(hands.fingers, 0.0f, 0.1f);
+        if (!hands.fingersDo.empty()) {
+            hands.fingersDo = {};
+            animator->SetLayerWeight(hands.fingers, 0.0f, 0.15f);
         }
         return;
     }
-    // The fingers' shapes are moments of the reload: open to leave the grip, and closed on the magazine.
-    const Touch shape = reach.touch == Touch::Grip && reach.Touches() ? Touch::Grip : Touch::Open;
-    if (hands.shaped != shape) {
-        const bool pistol = hands.kind == sandbox::WeaponKind::Handgun;
-        const float at =
-            shape == Touch::Grip ? (pistol ? kPistolGrips : kRifleGrips) : (pistol ? kPistolOpens : kRifleOpens);
-        animator->Play("reload", {.loop = false, .speed = 0.0f, .fade = 0.08f, .startTime = at, .restart = true},
+    if (const std::string_view fingers = FingersOf(reach); fingers != hands.fingersDo) {
+        // From the weapon's grip they open as they leave it; then each clip begins about where the last ended.
+        animator->Play(fingers, {.loop = false, .fade = hands.fingersDo.empty() ? 0.0f : 0.06f, .restart = true},
                        hands.fingers);
-        animator->SetLayerWeight(hands.fingers, 1.0f, 0.1f);
-        hands.shaped = shape;
+        animator->SetLayerWeight(hands.fingers, 1.0f, 0.12f);
+        hands.fingersDo = fingers;
     }
 }
 
@@ -288,12 +278,11 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
         player.handOn.reset();
         hands.reach.time = -1.0f;
     } else if (touchesIn > hands.lastTouchesIn) {
-        ReachOn(hands.reach, player.reaching->place, TouchOf(player.reaching->kind));
+        ReachOn(hands.reach, player.reaching->place, TouchOf(*player.reaching));
     } else {
         // It stays until the thing is done, and goes with the drawer it opens.
         if (player.handOn.has_value()) {
             hands.reach.place = *player.handOn;
-            hands.reach.touch = Touch::Grip;
         }
         StepReach(hands.reach, delta, player.reaching.has_value());
     }

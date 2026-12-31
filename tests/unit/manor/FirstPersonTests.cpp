@@ -655,7 +655,6 @@ TEST(HandReachTest, TheHandGoesOutStaysAndComesBack) {
         last = manor::ReachWeight(reach.time);
         manor::StepReach(reach, kFrame);
     }
-    EXPECT_TRUE(reach.Touches());
     EXPECT_FLOAT_EQ(manor::ReachWeight(manor::kHandReaches + (manor::kHandStays * 0.5f)), 1.0f);
     for (float time = 0.0f; time < 1.0f; time += kFrame) {
         manor::StepReach(reach, kFrame);
@@ -669,9 +668,9 @@ TEST(HandReachTest, TheFingersReachWhatIsNearAndAreSeenOnWhatIsFar) {
     const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
     const glm::vec3 shoulder = eyes + manor::kShoulder;
     const glm::vec3 near = eyes + glm::vec3(-0.1f, -0.3f, -0.45f);
-    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look, shoulder).wrist, near), 0.15f, 0.001f);
+    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look, shoulder, 0.15f).wrist, near), 0.15f, 0.001f);
     const glm::vec3 far = eyes + glm::vec3(0.0f, -0.5f, -2.0f);
-    const manor::ArmReach arm = manor::ReachFor(far, eyes, look, shoulder);
+    const manor::ArmReach arm = manor::ReachFor(far, eyes, look, shoulder, 0.15f);
     const glm::vec3 fingertips = arm.wrist + (arm.fingers * 0.15f);
     EXPECT_LT(glm::distance(arm.wrist, shoulder), 0.6f);
     EXPECT_NEAR(glm::dot(glm::normalize(fingertips - eyes), glm::normalize(far - eyes)), 1.0f, 1e-4f);
@@ -684,7 +683,7 @@ TEST(HandReachTest, FromTheHandleItGoesOnWithoutAJump) {
     manor::HandReach reach;
     const glm::vec3 handle(1.0f, 0.8f, 0.0f);
     const glm::vec3 inside(1.0f, 0.8f, -0.3f);
-    manor::ReachOn(reach, handle, manor::Touch::Grip);
+    manor::ReachOn(reach, handle, manor::Touch::Pinch);
     EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 0.0f);
     for (float time = 0.0f; time < 2.0f; time += kFrame) {
         manor::StepReach(reach, kFrame, true);
@@ -692,7 +691,7 @@ TEST(HandReachTest, FromTheHandleItGoesOnWithoutAJump) {
     // Held, it stays.
     EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 1.0f);
     EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), handle), 0.0f, 1e-4f);
-    manor::ReachOn(reach, inside, manor::Touch::Open);
+    manor::ReachOn(reach, inside, manor::Touch::Rummage);
     EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 1.0f);
     EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), handle), 0.0f, 1e-4f);
     for (float time = 0.0f; time <= manor::kHandReaches; time += kFrame) {
@@ -719,6 +718,38 @@ TEST(HandReachTest, EveryPartOfTheFurnitureOpensByItsHandle) {
                     return node.name == place + std::to_string(index + 1);
                 })) << model;
             }
+        }
+    }
+}
+
+TEST(HandReachTest, TheFingersOpenCloseLetGoAndTake) {
+    manor::HandReach reach;
+    manor::ReachOn(reach, {0.0f, 1.0f, 0.0f}, manor::Touch::Pinch);
+    EXPECT_EQ(manor::FingersOf(reach), "reach_out");
+    for (float time = 0.0f; time < 1.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    EXPECT_EQ(manor::FingersOf(reach), "reach_pinch");
+    manor::ReachOn(reach, {0.0f, 1.0f, -0.3f}, manor::Touch::Rummage);
+    EXPECT_EQ(manor::FingersOf(reach), "reach_let_go");
+    for (float time = 0.0f; time < 1.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    EXPECT_EQ(manor::FingersOf(reach), "reach_take");
+    EXPECT_EQ(manor::TouchOf({.kind = game::UseKind::SwitchOn}), manor::Touch::Press);
+}
+
+TEST(HandReachTest, BothWeaponsHandsHaveTheFingersClips) {
+    // make_reach_clips.py, run again after make_rifle_hands.py.
+    for (const char* const file : {"Weapons/pistol_9mm/pistol_9mm_hands.gltf",
+                                   "Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62_hands.gltf"}) {
+        const auto data = daidalos::resources::LoadModelFile(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared" /
+                                                             std::string(file));
+        ASSERT_TRUE(data.has_value()) << file;
+        for (const char* const clip : {"reach_out", "reach_pinch", "reach_let_go", "reach_take", "reach_point"}) {
+            const auto found = std::ranges::find_if(data->animations, [clip](const auto& a) { return a.name == clip; });
+            ASSERT_NE(found, data->animations.end()) << file << " " << clip;
+            EXPECT_EQ(found->channels.size(), 15U) << file << " " << clip;
         }
     }
 }
