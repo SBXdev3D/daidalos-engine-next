@@ -91,14 +91,6 @@ glm::vec3 HeldAt(Touch touch) {
     return touch == Touch::Press ? glm::vec3(-0.0070f, 0.1567f, 0.0452f) : glm::vec3(0.0404f, 0.0955f, 0.0339f);
 }
 
-void Follow(HandReach& reach, const glm::vec3& held) {
-    if (reach.followed.has_value() && *reach.followed != held) {
-        reach.ahead = held - *reach.followed;
-    }
-    reach.followed = held;
-    reach.place = held + reach.ahead;
-}
-
 float ShownOf(const HandReach& reach) {
     return glm::mix(reach.shownFrom, Shows(reach.touch), Smooth(reach.moving / kHandArrives));
 }
@@ -121,8 +113,6 @@ void ReachOn(HandReach& reach, const glm::vec3& place, Touch touch) {
     reach.shownFrom = weight > 0.0f ? ShownOf(reach) : Shows(touch);
     reach.moving = 0.0f;
     reach.place = place;
-    reach.ahead = {};
-    reach.followed.reset();
     reach.touch = touch;
     // As far out as it is: the way out's time for that weight.
     reach.time = kHandArrives * (1.0f - std::sqrt(1.0f - weight));

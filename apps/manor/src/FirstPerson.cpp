@@ -283,7 +283,7 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
     } else {
         // It stays until the thing is done, and goes with the drawer it opens.
         if (player.handOn.has_value()) {
-            Follow(hands.reach, *player.handOn);
+            hands.reach.place = *player.handOn;
         }
         StepReach(hands.reach, delta, player.reaching.has_value());
     }

@@ -9,7 +9,6 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
-#include <optional>
 #include <string_view>
 
 namespace manor {
@@ -37,9 +36,6 @@ struct HandReach {
     /// Where it was as it left for there, when it was already out, and the seconds since.
     glm::vec3 from{0.0f};
     float moving = kHandArrives;
-    /// How far what it holds moved last, for a hand that would trail it by a frame.
-    glm::vec3 ahead{0.0f};
-    std::optional<glm::vec3> followed;
     /// How much the hand showed her its thumb's side when it went for this.
     float shownFrom = 0.0f;
     Touch touch = Touch::Take;
@@ -53,9 +49,6 @@ struct HandReach {
 [[nodiscard]] std::string_view FingersOf(const HandReach& reach);
 /// Where in the space of the hand's bone a thing is held by them.
 [[nodiscard]] glm::vec3 HeldAt(Touch touch);
-
-/// The hand goes with what it holds, which is there now.
-void Follow(HandReach& reach, const glm::vec3& held);
 
 /// How much the hand turns its thumb's side to her eyes, from 0 to 1: she sees what she pinches, and one that goes
 /// into a drawer or presses points ahead.
