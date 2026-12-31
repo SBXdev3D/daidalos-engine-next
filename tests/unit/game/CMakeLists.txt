@@ -5,6 +5,7 @@
 # the fuses (ADR-0216). The items' models are looked for where the games load them from (ADR-0181).
 dai_add_test(NAME daidalos_game_tests
     SOURCES
+        BodyTests.cpp
         CarrierTests.cpp
         ControlsTests.cpp
         CreakingFloorsTests.cpp
@@ -20,6 +21,7 @@ dai_add_test(NAME daidalos_game_tests
         MapTests.cpp
         PlaytestTests.cpp
         PuzzlesTests.cpp
+        RemarksTests.cpp
         SavesTests.cpp
         UseTests.cpp
         WalkerTests.cpp

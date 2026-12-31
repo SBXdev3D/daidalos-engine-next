@@ -2,7 +2,7 @@
 
 *2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26; hair (41.5 to 41.7) on 2026-12-27. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
-Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), D18 in part (ADR-0229), D19 (ADR-0235), D20 (ADR-0230), and D21 with D22 (ADR-0231). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
+Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), B1 (ADR-0236), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220) D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), D18 in part (ADR-0229), D19 (ADR-0235), D20 (ADR-0230), and D21 with D22 (ADR-0231). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
 ## The proposals
 
@@ -67,7 +67,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 
 | Step | Size | Waits on |
 |---|---|---|
-| **B1. 31.7** Her: breath by fear, heartbeat, her body's sounds, her voice | 1,200, and the voice lines | — |
+| ~~**B1. 31.7** Her: breath by fear, heartbeat, her body's sounds, her voice~~ Done (ADR-0236); her lines are for the owner to record (`voice-lines.md`) | 1,200, and the voice lines | — |
 | **B2. 31.8 + 36.6** Her hands, and things moved by hand: the flashlight in view, hands that reach, drawers and cupboards, doors pushed with her body, things held; a heavy thing pushed only where the level asks, once, to reveal a hidden door or for a puzzle (answer 10) | 2,100, clips and furniture parts | A1 |
 | **B3. 31.10 + 35.1** Her body, in mirrors and shadows, then her legs | 1,500 | 33.2 (F1) |
 | ~~**B4. 38.1** Ladders, and a climb any body can do: rungs, the climb solver, anchors to get on and off~~ Done (ADR-0220), by IK alone: the CC0 libraries have no ladder | 900 | — |

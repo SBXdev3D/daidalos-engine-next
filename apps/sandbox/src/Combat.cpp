@@ -42,6 +42,7 @@
 #include "Balance.hpp"
 #include "Breeds.hpp"
 #include "Grab.hpp"
+#include "HerBody.hpp"
 #include "Wounds.hpp"
 
 using namespace daidalos;
@@ -170,8 +171,6 @@ constexpr float kReloadVolume = 0.8f; // -2 dB
 constexpr float kChangeVolume = 0.8f; // -2 dB
 constexpr float kHurtVolume = 2.0f;   // +6 dB
 constexpr float kDieVolume = 2.5f;    // +8 dB
-// How loud the player's breath is, out of breath (ADR-0192).
-constexpr float kBreathVolume = 1.0f;
 // A voice's hurt_<n>.wav are looked for up to this one.
 constexpr int kMostHurts = 8;
 constexpr float kZombieVoiceVolume = 2.0f; // +6 dB
@@ -369,13 +368,11 @@ struct Arsenal {
     std::array<audio::ClipHandle, kWeaponKinds> reload;
     std::array<audio::ClipHandle, kWeaponKinds> reloadEmpty;
     audio::ClipHandle change;
-    /// The player's voice (ADR-0192): hurt, one of these in turn at random, never the same twice; killed; out of
-    /// breath, a loop that plays while the player is winded.
+    /// The player's voice (ADR-0192): hurt, one of these in turn at random, never the same twice; killed. Her breath is
+    /// her body's (ADR-0236).
     std::vector<audio::ClipHandle> hurts;
     std::size_t lastHurt = 0;
     audio::ClipHandle die;
-    audio::ClipHandle breath;
-    audio::VoiceHandle breathing;
     audio::ClipHandle moan;
     /// A body that drops from above onto the floor (ADR-0224).
     audio::ClipHandle land;
@@ -500,7 +497,7 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     player.message = "message.dead";
     player.messageTime = kDeadMessageTime;
     if (arsenal != nullptr) {
-        scene.Sounds().Stop(std::exchange(arsenal->breathing, {}));
+        SilenceHerBody(scene, playerEntity);
         scene.Sounds().Play(arsenal->die, {.volume = kDieVolume});
     }
 }
@@ -2789,7 +2786,6 @@ void SetUpCombat(scene::Scene& scene, ecs::Entity playerEntity, std::string_view
             arsenal.hurts.push_back(hurt);
         }
         arsenal.die = load("die.wav");
-        arsenal.breath = load("breath_run.wav");
         if (arsenal.hurts.empty() || arsenal.die.IsNull()) {
             DAI_LOG_WARNING("sandbox", "The voice in '{}' has no hurt_1.wav or no die.wav", voice);
         }
@@ -3002,30 +2998,6 @@ void FreeWeapon(Player& player) {
     DrawWeapon(player);
 }
 
-namespace {
-
-/// The player's breath (ADR-0192): winded after 4 s of running and a while after it ends (Wind), the voice's loop as
-/// loud as that.
-void Breathe(scene::Scene& scene, Player& player, Arsenal* arsenal, float delta) {
-    Wind(player, delta);
-    if (arsenal == nullptr || arsenal->breath.IsNull()) {
-        return;
-    }
-    audio::SoundWorld& sounds = scene.Sounds();
-    if (player.winded <= 0.0f || player.dead) {
-        sounds.Stop(std::exchange(arsenal->breathing, {}));
-        return;
-    }
-    if (!sounds.IsPlaying(arsenal->breathing)) {
-        arsenal->breathing = sounds.Play(arsenal->breath, {.volume = 0.0f, .loop = true});
-    }
-    // Eased: it comes on as the run goes on, and dies away slowly once it ends.
-    const float level = player.winded * player.winded * (3.0f - (2.0f * player.winded));
-    sounds.SetVolume(arsenal->breathing, kBreathVolume * level);
-}
-
-} // namespace
-
 void ShakeFree(scene::Scene& scene, ecs::Entity playerEntity, const input::InputState& input,
                const input::ActionMap& actions, bool byHolding, float delta) {
     Player& player = scene.World().Get<Player>(playerEntity);
@@ -3058,7 +3030,7 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     player.switching = std::min(player.switching + delta, kSwitchTime);
     player.hurtTime = std::max(player.hurtTime - delta, 0.0f);
     player.hurtMarker = std::max(player.hurtMarker - delta, 0.0f);
-    Breathe(scene, player, arsenal, delta);
+    Wind(player, delta);
     player.barrelHeat = std::max(player.barrelHeat - delta, 0.0f);
     player.sinceShot = std::min(player.sinceShot + delta, 10.0f);
     const bool trigger = actions.IsDown(input, Fire) || actions.Value(input, FireTrigger) > 0.5f;
@@ -3665,6 +3637,7 @@ Threat ZombieThreat(scene::Scene& scene, const glm::vec3& feet) {
                 tension = 0.55f + 0.45f * (1.0f - std::clamp(distance / 20.0f, 0.0f, 1.0f));
             } else if (hunter.state != scene::HunterState::Dying) {
                 tension = 0.3f * (1.0f - std::clamp(distance / 15.0f, 0.0f, 1.0f));
+                threat.unaware = std::min(threat.unaware.value_or(distance), distance);
             }
             threat.tension = std::max(threat.tension, tension);
         });
