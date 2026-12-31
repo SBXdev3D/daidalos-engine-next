@@ -51,6 +51,8 @@ constexpr float kRunNod = 0.55f;
 // A fall under this speed lands unfelt: a stair's step down is one.
 constexpr float kFeltLanding = 1.5f;
 constexpr float kFeltDoor = 2.6f;
+constexpr float kGlance = 0.13f;
+constexpr float kGlanceRate = 5.0f;
 // What her left hand goes to is on her right from here on, and the weapon is out of its way after so much more.
 constexpr float kStraight = 0.05f;
 constexpr float kCrosses = 0.25f;
@@ -170,6 +172,7 @@ struct Hands {
     std::optional<std::size_t> bareRight;
     /// Meters she leans to it now.
     float lean = 0.0f;
+    float glance = 0.0f;
 
     [[nodiscard]] bool On(sandbox::WeaponKind kind) const {
         return std::ranges::any_of(weapons, [kind](const WeaponHands& hands) { return hands.kind == kind; });
@@ -289,6 +292,8 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
         hands.reach.time = -1.0f;
     } else if (touchesIn > hands.lastTouchesIn) {
         ReachOn(hands.reach, player.reaching->place, TouchOf(*player.reaching));
+        hands.reach.door =
+            player.reaching->kind == game::UseKind::Open || player.reaching->kind == game::UseKind::Close;
     } else if (player.handAlong.has_value()) {
         // On the door she opens, by its knob or with her palm for one that her body opens, her hand goes with it.
         const bool palm = glm::dot(player.palmOff, player.palmOff) > 0.5f;
@@ -520,12 +525,15 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         // She leans to it, and back.
         const glm::vec3 to = PlaceOf(hands->reach) - eye;
         const bool leans = hands->reach.Active() && hands->reach.time <= kHandReaches + kHandStays;
-        const float wanted = leans ? LeanFor(glm::length(to)) : 0.0f;
+        const float wanted = leans ? LeanFor(glm::length(to), hands->reach.door) : 0.0f;
         hands->lean = glm::mix(wanted, hands->lean, std::exp(-kLeanRate * delta));
         if (hands->reach.Active()) {
             hands->leanWay = glm::inverse(facing) * glm::normalize(to + (look * math::kForward * 1e-3f));
         }
         player.view.offset += hands->leanWay * hands->lean;
+        // With a door in her hand she glances down at it.
+        hands->glance = glm::mix(player.holdsDoor ? kGlance : 0.0f, hands->glance, std::exp(-kGlanceRate * delta));
+        player.view.pitch -= hands->glance;
         // Her left hand crosses to what is on her right: the weapon goes down out of its way.
         const float crosses = Smooth((hands->leanWay.x + kStraight) / kCrosses);
         const float gives = player.reloading ? 0.0f : ReachWeight(hands->reach.time) * crosses;

@@ -30,6 +30,7 @@ constexpr glm::vec3 kShownWay{0.35f, 0.50f, 0.20f};
 constexpr float kFlatLeans = 0.13f;
 // She leans to what is further from her eyes than this, by this much at most.
 constexpr float kNear = 0.62f;
+constexpr float kNearDoor = 1.05f;
 constexpr float kLeans = 0.54f;
 
 // How far above the straight way the hand goes into furniture.
@@ -177,8 +178,8 @@ ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat
             .across = look * glm::mix(kAcross, kShownAcross, shown)};
 }
 
-float LeanFor(float distance) {
-    return std::clamp(distance - kNear, 0.0f, kLeans);
+float LeanFor(float distance, bool door) {
+    return std::clamp(distance - (door ? kNearDoor : kNear), 0.0f, kLeans);
 }
 
 } // namespace manor

@@ -39,6 +39,8 @@ struct HandReach {
     /// How much the hand showed her its thumb's side when it went for this.
     float shownFrom = 0.0f;
     Touch touch = Touch::Take;
+    /// It is a door's knob: she keeps her head back from the leaf.
+    bool door = false;
     /// Out of what a palm pushes, towards her.
     glm::vec3 flat{0.0f, 0.0f, 1.0f};
     /// Seconds since it left, or below 0 while it does nothing.
@@ -83,6 +85,6 @@ struct ArmReach {
 /// From the eyes to the left shoulder, in the space of the look.
 inline constexpr glm::vec3 kShoulder{-0.17f, -0.23f, -0.02f};
 /// Meters the body leans towards a thing this far from the eyes.
-[[nodiscard]] float LeanFor(float distance);
+[[nodiscard]] float LeanFor(float distance, bool door = false);
 
 } // namespace manor
