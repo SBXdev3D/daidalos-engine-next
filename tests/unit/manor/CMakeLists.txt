@@ -5,7 +5,7 @@
 # for the inventory and the map. And its electric light (ADR-0183): the switches and the lights its level holds. And its
 # progression (ADR-0208): every room needed on the way to the master. And its loose boards (ADR-0213). And the feet of
 # its dead (ADR-0214), on their own models. And how its dead look (ADR-0227): no two alike near each other.
-# And how they go down, crawl and get up (ADR-0229), on their own models.
+# And how they go down, crawl and get up (ADR-0229), on their own models. And her hands on a ladder (ADR-0240).
 dai_add_test(NAME daidalos_manor_tests
     SOURCES
         BalanceTests.cpp
@@ -16,6 +16,7 @@ dai_add_test(NAME daidalos_manor_tests
         FeetTests.cpp
         FirstPersonTests.cpp
         FloorsTests.cpp
+        HandsOnLadderTests.cpp
         House.cpp
         House.hpp
         LightsTests.cpp

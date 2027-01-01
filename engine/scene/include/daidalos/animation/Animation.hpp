@@ -98,6 +98,9 @@ struct TurnedNode {
     std::uint32_t against = 0;
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     float weight = 0.0f;
+    /// How much of its roll about the bone above it that bone takes, as a forearm turns with its hand: the skin between
+    /// them is twisted less.
+    float shares = 0.0f;
 };
 
 /// How the root of the motion moved since it was last taken, in the model's space.

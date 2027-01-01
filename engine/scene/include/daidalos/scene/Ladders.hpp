@@ -39,14 +39,16 @@ struct Climber {
     animation::Climb climb;
     /// Meters a second it climbs, up or, below 0, down.
     float wanted = 0.0f;
-    /// The entity whose Animator the climb poses.
+    /// The entity whose Animator the climb poses, or none: a body that is not drawn, as one whose eyes the view is.
     ecs::Entity model;
     /// Its character in the physics world, if any, which goes with it.
     physics::CharacterHandle character;
+    /// Whether the climb moves the entity. A game whose entity is not at the body's feet places it itself.
+    bool places = true;
 };
 
-/// Has an entity climb, from where it stands: its model's Animator needs SetClimber. False, and nothing changed, when
-/// it lacks one or the ladder is none.
+/// Has an entity climb, from where it stands: its model's Animator needs SetClimber. Without a model it is a grown
+/// body's climb, which poses nothing. False, and nothing changed, when the model lacks one or the ladder is none.
 bool StartClimbing(ecs::World& world, ecs::Entity entity, ecs::Entity model, const LadderEnd& at,
                    const animation::Standing& standing, physics::CharacterHandle character = {});
 

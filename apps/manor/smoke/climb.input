@@ -1,0 +1,10 @@
+# Her climb (ADR-0240), played by the manor.smoke.climb test: input.script reads it. On the ladder with the action
+# button, four rungs up, and down by the rails.
+0.5 tap E
+2.6 down W
+5.0 up W
+5.8 down LeftShift
+5.9 down S
+7.6 up S
+7.7 up LeftShift
+8.5 look 0 0             # the end

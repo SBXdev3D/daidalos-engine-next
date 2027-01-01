@@ -667,6 +667,7 @@ TEST(LevelFileTest, ALadderComesBackAsItWent) {
                                  .spacing = 0.28f,
                                  .rungs = 10,
                                  .floor = 0.0f,
+                                 .treads = true,
                                  .surface = "metal"};
     level.entities = {shelf, scene::LevelEntity{.id = 2, .name = "plain", .ladder = scene::Ladder{}}};
     const std::string text = scene::WriteLevel(level);

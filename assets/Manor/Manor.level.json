@@ -39627,6 +39627,20 @@
           0.7071068
         ]
       },
+      "ladder": {
+        "foot": [
+          0,
+          0,
+          0.6693
+        ],
+        "lean": 10.991,
+        "width": 0.42,
+        "first": 0.2796,
+        "spacing": 0.28,
+        "rungs": 10,
+        "rails": 3.3056,
+        "treads": true
+      },
       "editor": {
         "folder": "Slice"
       },
@@ -76087,6 +76101,32 @@
           17.38,
           1.23,
           -13.93
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "model": "../Items/flash_grenade.gltf",
+      "game": {
+        "kind": "item",
+        "item": "flash_grenade",
+        "glint": "0.02"
+      }
+    },
+    {
+      "id": 2924,
+      "name": "Flash grenade Library",
+      "editor": {
+        "folder": "Pickups"
+      },
+      "transform": {
+        "translation": [
+          16.66,
+          3.14,
+          -21.66
         ],
         "rotation": [
           0,

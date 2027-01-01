@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/animation/Climbing.hpp>
 #include <daidalos/ecs/Entity.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/scene/Scene.hpp>
@@ -72,10 +73,11 @@ private:
 class Walker {
 public:
     /// How to move for a frame: the way to look, whether to go that way, run, step aside (-1 left, 1 right), and press
-    /// the action button.
+    /// the action button. On a ladder, forward and back climb.
     struct Moves {
         std::optional<glm::vec3> look;
         bool forward = false;
+        bool back = false;
         bool run = false;
         int aside = 0;
         bool use = false;
@@ -96,12 +98,21 @@ public:
     [[nodiscard]] double Seconds() const { return m_seconds; }
 
 private:
+    struct Perch {
+        daidalos::ecs::Entity ladder;
+        std::uint32_t rung = 0;
+        /// What it looks at from the foot to get on, and seconds since it stands there.
+        glm::vec3 seen{0.0f};
+        float standing = 0.0f;
+    };
     struct Goal {
         /// The thing to use, or a room to go into: its id, or the scene that plays there.
         std::optional<Usable> thing;
         std::string room;
         /// Where to stand for it.
         glm::vec3 stand{0.0f};
+        /// The ladder it is reached from, and the rung: it stands at the ladder's foot first.
+        std::optional<Perch> perch;
         float seconds = 0.0f;
         /// Seconds since it stands there, looking at it, and since it pressed.
         float standing = 0.0f;
@@ -114,6 +125,13 @@ private:
                                                                       const Carrier& carrier,
                                                                       std::span<const Usable> all,
                                                                       const Usable& thing) const;
+    /// Something to take that is out of reach from the floor, and in reach from a ladder (ADR-0240).
+    [[nodiscard]] std::optional<Goal> FromLadder(daidalos::scene::Scene& scene, const Carrier& carrier,
+                                                 std::span<const Usable> all, std::span<const Usable> things) const;
+    /// How it moves on a ladder: to the goal's rung, or down and off it.
+    [[nodiscard]] Moves OnItsLadder(const daidalos::animation::Climb& climb) const;
+    /// How it gets on the goal's ladder, standing at its foot.
+    [[nodiscard]] Moves GetsOn(const Carrier& carrier, const glm::vec3& eye, float delta);
     /// The leaf beside it that holds it, to open or to close.
     [[nodiscard]] std::optional<Goal> LeafInTheWay(daidalos::scene::Scene& scene, const Carrier& carrier) const;
     /// The goal failed from here: it is tried from elsewhere, a few times.

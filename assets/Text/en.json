@@ -141,6 +141,7 @@
   "prompt.ride_lift": "Start the lift",
   "prompt.lift": "Lift",
   "prompt.push": "Push (hold)",
+  "prompt.climb": "Climb",
   "prompt.drop": "Put down",
   "prompt.named": "{}: {}",
 

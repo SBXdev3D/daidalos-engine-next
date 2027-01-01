@@ -123,6 +123,16 @@ struct Carrier {
     std::optional<glm::vec3> taken;
     glm::vec3 takenTo{0.0f};
     std::optional<std::array<glm::vec3, 2>> palms;
+    /// On a ladder (ADR-0240), and what the climb poses: their body, where the game draws it. The way the body faced on
+    /// the last frame, and where the eyes are from where one who stands has them.
+    bool climbing = false;
+    daidalos::ecs::Entity body;
+    float climbFacing = 0.0f;
+    glm::vec3 climbEyes{0.0f};
+    std::optional<glm::vec3> climbSettles;
+    /// A blow takes them off it; and the speed they leave it at, in meters a second, until someone reads it.
+    bool knockedOff = false;
+    std::optional<glm::vec3> thrownOff;
     /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;
     float messageTime = 0.0f;

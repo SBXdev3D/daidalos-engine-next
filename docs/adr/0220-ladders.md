@@ -34,7 +34,7 @@ A ladder was a box one floated up in, with no hands and no feet, and no level ha
 
 ## Consequences
 
-- **The player does not climb them yet.** The old box stays in `apps/game` until B5 replaces it.
+- **The player did not climb them yet** when this was written. ADR-0240 has her climb them, and the old box is gone.
 - Someone on a ladder is not saved on it: B5 does that for her, and D8 for the dead.
 - A knee can go a little through a rail: legs are bent out to the sides, without a look at what is there.
 - A ladder on a mover is read once, as one gets on: it must stand still while climbed.

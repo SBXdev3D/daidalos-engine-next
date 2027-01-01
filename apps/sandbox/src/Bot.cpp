@@ -172,6 +172,7 @@ void Bot::Play(app::Application& app, double delta, platform::WindowId window, s
         facing = std::abs(yaw) < kFacing;
     }
     Hold("move_forward", moves.forward && facing, window, events);
+    Hold("move_back", moves.back && facing, window, events);
     Hold("run", moves.run && facing, window, events);
     Hold("move_left", moves.aside < 0, window, events);
     Hold("move_right", moves.aside > 0, window, events);

@@ -429,6 +429,7 @@ core::Result<Ladder> ReadLadder(Reader reader) {
         ladder.floor = floor;
     }
     DAI_LEVEL_TRY(reader.Number("landing", ladder.landing));
+    DAI_LEVEL_TRY(reader.Flag("treads", ladder.treads));
     DAI_LEVEL_TRY(reader.Text("surface", ladder.surface));
     if (!(ladder.width > 0.0f)) {
         return Invalid(reader.Where() + ".width", "must be more than 0");
@@ -1131,6 +1132,7 @@ Json WriteLadder(const Ladder& ladder) {
         object.emplace("floor", Number(*ladder.floor));
     }
     Put(object, "landing", ladder.landing, fallback.landing);
+    Put(object, "treads", ladder.treads, fallback.treads);
     Put(object, "surface", ladder.surface, fallback.surface);
     return Json{std::move(object)};
 }

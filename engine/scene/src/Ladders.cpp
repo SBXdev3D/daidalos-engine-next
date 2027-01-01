@@ -42,6 +42,7 @@ animation::LadderLine LadderInWorld(const Ladder& ladder, const glm::mat4& entit
     line.spacing = ladder.spacing * scale;
     line.rungs = ladder.rungs;
     line.rails = RailsOf(ladder) * scale;
+    line.treads = ladder.treads;
     if (ladder.floor.has_value()) {
         line.floor = entityToWorld[3].y + (*ladder.floor * glm::length(glm::vec3(entityToWorld[1])));
         line.landing = ladder.landing;
@@ -92,8 +93,8 @@ std::optional<LadderEnd> LadderInReach(ecs::World& world, const animation::Stand
 bool StartClimbing(ecs::World& world, ecs::Entity entity, ecs::Entity model, const LadderEnd& at,
                    const animation::Standing& standing, physics::CharacterHandle character) {
     const Ladder* ladder = world.TryGet<Ladder>(at.ladder);
-    const auto* animator = world.TryGet<animation::Animator>(model);
-    if (ladder == nullptr || animator == nullptr || animator->Climber() == nullptr) {
+    const auto* animator = model.IsNull() ? nullptr : world.TryGet<animation::Animator>(model);
+    if (ladder == nullptr || (!model.IsNull() && (animator == nullptr || animator->Climber() == nullptr))) {
         return false;
     }
     if (world.Has<Climber>(entity)) {
@@ -102,7 +103,9 @@ bool StartClimbing(ecs::World& world, ecs::Entity entity, ecs::Entity model, con
     world.Add<Climber>(
         entity, Climber{.ladder = at.ladder,
                         .climb = animation::Climb(LadderInWorld(*ladder, math::ToMatrix(WorldPose(world, at.ladder))),
-                                                  animator->Climber()->Measures(), at.end, standing),
+                                                  animator != nullptr ? animator->Climber()->Measures()
+                                                                      : animation::ClimberRig::Lengths{},
+                                                  at.end, standing),
                         .model = model,
                         .character = character});
     return true;
@@ -111,12 +114,13 @@ bool StartClimbing(ecs::World& world, ecs::Entity entity, ecs::Entity model, con
 void UpdateClimbers(ecs::World& world, physics::PhysicsWorld& physics, float delta) {
     world.Each<Climber>([&world, &physics, delta](ecs::Entity entity, Climber& climber) {
         animation::Climb& climb = climber.climb;
-        auto* animator = world.TryGet<animation::Animator>(climber.model);
-        if (animator == nullptr || animator->Climber() == nullptr || climb.Where() == animation::Climb::Phase::Done) {
+        auto* animator = climber.model.IsNull() ? nullptr : world.TryGet<animation::Animator>(climber.model);
+        const bool lost = !climber.model.IsNull() && (animator == nullptr || animator->Climber() == nullptr);
+        if (lost || climb.Where() == animation::Climb::Phase::Done) {
             return;
         }
         // Something over it: a shut hatch, a body on the ladder above, no room to stand at the top.
-        const animation::ClimberRig::Lengths& body = animator->Climber()->Measures();
+        const animation::ClimberRig::Lengths& body = climb.Body();
         const physics::BodyId own = climber.character ? physics.CharacterBody(climber.character) : physics::BodyId{};
         const animation::ClimbPose& now = climb.Pose();
         const glm::vec3 side = now.turn * math::kRight * kShoulders;
@@ -130,13 +134,15 @@ void UpdateClimbers(ecs::World& world, physics::PhysicsWorld& physics, float del
                                               body.hips + body.shoulders + 0.3f, own);
         }
         climb.Advance(delta, climber.wanted, blocked);
-        animator->SetClimb(climb.Pose());
+        if (animator != nullptr) {
+            animator->SetClimb(climb.Pose());
+        }
 
         const animation::Standing place = climb.Place();
         if (climber.character) {
             physics.SetCharacterPosition(climber.character, place.feet);
         }
-        if (auto* local = world.TryGet<ecs::LocalTransform>(entity)) {
+        if (auto* local = climber.places ? world.TryGet<ecs::LocalTransform>(entity) : nullptr) {
             const ecs::Entity parent = world.Parent(entity);
             const math::Transform above = parent.IsNull() ? math::Transform{} : WorldPose(world, parent);
             const glm::quat turn = glm::angleAxis(std::atan2(-place.facing.x, -place.facing.z), math::kUp);

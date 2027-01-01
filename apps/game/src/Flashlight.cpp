@@ -29,6 +29,7 @@ constexpr std::uint32_t kSeed = 0x5eed;
 // how much of the sway of a hand it has, and of its trembling, as her breath lifts it; how much of a look up or down
 // her chest bends with; and how far off it meets her look, in metres.
 constexpr glm::vec3 kChest{-0.09f, -0.27f, -0.06f};
+constexpr glm::vec3 kChestMiddle{0.03f, -0.25f, -0.10f};
 constexpr float kChestSway = 0.4f;
 constexpr float kChestTremble = 0.4f;
 constexpr float kChestBends = 0.8f;
@@ -62,15 +63,16 @@ glm::vec2 FlashlightAim(const FlashlightState& state) {
     return state.lag + state.stride * glm::vec2(kBobYaw * std::sin(state.bob * 0.5f), kBobPitch * std::sin(state.bob));
 }
 
-BeamPlace ChestBeam(const glm::quat& eyes, float pitch, glm::vec2 sway, glm::vec2 tremble) {
+BeamPlace ChestBeam(const glm::quat& eyes, float pitch, glm::vec2 sway, glm::vec2 tremble, float middle) {
+    const glm::vec3 worn = glm::mix(kChest, kChestMiddle, middle);
     const glm::vec3 up{0.0f, 1.0f, 0.0f};
     const glm::vec3 right{1.0f, 0.0f, 0.0f};
     const glm::vec2 turned = (sway * kChestSway) + (tremble * kChestTremble);
     // It meets the look a few metres ahead, level.
-    const glm::quat meets = glm::quatLookAtRH(glm::normalize(glm::vec3(0.0f, 0.0f, -kChestAims) - kChest), up);
+    const glm::quat meets = glm::quatLookAtRH(glm::normalize(glm::vec3(0.0f, 0.0f, -kChestAims) - worn), up);
     const glm::quat body = glm::angleAxis(turned.x, up) * glm::angleAxis((pitch * kChestBends) + turned.y, right);
     const glm::quat into = glm::conjugate(eyes);
-    return {.position = into * kChest, .rotation = glm::normalize(into * body * meets)};
+    return {.position = into * worn, .rotation = glm::normalize(into * body * meets)};
 }
 
 void DrainFlashlight(FlashlightState& state, float seconds, float lifetime) {

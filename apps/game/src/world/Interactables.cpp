@@ -16,6 +16,7 @@
 #include <game/world/FuseBox.hpp>
 #include <game/world/HeavyThings.hpp>
 #include <game/world/Interactables.hpp>
+#include <game/world/Ladders.hpp>
 #include <game/world/Lifts.hpp>
 #include <game/world/Puzzles.hpp>
 #include <game/world/TagValues.hpp>
@@ -39,9 +40,12 @@ using namespace daidalos;
 
 namespace {
 
-constexpr float kLadderReach = 0.5f; // Meters around a ladder that the player can hold it from.
 constexpr float kPickupRadius = 1.75f;
 // Something heavy (ADR-0239): how near the eyes are to it and how big it is for them, and how high it is looked at.
+// A ladder: how high up it the eyes look for it, from its foot, and how near.
+constexpr float kLadderSeen = 1.25f;
+constexpr float kLadderReach = 2.3f;
+constexpr float kLadderRadius = 0.4f;
 constexpr float kHeavyReach = 1.6f;
 constexpr float kHeavyRadius = 0.45f;
 constexpr float kHeavySeen = 1.2f;
@@ -406,6 +410,11 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
     if (!carrier.pushes.IsNull()) {
         return {};
     }
+    // On a ladder one hand takes what is in reach, while the rest of them is at rest (ADR-0240).
+    const scene::Climber* climber = OnLadder(world, carrierEntity);
+    if (climber != nullptr && !climber->climb.Resting()) {
+        return {};
+    }
     const ecs::LocalTransform& view = world.Get<ecs::LocalTransform>(carrierEntity);
     const glm::vec3 eye = view.translation;
     const glm::vec3 look = view.rotation * math::kForward;
@@ -414,7 +423,7 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
     std::vector<Usable> things = ThingsToUse(scene, carrier);
     // A loose object in front of the eyes, light enough to lift (ADR-0073).
     if (const std::optional<physics::RayHit> hit =
-            carrier.liftsObjects ? physics.CastRay(eye, look, kLiftReach, self) : std::nullopt;
+            carrier.liftsObjects && climber == nullptr ? physics.CastRay(eye, look, kLiftReach, self) : std::nullopt;
         hit.has_value() && physics.IsDynamic(hit->body) && physics.BodyMass(hit->body) <= kMostLifted) {
         things.push_back(
             {.kind = UseKind::Lift, .place = hit->position, .reach = kLiftReach, .radius = 0.1f, .entity = {}});
@@ -422,6 +431,9 @@ Use FindUse(scene::Scene& scene, ecs::Entity carrierEntity, const Carrier& carri
 
     for (const std::size_t index : InReach(things, eye, look)) {
         const Usable& thing = things[index];
+        if (climber != nullptr && thing.kind != UseKind::Take) {
+            continue;
+        }
         // The loose object was found by a ray: the rest must be in sight. A door's handle is on its leaf, which the
         // ray meets there (ADR-0199): only what stands before it hides it, a jamb as an open leaf lies behind it.
         if (thing.kind != UseKind::Lift && !InSight(physics, thing, eye, self)) {
@@ -732,6 +744,18 @@ std::vector<Usable> ThingsToUse(scene::Scene& scene, const Carrier& carrier) {
                           .radius = kHeavyRadius,
                           .entity = entity});
     });
+    // A ladder: from its foot, or from the floor at its top.
+    if (const std::optional<scene::LadderEnd> end =
+            carrier.climbing ? std::nullopt : scene::LadderInReach(world, {carrier.feet, look})) {
+        const animation::LadderLine line = scene::LadderInWorld(world.Get<scene::Ladder>(end->ladder),
+                                                                math::ToMatrix(scene::WorldPose(world, end->ladder)));
+        const float seen = end->end == animation::Climb::End::Top ? line.FloorAlong() : kLadderSeen;
+        things.push_back({.kind = UseKind::Climb,
+                          .place = line.foot + (line.along * seen),
+                          .reach = kLadderReach,
+                          .radius = kLadderRadius,
+                          .entity = end->ladder});
+    }
     // The doors used by hand: on the leaf, at its handle, where it stands now (ADR-0199), never on the frame of a
     // doorway it stands open from; each leaf of a pair on its own. One that rises or slides closes by itself.
     world.Each<Door>([&](ecs::Entity entity, const Door& door) {
@@ -1024,6 +1048,9 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
         // The step of what is heavy goes on with it while the button is down.
         carrier.pushes = use.entity;
         carrier.pushing = 0.0f;
+        break;
+    case UseKind::Climb:
+        static_cast<void>(GetOnLadder(world, entity, carrier));
         break;
     case UseKind::None:
     case UseKind::Drop:
@@ -1788,19 +1815,6 @@ void MoveDoor(scene::Scene& scene, ecs::Entity entity, bool open, bool slam) {
     });
 }
 
-/// The top of the ladder the feet are at, if any.
-std::optional<float> LadderTop(ecs::World& world, const glm::vec3& feet) {
-    std::optional<float> top;
-    world.Each<Ladder>([&](ecs::Entity /*entity*/, const Ladder& ladder) {
-        if (feet.x > ladder.min.x - kLadderReach && feet.x < ladder.max.x + kLadderReach &&
-            feet.z > ladder.min.z - kLadderReach && feet.z < ladder.max.z + kLadderReach &&
-            feet.y > ladder.min.y - 0.1f && feet.y < ladder.max.y + kLadderTopMargin + 0.1f) {
-            top = std::max(top.value_or(ladder.max.y), ladder.max.y);
-        }
-    });
-    return top;
-}
-
 std::vector<MapDoor> MapDoors(scene::Scene& scene) {
     std::vector<MapDoor> doors;
     scene.World().Each<Door>([&doors](ecs::Entity /*entity*/, const Door& door) {
@@ -2094,8 +2108,6 @@ core::Result<bool> InteractableBuilder::Add(ecs::Entity entity, const scene::Tag
         }
     } else if (tags.kind == "creak") {
         world.Add<CreakingFloor>(entity, MakeCreakingFloor(world.Get<ecs::WorldTransform>(entity).matrix));
-    } else if (tags.kind == "ladder") {
-        world.Add<Ladder>(entity, Vector(tags, "min"), Vector(tags, "max"));
     } else if (tags.kind == "heavy") {
         DAI_TRY(AddHeavyThing(entity, tags));
     } else if (tags.kind == "door" || tags.kind == "door_leaf") {

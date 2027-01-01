@@ -8,6 +8,7 @@
 #include <daidalos/ecs/Transform.hpp>
 
 #include <glm/common.hpp>
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
@@ -564,6 +565,24 @@ void Animator::LeavePose(std::vector<math::Transform> pose, float seconds) {
     m_leaving = 0.0f;
 }
 
+namespace {
+
+/// Has a bone take a share of the roll that the one below it has about it, which stays where and as it is.
+void ShareRoll(math::Transform& bone, math::Transform& below, const glm::quat& rest, float share) {
+    if (glm::length(below.translation) < 1e-4f) {
+        return;
+    }
+    const glm::vec3 axis = glm::normalize(below.translation);
+    const glm::quat turned = below.rotation * glm::inverse(rest);
+    const float angle = std::remainder(
+        2.0f * std::atan2(glm::dot(glm::vec3(turned.x, turned.y, turned.z), axis), turned.w), glm::two_pi<float>());
+    const glm::quat roll = glm::angleAxis(angle * share, axis);
+    bone.rotation = glm::normalize(bone.rotation * roll);
+    below.rotation = glm::normalize(glm::inverse(roll) * below.rotation);
+}
+
+} // namespace
+
 void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const GroundProbe& probe) {
     const std::size_t nodes = m_clips->restPose.size();
     if (std::ranges::none_of(m_layers, [](const Layer& layer) { return layer.current.Playing(); })) {
@@ -713,6 +732,11 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
                                                         : rotation(m_model[static_cast<std::size_t>(parent)]);
             m_pose[turned.node].rotation = glm::normalize(glm::inverse(above) * facing);
             m_moved[turned.node] = 1;
+            if (turned.shares > 0.0f && parent != kNoParent) {
+                ShareRoll(m_pose[static_cast<std::size_t>(parent)], m_pose[turned.node],
+                          m_clips->restPose[turned.node].rotation, turned.shares);
+                m_moved[static_cast<std::size_t>(parent)] = 1;
+            }
             ModelSpace(m_pose, parents, m_model);
         }
     }

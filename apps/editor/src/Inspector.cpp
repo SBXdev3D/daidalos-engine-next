@@ -726,6 +726,7 @@ bool InspectLadder(scene::Ladder& ladder) {
         changed = true;
     }
     changed |= ImGui::DragFloat("Rails (m)", &ladder.rails, 0.01f, 0.0f, 500.0f, ladder.rails > 0.0f ? "%.2f" : "auto");
+    changed |= ImGui::Checkbox("Flat treads: hands on the rails", &ladder.treads);
     bool floor = ladder.floor.has_value();
     if (ImGui::Checkbox("A floor at its top", &floor)) {
         ladder.floor = floor ? std::optional(scene::RailsOf(ladder) * std::cos(ladder.lean)) : std::nullopt;
