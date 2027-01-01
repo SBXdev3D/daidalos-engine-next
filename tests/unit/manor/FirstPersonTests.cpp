@@ -718,6 +718,13 @@ TEST(HandReachTest, EveryPartOfTheFurnitureOpensByItsHandle) {
                     return node.name == place + std::to_string(index + 1);
                 })) << model;
             }
+            // And tells how its knob is taken; a lid has none.
+            EXPECT_EQ(
+                std::ranges::any_of(data->nodes,
+                                    [&](const auto& node) { return node.name == "rim_" + std::to_string(index + 1); }),
+                std::string_view(model).find("trunk") == std::string_view::npos &&
+                    std::string_view(model).find("chest") == std::string_view::npos)
+                << model;
         }
     }
 }
@@ -731,14 +738,16 @@ TEST(HandReachTest, TheFingersOpenCloseLetGoAndTake) {
     }
     EXPECT_EQ(manor::FingersOf(reach), "reach_pinch");
     manor::ReachOn(reach, {0.0f, 1.0f, -0.3f}, manor::Touch::Rummage);
-    EXPECT_EQ(manor::FingersOf(reach), "reach_let_go");
+    EXPECT_EQ(manor::FingersOf(reach), "reach_feel");
     // The hand turns on the way, without a jump.
     EXPECT_FLOAT_EQ(manor::ShownOf(reach), 1.0f);
     for (float time = 0.0f; time < 1.0f; time += kFrame) {
         manor::StepReach(reach, kFrame, true);
     }
-    EXPECT_EQ(manor::FingersOf(reach), "reach_take");
+    EXPECT_EQ(manor::FingersOf(reach), "reach_feel");
     EXPECT_LT(manor::ShownOf(reach), 1.0f);
+    reach.time = manor::kHandReaches + manor::kHandStays + 0.1f;
+    EXPECT_EQ(manor::FingersOf(reach), "reach_home") << "they rest on the way back";
     EXPECT_EQ(manor::TouchOf({.kind = game::UseKind::SwitchOn}), manor::Touch::Press);
 }
 
@@ -750,9 +759,15 @@ TEST(HandReachTest, BothWeaponsHandsHaveTheFingersClips) {
                                                              std::string(file));
         ASSERT_TRUE(data.has_value()) << file;
         for (const char* const clip :
-             {"reach_out", "reach_pinch", "reach_let_go", "reach_take", "reach_point", "reach_under", "reach_knob",
-              "reach_ease", "reach_led", "reach_off", "reach_under_over", "reach_knob_over", "reach_ease_over",
-              "reach_led_over", "reach_off_over", "reach_palm", "reach_rest"}) {
+             {"reach_out",        "reach_pinch",      "reach_let_go",    "reach_take",      "reach_point",
+              "reach_under",      "reach_knob",       "reach_ease",      "reach_led",       "reach_off",
+              "reach_under_over", "reach_knob_over",  "reach_ease_over", "reach_led_over",  "reach_off_over",
+              "reach_palm",       "reach_rest",       "reach_feel",      "reach_home",      "reach_under_small",
+              "reach_knob_small", "reach_ease_small", "reach_led_small", "reach_off_small", "reach_under_wide",
+              "reach_knob_wide",  "reach_ease_wide",  "reach_led_wide",  "reach_off_wide",  "reach_under_edge",
+              "reach_knob_edge",  "reach_ease_edge",  "reach_led_edge",  "reach_off_edge",  "reach_under_cup",
+              "reach_knob_cup",   "reach_ease_cup",   "reach_led_cup",   "reach_off_cup",   "reach_under_lid",
+              "reach_knob_lid",   "reach_ease_lid",   "reach_led_lid",   "reach_off_lid"}) {
             const auto found = std::ranges::find_if(data->animations, [clip](const auto& a) { return a.name == clip; });
             ASSERT_NE(found, data->animations.end()) << file << " " << clip;
             EXPECT_EQ(found->channels.size(), 15U) << file << " " << clip;
@@ -851,6 +866,132 @@ TEST(HandReachTest, AWholeHandTurnsADoorsKnobAndLoosensAsItSwings) {
     // And turns the other way, palm up.
     reach.turned = 1.0f;
     EXPECT_GT(manor::ReachKnob(reach, {}, look).across.y, onIt.across.y + 0.3f);
+}
+
+TEST(HandReachTest, TheThumbAndTheFirstFingerPullADrawerAndAPalmFeelsInIt) {
+    const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 handle(0.05f, -0.7f, -0.5f);
+    for (const auto& [grip, name] :
+         {std::pair(game::Grip::Small, "small"), std::pair(game::Grip::Wide, "wide"),
+          std::pair(game::Grip::Edge, "edge"), std::pair(game::Grip::Cup, "cup"), std::pair(game::Grip::Lid, "lid")}) {
+        const game::KnobLies knob{.grip = grip};
+        const manor::Touch touch = manor::TouchOf({.kind = game::UseKind::Search, .knob = knob});
+        EXPECT_EQ(touch, manor::Touch::Knob) << name;
+        manor::HandReach reach;
+        manor::ReachOn(reach, handle, touch);
+        reach.knob = knob;
+        EXPECT_EQ(manor::FingersOf(reach), std::string("reach_under_") + name);
+        for (float time = 0.0f; time < 0.6f; time += kFrame) {
+            manor::StepReach(reach, kFrame, true);
+        }
+        EXPECT_EQ(manor::FingersOf(reach), std::string("reach_knob_") + name);
+        const manor::ArmReach on = manor::ReachKnob(reach, {}, look);
+        const float hand = glm::length(manor::HeldAt(touch, knob));
+        EXPECT_NEAR(glm::distance(on.wrist + (on.fingers * hand), handle), 0.0f, 2e-3f) << name;
+        EXPECT_LT(on.fingers.z, -0.4f) << "it goes on from her to the front: " << name;
+        EXPECT_NEAR(glm::distance(on.wrist, on.elbow), 0.228f, 1e-3f) << name;
+        if (grip == game::Grip::Lid) {
+            EXPECT_LT(on.across.x, -0.7f) << "her palm is up";
+            // Half open, her fingers point up at it and not down at the floor, her palm still under it.
+            reach.knob.out = glm::normalize(glm::vec3(0.0f, 1.0f, 1.0f));
+            const manor::ArmReach risen = manor::ReachKnob(reach, {}, look);
+            EXPECT_GT(risen.fingers.y, on.fingers.y + 0.2f);
+            EXPECT_LT(risen.across.x, -0.7f);
+        } else if (grip == game::Grip::Cup) {
+            EXPECT_LT(on.across.x, -0.7f) << "her palm is up, the fingers go up into it";
+        } else if (grip == game::Grip::Edge) {
+            EXPECT_GT(on.across.y, 0.9f) << "her palm is to the door";
+        } else {
+            EXPECT_GT(on.across.y, 0.7f) << "its thumb is above: " << name;
+        }
+        reach.swings = 0.9f;
+        EXPECT_EQ(manor::FingersOf(reach), std::string("reach_led_") + name);
+        manor::LeaveKnob(reach, kFrame);
+        EXPECT_EQ(manor::FingersOf(reach), std::string("reach_off_") + name);
+    }
+    manor::HandReach reach;
+    manor::ReachOn(reach, handle, manor::Touch::Rummage);
+    glm::vec2 low(1.0f);
+    glm::vec2 high(-1.0f);
+    for (float time = 0.0f; time < 1.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+        const manor::ArmReach in = manor::ReachIn(reach, {}, look);
+        EXPECT_GT(in.across.x, 0.8f) << "its palm is down";
+        EXPECT_LT(in.fingers.z, -0.5f);
+        if (time > 0.5f) {
+            low = glm::min(low, glm::vec2(in.wrist.x, in.wrist.z));
+            high = glm::max(high, glm::vec2(in.wrist.x, in.wrist.z));
+        }
+    }
+    EXPECT_GT(high.x - low.x, 0.02f) << "it feels about";
+    EXPECT_LT(high.x - low.x, 0.15f);
+    // From one to the other her arm goes without a jump.
+    const manor::ArmReach was{.wrist = {1.0f, 0.0f, 0.0f}, .shoulder = glm::vec3(0.0f)};
+    const manor::ArmReach is{.wrist = {0.0f, 1.0f, 0.0f}, .shoulder = glm::vec3(0.0f, 0.2f, 0.0f)};
+    EXPECT_EQ(manor::Between(was, is, 0.0f).wrist, was.wrist);
+    EXPECT_EQ(manor::Between(was, is, 0.5f).wrist, glm::vec3(0.5f, 0.5f, 0.0f));
+    EXPECT_EQ(manor::Between(was, is, 1.0f).shoulder, is.shoulder);
+}
+
+TEST(HandReachTest, HerArmGoesOverADrawersFrontAndRoundADoor) {
+    const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    manor::HandReach reach;
+    manor::ReachOn(reach, {0.0f, -0.7f, -0.5f}, manor::Touch::Rummage);
+    reach.time = reach.moving = 0.5f;
+    const manor::ArmReach free = manor::ReachIn(reach, {}, look);
+    reach.way = {.past = manor::WayIn::Past::Front, .at = {0.0f, -0.8f, -0.4f}, .top = -0.66f};
+    const manor::ArmReach over = manor::ReachIn(reach, {}, look);
+    EXPECT_LT(free.wrist.y, -0.61f);
+    EXPECT_GT(over.wrist.y, -0.61f) << "her wrist is over the front, and her fingers under its edge";
+    EXPECT_GT(over.elbow.y, over.wrist.y);
+    EXPECT_LT((over.wrist + (over.fingers * 0.16f)).y, -0.66f);
+    // A door hung on the left stands out from the piece: no part of her arm is on its far side.
+    reach.way = {.past = manor::WayIn::Past::Leaf, .at = {-0.1f, -0.5f, -0.1f}, .out = {-1.0f, 0.0f, 0.0f}};
+    const manor::ArmReach beside = manor::ReachIn(reach, {}, look);
+    EXPECT_LT(free.elbow.x, -0.1f);
+    EXPECT_GT(beside.elbow.x, -0.1f);
+    EXPECT_GT(beside.shoulder->x, -0.1f);
+}
+
+TEST(HandReachTest, HerHandGoesRoundTheEdgeOfAnOpenDoorAndBackOut) {
+    // Hung on the left, and open towards her, with her hand still on its far side.
+    const glm::vec3 hinge(-0.4f, 0.0f, -0.5f);
+    constexpr float kWidth = 0.4f;
+    manor::HandReach reach;
+    reach.way = {.past = manor::WayIn::Past::Leaf, .hinge = hinge, .width = kWidth};
+    reach.touch = manor::Touch::Rummage;
+    reach.from = {-0.45f, -0.3f, -0.15f};
+    reach.place = {-0.2f, -0.3f, -0.7f};
+    reach.time = manor::kHandArrives;
+    EXPECT_GT(manor::ArrivesIn(reach), manor::kHandArrives) << "it is a longer way";
+    glm::vec3 last = reach.from;
+    bool round = false;
+    for (reach.moving = 0.0f; reach.moving < manor::ArrivesIn(reach) + 0.01f; reach.moving += 0.01f) {
+        const glm::vec3 now = manor::PlaceOf(reach);
+        if (last.x < hinge.x && now.x >= hinge.x) {
+            round = true;
+            EXPECT_GT(now.z, hinge.z + kWidth) << "past the edge, and not through the door";
+        }
+        last = now;
+    }
+    EXPECT_TRUE(round);
+    EXPECT_LT(glm::distance(last, reach.place), 0.01f);
+    reach.time = manor::kHandReaches + 0.5f;
+    EXPECT_GT(manor::PlaceOf(reach).z, hinge.z) << "and out of there towards her";
+}
+
+TEST(HandReachTest, AHandTurnsOverWithItsThumbUp) {
+    // Her left hand under a lid, palm up, its first finger on the left; and then palm down.
+    const glm::vec3 side(1.0f, 0.0f, 0.0f);
+    const glm::quat under = glm::angleAxis(glm::radians(179.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+    for (const float tilt : {-10.0f, 0.0f, 10.0f}) {
+        const glm::quat over = glm::angleAxis(glm::radians(tilt), glm::vec3(0.0f, 0.0f, 1.0f));
+        for (const float way : {0.3f, 0.5f, 0.7f}) {
+            EXPECT_GT((manor::TurnedBetween(under, over, side, way) * side).y, 0.3f) << tilt << " at " << way;
+        }
+        EXPECT_NEAR(std::abs(glm::dot(manor::TurnedBetween(under, over, side, 0.0f), under)), 1.0f, 1e-4f);
+        EXPECT_NEAR(std::abs(glm::dot(manor::TurnedBetween(under, over, side, 1.0f), over)), 1.0f, 1e-4f);
+    }
 }
 
 TEST(HandReachTest, APalmRestsAgainOnItsWayHome) {

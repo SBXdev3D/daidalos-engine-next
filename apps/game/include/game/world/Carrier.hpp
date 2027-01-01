@@ -98,7 +98,7 @@ struct Carrier {
     std::optional<Use> reaching;
     float touchesIn = 0.0f;
     /// A drawer or a door of a piece of furniture on its way open: the hand is on its handle, here, and so many seconds
-    /// later goes in.
+    /// later goes in, having let it go (HandleAt).
     std::optional<glm::vec3> handOn;
     float opensIn = 0.0f;
     /// Doors that do not latch open to a body that walks into them (ADR-0239), in a game that has it so. The way they

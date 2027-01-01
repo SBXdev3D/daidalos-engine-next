@@ -34,6 +34,10 @@ ORDER = ("index", "thumb", "middle", "ring", "pinky")
 KNOB_COMES = (-0.75, -0.55, 0.36)
 OVER_COMES = (0.10, -0.30, 0.95)
 WAYS = np.linspace(0, 0.12, 9)
+# The same for a small knob of furniture, and how far closed the fingers are at so many meters before it.
+# A cup or a bar, as the owner takes a drawer's: palm up, the fingers side by side under it and the thumb on top.
+SMALL_COMES = (-0.35, -0.6, 0.7)
+SMALL_CLOSES = ((0, 0.12), (0, 0.08), (0, 0.05), (0, 0.03), (0.25, 0.018), (0.5, 0.01), (0.75, 0.004), (1, 0))
 KNOB_ORDER = ("pinky", "ring", "middle", "index", "thumb")
 KINDS = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -699,6 +703,312 @@ class Shapes:
         print("   open:", np.degrees(best.x).round().tolist())
         return shape(full)
 
+    def small(
+        self,
+        radius,
+        depth,
+        lies_so=((0.5, 0.2, -0.84), (0.55, 0.8, 0.25)),
+        others=None,
+        pulled=None,
+        sides=None,
+        at=(3.3, -0.3, 4.2),
+        bends=(52, 72),
+        tell=True,
+    ):
+        """A small round knob of furniture, taken as the owner takes one: the thumb over it, the first finger hooked
+        under it and behind, the back of the hand to her eyes, and the other fingers half curled side by side. The
+        knob's middle is so far out of the front. As doorknob, and then the other fingers in a loose fist as she pulls.
+        """
+        ahead, across = (np.array(way) for way in lies_so)
+        ahead /= np.linalg.norm(ahead)
+        across -= ahead * (across @ ahead)
+        across /= np.linalg.norm(across)
+        lies = np.stack([ahead, across, np.cross(ahead, across)], 1)
+        axes = np.stack([self.ahead, self.across, self.out], 1)
+        beside = lambda angles: self.together([angles[0], *angles])[1:]
+        others = beside(others or [(54, 50), (52, 50), (48, 48)])
+        sides = {
+            f: np.array(way)
+            for f, way in zip(
+                ("thumb", "index"),
+                sides or ((0.1, 0.8, 0.55), (0.2, -0.85, -0.5 if depth > 0.01 else 0.3)),
+            )
+        }
+
+        def off_it(q):
+            round_ = np.hypot(q[:, 0], q[:, 1])
+            knob = np.hypot(np.maximum(round_ - radius + 0.009, 0), q[:, 2] - 0.001) - 0.009
+            return np.minimum(np.minimum(knob, np.maximum(round_ - 0.4 * radius, q[:, 2])), q[:, 2] + depth)
+
+        def shape(x, rest=others):
+            first = (*np.degrees(x[0:2]), np.degrees(x[2]))
+            return {**self.fingers([first, *rest]), **self.thumb(x[3:8])}
+
+        def seen(points, x):
+            centre = self.place(*at) + x[8:11] * 0.1
+            return (points - centre) @ axes @ lies.T @ Rotation.from_rotvec(x[11:14]).as_matrix().T
+
+        def miss(x, tell=False):
+            placed, skin = self.hands.posed(shape(x))
+            q = seen(skin, x)
+            away = off_it(q)
+            pads = self.hands.pads
+            gaps = {f: np.sort(away[pads[f]])[: max(3, len(pads[f]) // 3)].mean() for f in sides}
+            middles = {f: q[pads[f]].mean(0) for f in sides}
+            if tell:
+                print("   pads off it, mm:", {f: round(1000 * g, 1) for f, g in gaps.items()})
+                print("   deepest in it, mm:", round(-1000 * away.min(), 1), self.hands.owners[away.argmin()])
+                print(
+                    "   index",
+                    np.degrees(x[:3]).round().tolist(),
+                    "thumb",
+                    np.degrees(x[3:8]).round().tolist(),
+                )
+                print("   tilted by:", np.degrees(x[11:14]).round().tolist())
+                print("   pads at, mm:", {f: (1000 * m).round().tolist() for f, m in middles.items()})
+                return None
+            return np.r_[
+                [3 * gap for gap in gaps.values()],
+                *(
+                    0.035 * (middles[f] / np.linalg.norm(middles[f]) - s / np.linalg.norm(s))
+                    for f, s in sides.items()
+                ),
+                1.5 * np.minimum(0, away + 0.0015),
+                0.01 * (x[:2] - np.radians(bends)),
+                0.06 * (x[7] - 0.75),
+                0.02 * x[2],
+                0.3 * max(0, abs(x[2]) - 0.15),
+                *(1.0 * gap for gap in self.through(placed)),
+                0.3 * np.minimum(0, x[:2]),
+                0.3 * np.maximum(0, x[:2] - np.radians([80, 95])),
+                self.thumb_limits(x[3:8]),
+                0.01 * x[8:11],
+                0.09 * x[11:14],
+            ]
+
+        best = None
+        for thumb in (
+            [0, 0, 0],
+            [0.5, 0, 0],
+            [-0.5, 0, 0],
+            [0, 0.5, 0],
+            [0, -0.5, 0],
+            [0, 0, 0.5],
+            [0, 0, -0.5],
+        ):
+            start = np.r_[np.radians([48, 58, 0]), thumb, 0.2, 0.3, np.zeros(6)]
+            found = least_squares(miss, start, max_nfev=80, diff_step=1e-3)
+            best = found if best is None or found.cost < best.cost else best
+        x = best.x
+        miss(x, tell)
+        ended = Rotation.from_rotvec(x[11:14]).as_matrix() @ lies
+        centre = self.place(*at) + x[8:11] * 0.1
+        grasp, pulls = shape(x), shape(x, beside(pulled or [(64, 72), (66, 74), (66, 74)]))
+        # Open before it, and closing over the last of the way: nothing of it meets the knob or the front.
+        trail = [(38, 48, 0), (42, 52, -2), (44, 54, -4)]
+        way = np.array(SMALL_COMES) / np.linalg.norm(SMALL_COMES)
+
+        def clear(y, tell=False):
+            under = shape(np.r_[y, x[8:]], trail)
+            into = []
+            for share, far in SMALL_CLOSES:
+                skin = self.hands.posed(mixed(under, grasp, share))[1][:: 1 if tell else 2]
+                away = off_it(seen(skin, x) + way * far)
+                into.append(np.sort(np.minimum(0, away - (0.002 if share < 0.1 else -0.0015)))[:25])
+            if tell:
+                print("   open", np.degrees(y).round().tolist())
+                print("   deepest as it comes, mm:", [round(-1000 * i[0], 1) for i in into])
+            return np.r_[
+                2.0 * np.concatenate(into),
+                0.02 * (y[:2] - np.radians([26, 34])),
+                0.02 * y[2],
+                0.2 * np.minimum(0, y[:2]),
+                0.01 * (y[3:8] - x[3:8] * 0.5),
+                self.thumb_limits(y[3:8]),
+            ]
+
+        under = least_squares(clear, np.r_[x[:2] * 0.7, x[2:8]], max_nfev=40, diff_step=1e-3).x
+        clear(under, tell)
+        under = shape(np.r_[under, x[8:]], trail)
+        return grasp, centre, ended, pulls, under
+
+    def lid(self, tell=True):
+        """A lid that has nothing to hold: her palm up, the fingers' ends under its edge, side by side, and the thumb on
+        the front of it. As small, about a place on its front 3 cm over the edge."""
+        ahead, across = np.array([0.25, 0.3, -0.92]), np.array([-1.0, 0.15, 0.0])
+        ahead /= np.linalg.norm(ahead)
+        across -= ahead * (across @ ahead)
+        across /= np.linalg.norm(across)
+        lies = np.stack([ahead, across, np.cross(ahead, across)], 1)
+        axes = np.stack([self.ahead, self.across, self.out], 1)
+        edge = -0.031
+        at = {"index": -0.027, "middle": -0.008, "ring": 0.011, "pinky": 0.029}
+
+        def shape(x):
+            angles = [(*np.degrees(x[2 * k : 2 * k + 2]), np.degrees(x[13 + k])) for k in range(4)]
+            return {**self.fingers(angles), **self.thumb(x[8:13])}
+
+        def seen(points, x):
+            centre = self.place(7.5, -2.5, 5.5) + x[17:20] * 0.1
+            return (points - centre) @ axes @ lies.T @ Rotation.from_rotvec(x[20:23]).as_matrix().T
+
+        bends = np.radians([22, 28, 24, 30, 26, 32, 28, 34])
+
+        def miss(x, tell=False):
+            placed, skin = self.hands.posed(shape(x))
+            q = seen(skin, x)
+            pads = self.hands.pads
+            tips = {f: q[pads[f]].mean(0) for f in pads}
+            front = {f: np.sort(q[pads[f], 2])[:3].mean() for f in pads}
+            if tell:
+                print("   pads at, mm:", {f: (1000 * m).round().tolist() for f, m in tips.items()})
+                print("   deepest in it, mm:", round(-1000 * q[:, 2].min(), 1))
+                print("   bends", np.degrees(x[:8]).round().tolist(), np.degrees(x[8:17]).round().tolist())
+                print("   tilted by:", np.degrees(x[20:23]).round().tolist())
+                return None
+            return np.r_[
+                [1.5 * front[f] for f in pads],
+                [1.0 * (tips[f][0] - x_) for f, x_ in at.items()],
+                [1.5 * (tips[f][1] - edge - 0.002) for f in at],
+                0.8 * (tips["thumb"][:2] - np.array([-0.052, 0.0])),
+                1.5 * np.minimum(0, np.sort(q[:, 2])[:40] + 0.0015),
+                0.03 * (x[:8] - bends),
+                *(1.0 * gap for gap in self.through(placed)),
+                0.02 * x[13:17],
+                0.3 * np.minimum(0, x[:8]),
+                self.thumb_limits(x[8:13]),
+                0.01 * x[17:20],
+                0.05 * x[20:23],
+            ]
+
+        x = least_squares(miss, np.r_[bends, np.zeros(15)], max_nfev=80, diff_step=1e-3).x
+        miss(x, tell)
+        ended = Rotation.from_rotvec(x[20:23]).as_matrix() @ lies
+        centre = self.place(7.5, -2.5, 5.5) + x[17:20] * 0.1
+        lifts, under = x.copy(), x.copy()
+        lifts[:8] *= np.array([1.18, 1.12] * 4)
+        under[:8] *= np.array([0.6, 0.5] * 4)
+        under[8:13] *= 0.3
+        return shape(x), centre, ended, shape(lifts), shape(under)
+
+    def hook(self, held, lies_so, at, bends, thumb, comes, closes, tell=True):
+        """Her fingers hooked behind something, side by side, their pads on the back of it, and the thumb on its front:
+        up into a cup, or round the edge of a door that stands ajar. held is how far points are out of it, lies_so how
+        the hand lies, at where the fingers' pads go, across it, and how far each is from the next, and thumb where
+        the thumb's goes, all as small has it. As small, and then the fingers closed on it as she pulls."""
+        ahead, across = (np.array(way, float) for way in lies_so)
+        ahead /= np.linalg.norm(ahead)
+        across -= ahead * (across @ ahead)
+        across /= np.linalg.norm(across)
+        lies = np.stack([ahead, across, np.cross(ahead, across)], 1)
+        axes = np.stack([self.ahead, self.across, self.out], 1)
+        first, step = (np.array(v, float) for v in at)
+        goes = {f: first + step * k for k, f in enumerate(FINGERS)}
+        bends = np.radians(bends)
+        hope = self.place(7.0, -1.0, 4.0)
+        # Skin of the fingers, which is to stay behind it, however thin it is.
+        hooks = np.isin(self.hands.owners, [f"{f}_0{k}_l" for f in FINGERS for k in (2, 3)])
+
+        def shape(x):
+            angles = [(*np.degrees(x[2 * k : 2 * k + 2]), np.degrees(x[13 + k])) for k in range(4)]
+            return {**self.fingers(angles), **self.thumb(x[8:13])}
+
+        def seen(points, x):
+            return (
+                (points - hope - x[17:20] * 0.1)
+                @ axes
+                @ lies.T
+                @ Rotation.from_rotvec(x[20:23]).as_matrix().T
+            )
+
+        def miss(x, tell=False):
+            placed, skin = self.hands.posed(shape(x))
+            q = seen(skin, x)
+            away = held(q, hooks)
+            pads = self.hands.pads
+            middles = {f: q[pads[f]].mean(0) for f in pads}
+            gaps = {f: np.sort(away[pads[f]])[: max(3, len(pads[f]) // 3)].mean() for f in pads}
+            if tell:
+                print("   pads at, mm:", {f: (1000 * m).round().tolist() for f, m in middles.items()})
+                print("   pads off it, mm:", {f: round(1000 * g, 1) for f, g in gaps.items()})
+                print("   deepest in it, mm:", round(-1000 * away.min(), 1), self.hands.owners[away.argmin()])
+                print("   bends", np.degrees(x[:8]).round().tolist(), np.degrees(x[8:17]).round().tolist())
+                print("   tilted by:", np.degrees(x[20:23]).round().tolist())
+                return None
+            return np.r_[
+                [1.5 * gap for gap in gaps.values()],
+                *(0.8 * (middles[f] - goes[f]) for f in FINGERS),
+                0.8 * (middles["thumb"] - np.array(thumb)),
+                1.5 * np.minimum(0, np.sort(away)[:60] + 0.0012),
+                0.025 * (x[:8] - bends),
+                *(1.0 * gap for gap in self.through(placed)),
+                *(0.5 * gap for gap in self.apart(placed)),
+                0.02 * x[13:17],
+                0.3 * np.minimum(0, x[:8]),
+                0.3 * np.maximum(0, x[:8] - np.radians([85, 100] * 4)),
+                self.thumb_limits(x[8:13]),
+                0.05 * x[20:23],
+            ]
+
+        # It starts where its fingers are about there.
+        rest = np.r_[bends, np.zeros(15)]
+        pads_at = seen(self.hands.posed(shape(rest))[1], rest)
+        there = np.mean([pads_at[self.hands.pads[f]].mean(0) - goes[f] for f in FINGERS], 0)
+        there = (axes @ lies.T @ there) * 10
+        best = None
+        for start in (
+            [0, 0, 0],
+            [0.5, 0, 0],
+            [-0.5, 0, 0],
+            [0, 0.5, 0],
+            [0, -0.5, 0],
+            [0, 0, 0.5],
+            [0, 0, -0.5],
+        ):
+            found = least_squares(
+                miss,
+                np.r_[bends, start, 0.2, 0.3, np.zeros(4), there, np.zeros(3)],
+                max_nfev=60,
+                diff_step=1e-3,
+            )
+            best = found if best is None or found.cost < best.cost else best
+        x = best.x
+        miss(x, tell)
+        ended = Rotation.from_rotvec(x[20:23]).as_matrix() @ lies
+        centre = hope + x[17:20] * 0.1
+        pulls = x.copy()
+        pulls[:8] *= np.array([1.03, 1.05] * 4)
+        grasp, way = shape(x), np.array(comes) / np.linalg.norm(comes)
+
+        def clear(y, tell=False):
+            under = shape(np.r_[y, x[13:]])
+            into = []
+            for share, far in closes:
+                skin = self.hands.posed(mixed(under, grasp, share))[1][:: 1 if tell else 2]
+                into.append(
+                    np.sort(
+                        np.minimum(
+                            0,
+                            held(seen(skin, x) + way * far, hooks[:: 1 if tell else 2])
+                            - (0.002 if share < 0.1 else -0.0012),
+                        )
+                    )[:25]
+                )
+            if tell:
+                print("   open", np.degrees(y).round().tolist())
+                print("   deepest as it comes, mm:", [round(-1000 * i[0], 1) for i in into])
+            return np.r_[
+                2.0 * np.concatenate(into),
+                0.02 * (y[:8] - x[:8] * 0.75),
+                0.2 * np.minimum(0, y[:8]),
+                0.01 * (y[8:13] - x[8:13] * 0.5),
+                self.thumb_limits(y[8:13]),
+            ]
+
+        under = least_squares(clear, np.r_[x[:8] * 0.75, x[8:13] * 0.5], max_nfev=40, diff_step=1e-3).x
+        clear(under, tell)
+        return grasp, centre, ended, shape(pulls), shape(np.r_[under, x[13:]])
+
     def palm(self):
         """A palm that pushes a door: flat, its fingers a little bent, the three last together and the first and the
         thumb apart from them, as the owner's own is."""
@@ -727,6 +1037,51 @@ class Shapes:
         found = least_squares(miss, np.r_[np.radians([4, 8] * 4), np.zeros(9)], max_nfev=150, diff_step=1e-3)
         print("   off flat, mm:", (1000 * found.fun[:5]).round(1).tolist())
         return shape(found.x)
+
+
+def cup(q, hooks):
+    """How far points are out of a drawer's cup and the front it is on: a shell that is closed above and open below,
+    as the painted cabinet's are. From its middle: to the right, up, and out of the front."""
+    size = np.array([0.054, 0.0405, 0.0315])
+    from_ = q - np.array([0.0, -0.021, -0.021])
+    over = np.maximum(from_, [-1, 0, 0])
+    far = np.linalg.norm(over / size, axis=1) + 1e-9
+    off_ = far * (far - 1) / (np.linalg.norm(over / size**2, axis=1) + 1e-9)
+    shell = np.maximum(np.abs(off_ + 0.0013) - 0.0013, 0)
+    inside = np.where(hooks, -(off_ + 0.0026), np.abs(off_ + 0.0013) - 0.0013)
+    under = np.minimum(from_[:, 1], 0)
+    shell = np.where(under < 0, np.hypot(shell, under), inside)
+    return np.minimum(shell, from_[:, 2])
+
+
+def leaf(q, _, thick=0.025):
+    """How far points are out of a door that stands ajar, about a place on its front at its free edge, from which it goes
+    on to the right."""
+    out = np.stack([-q[:, 0], np.abs(q[:, 2] + thick / 2) - thick / 2])
+    return np.linalg.norm(np.maximum(out, 0), axis=0) + np.minimum(out.max(0), 0)
+
+
+# The ways of a hand that hooks: palm up, under a cup; and its palm to a door on its right.
+HOOKS = {
+    "cup": {
+        "held": cup,
+        "lies_so": ((0.1, 0.22, -0.95), (-1.0, 0.12, 0.0)),
+        "at": ((-0.027, -0.008, -0.004), (0.0175, 0.0, 0.0)),
+        "bends": (38, 48, 42, 50, 44, 50, 46, 50),
+        "thumb": (-0.030, 0.010, 0.012),
+        "comes": (0.05, -0.8, 0.45),
+        "closes": ((0, 0.12), (0, 0.06), (0, 0.03), (0.3, 0.015), (0.7, 0.004), (0.9, 0.0)),
+    },
+    "edge": {
+        "held": leaf,
+        "lies_so": ((0.25, 0.3, -0.92), (-0.1, 0.95, 0.3)),
+        "at": ((0.022, 0.026, -0.031), (0.0, -0.0175, 0.0)),
+        "bends": (34, 46, 38, 48, 40, 50, 42, 50),
+        "thumb": (0.022, 0.030, 0.008),
+        "comes": (-0.75, -0.3, 0.6),
+        "closes": ((0, 0.12), (0, 0.06), (0, 0.03), (0.3, 0.015), (0.7, 0.004), (0.9, 0.0)),
+    },
+}
 
 
 def mixed(one, other, share, only=FINGERS + ("thumb",)):
@@ -770,6 +1125,10 @@ def main():
         [(8, 16, 5), (12, 18, 1), (18, 22, -3), (22, 25, -7)], shapes.place(-0.6, 2.6, 3.4)
     )
     take = {**pinch, **shapes.fingers([(50, 50, 0), (54, 54, 0), (57, 57, 0), (60, 58, 0)])}
+    print("flat on things")
+    lying = shapes.with_thumb(
+        [(3, 7, 8), (5, 9, 2), (9, 12, -4), (14, 15, -10)], shapes.place(-0.4, 3.4, 2.6)
+    )
     print("point")
     point = shapes.with_thumb(
         [(10, 14, 0), (66, 84, 0), (70, 88, 0), (72, 86, 0)], shapes.place(1.4, -1.0, 4.4)
@@ -786,7 +1145,20 @@ def main():
     side = np.array([-0.0411, 0.0208, 0.0414])  # kBoneAcrossPalm of FirstPerson.cpp.
     print("knob from over it")
     over = shapes.over((-0.12, 0.58, -0.8), (1, 0.05, 0))
-    for name, at, way in (("knob", in_hand, lies), ("knob from over it", over[1], over[2])):
+    furniture = {}
+    for name, grip in (
+        ("small", (0.014, 0.016)),
+        ("wide", (0.021, 0.018)),
+        ("edge", None),
+        ("cup", None),
+        ("lid", None),
+    ):
+        print(name)
+        furniture[name] = (
+            shapes.small(*grip) if grip else shapes.hook(**HOOKS[name]) if name in HOOKS else shapes.lid()
+        )
+    grips = [("knob", in_hand, lies), ("knob from over it", *over[1:3])]
+    for name, at, way in grips + [(name, *grip[1:3]) for name, grip in furniture.items()]:
         ways = (("way", at), ("across", side), ("points", shapes.ahead))
         seen = {n: (way @ axes @ v / np.linalg.norm(v)).round(3).tolist() for n, v in ways}
         print("on a door's", name, at.round(4).tolist(), seen)
@@ -872,6 +1244,45 @@ def main():
                     (0.3, mixed(under, loose, 0.65)),
                 ]
                 hands.moves(f"reach_off{kind}", [*keys, (0.48, loose)], 0.48, 0.01)
+            # Furniture's knobs and lids: the first finger and the thumb close over the last of the way, and the others
+            # curl as she pulls.
+            for kind, (grasp, _, _, pulls, under) in furniture.items():
+                trail = mixed(rest, under, -0.3)
+                hands.moves(f"reach_under_{kind}", [(0, rest), (0.07, trail), (0.28, under)], 0.28, 0.008)
+                slack = mixed(grasp, pulls, 0.35)
+                keys = [(0, under), (0.11, mixed(under, grasp, 0.8)), (0.16, grasp), (0.34, slack)]
+                hands.moves(f"reach_knob_{kind}", keys, 0.34, 0.01)
+                hands.moves(
+                    f"reach_ease_{kind}",
+                    [(0, slack), (0.3, mixed(grasp, pulls, 1.1)), (0.42, pulls)],
+                    0.42,
+                    0.025,
+                )
+                keys = [
+                    (0, pulls),
+                    (0.5, mixed(grasp, pulls, 0.7)),
+                    (1.1, mixed(grasp, pulls, 1.15)),
+                    (1.6, pulls),
+                ]
+                hands.moves(f"reach_led_{kind}", keys, 1.6, 0.1, loop=True)
+                # They let go, and go on to spread in the drawer or to rest on the way home.
+                away = mixed(under, loose, 0.35)
+                hands.moves(
+                    f"reach_off_{kind}", [(0, pulls), (0.11, under), (0.3, away), (0.55, loose)], 0.55, 0.01
+                )
+            # Flat on what is in a drawer, feeling about in it, and closed on what she finds.
+            felt, found = mixed(lying, take, 0.2), mixed(lying, take, 0.6)
+            keys = [
+                (0, loose),
+                (0.2, mixed(loose, lying, 0.9)),
+                (0.36, lying),
+                (0.5, felt),
+                (0.62, mixed(lying, take, 0.08)),
+            ]
+            hands.moves("reach_feel", [*keys, (0.9, found)], 0.9, 0.03)
+            hands.moves(
+                "reach_home", [(0, found), (0.15, mixed(found, loose, 0.45)), (0.4, loose)], 0.4, 0.015
+            )
             # Back from the door as they come to it, then flat, and pressed on it.
             back, pressed = mixed(rest, palm, 1.35), mixed(rest, palm, 0.78)
             keys = [(0, rest), (0.16, back), (0.27, palm), (0.5, pressed), (0.95, mixed(rest, palm, 1.05))]
