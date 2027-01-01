@@ -15,8 +15,10 @@
 #include <filesystem>
 #include <set>
 #include <string>
+#include <utility>
 
 #include "FirstPerson.hpp"
+#include "HandReach.hpp"
 
 namespace {
 
@@ -643,4 +645,152 @@ TEST(FirstPersonTest, ALongRunShortensTheBreath) {
     // And it comes back.
     static_cast<void>(Hold(state, Standing(), 15.0f));
     EXPECT_NEAR(breath(5.0f), rested, rested * 0.2f);
+}
+
+TEST(HandReachTest, TheHandGoesOutStaysAndComesBack) {
+    manor::HandReach reach{.time = 0.0f};
+    float last = 0.0f;
+    for (float time = 0.0f; time < manor::kHandReaches; time += kFrame) {
+        EXPECT_GE(manor::ReachWeight(reach.time), last);
+        last = manor::ReachWeight(reach.time);
+        manor::StepReach(reach, kFrame);
+    }
+    EXPECT_FLOAT_EQ(manor::ReachWeight(manor::kHandReaches + (manor::kHandStays * 0.5f)), 1.0f);
+    for (float time = 0.0f; time < 1.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame);
+    }
+    EXPECT_FALSE(reach.Active());
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 0.0f);
+}
+
+TEST(HandReachTest, TheFingersReachWhatIsNearAndAreSeenOnWhatIsFar) {
+    const glm::vec3 eyes(1.0f, 1.6f, 2.0f);
+    const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 shoulder = eyes + manor::kShoulder;
+    const glm::vec3 near = eyes + glm::vec3(-0.1f, -0.3f, -0.45f);
+    EXPECT_NEAR(glm::distance(manor::ReachFor(near, eyes, look, shoulder, 0.15f, 1.0f).wrist, near), 0.15f, 0.001f);
+    const glm::vec3 far = eyes + glm::vec3(0.0f, -0.5f, -2.0f);
+    const manor::ArmReach arm = manor::ReachFor(far, eyes, look, shoulder, 0.15f, 1.0f);
+    const glm::vec3 fingertips = arm.wrist + (arm.fingers * 0.15f);
+    EXPECT_LT(glm::distance(arm.wrist, shoulder), 0.6f + manor::kShoulderReaches);
+    EXPECT_NEAR(glm::dot(glm::normalize(fingertips - eyes), glm::normalize(far - eyes)), 1.0f, 1e-4f);
+    EXPECT_LT(arm.elbow.y, arm.wrist.y);
+    EXPECT_FLOAT_EQ(manor::LeanFor(0.5f), 0.0f);
+    EXPECT_GT(manor::LeanFor(1.0f), 0.2f);
+}
+
+TEST(HandReachTest, FromTheHandleItGoesOnWithoutAJump) {
+    manor::HandReach reach;
+    const glm::vec3 handle(1.0f, 0.8f, 0.0f);
+    const glm::vec3 inside(1.0f, 0.8f, -0.3f);
+    manor::ReachOn(reach, handle, manor::Touch::Pinch);
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 0.0f);
+    for (float time = 0.0f; time < 2.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    // Held, it stays.
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 1.0f);
+    EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), handle), 0.0f, 1e-4f);
+    manor::ReachOn(reach, inside, manor::Touch::Rummage);
+    EXPECT_FLOAT_EQ(manor::ReachWeight(reach.time), 1.0f);
+    EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), handle), 0.0f, 1e-4f);
+    for (float time = 0.0f; time <= manor::kHandReaches; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    EXPECT_NEAR(glm::distance(manor::PlaceOf(reach), inside), 0.0f, 0.01f);
+}
+
+TEST(HandReachTest, EveryPartOfTheFurnitureOpensByItsHandle) {
+    // open_furniture.py: how many doors, drawers and lids each has.
+    for (const auto& [model, parts] :
+         {std::pair("gothic_cabinet/gothic_cabinet", 4U), std::pair("vintage_cabinet/vintage_cabinet", 7U),
+          std::pair("gothic_commode/gothic_commode", 3U), std::pair("painted_cabinet/painted_cabinet", 4U),
+          std::pair("Made/desk", 7U), std::pair("Made/dressing_table", 4U), std::pair("Made/trunk", 1U),
+          std::pair("Made/trunk_small", 1U), std::pair("Made/chest", 1U)}) {
+        const auto data = daidalos::resources::LoadModelFile(std::filesystem::path(DAI_PROJECT_ASSET_DIR) /
+                                                             "Manor/Props" / (std::string(model) + ".gltf"));
+        ASSERT_TRUE(data.has_value()) << model;
+        ASSERT_EQ(data->animations.size(), parts) << model;
+        for (std::size_t index = 0; index < parts; ++index) {
+            EXPECT_EQ(data->animations[index].name, "open_" + std::to_string(index + 1)) << model;
+            for (const std::string place : {"handle_", "inside_"}) {
+                EXPECT_TRUE(std::ranges::any_of(data->nodes, [&](const auto& node) {
+                    return node.name == place + std::to_string(index + 1);
+                })) << model;
+            }
+        }
+    }
+}
+
+TEST(HandReachTest, TheFingersOpenCloseLetGoAndTake) {
+    manor::HandReach reach;
+    manor::ReachOn(reach, {0.0f, 1.0f, 0.0f}, manor::Touch::Pinch);
+    EXPECT_EQ(manor::FingersOf(reach), "reach_out");
+    for (float time = 0.0f; time < 1.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    EXPECT_EQ(manor::FingersOf(reach), "reach_pinch");
+    manor::ReachOn(reach, {0.0f, 1.0f, -0.3f}, manor::Touch::Rummage);
+    EXPECT_EQ(manor::FingersOf(reach), "reach_let_go");
+    // The hand turns on the way, without a jump.
+    EXPECT_FLOAT_EQ(manor::ShownOf(reach), 1.0f);
+    for (float time = 0.0f; time < 1.0f; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    EXPECT_EQ(manor::FingersOf(reach), "reach_take");
+    EXPECT_LT(manor::ShownOf(reach), 1.0f);
+    EXPECT_EQ(manor::TouchOf({.kind = game::UseKind::SwitchOn}), manor::Touch::Press);
+}
+
+TEST(HandReachTest, BothWeaponsHandsHaveTheFingersClips) {
+    // make_reach_clips.py, run again after make_rifle_hands.py.
+    for (const char* const file : {"Weapons/pistol_9mm/pistol_9mm_hands.gltf",
+                                   "Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62_hands.gltf"}) {
+        const auto data = daidalos::resources::LoadModelFile(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared" /
+                                                             std::string(file));
+        ASSERT_TRUE(data.has_value()) << file;
+        for (const char* const clip : {"reach_out", "reach_pinch", "reach_let_go", "reach_take", "reach_point"}) {
+            const auto found = std::ranges::find_if(data->animations, [clip](const auto& a) { return a.name == clip; });
+            ASSERT_NE(found, data->animations.end()) << file << " " << clip;
+            EXPECT_EQ(found->channels.size(), 15U) << file << " " << clip;
+        }
+    }
+}
+
+TEST(HandReachTest, EveryDoorOfTheHouseHasAKnobForHerHand) {
+    const std::filesystem::path doors = std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor/Kit/Doors";
+    int leaves = 0;
+    for (const auto& file : std::filesystem::directory_iterator(doors)) {
+        const std::string name = file.path().filename().string();
+        if (!name.starts_with("leaf_") || file.path().extension() != ".gltf") {
+            continue;
+        }
+        const auto data = daidalos::resources::LoadModelFile(file.path());
+        ASSERT_TRUE(data.has_value()) << name;
+        std::vector<glm::vec3> corners;
+        for (const auto& primitive : data->primitives) {
+            for (const auto& vertex : primitive.mesh.vertices) {
+                corners.push_back(vertex.position);
+            }
+        }
+        const std::optional<glm::vec3> knob = game::FindKnob(corners);
+        ASSERT_TRUE(knob.has_value()) << name;
+        EXPECT_NEAR(knob->y, 1.0f, 0.06f) << name;
+        ++leaves;
+    }
+    EXPECT_GE(leaves, 12);
+}
+
+TEST(HandReachTest, APalmLiesAlongTheDoorItPushes) {
+    const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 shoulder(-0.2f, -0.25f, 0.05f);
+    const glm::vec3 place(-0.14f, -0.2f, -0.4f);
+    // Shut before her, and half open.
+    for (const glm::vec3 out : {glm::vec3(0.0f, 0.0f, 1.0f), glm::normalize(glm::vec3(1.0f, 0.0f, 1.0f))}) {
+        const manor::ArmReach arm = manor::ReachFor(place, {}, look, shoulder, 0.06f, 0.0f, out);
+        EXPECT_NEAR(glm::dot(arm.fingers, out), 0.0f, 1e-4f) << "no finger goes into the wood";
+        EXPECT_NEAR(glm::dot(arm.across, out), 0.0f, 1e-4f);
+        EXPECT_GT(arm.fingers.y, 0.95f) << "they point up";
+        EXPECT_GT(arm.across.x, 0.5f) << "a left hand's thumb is on its right";
+    }
 }

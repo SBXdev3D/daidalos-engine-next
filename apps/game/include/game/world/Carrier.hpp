@@ -11,6 +11,7 @@
 #include <glm/vec3.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -89,6 +90,39 @@ struct Carrier {
     std::vector<std::string> files;
     bool wantsFiles = false;
     std::string openFile;
+    /// Seconds a hand takes to what the action button is used on (ADR-0239), 0 for a game that shows none: it is done
+    /// when the hand is there. What it reaches for now, and the seconds until it touches it.
+    float handReaches = 0.0f;
+    std::optional<Use> reaching;
+    float touchesIn = 0.0f;
+    /// A drawer or a door of a piece of furniture on its way open: the hand is on its handle, here, and so many seconds
+    /// later goes in.
+    std::optional<glm::vec3> handOn;
+    float opensIn = 0.0f;
+    /// Doors that do not latch open to a body that walks into them (ADR-0239), in a game that has it so. The way they
+    /// try to go, in meters a second, and whether at a run; for how long they have leant on a door; where the hand is
+    /// on one that moves, a palm that pushes it or the fingers that have just turned its knob; and that they ran into
+    /// one on the last step, until someone reads it.
+    bool pushesDoors = false;
+    glm::vec3 goes{0.0f};
+    bool runs = false;
+    float leans = 0.0f;
+    std::optional<glm::vec3> handAlong;
+    /// Out of the leaf a palm pushes, towards who pushes it; zero for fingers on a knob.
+    glm::vec3 palmOff{0.0f};
+    bool struckDoor = false;
+    /// The action button is down: a door whose knob the hand has got to is held, and goes with them, until it is up or
+    /// their hand is wanted elsewhere (ADR-0239). And whether they hold one now.
+    bool interactHeld = false;
+    bool letsGo = false;
+    bool holdsDoor = false;
+    /// What they push with both hands (HeavyThing), for how many seconds, the speed their feet are taken at for it and
+    /// the way they face, and where the left and the right palm are on it.
+    daidalos::ecs::Entity pushes;
+    float pushing = 0.0f;
+    std::optional<glm::vec3> taken;
+    glm::vec3 takenTo{0.0f};
+    std::optional<std::array<glm::vec3, 2>> palms;
     /// Last thing that happened, how long it stays on screen, and for how long it has been there, in seconds.
     std::string message;
     float messageTime = 0.0f;

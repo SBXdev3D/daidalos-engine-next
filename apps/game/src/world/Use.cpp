@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <game/world/Use.hpp>
+#include <glm/ext/scalar_constants.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -44,6 +47,30 @@ std::vector<std::size_t> InReach(std::span<const Usable> things, const glm::vec3
         order.push_back(index);
     }
     return order;
+}
+
+float FromLeaf(const OpenLeaf& leaf, const glm::vec3& place) {
+    const glm::vec3 along = glm::angleAxis(leaf.turned, glm::vec3(0.0f, 1.0f, 0.0f)) * leaf.shut;
+    glm::vec3 from = place - leaf.hinge;
+    from.y = 0.0f;
+    return glm::length(from - (along * std::clamp(glm::dot(from, along), 0.0f, leaf.length)));
+}
+
+float TurnedBy(float swing, float fraction) {
+    return swing * fraction * fraction * (3.0f - 2.0f * fraction);
+}
+
+float FractionTurned(float swing, float turned) {
+    const float part = swing > 0.0f ? std::clamp(turned / swing, 0.0f, 1.0f) : 0.0f;
+    return 0.5f - std::sin(std::asin(1.0f - (2.0f * part)) / 3.0f);
+}
+
+float HeldTurn(const glm::vec3& hinge, const glm::vec3& taken, const glm::vec3& wanted, float turned, float sign,
+               float swing) {
+    // Seen from above, turning about the upright.
+    const auto angle = [&hinge](const glm::vec3& place) { return std::atan2(hinge.z - place.z, place.x - hinge.x); };
+    const float since = std::remainder(angle(wanted) - angle(taken), glm::two_pi<float>());
+    return std::clamp(turned + (since * sign), 0.0f, swing);
 }
 
 bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius) {
@@ -102,6 +129,33 @@ bool GoesThrough(std::span<const glm::vec3> way, const glm::vec3& hinge, const g
 bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& high) {
     return at.x >= low.x && at.x <= high.x && at.z >= low.z && at.z <= high.z && at.y >= low.y &&
            at.y <= high.y - kOnTop;
+}
+
+std::optional<std::size_t> LookedAt(std::span<const glm::vec3> places, const glm::vec3& eye, const glm::vec3& look) {
+    std::optional<std::size_t> best;
+    float most = 0.0f;
+    for (std::size_t index = 0; index < places.size(); ++index) {
+        const glm::vec3 to = places[index] - eye;
+        const float along = glm::dot(to, look) / std::max(glm::length(to), 1e-4f);
+        if (!best.has_value() || along > most) {
+            best = index;
+            most = along;
+        }
+    }
+    return best;
+}
+
+bool IsTouched(UseKind kind) {
+    switch (kind) {
+    case UseKind::None:
+    case UseKind::Examine:
+    case UseKind::Lift:
+    case UseKind::Drop:
+    case UseKind::Push:
+        return false;
+    default:
+        return true;
+    }
 }
 
 } // namespace game

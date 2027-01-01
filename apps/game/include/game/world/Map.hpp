@@ -24,6 +24,8 @@ struct MapRoom {
     /// A save room (ADR-0152): nothing hunts in it, and its music plays instead of the score.
     bool safe = false;
     std::string music;
+    /// Not told by a floor's map (ADR-0239): it shows once she has been in it.
+    bool secret = false;
 };
 
 /// How a room shows: not at all, known from the floor's map but not entered, entered with items still in it, or

@@ -47,7 +47,7 @@ The build stops if one of them is in no piece, or in two.
 
 ## Consequences
 
-- Nothing opens. The furniture's models are one mesh each: no drawer slides and no door swings, and what a search finds is not seen before it is taken. A search is a sound and a line of text.
+- Nothing opens (until ADR-0239, which cut the drawers and doors out of the models: a search opens them). The furniture's models are one mesh each: no drawer slides and no door swings, and what a search finds is not seen before it is taken. A search is a sound and a line of text.
 - Twenty-nine of the manor's thirty-three pieces hold nothing. They say so once.
 - The box is the one around the piece as it stands, its sides along the world's axes. A thing put on the floor beside a cabinet that stands askew may be inside that box: the manor's build checks its four, and a level made by hand should put what a piece holds well inside it.
 - On the hard difficulty, a thing that is only there on the normal one is not in its piece: the piece is searched and holds nothing.

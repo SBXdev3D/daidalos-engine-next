@@ -5,6 +5,8 @@ add_library(manor_game STATIC
     src/Manor.hpp
     src/FirstPerson.cpp
     src/FirstPerson.hpp
+    src/HandReach.cpp
+    src/HandReach.hpp
     src/Actions.hpp
     src/ThirdPerson.cpp
     src/ThirdPerson.hpp)

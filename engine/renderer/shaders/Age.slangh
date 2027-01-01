@@ -47,9 +47,10 @@ float3 AgePlace(float4x4 world, float3 position) {
            origin;
 }
 
-// fine: with the mottle and the runs, which a pixel shows and a ray's hit does not need.
-void ApplyAge(float3 place, float3 faceNormal, float age, bool fine, inout float3 baseColor, inout float metallic,
-              inout float roughness, inout Layers layers) {
+// fine: with the mottle and the runs, which a pixel shows and a ray's hit does not need. covered: how much of the
+// surface decals cover, from 0 to 1. What was spilled there or scraped is newer than the dust, which does not lie on it.
+void ApplyAge(float3 place, float3 faceNormal, float age, bool fine, float covered, inout float3 baseColor,
+              inout float metallic, inout float roughness, inout Layers layers) {
     if (age <= 0.0) {
         return;
     }
@@ -71,7 +72,7 @@ void ApplyAge(float3 place, float3 faceNormal, float age, bool fine, inout float
     roughness = lerp(roughness, max(roughness, 0.82), stain * 0.8);
     layers.coat *= 1.0 - stain * 0.7;
     // Dust, where it settles.
-    float dust = smoothstep(0.3, 0.85, faceNormal.y) * age;
+    float dust = smoothstep(0.3, 0.85, faceNormal.y) * age * (1.0 - covered);
     if (dust > 0.0) {
         // It lies in drifts: thick here, swept thin there.
         dust *= fine ? saturate(0.15 + 1.1 * AgeNoise(place * 2.3 + 5.0) * AgeNoise(place * 0.7 + 9.0) * 2.0) : 0.6;

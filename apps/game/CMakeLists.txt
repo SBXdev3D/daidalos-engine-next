@@ -49,6 +49,7 @@ add_library(game STATIC
     src/world/Interactables.cpp
     src/world/Inventory.cpp
     src/world/InventoryScreen.cpp
+    src/world/HeavyThings.cpp
     src/world/Lifts.cpp
     src/world/Map.cpp
     src/world/MapScreen.cpp

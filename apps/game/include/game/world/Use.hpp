@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -44,6 +45,8 @@ enum class UseKind : std::uint8_t {
     /// A loose object, lifted, and the one held, put down (ADR-0073).
     Lift,
     Drop,
+    /// Something too heavy to lift, pushed with both hands while the button is held (ADR-0239).
+    Push,
 };
 
 /// Something the action button can be used on: where it is, how near the eyes must be to use it, and how big it is,
@@ -75,6 +78,16 @@ struct OpenLeaf {
 };
 
 /// Whether someone standing at a place, radius meters wide, is where the leaf passes as it closes.
+/// Meters, seen from above, from a place to a leaf as it stands.
+[[nodiscard]] float FromLeaf(const OpenLeaf& leaf, const glm::vec3& place);
+/// Radians a leaf is turned at a fraction of its way open, starting and stopping gently, and the fraction it is turned
+/// so far at.
+[[nodiscard]] float TurnedBy(float swing, float fraction);
+[[nodiscard]] float FractionTurned(float swing, float turned);
+/// How far open a leaf held by its knob goes, in radians from shut: turned as it was when it was taken, and since then
+/// as the knob's place about the hinge has. sign is the way round it opens.
+[[nodiscard]] float HeldTurn(const glm::vec3& hinge, const glm::vec3& taken, const glm::vec3& wanted, float turned,
+                             float sign, float swing);
 [[nodiscard]] bool InLeafsWay(const OpenLeaf& leaf, const glm::vec3& place, float radius);
 
 /// Whether a way, places in the order they are passed, goes through a doorway hung on hinges (ADR-0192), seen from
@@ -99,6 +112,16 @@ struct Use {
     daidalos::ecs::Entity entity;
     std::string name;
     glm::vec3 place{0.0f};
+    /// Its place is a handle, a knob or an edge that opens it (ADR-0239).
+    bool handle = false;
 };
+
+/// Of the places of several handles, the one the eyes look at: the nearest to the middle of the view. Nothing of none.
+[[nodiscard]] std::optional<std::size_t> LookedAt(std::span<const glm::vec3> places, const glm::vec3& eye,
+                                                  const glm::vec3& look);
+
+/// Whether a hand goes to what is used (ADR-0239): to all that is touched, not to what is only looked at, nor to what
+/// both hands lift.
+[[nodiscard]] bool IsTouched(UseKind kind);
 
 } // namespace game

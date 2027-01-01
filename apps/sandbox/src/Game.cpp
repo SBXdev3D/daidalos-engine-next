@@ -304,6 +304,7 @@ public:
                                                                     .takeByHand = m_options.takeByHand,
                                                                     .liftObjects = m_options.liftObjects,
                                                                     .flashlightCandela = m_options.flashlightCandela,
+                                                                    .flashlightAtChest = m_options.flashlightAtChest,
                                                                     .litLux = m_options.litLux,
                                                                     .startHolstered = m_options.startHolstered,
                                                                     .voice = m_options.voice,

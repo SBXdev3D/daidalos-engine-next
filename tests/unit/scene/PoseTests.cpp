@@ -173,6 +173,17 @@ TEST(TwoBoneIkTest, AFarTargetStretchesTheArmTowardsItAndWeightZeroChangesNothin
     EXPECT_GT(hand.y, 1.99f);
 }
 
+TEST(TwoBoneIkTest, AShoulderGoesAlongWithAnArmThatReachesFar) {
+    Arm arm;
+    const glm::vec3 shoulder = PositionOf(arm.Model()[0]);
+    const float far = glm::distance(shoulder, PositionOf(arm.Model()[1])) * 2.0f + 0.2f;
+    const glm::vec3 target = shoulder + glm::vec3(0.0f, far, 0.0f);
+    animation::SolveTwoBone(arm.pose, arm.parents, 0, 1, 2, target, {1.0f, 0.0f, 0.0f}, 1.0f, 0.4f);
+    EXPECT_NEAR(glm::distance(PositionOf(arm.Model()[2]), target), 0.0f, 0.01f);
+    EXPECT_GT(PositionOf(arm.Model()[0]).y, shoulder.y + 0.19f);
+    EXPECT_LT(PositionOf(arm.Model()[0]).y, shoulder.y + 0.41f);
+}
+
 TEST(LookAtTest, TheHeadTurnsTowardsTheTargetWithinItsLimit) {
     // A spine and a head above it, both looking along +Z.
     std::vector<math::Transform> pose(2);

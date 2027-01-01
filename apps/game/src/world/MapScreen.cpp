@@ -114,7 +114,7 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
     for (const MapRoom* room : onFloor) {
         const bool itemsLeft =
             std::ranges::any_of(pickups, [&](const glm::vec3& place) { return Inside(*room, place, 0.3f); });
-        const RoomShade shade = ShadeOf(visited(*room), mapped, itemsLeft);
+        const RoomShade shade = ShadeOf(visited(*room), mapped && !room->secret, itemsLeft);
         if (shade == RoomShade::Hidden) {
             continue;
         }
@@ -143,8 +143,13 @@ bool MapScreen::Draw(ui::Context& ui, ui::Canvas& canvas, const InterfaceAssets&
     }
     // The doors of the rooms shown: locked ones red, with their key's initial.
     for (const MapDoor& door : MapDoors(scene)) {
-        const bool ofShown =
-            std::ranges::any_of(shown, [&](const MapRoom* room) { return Inside(*room, door.position, kDoorReach); });
+        // Nor does the door of a room that no one knows of.
+        const bool secret = std::ranges::any_of(onFloor, [&](const MapRoom* room) {
+            return room->secret && !visited(*room) && Inside(*room, door.position, kDoorReach);
+        });
+        const bool ofShown = !secret && std::ranges::any_of(shown, [&](const MapRoom* room) {
+            return Inside(*room, door.position, kDoorReach);
+        });
         if (!ofShown) {
             continue;
         }

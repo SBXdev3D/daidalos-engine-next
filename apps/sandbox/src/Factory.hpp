@@ -307,10 +307,8 @@ struct Player : game::Carrier {
     } kick;
     /// Where the heartbeat the gamepad gives under tension is in its beat, from 0 to 1.
     float heartbeat = 0.0f;
-    /// The flashlight is clipped to her chest (ADR-0237), both hands on a long weapon, and how far it is on its way
-    /// there from the hand, from 0 to 1.
+    /// The flashlight is worn on her chest (ADR-0239), not held.
     bool lightAtChest = false;
-    float lightChest = 0.0f;
     /// How afraid she is, from 0 to 1 (ADR-0194): the dead about, the dark, her wounds, what startled her. Kept in a
     /// game whose house has a mind.
     float fear = 0.0f;
@@ -461,6 +459,8 @@ struct BuildOptions {
     bool liftObjects = true;
     /// The flashlight's candela on a full battery; 0 for the factory's, made for its exposure (ADR-0187).
     float flashlightCandela = 0.0f;
+    /// It is worn on the chest (ADR-0239), not held in a hand.
+    bool flashlightAtChest = false;
     /// The lux in which who is hunted is plain to see, for a level lit and exposed otherwise than the factory's
     /// (ADR-0216).
     float litLux = 100.0f;

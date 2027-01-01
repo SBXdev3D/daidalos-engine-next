@@ -280,11 +280,13 @@ std::optional<std::size_t> Animator::AddTwoBoneIk(std::string_view root, std::st
     return m_chains.size() - 1;
 }
 
-void Animator::SetIkTarget(std::size_t chain, const glm::vec3& target, const glm::vec3& pole, float weight) {
+void Animator::SetIkTarget(std::size_t chain, const glm::vec3& target, const glm::vec3& pole, float weight,
+                           float rootGoes) {
     if (chain < m_chains.size()) {
         m_chains[chain].target = target;
         m_chains[chain].pole = pole;
         m_chains[chain].weight = glm::clamp(weight, 0.0f, 1.0f);
+        m_chains[chain].rootGoes = rootGoes;
     }
 }
 
@@ -652,7 +654,7 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
         for (const TwoBone& chain : m_chains) {
             if (chain.weight > 0.0f) {
                 SolveTwoBone(m_pose, parents, chain.root, chain.middle, chain.end, inModel(chain.target),
-                             inModel(chain.pole), chain.weight);
+                             inModel(chain.pole), chain.weight, chain.rootGoes);
                 m_moved[chain.root] = 1;
                 m_moved[chain.middle] = 1;
             }

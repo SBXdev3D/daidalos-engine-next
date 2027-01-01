@@ -6,6 +6,7 @@
 
 #include <daidalos/audio/Audio.hpp>
 #include <daidalos/core/Result.hpp>
+#include <daidalos/ecs/Transform.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/navigation/NavMesh.hpp>
 #include <daidalos/physics/PhysicsWorld.hpp>
@@ -49,6 +50,9 @@ struct Pickup {
     PickupKind kind = PickupKind::Item;
     /// Meters above its origin where the flashlight's glint shows: the level's "glint" tag.
     float glint = 0.1f;
+    /// Where a flashlight's light leaves it, shining along its +Z (ADR-0189): the level's "lens_up" and "lens_out"
+    /// tags.
+    glm::vec3 lens{0.0f, 0.106f, 0.165f};
     /// A key's name, which the doors it opens name too (ADR-0141): the level's "key" tag.
     std::string key;
     /// An item's id, for an "item" (ADR-0150): the level's "item" tag.
@@ -74,6 +78,16 @@ struct ItemBox {};
 /// Where the typewriters are (ADR-0152): an entity tagged "typewriter", which saves on the action button.
 struct Typewriter {};
 
+/// What opens of it (ADR-0239): each clip of its model named "open_<n>", the node "handle_<n>" where a hand takes it,
+/// and the node "inside_<n>" where the hand then goes.
+struct Opening {
+    std::string clip;
+    daidalos::ecs::Entity handle;
+    /// Where the handle is while it is shut.
+    glm::vec3 place{0.0f};
+    glm::vec3 inside{0.0f};
+};
+
 /// A piece of furniture that is searched with the action button (ADR-0182): an entity tagged "search". The things
 /// that lie inside its box when the level is built are in it: not seen and not taken until it is searched.
 struct Searchable {
@@ -82,6 +96,9 @@ struct Searchable {
     float radius = 0.4f;
     std::vector<daidalos::ecs::Entity> holds;
     bool searched = false;
+    std::vector<Opening> openings;
+    /// Which of them is open.
+    std::optional<std::size_t> open;
 };
 /// A thing in a piece of furniture (ADR-0182): it is not drawn, not laid and does not glint, and is taken by
 /// searching the furniture.
@@ -175,7 +192,37 @@ struct Door {
     int holds = kDoorHolds;
     float shakes = 0.0f;
     bool burst = false;
+    /// It was opened once, and does not latch when it is pulled shut: a body pushes it open (ADR-0239). And one does
+    /// now, at a walk: it goes slowly.
+    bool unlatched = false;
+    bool pushed = false;
+    /// How far along the leaf from its hinge the palm that pushes it is.
+    float palm = 0.0f;
+    /// Its knob on the side of its own +Z, in the space of its leaf; it has the same on the other. And the seconds a
+    /// hand stays on it once it has moved it.
+    std::optional<glm::vec3> knob;
+    float led = 0.0f;
+    /// It was left there, neither shut nor open: how far it had risen (ADR-0239).
+    std::optional<float> ajar;
+    /// A hand holds it by the knob: since when, how far it was turned then, and where the knob was, and from who holds
+    /// it in the space of the way they face. And whether it was shut, or ajar, before.
+    bool held = false;
+    float heldFor = 0.0f;
+    float heldTurned = 0.0f;
+    glm::vec3 heldFrom{0.0f};
+    glm::vec3 heldAt{0.0f};
+    bool heldOpen = false;
 };
+
+/// Where a door's knob is now, on the side of a place, or nothing for one without.
+[[nodiscard]] std::optional<glm::vec3> KnobOf(const Door& door, const daidalos::ecs::LocalTransform& hung,
+                                              const glm::vec3& from);
+/// The knob of a leaf from its corners: what stands out most by its free edge, at a hand's height.
+[[nodiscard]] std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners);
+
+/// Whether who stands there and goes that way, in meters a second, has a shut leaf on hinges before them: near
+/// enough for a hand at a walk, against them at a run.
+[[nodiscard]] bool LeansOn(const Door& door, const glm::vec3& feet, const glm::vec3& goes, bool runs = false);
 
 /// The door on hinges that stands shut between two places, seen from above, within reach meters of the first and on
 /// its floor: what is banged on there (ADR-0222). Null without one.
@@ -236,6 +283,9 @@ struct InteractionSounds {
     daidalos::audio::ClipHandle slam;
     daidalos::audio::ClipHandle doorStart;
     daidalos::audio::ClipHandle doorStop;
+    /// Something heavy pushed along the floor, and come to its stop (ADR-0239).
+    daidalos::audio::ClipHandle scrape;
+    daidalos::audio::ClipHandle thud;
     /// A switch on a wall.
     daidalos::audio::ClipHandle click;
     std::array<daidalos::audio::ClipHandle, kPickupKinds> pickups;
@@ -268,8 +318,10 @@ inline constexpr float kMostLifted = 40.0f;
 
 /// The action button (ADR-0180): finds what it would be used on, for the prompt, and on a press does it. entity is
 /// the player's, whose place is their eyes'.
+///
+/// With hands that are seen (Carrier::handReaches), it is done as the hand touches it.
 void UpdateUse(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, Carrier& carrier,
-               const InteractionRules& rules);
+               const InteractionRules& rules, float step);
 
 /// The light whose beam makes things glint: the flashlight's entity, how far from its axis it reaches, in radians, and
 /// the spark it draws.
@@ -360,6 +412,15 @@ public:
 
 private:
     [[nodiscard]] daidalos::core::Result<void> AddDoor(daidalos::ecs::Entity entity, const daidalos::scene::Tags& tags);
+    [[nodiscard]] daidalos::core::Result<void> AddHeavyThing(daidalos::ecs::Entity entity,
+                                                             const daidalos::scene::Tags& tags);
+    /// The box of what a model's node makes a door or a heavy thing look like, in its own space, and a body and a shape
+    /// for sound that move with it. None for one without geometry.
+    struct Box {
+        glm::vec3 low{0.0f};
+        glm::vec3 high{0.0f};
+    };
+    [[nodiscard]] daidalos::core::Result<std::optional<Box>> AddMovingSolid(daidalos::ecs::Entity entity);
     void AddPickup(daidalos::ecs::Entity entity, const daidalos::scene::Tags& tags, PickupKind kind);
 
     struct DoorShape {

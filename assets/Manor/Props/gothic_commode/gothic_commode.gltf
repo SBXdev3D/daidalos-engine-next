@@ -12,7 +12,10 @@
     0,
     1,
     2,
-    3
+    3,
+    5,
+    7,
+    9
    ]
   }
  ],
@@ -28,6 +31,9 @@
     -0.0014149999478831887,
     0.35649898648262024,
     0.2807460129261017
+   ],
+   "children": [
+    4
    ]
   },
   {
@@ -37,6 +43,9 @@
     -0.001487000030465424,
     0.6670479774475098,
     0.261231005191803
+   ],
+   "children": [
+    6
    ]
   },
   {
@@ -46,6 +55,57 @@
     -0.0009110000100918114,
     0.9869080185890198,
     0.27112799882888794
+   ],
+   "children": [
+    8
+   ]
+  },
+  {
+   "name": "handle_1",
+   "translation": [
+    -0.2567,
+    -0.0,
+    -0.011
+   ]
+  },
+  {
+   "name": "inside_1",
+   "translation": [
+    -0.0014,
+    0.4445,
+    0.4307
+   ]
+  },
+  {
+   "name": "handle_2",
+   "translation": [
+    -0.2566,
+    -0.0,
+    -0.011
+   ]
+  },
+  {
+   "name": "inside_2",
+   "translation": [
+    -0.0015,
+    0.755,
+    0.4112
+   ]
+  },
+  {
+   "name": "handle_3",
+   "translation": [
+    -0.3147,
+    0.0,
+    -0.011
+   ]
+  },
+  {
+   "name": "inside_3",
+   "translation": [
+    -0.0009,
+    1.0744,
+    0.4211
    ]
   }
  ],
@@ -303,6 +363,60 @@
    "componentType": 5123,
    "count": 3369,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.44999998807907104
+   ]
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.44999998807907104
+   ]
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 20,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.44999998807907104
+   ]
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC3"
   }
  ],
  "bufferViews": [
@@ -385,6 +499,36 @@
    "buffer": 0,
    "byteLength": 6738,
    "byteOffset": 128484
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 135224,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 135264,
+   "byteLength": 120
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 135384,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 135424,
+   "byteLength": 120
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 135544,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 135584,
+   "byteLength": 120
   }
  ],
  "samplers": [
@@ -395,7 +539,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 135224,
+   "byteLength": 135704,
    "uri": "GothicCommode_01.bin"
   }
  ],
@@ -404,5 +548,64 @@
  ],
  "extensionsRequired": [
   "KHR_texture_basisu"
+ ],
+ "animations": [
+  {
+   "name": "open_1",
+   "samplers": [
+    {
+     "input": 16,
+     "output": 17,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 1,
+      "path": "translation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_2",
+   "samplers": [
+    {
+     "input": 18,
+     "output": 19,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 2,
+      "path": "translation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_3",
+   "samplers": [
+    {
+     "input": 20,
+     "output": 21,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 3,
+      "path": "translation"
+     }
+    }
+   ]
+  }
  ]
 }

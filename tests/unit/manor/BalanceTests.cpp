@@ -31,7 +31,7 @@ namespace {
 
 // Every room, in an order the keys allow (ADR-0208): the west wing, the upper floor, the east wing and the garden, the
 // cellars, the chapel and the way out.
-constexpr std::array<std::string_view, 30> kThorough{"Front court",
+constexpr std::array<std::string_view, 31> kThorough{"Front court",
                                                      "Entrance hall",
                                                      "Dining room",
                                                      "Servants' corridor",
@@ -48,6 +48,7 @@ constexpr std::array<std::string_view, 30> kThorough{"Front court",
                                                      "Drawing room",
                                                      "East corridor",
                                                      "Library",
+                                                     "Hidden room",
                                                      "Study",
                                                      "Conservatory",
                                                      "Garden",
@@ -201,15 +202,16 @@ TEST(ManorBalanceTest, EachDifficultyHasItsNameAndItsLineInEveryLanguage) {
 
 TEST(ManorBalanceTest, TheHouseHoldsLessOnHardAndNothingMore) {
     // ADR-0167's table: 17 boxes of handgun rounds, 4 of rifle rounds and 7 first aid on normal; 12, 4 and 5 on
-    // hard. The creatures are the same: 23 of the dead, 6 hounds and the master.
+    // hard. The creatures are the same: 23 of the dead, 6 hounds and the master. And in the hidden room (ADR-0239) a
+    // box of rifle rounds, and first aid on normal.
     const House house = house::Load();
     const Totals normal = TotalsOf(house, false);
     const Totals hard = TotalsOf(house, true);
     EXPECT_EQ(normal.handgunBoxes, 17);
-    EXPECT_EQ(normal.rifleBoxes, 4);
-    EXPECT_EQ(normal.firstAid, 7);
+    EXPECT_EQ(normal.rifleBoxes, 5);
+    EXPECT_EQ(normal.firstAid, 8);
     EXPECT_EQ(hard.handgunBoxes, 12);
-    EXPECT_EQ(hard.rifleBoxes, 4);
+    EXPECT_EQ(hard.rifleBoxes, 5);
     EXPECT_EQ(hard.firstAid, 5);
     EXPECT_EQ(normal.creatures, 30);
     EXPECT_EQ(hard.creatures, 30);

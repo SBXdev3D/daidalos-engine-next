@@ -2289,18 +2289,24 @@ bool BangsOnDoor(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, 
     const bool after = hunter.memory > 0.0f &&
                        (hunter.state == scene::HunterState::Chasing || hunter.state == scene::HunterState::Searching);
     const glm::vec3 goal = noise ? *hunter.heard : hunter.lastSeen;
-    if (!zombie.breed->bangs || hunter.sees || (!after && !noise) || refuge(goal + (math::kUp * 0.5f))) {
+    if (!zombie.breed->bangs || (!after && !noise) || refuge(goal + (math::kUp * 0.5f))) {
         zombie.door = {};
         return false;
     }
     const game::Door* at = world.IsAlive(zombie.door) ? world.TryGet<game::Door>(zombie.door) : nullptr;
-    if (at == nullptr || at->open) {
+    if (at == nullptr || (at->open && !at->ajar.has_value())) {
         zombie.door = game::ShutDoorBetween(world, zombie.feet, goal, kBangReach);
         if (zombie.door.IsNull()) {
             return false;
         }
+        at = &world.Get<game::Door>(zombie.door);
         zombie.bang = -0.3f;
         zombie.blows = 0;
+    }
+    // It sees her, so no door is shut between them; but one may stand ajar, by less than it needs (ADR-0239).
+    if (hunter.sees && !at->ajar.has_value()) {
+        zombie.door = {};
+        return false;
     }
     if (zombie.flinch > 0.0f) {
         return true;
@@ -2783,6 +2789,30 @@ ecs::Entity HeldModel(scene::Scene& scene, ecs::Entity playerEntity, const std::
 }
 
 } // namespace
+
+ecs::Entity AddBareArms(scene::Scene& scene, ecs::Entity playerEntity, WeaponKind weapon, const std::string& path) {
+    ecs::World& world = scene.World();
+    const ecs::Entity model = HeldModel(scene, playerEntity, path);
+    if (model.IsNull()) {
+        return {};
+    }
+    // The weapon's parts are rigid, the arms skinned.
+    std::vector<ecs::Entity> parts;
+    world.Each<scene::MeshRenderer>([&](ecs::Entity entity, const scene::MeshRenderer& /*renderer*/) {
+        if (world.IsDescendantOf(entity, model)) {
+            parts.push_back(entity);
+        }
+    });
+    for (const ecs::Entity part : parts) {
+        world.Remove<scene::MeshRenderer>(part);
+    }
+    const WeaponSpec& spec = kWeapons[static_cast<std::size_t>(weapon)];
+    auto& transform = world.Get<ecs::LocalTransform>(model);
+    transform.translation = spec.offset;
+    transform.rotation = HeldRotation(spec);
+    transform.scale = glm::vec3(0.0f);
+    return model;
+}
 
 ecs::Entity HoldWeaponAs(scene::Scene& scene, ecs::Entity playerEntity, WeaponKind weapon, const std::string& path) {
     ecs::World& world = scene.World();

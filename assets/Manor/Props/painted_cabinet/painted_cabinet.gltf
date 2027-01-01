@@ -13,7 +13,11 @@
     1,
     2,
     3,
-    4
+    4,
+    6,
+    8,
+    10,
+    12
    ]
   }
  ],
@@ -35,6 +39,9 @@
     0.5677881240844727,
     0.5334159731864929,
     0.21147114038467407
+   ],
+   "children": [
+    5
    ]
   },
   {
@@ -50,6 +57,9 @@
     -0.5682284235954285,
     0.5324437022209167,
     0.21147114038467407
+   ],
+   "children": [
+    7
    ]
   },
   {
@@ -59,6 +69,9 @@
     0.27456679940223694,
     1.0465043783187866,
     0.235148087143898
+   ],
+   "children": [
+    9
    ]
   },
   {
@@ -68,6 +81,73 @@
     -0.2802986204624176,
     1.0465043783187866,
     0.29159361124038696
+   ],
+   "children": [
+    11
+   ]
+  },
+  {
+   "name": "handle_1",
+   "translation": [
+    -0.5311,
+    -0.02,
+    0.0387
+   ]
+  },
+  {
+   "name": "inside_1",
+   "translation": [
+    0.2843,
+    0.5168,
+    0.1115
+   ]
+  },
+  {
+   "name": "handle_2",
+   "translation": [
+    0.5207,
+    -0.0156,
+    0.0215
+   ]
+  },
+  {
+   "name": "inside_2",
+   "translation": [
+    -0.2804,
+    0.5168,
+    0.1115
+   ]
+  },
+  {
+   "name": "handle_3",
+   "translation": [
+    0.0028,
+    0.0161,
+    0.0316
+   ]
+  },
+  {
+   "name": "inside_3",
+   "translation": [
+    0.2746,
+    1.0918,
+    0.3351
+   ]
+  },
+  {
+   "name": "handle_4",
+   "translation": [
+    0.0007,
+    0.0161,
+    0.0316
+   ]
+  },
+  {
+   "name": "inside_4",
+   "translation": [
+    -0.2803,
+    1.0918,
+    0.3916
    ]
   }
  ],
@@ -373,6 +453,78 @@
    "componentType": 5123,
    "count": 975,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 20,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.550000011920929
+   ]
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 22,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.550000011920929
+   ]
+  },
+  {
+   "bufferView": 23,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 24,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.44999998807907104
+   ]
+  },
+  {
+   "bufferView": 25,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 26,
+   "componentType": 5126,
+   "count": 10,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    0.44999998807907104
+   ]
+  },
+  {
+   "bufferView": 27,
+   "componentType": 5126,
+   "count": 10,
+   "type": "VEC3"
   }
  ],
  "bufferViews": [
@@ -495,6 +647,46 @@
    "byteLength": 1950,
    "byteOffset": 76120,
    "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78072,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78112,
+   "byteLength": 160
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78272,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78312,
+   "byteLength": 160
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78472,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78512,
+   "byteLength": 120
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78632,
+   "byteLength": 40
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78672,
+   "byteLength": 120
   }
  ],
  "samplers": [
@@ -505,7 +697,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 78072,
+   "byteLength": 78792,
    "uri": "painted_wooden_cabinet.bin"
   }
  ],
@@ -514,5 +706,83 @@
  ],
  "extensionsRequired": [
   "KHR_texture_basisu"
+ ],
+ "animations": [
+  {
+   "name": "open_1",
+   "samplers": [
+    {
+     "input": 20,
+     "output": 21,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 1,
+      "path": "rotation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_2",
+   "samplers": [
+    {
+     "input": 22,
+     "output": 23,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 2,
+      "path": "rotation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_3",
+   "samplers": [
+    {
+     "input": 24,
+     "output": 25,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 3,
+      "path": "translation"
+     }
+    }
+   ]
+  },
+  {
+   "name": "open_4",
+   "samplers": [
+    {
+     "input": 26,
+     "output": 27,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 4,
+      "path": "translation"
+     }
+    }
+   ]
+  }
  ]
 }

@@ -107,6 +107,8 @@ std::string_view PromptOf(UseKind kind) {
         return "prompt.lift";
     case UseKind::Drop:
         return "prompt.drop";
+    case UseKind::Push:
+        return "prompt.push";
     case UseKind::None:
         break;
     }
