@@ -72,6 +72,11 @@ void AddOnto(std::span<math::Transform> a, std::span<const math::Transform> b,
 [[nodiscard]] std::vector<float> MaskFrom(std::span<const std::int32_t> parents, std::span<const std::string> names,
                                           std::span<const std::string> roots);
 
+/// Moves a node, and all that hangs from it, to a place in model space, as far as the weight says: a shoulder, to where
+/// an arm that is to bend needs it.
+void MoveNode(std::span<math::Transform> local, std::span<const std::int32_t> parents, std::uint32_t node,
+              const glm::vec3& to, float weight);
+
 /// Bends a chain of three nodes (a shoulder, an elbow, a hand; a hip, a knee, a foot) so that the last one reaches
 /// a target in model space, the middle one bending towards a pole, by changing the first two's local rotations.
 /// weight 0 changes nothing. A target out of reach stretches the chain straight towards it, and has the first node go

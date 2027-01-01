@@ -24,8 +24,9 @@ inline constexpr float kHandStays = 0.14f;
 inline constexpr float kHandReturns = 0.38f;
 
 /// What the fingers do on a thing: they pinch a knob, close on what is taken, or one of them presses; and in a drawer
-/// or a cupboard, they let the knob go, spread, and close. On a door that her body opens, the palm lies flat.
-enum class Touch : std::uint8_t { Pinch, Take, Press, Rummage, Push };
+/// or a cupboard, they let the knob go, spread, and close. On a door that her body opens, the palm lies flat; and on a
+/// door's round knob, the whole hand closes (ADR-0241).
+enum class Touch : std::uint8_t { Pinch, Take, Press, Rummage, Push, Knob };
 [[nodiscard]] Touch TouchOf(const game::Use& use);
 
 /// How far her shoulder goes along with an arm that reaches far.
@@ -43,6 +44,12 @@ struct HandReach {
     bool door = false;
     /// Out of what a palm pushes, towards her.
     glm::vec3 flat{0.0f, 0.0f, 1.0f};
+    /// How the knob it is on lies, how far it has turned it, from 0 to 1, and for how long it has gone with the door.
+    game::KnobLies knob;
+    float turned = 0.0f;
+    float swings = 0.0f;
+    /// How far the hand has let the knob go and left it, from 0 to 1.
+    float leaves = 0.0f;
     /// Seconds since it left, or below 0 while it does nothing.
     float time = -1.0f;
 
@@ -52,7 +59,7 @@ struct HandReach {
 /// The clip that has the fingers do what they do now (make_reach_clips.py).
 [[nodiscard]] std::string_view FingersOf(const HandReach& reach);
 /// Where in the space of the hand's bone a thing is held by them.
-[[nodiscard]] glm::vec3 HeldAt(Touch touch);
+[[nodiscard]] glm::vec3 HeldAt(Touch touch, const game::KnobLies& knob = {});
 
 /// How much the hand turns its thumb's side to her eyes, from 0 to 1: she sees what she pinches, and one that goes
 /// into a drawer or presses points ahead.
@@ -77,14 +84,32 @@ struct ArmReach {
     /// The way from the wrist to what is held, and the way across the palm to the first of them.
     glm::vec3 fingers{0.0f, 0.0f, -1.0f};
     glm::vec3 across{1.0f, 0.0f, 0.0f};
+    /// Where the shoulder is for the arm to bend so, if it is not where the clip has it.
+    std::optional<glm::vec3> shoulder;
 };
 [[nodiscard]] ArmReach ReachFor(const glm::vec3& place, const glm::vec3& eyes, const glm::quat& look,
                                 const glm::vec3& shoulder, float hand, float shown,
                                 const glm::vec3& flat = glm::vec3(0.0f), bool right = false);
 
+/// Seconds it takes to close on a shut door's knob once there, to turn it, and to let it come back.
+inline constexpr float kKnobCloses = 0.24f;
+inline constexpr float kKnobTurns = 0.24f;
+inline constexpr float kKnobReturns = 0.45f;
+/// And to let it go: the fingers open, and then the hand leaves.
+inline constexpr float kKnobLeaves = 0.28f;
+/// Turns the knob on, or lets it come back.
+void TurnKnob(HandReach& reach, float seconds, bool on);
+/// Opens the fingers off a knob and takes the hand from it.
+void LeaveKnob(HandReach& reach, float seconds);
+/// The same for her left hand on a door's round knob: how it lies follows the door, not her look, and a little her own
+/// place once the door has gone round. Her hand comes from the knob's left; where the door's frame is there, from the
+/// front.
+[[nodiscard]] ArmReach ReachKnob(const HandReach& reach, const glm::vec3& eyes, const glm::quat& look);
+
 /// From the eyes to the left shoulder, in the space of the look.
 inline constexpr glm::vec3 kShoulder{-0.17f, -0.23f, -0.02f};
-/// Meters the body leans towards a thing this far from the eyes.
-[[nodiscard]] float LeanFor(float distance, bool door = false);
+/// Meters the body leans towards a thing this far from the eyes: less for a door, and nearer again for its round knob,
+/// so that her arm is not stretched out to it.
+[[nodiscard]] float LeanFor(float distance, bool door = false, bool knob = false);
 
 } // namespace manor

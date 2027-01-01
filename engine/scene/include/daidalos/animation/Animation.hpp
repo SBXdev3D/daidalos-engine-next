@@ -146,9 +146,9 @@ public:
     /// A chain that two-bone IK bends, by its nodes' names: its index, or nothing for an unknown node.
     std::optional<std::size_t> AddTwoBoneIk(std::string_view root, std::string_view middle, std::string_view end);
     /// Where a chain's end reaches for, and the side its middle bends to, in the world; weight 0 leaves it be.
-    /// Its root goes along to a target too far, by rootGoes at most.
+    /// Its root goes along to a target too far, by rootGoes at most; or it is put at a place of its own, rootAt.
     void SetIkTarget(std::size_t chain, const glm::vec3& target, const glm::vec3& pole, float weight,
-                     float rootGoes = 0.0f);
+                     float rootGoes = 0.0f, const std::optional<glm::vec3>& rootAt = std::nullopt);
     /// The chain a look-at turns, from the spine to the head, with each joint's share, and the head's forward in its
     /// own space. False for an unknown node.
     bool SetLookChain(std::span<const std::pair<std::string, float>> joints, const glm::vec3& forward, float maxAngle);
@@ -176,6 +176,8 @@ public:
     /// Where a climb has the body, in the world, over whatever its layers play: as much as its weight, 0 for none.
     void SetClimb(const ClimbPose& climb) { m_climb = climb; }
     [[nodiscard]] bool Climbs() const { return m_climber.has_value() && m_climb.weight > 0.0f; }
+    /// Whether an arm of it goes to a place in the world (SetIkTarget).
+    [[nodiscard]] bool Reaches() const;
     /// Tells the feet, and what weighs, where the model is as it is about to be posed. Before Advance.
     void Follow(const glm::mat4& modelToWorld, float delta);
 
@@ -252,6 +254,7 @@ private:
         glm::vec3 pole{0.0f};
         float weight = 0.0f;
         float rootGoes = 0.0f;
+        std::optional<glm::vec3> rootAt;
     };
 
     bool Start(Layer& layer, Track next, float fade, bool restart);

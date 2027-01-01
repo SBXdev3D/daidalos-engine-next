@@ -93,6 +93,8 @@ struct Carrier {
     /// Seconds a hand takes to what the action button is used on (ADR-0239), 0 for a game that shows none: it is done
     /// when the hand is there. What it reaches for now, and the seconds until it touches it.
     float handReaches = 0.0f;
+    /// And seconds it takes to turn a shut door's knob, once it has closed on it (ADR-0241).
+    float knobTurns = 0.0f;
     std::optional<Use> reaching;
     float touchesIn = 0.0f;
     /// A drawer or a door of a piece of furniture on its way open: the hand is on its handle, here, and so many seconds
@@ -108,8 +110,15 @@ struct Carrier {
     bool runs = false;
     float leans = 0.0f;
     std::optional<glm::vec3> handAlong;
-    /// Out of the leaf a palm pushes, towards who pushes it; zero for fingers on a knob.
+    /// Out of the leaf a palm pushes, towards who pushes it; zero for fingers on a knob. And how that knob lies, when a
+    /// whole hand goes round it.
     glm::vec3 palmOff{0.0f};
+    std::optional<KnobLies> knobAlong;
+    /// Both a step before: a door is drawn between its steps, and so is the hand on it.
+    std::optional<glm::vec3> handAlongBefore;
+    std::optional<KnobLies> knobAlongBefore;
+    /// Seconds until a hand that goes with a door lets its knob go, or 0 while it holds on.
+    float knobLetsGoIn = 0.0f;
     bool struckDoor = false;
     /// The action button is down: a door whose knob the hand has got to is held, and goes with them, until it is up or
     /// their hand is wanted elsewhere (ADR-0239). And whether they hold one now.

@@ -749,7 +749,10 @@ TEST(HandReachTest, BothWeaponsHandsHaveTheFingersClips) {
         const auto data = daidalos::resources::LoadModelFile(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared" /
                                                              std::string(file));
         ASSERT_TRUE(data.has_value()) << file;
-        for (const char* const clip : {"reach_out", "reach_pinch", "reach_let_go", "reach_take", "reach_point"}) {
+        for (const char* const clip :
+             {"reach_out", "reach_pinch", "reach_let_go", "reach_take", "reach_point", "reach_under", "reach_knob",
+              "reach_ease", "reach_led", "reach_off", "reach_under_over", "reach_knob_over", "reach_ease_over",
+              "reach_led_over", "reach_off_over", "reach_palm", "reach_rest"}) {
             const auto found = std::ranges::find_if(data->animations, [clip](const auto& a) { return a.name == clip; });
             ASSERT_NE(found, data->animations.end()) << file << " " << clip;
             EXPECT_EQ(found->channels.size(), 15U) << file << " " << clip;
@@ -781,6 +784,84 @@ TEST(HandReachTest, EveryDoorOfTheHouseHasAKnobForHerHand) {
     EXPECT_GE(leaves, 12);
 }
 
+TEST(HandReachTest, AWholeHandTurnsADoorsKnobAndLoosensAsItSwings) {
+    EXPECT_EQ(manor::TouchOf({.kind = game::UseKind::Open, .knob = game::KnobLies{}}), manor::Touch::Knob);
+    EXPECT_EQ(manor::TouchOf({.kind = game::UseKind::Open}), manor::Touch::Pinch) << "a ring is pinched";
+    const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 knob(0.05f, -0.45f, -0.45f);
+    manor::HandReach reach;
+    manor::ReachOn(reach, knob, manor::Touch::Knob);
+    EXPECT_EQ(manor::FingersOf(reach), "reach_under") << "open, until it is there";
+    const manor::ArmReach far = manor::ReachKnob(reach, {}, look);
+    EXPECT_GT(glm::distance(far.wrist, knob), 0.15f) << "it comes along the way that is clear of the knob";
+    for (float time = 0.0f; time < manor::kHandReaches; time += kFrame) {
+        manor::StepReach(reach, kFrame, true);
+    }
+    EXPECT_EQ(manor::FingersOf(reach), "reach_knob");
+    const float hand = glm::length(manor::HeldAt(manor::Touch::Knob));
+    const auto holds = [&](const manor::ArmReach& arm) {
+        EXPECT_NEAR(glm::distance(arm.wrist + (arm.fingers * hand), knob), 0.0f, 1e-3f);
+        EXPECT_NEAR(glm::length(arm.fingers), 1.0f, 1e-2f);
+        // Her arm bends at the elbow, and the forearm comes from her side, from below.
+        ASSERT_TRUE(arm.shoulder.has_value());
+        EXPECT_LT(glm::distance(*arm.shoulder, arm.wrist), 0.465f);
+        EXPECT_GT(glm::distance(*arm.shoulder, arm.wrist), 0.15f);
+        EXPECT_GT(glm::normalize(arm.wrist - arm.elbow).y, 0.2f);
+        EXPECT_NEAR(glm::distance(arm.wrist, arm.elbow), 0.228f, 1e-3f);
+    };
+    const manor::ArmReach before = manor::ReachKnob(reach, {}, look);
+    holds(before);
+    EXPECT_LT(before.wrist.x, knob.x) << "it comes from the knob's left";
+    EXPECT_GT(before.across.y, 0.5f) << "its thumb is above";
+    // Turned, the thumb goes over to the right, without a jump.
+    manor::ArmReach last = before;
+    for (float time = 0.0f; time < manor::kKnobTurns + kFrame; time += kFrame) {
+        manor::TurnKnob(reach, kFrame, true);
+        const manor::ArmReach arm = manor::ReachKnob(reach, {}, look);
+        holds(arm);
+        EXPECT_LT(glm::distance(arm.wrist, last.wrist), 0.02f);
+        last = arm;
+    }
+    EXPECT_FLOAT_EQ(reach.turned, 1.0f);
+    EXPECT_GT(last.across.x, before.across.x + 0.3f);
+    reach.swings = 0.3f;
+    EXPECT_EQ(manor::FingersOf(reach), "reach_ease");
+    reach.swings = 1.0f;
+    EXPECT_EQ(manor::FingersOf(reach), "reach_led") << "no finger is still while it leads the door";
+    const glm::vec3 one = manor::ReachKnob(reach, {}, look).wrist;
+    manor::StepReach(reach, 0.5f, true);
+    EXPECT_GT(glm::distance(one, manor::ReachKnob(reach, {}, look).wrist), 5e-4f) << "nor the hand";
+    // It opens before it goes.
+    manor::LeaveKnob(reach, 0.3f * manor::kKnobLeaves);
+    EXPECT_EQ(manor::FingersOf(reach), "reach_off");
+    holds(manor::ReachKnob(reach, {}, look));
+    manor::LeaveKnob(reach, manor::kKnobLeaves);
+    EXPECT_GT(glm::distance(manor::ReachKnob(reach, {}, look).wrist, one), 0.1f);
+    // With the frame on the knob's left, her palm is over it: her arm comes from before it, not through the frame.
+    reach.knob.edgeLeft = true;
+    reach.turned = 0.0f;
+    reach.swings = 0.0f;
+    reach.leaves = 0.0f;
+    EXPECT_EQ(manor::FingersOf(reach), "reach_knob_over");
+    const float over = glm::length(manor::HeldAt(manor::Touch::Knob, reach.knob));
+    const manor::ArmReach onIt = manor::ReachKnob(reach, {}, look);
+    EXPECT_NEAR(glm::distance(onIt.wrist + (onIt.fingers * over), knob), 0.0f, 1e-3f);
+    EXPECT_LT(onIt.fingers.z, -0.8f) << "it goes on into the door";
+    EXPECT_GT(onIt.across.x, 0.7f) << "its thumb is on the right, its back to her";
+    // And turns the other way, palm up.
+    reach.turned = 1.0f;
+    EXPECT_GT(manor::ReachKnob(reach, {}, look).across.y, onIt.across.y + 0.3f);
+}
+
+TEST(HandReachTest, APalmRestsAgainOnItsWayHome) {
+    manor::HandReach reach;
+    manor::ReachOn(reach, glm::vec3(0.0f, -0.2f, -0.4f), manor::Touch::Push);
+    reach.time = manor::kHandReaches;
+    EXPECT_EQ(manor::FingersOf(reach), "reach_palm");
+    reach.time = manor::kHandReaches + manor::kHandStays + 0.01f;
+    EXPECT_EQ(manor::FingersOf(reach), "reach_rest");
+}
+
 TEST(HandReachTest, APalmLiesAlongTheDoorItPushes) {
     const glm::quat look(1.0f, 0.0f, 0.0f, 0.0f);
     const glm::vec3 shoulder(-0.2f, -0.25f, 0.05f);
@@ -790,7 +871,7 @@ TEST(HandReachTest, APalmLiesAlongTheDoorItPushes) {
         const manor::ArmReach arm = manor::ReachFor(place, {}, look, shoulder, 0.06f, 0.0f, out);
         EXPECT_NEAR(glm::dot(arm.fingers, out), 0.0f, 1e-4f) << "no finger goes into the wood";
         EXPECT_NEAR(glm::dot(arm.across, out), 0.0f, 1e-4f);
-        EXPECT_GT(arm.fingers.y, 0.95f) << "they point up";
+        EXPECT_GT(arm.fingers.y, 0.85f) << "they point up, and go on from her forearm";
         EXPECT_GT(arm.across.x, 0.5f) << "a left hand's thumb is on its right";
     }
 }

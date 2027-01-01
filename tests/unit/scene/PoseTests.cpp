@@ -173,6 +173,18 @@ TEST(TwoBoneIkTest, AFarTargetStretchesTheArmTowardsItAndWeightZeroChangesNothin
     EXPECT_GT(hand.y, 1.99f);
 }
 
+TEST(TwoBoneIkTest, AShoulderPutAtAPlaceTakesItsArmAlong) {
+    Arm arm;
+    const glm::vec3 shoulder = PositionOf(arm.Model()[0]);
+    const glm::vec3 hand = PositionOf(arm.Model()[2]);
+    const glm::vec3 goes(0.3f, -0.2f, 0.1f);
+    animation::MoveNode(arm.pose, arm.parents, 0, shoulder + goes, 0.0f);
+    EXPECT_NEAR(glm::distance(PositionOf(arm.Model()[0]), shoulder), 0.0f, kTolerance);
+    animation::MoveNode(arm.pose, arm.parents, 0, shoulder + goes, 0.5f);
+    EXPECT_NEAR(glm::distance(PositionOf(arm.Model()[0]), shoulder + (goes * 0.5f)), 0.0f, kTolerance);
+    EXPECT_NEAR(glm::distance(PositionOf(arm.Model()[2]), hand + (goes * 0.5f)), 0.0f, kTolerance);
+}
+
 TEST(TwoBoneIkTest, AShoulderGoesAlongWithAnArmThatReachesFar) {
     Arm arm;
     const glm::vec3 shoulder = PositionOf(arm.Model()[0]);
