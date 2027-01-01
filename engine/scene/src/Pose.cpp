@@ -239,6 +239,16 @@ std::vector<float> MaskFrom(std::span<const std::int32_t> parents, std::span<con
     return mask;
 }
 
+void MoveNode(std::span<math::Transform> local, std::span<const std::int32_t> parents, std::uint32_t node,
+              const glm::vec3& to, float weight) {
+    std::vector<glm::mat4> model(local.size());
+    ModelSpace(local, parents, model);
+    const std::int32_t parent = parents[node];
+    const glm::mat4 above = parent == kNoParent ? glm::mat4(1.0f) : model[static_cast<std::size_t>(parent)];
+    const glm::vec3 goes = (to - PositionOf(model[node])) * glm::clamp(weight, 0.0f, 1.0f);
+    local[node].translation += glm::vec3(glm::inverse(above) * glm::vec4(goes, 0.0f));
+}
+
 // How much of its length a chain reaches with before its root goes along.
 constexpr float kReachesStraight = 0.97f;
 

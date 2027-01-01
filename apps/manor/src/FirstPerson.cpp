@@ -289,18 +289,25 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
     const auto* placed = world.TryGet<ecs::WorldTransform>(hands.model);
     const std::span<const glm::mat4> pose = animator->ModelPose();
     if (reach.Active() && placed != nullptr && !pose.empty()) {
-        const glm::vec3 held = HeldAt(reach.touch);
+        const glm::vec3 held = HeldAt(reach.touch, reach.knob);
         // Where the clip has it: its own reach moves it.
         const std::span<const glm::mat4> clip = animator->AnimatedModelPose();
         const glm::vec3 shoulder(placed->matrix * (clip.empty() ? pose : clip)[hands.shoulder][3]);
-        const ArmReach arm = ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held), ShownOf(reach),
-                                      reach.touch == Touch::Push ? reach.flat : glm::vec3(0.0f));
-        animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight, kShoulderReaches);
+        const ArmReach arm = reach.touch == Touch::Knob
+                                 ? ReachKnob(reach, eyes, look)
+                                 : ReachFor(PlaceOf(reach), eyes, look, shoulder, glm::length(held), ShownOf(reach),
+                                            reach.touch == Touch::Push ? reach.flat : glm::vec3(0.0f));
+        const bool bends = arm.shoulder.has_value();
+        animator->SetIkTarget(*hands.arm, arm.wrist, arm.elbow, weight, bends ? 0.0f : kShoulderReaches, arm.shoulder);
         const glm::quat above = RotationOf(placed->matrix * pose[hands.arms]);
         turned.push_back({.node = hands.hand,
                           .against = hands.arms,
                           .rotation = glm::inverse(above) * HandTurn(held, arm.fingers, arm.across),
-                          .weight = weight});
+                          .weight = weight,
+                          // The forearm turns along, or the wrist would be wrung.
+                          .shares = bends                        ? 0.6f
+                                    : reach.touch == Touch::Push ? 0.75f
+                                                                 : 0.0f});
         animator->SetTurned(std::move(turned));
     } else {
         animator->SetIkTarget(*hands.arm, {}, {}, 0.0f);
@@ -315,7 +322,13 @@ void PoseReach(ecs::World& world, WeaponHands& hands, const HandReach& reach, co
     }
     if (const std::string_view fingers = FingersOf(reach); fingers != hands.fingersDo) {
         // From the weapon's grip they open as they leave it; then each clip begins about where the last ended.
-        animator->Play(fingers, {.loop = false, .fade = hands.fingersDo.empty() ? 0.0f : 0.06f, .restart = true},
+        const bool loops = fingers.starts_with("reach_led");
+        animator->Play(fingers,
+                       {.loop = loops,
+                        .fade = hands.fingersDo.empty() ? 0.0f
+                                : loops                 ? 0.3f
+                                                        : 0.06f,
+                        .restart = true},
                        hands.fingers);
         animator->SetLayerWeight(hands.fingers, 1.0f, 0.12f);
         hands.fingersDo = fingers;
@@ -461,7 +474,7 @@ void OffLadder(ecs::World& world, Hands& hands) {
 
 /// Starts, moves and shows the hand that goes to what the action button is used on.
 void UpdateReach(ecs::World& world, ecs::Entity playerEntity, sandbox::Player& player, Hands& hands,
-                 const glm::vec3& eyes, const glm::quat& look, float delta) {
+                 const glm::vec3& eyes, const glm::quat& look, float delta, float alpha) {
     const float touchesIn = player.reaching.has_value() ? player.touchesIn : 0.0f;
     if (player.dead || player.grab.has_value()) {
         // Whatever it went for is forgotten.
@@ -472,6 +485,7 @@ void UpdateReach(ecs::World& world, ecs::Entity playerEntity, sandbox::Player& p
         ReachOn(hands.reach, player.reaching->place, TouchOf(*player.reaching));
         hands.reach.door =
             player.reaching->kind == game::UseKind::Open || player.reaching->kind == game::UseKind::Close;
+        hands.reach.knob = player.reaching->knob.value_or(hands.reach.knob);
     } else if (player.palms.has_value() && player.holstered) {
         // Both palms on something heavy; the right one goes with the left (PoseRightArm).
         if (!hands.reach.Active() || hands.reach.touch != Touch::Push) {
@@ -487,9 +501,23 @@ void UpdateReach(ecs::World& world, ecs::Entity playerEntity, sandbox::Player& p
         // On the door she opens, by its knob or with her palm for one that her body opens, her hand goes with it.
         const bool palm = glm::dot(player.palmOff, player.palmOff) > 0.5f;
         if (!hands.reach.Active() || (palm && hands.reach.touch != Touch::Push)) {
-            ReachOn(hands.reach, *player.handAlong, palm ? Touch::Push : Touch::Pinch);
+            ReachOn(hands.reach, *player.handAlong,
+                    palm                           ? Touch::Push
+                    : player.knobAlong.has_value() ? Touch::Knob
+                                                   : Touch::Pinch);
         }
-        hands.reach.place = *player.handAlong;
+        if (player.knobAlong.has_value()) {
+            hands.reach.knob = *player.knobAlong;
+            hands.reach.knob.out = glm::normalize(
+                glm::mix(player.knobAlongBefore.value_or(*player.knobAlong).out, hands.reach.knob.out, alpha));
+        }
+        hands.reach.swings += palm ? 0.0f : delta;
+        if (player.knobLetsGoIn > 0.0f && player.knobLetsGoIn <= kKnobLeaves) {
+            LeaveKnob(hands.reach, delta);
+        } else {
+            hands.reach.leaves = 0.0f;
+        }
+        hands.reach.place = glm::mix(player.handAlongBefore.value_or(*player.handAlong), *player.handAlong, alpha);
         hands.reach.flat = palm ? player.palmOff : hands.reach.flat;
         StepReach(hands.reach, delta, true);
     } else {
@@ -498,7 +526,14 @@ void UpdateReach(ecs::World& world, ecs::Entity playerEntity, sandbox::Player& p
             hands.reach.place = *player.handOn;
         }
         StepReach(hands.reach, delta, player.reaching.has_value());
+        // Not at once: the door it has just opened takes it along on the next step.
+        if (hands.reach.time > kHandReaches + 0.05f) {
+            LeaveKnob(hands.reach, delta);
+        }
     }
+    // A shut door's knob is turned once her hand has closed on it, and comes back as the door goes.
+    TurnKnob(hands.reach, delta,
+             player.reaching.has_value() && player.reaching->turns && player.touchesIn <= kKnobTurns);
     hands.lastTouchesIn = player.reaching.has_value() ? touchesIn : 0.0f;
     // Both hands are busy with a reload: the thing is used, and no hand is seen to.
     const HandReach shown = player.reloading ? HandReach{} : hands.reach;
@@ -722,14 +757,16 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         for (WeaponHands& weapon : hands->weapons) {
             MoveHands(world, player, weapon, told.shot, eyes.output.hold.aim);
         }
-        UpdateReach(world, playerEntity, player, *hands, eye + (facing * hands->leanWay * hands->lean), look, delta);
+        UpdateReach(world, playerEntity, player, *hands, eye + (facing * hands->leanWay * hands->lean), look, delta,
+                    scene.FixedAlpha());
     }
     if (hands != nullptr) {
         // She leans to it, and back.
         const glm::vec3 to = PlaceOf(hands->reach) - eye;
         const bool leans = hands->reach.Active() && hands->reach.time <= kHandReaches + kHandStays;
         const float wanted =
-            leans ? std::min(LeanFor(glm::length(to), hands->reach.door), player.climbing ? kLeansOnLadder : 1.0f)
+            leans ? std::min(LeanFor(glm::length(to), hands->reach.door, hands->reach.touch == Touch::Knob),
+                             player.climbing ? kLeansOnLadder : 1.0f)
                   : 0.0f;
         hands->lean = glm::mix(wanted, hands->lean, std::exp(-kLeanRate * delta));
         if (hands->reach.Active()) {
@@ -1099,6 +1136,7 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
                 hands.bareRight.reset();
             }
             world.Get<sandbox::Player>(playerEntity).handReaches = kHandReaches;
+            world.Get<sandbox::Player>(playerEntity).knobTurns = kKnobCloses + kKnobTurns;
             world.Get<sandbox::Player>(playerEntity).pushesDoors = true;
         }
     }

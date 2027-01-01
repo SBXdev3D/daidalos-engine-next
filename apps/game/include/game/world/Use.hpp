@@ -106,6 +106,14 @@ inline constexpr float kOnTop = 0.03f;
 /// high: inside the box, and not on its top.
 [[nodiscard]] bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& high);
 
+/// How a door's round knob lies to the hand that takes it (ADR-0241).
+struct KnobLies {
+    /// Out of the leaf, towards who takes it, and whether the leaf's free edge, and the frame it shuts in, are on its
+    /// left as they see it.
+    glm::vec3 out{0.0f, 0.0f, 1.0f};
+    bool edgeLeft = false;
+};
+
 /// What the player is about to use (ADR-0180): found on each step, shown as the prompt, and done on the action
 /// button. name is the text key of what it is, for the things that have one: an item's. place is where it is, which
 /// the manor marks on the screen (ADR-0193).
@@ -116,6 +124,9 @@ struct Use {
     glm::vec3 place{0.0f};
     /// Its place is a handle, a knob or an edge that opens it (ADR-0239).
     bool handle = false;
+    /// The door's knob, when a whole hand goes round it, and whether it is turned before the door opens (ADR-0241).
+    std::optional<KnobLies> knob;
+    bool turns = false;
 };
 
 /// Of the places of several handles, the one the eyes look at: the nearest to the middle of the view. Nothing of none.

@@ -102,7 +102,9 @@ constexpr float kNearlyShut = 0.05f;
 constexpr float kNearlyOpen = 0.92f;
 constexpr float kHeldLevel = 0.45f;
 // How long a hand stays on the knob of a door it has moved.
-constexpr float kHandLeads = 0.35f;
+constexpr float kHandLeads = 0.45f;
+// And after a held one is let go, while the fingers open.
+constexpr float kHandLeaves = 0.28f;
 // Where a leaf's knob is looked for: from its free edge, over the floor, how far out of it of the most that is, and how
 // big one is at most.
 constexpr float kKnobFromEdge = 0.2f;
@@ -110,6 +112,8 @@ constexpr float kKnobLow = 0.9f;
 constexpr float kKnobHigh = 1.05f;
 constexpr float kKnobOut = 0.6f;
 constexpr float kKnobSize = 0.15f;
+// A knob whose middle is this far from the middle of its leaf has room for fingers behind it.
+constexpr float kKnobWraps = 0.06f;
 constexpr float kFirstBang = 0.7f;
 constexpr float kLastBang = 1.8f;
 // How far to the side of a doorway's middle a way may cross it, more than its half width, and how far under or over.
@@ -964,10 +968,13 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
                                              world.Get<ecs::LocalTransform>(entity).translation)) {
                     use.place = *knob;
                     use.handle = true;
+                    use.knob = KnobLiesOf(*door, world.Get<ecs::LocalTransform>(use.entity),
+                                          world.Get<ecs::LocalTransform>(entity).translation);
+                    use.turns = use.knob.has_value() && !door->open && door->rise <= 0.0f;
                 }
             }
+            carrier.touchesIn = carrier.handReaches + (use.turns ? carrier.knobTurns : 0.0f);
             carrier.reaching = std::move(use);
-            carrier.touchesIn = carrier.handReaches;
             return;
         }
     }
@@ -1144,6 +1151,15 @@ std::optional<glm::vec3> KnobOf(const Door& door, const ecs::LocalTransform& hun
         knob.z = -knob.z;
     }
     return hung.translation + (hung.rotation * (knob * hung.scale));
+}
+
+std::optional<KnobLies> KnobLiesOf(const Door& door, const ecs::LocalTransform& hung, const glm::vec3& from) {
+    if (!door.knob.has_value() || door.knob->z < kKnobWraps) {
+        return std::nullopt;
+    }
+    const float side = (glm::inverse(hung.rotation) * (from - hung.translation)).z < 0.0f ? -1.0f : 1.0f;
+    // Seen from its +Z, a leaf's free edge is on the right.
+    return KnobLies{.out = hung.rotation * glm::vec3(0.0f, 0.0f, side), .edgeLeft = side < 0.0f};
 }
 
 std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners) {
@@ -1417,10 +1433,12 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
     // A pair's key unlocks both its leaves.
     std::vector<int> unlockedPairs;
     bool leans = false;
-    carrier.handAlong.reset();
+    carrier.handAlongBefore = std::exchange(carrier.handAlong, std::nullopt);
     carrier.palmOff = glm::vec3(0.0f);
+    carrier.knobAlongBefore = std::exchange(carrier.knobAlong, std::nullopt);
     const bool lets = std::exchange(carrier.letsGo, false) || carrier.dead || !carrier.interactHeld;
     carrier.holdsDoor = false;
+    carrier.knobLetsGoIn = 0.0f;
     // The way they face on the floor, and where they stand: a door they hold goes with these, not with the head's.
     const glm::vec3 look = world.Get<ecs::LocalTransform>(entity).rotation * math::kForward;
     const glm::quat facing = glm::angleAxis(std::atan2(-look.x, -look.z), math::kUp);
@@ -1616,6 +1634,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             const float turned = TurnedBy(door.swing, door.rise / kDoorRise);
             if (lets || gone || camera.has_value()) {
                 door.held = false;
+                door.led = gone ? 0.0f : std::max(door.led, kHandLeaves);
                 door.ajar.reset();
                 if (door.heldFor < kPressed) {
                     // The button was only pressed: it shuts one that stood open, and opens any other.
@@ -1671,11 +1690,11 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
             if (used && carrier.handReaches > 0.0f && !door.locked) {
                 door.led = kHandLeads;
             }
-            if (door.held) {
+            if (door.held || door.led > 0.0f) {
+                door.led = door.held ? door.led : std::max(door.led - delta, 0.0f);
                 carrier.handAlong = KnobOf(door, transform, eye);
-            } else if (door.led > 0.0f) {
-                door.led = std::max(door.led - delta, 0.0f);
-                carrier.handAlong = KnobOf(door, transform, eye);
+                carrier.knobAlong = KnobLiesOf(door, transform, eye);
+                carrier.knobLetsGoIn = door.held ? 0.0f : door.led;
             }
             if (door.pushed) {
                 // On the side of the leaf that who pushes it is on.
@@ -1687,6 +1706,7 @@ void UpdateDoors(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, std:
                 if (glm::distance(palm, eye) < kPalmReach && glm::dot(eye - palm, side) > 0.0f) {
                     carrier.handAlong = palm;
                     carrier.palmOff = side;
+                    carrier.knobAlong.reset();
                 }
             }
             if (door.shakes > 0.0f) {

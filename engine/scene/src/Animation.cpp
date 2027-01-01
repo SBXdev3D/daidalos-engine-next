@@ -282,12 +282,13 @@ std::optional<std::size_t> Animator::AddTwoBoneIk(std::string_view root, std::st
 }
 
 void Animator::SetIkTarget(std::size_t chain, const glm::vec3& target, const glm::vec3& pole, float weight,
-                           float rootGoes) {
+                           float rootGoes, const std::optional<glm::vec3>& rootAt) {
     if (chain < m_chains.size()) {
         m_chains[chain].target = target;
         m_chains[chain].pole = pole;
         m_chains[chain].weight = glm::clamp(weight, 0.0f, 1.0f);
         m_chains[chain].rootGoes = rootGoes;
+        m_chains[chain].rootAt = rootAt;
     }
 }
 
@@ -346,6 +347,10 @@ void Animator::SetLivelinessWeights(const LivelinessWeights& weights) {
 bool Animator::SetClimber(const ClimberNames& names, float scale) {
     m_climber = ClimberRig::Make(*m_clips, names, scale);
     return m_climber.has_value();
+}
+
+bool Animator::Reaches() const {
+    return std::ranges::any_of(m_chains, [](const TwoBone& chain) { return chain.weight > 0.0f; });
 }
 
 void Animator::Follow(const glm::mat4& modelToWorld, float delta) {
@@ -660,8 +665,7 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
     }
 
     // IK and the look-at, in the model's space, towards targets in the world.
-    const bool bending = std::ranges::any_of(m_chains, [](const TwoBone& chain) { return chain.weight > 0.0f; }) ||
-                         (!m_lookChain.empty() && m_lookWeight > 0.0f);
+    const bool bending = Reaches() || (!m_lookChain.empty() && m_lookWeight > 0.0f);
     const std::span<const std::int32_t> parents = m_parents;
     if (bending) {
         m_animated.resize(nodes);
@@ -672,6 +676,9 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
         };
         for (const TwoBone& chain : m_chains) {
             if (chain.weight > 0.0f) {
+                if (chain.rootAt.has_value()) {
+                    MoveNode(m_pose, parents, chain.root, inModel(*chain.rootAt), chain.weight);
+                }
                 SolveTwoBone(m_pose, parents, chain.root, chain.middle, chain.end, inModel(chain.target),
                              inModel(chain.pole), chain.weight, chain.rootGoes);
                 m_moved[chain.root] = 1;
@@ -754,7 +761,7 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
 void UpdateAnimators(ecs::World& world, float delta, const GroundProbe& probe) {
     DAI_PROFILE_SCOPE("animation::UpdateAnimators");
     world.Each<Animator>([&world, &probe, delta](ecs::Entity entity, Animator& animator) {
-        if (animator.Feet() != nullptr || animator.Climbs() || animator.Life() != nullptr) {
+        if (animator.Feet() != nullptr || animator.Climbs() || animator.Life() != nullptr || animator.Reaches()) {
             // Feet stand still in the world, and hands hold what is there: they need the body where it is now, and not
             // where it was last drawn.
             glm::mat4 place(1.0f);
@@ -769,7 +776,7 @@ void UpdateAnimators(ecs::World& world, float delta, const GroundProbe& probe) {
             return;
         }
         animator.Advance(delta);
-        // IK and look-at targets are in the world: the model's space is its root's, as last placed.
+        // A look-at target is in the world: the model's space is its root's, as last placed.
         const ecs::WorldTransform* placed = world.TryGet<ecs::WorldTransform>(entity);
         animator.Apply(world, placed != nullptr ? placed->matrix : glm::mat4(1.0f));
     });

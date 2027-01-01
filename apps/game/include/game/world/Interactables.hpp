@@ -211,6 +211,9 @@ struct Door {
 /// Where a door's knob is now, on the side of a place, or nothing for one without.
 [[nodiscard]] std::optional<glm::vec3> KnobOf(const Door& door, const daidalos::ecs::LocalTransform& hung,
                                               const glm::vec3& from);
+/// How it lies, when it stands far enough out of the leaf for a hand to go round it: a ring does not.
+[[nodiscard]] std::optional<KnobLies> KnobLiesOf(const Door& door, const daidalos::ecs::LocalTransform& hung,
+                                                 const glm::vec3& from);
 /// The knob of a leaf from its corners: what stands out most by its free edge, at a hand's height.
 [[nodiscard]] std::optional<glm::vec3> FindKnob(std::span<const glm::vec3> corners);
 

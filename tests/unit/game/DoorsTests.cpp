@@ -235,6 +235,20 @@ TEST(DoorsTest, TheKnobOfALeafIsWhatStandsOutByItsFreeEdge) {
     EXPECT_NEAR(game::KnobOf(door, hung, {3.0f, 1.6f, 0.0f})->z, -1.04f, 1e-3f);
 }
 
+TEST(DoorsTest, AHandGoesRoundAKnobThatStandsOutAndNotRoundARing) {
+    Door door{.knob = glm::vec3(1.04f, 1.01f, 0.084f)};
+    const ecs::LocalTransform hung;
+    const std::optional<game::KnobLies> front = game::KnobLiesOf(door, hung, {1.0f, 1.6f, 1.0f});
+    const std::optional<game::KnobLies> back = game::KnobLiesOf(door, hung, {1.0f, 1.6f, -1.0f});
+    ASSERT_TRUE(front.has_value() && back.has_value());
+    EXPECT_NEAR(front->out.z, 1.0f, 1e-5f) << "out of the door, to her";
+    EXPECT_NEAR(back->out.z, -1.0f, 1e-5f);
+    EXPECT_FALSE(front->edgeLeft);
+    EXPECT_TRUE(back->edgeLeft) << "from behind, the frame is on the knob's left";
+    door.knob->z = 0.03f;
+    EXPECT_FALSE(game::KnobLiesOf(door, hung, {1.0f, 1.6f, 1.0f}).has_value());
+}
+
 TEST(DoorsTest, ALeafsTurnAndItsFractionAreEachOthersInverse) {
     for (float fraction = 0.0f; fraction <= 1.0f; fraction += 0.05f) {
         EXPECT_NEAR(game::FractionTurned(1.7f, game::TurnedBy(1.7f, fraction)), fraction, 2e-3f);
