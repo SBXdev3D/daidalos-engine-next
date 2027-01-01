@@ -140,7 +140,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     // The manor's actions: aiming lets the gun fire and slows her; the shoulder swaps; the quick turn.
     const input::InputState& input = *body.input;
     const input::ActionMap& actions = *body.actions;
-    const bool free = !player.dead && !scene.InCinematic() && !player.held.IsValid();
+    const bool free = !player.dead && !scene.InCinematic() && !player.climbing && !player.held.IsValid();
     body.aiming = free && (body.holdAim || actions.IsDown(input, Aim) || actions.Value(input, AimTrigger) > 0.5f);
     // The weapon put away (ADR-0188): aiming draws it first.
     if (player.holstered) {
@@ -226,13 +226,16 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
 
     // Its feet are set on the steps by the engine (ADR-0215).
     if (animator != nullptr) {
-        animator->SetGrounded(!player.dead);
+        animator->SetGrounded(!player.dead && !player.climbing);
         animator->SetCarried(carried);
     }
 
     auto& model = world.Get<ecs::LocalTransform>(body.model);
-    model.translation = feet;
-    model.rotation = glm::angleAxis(body.yaw, math::kUp);
+    model.translation = player.climbing ? player.feet : feet;
+    model.rotation = glm::angleAxis(player.climbing ? player.climbFacing : body.yaw, math::kUp);
+    if (player.climbing) {
+        body.yaw = player.climbFacing;
+    }
     // The first-person weapons are not seen from behind: she holds her own.
     sandbox::HideWeapons(scene, playerEntity);
 
@@ -395,6 +398,10 @@ core::Result<void> AddThirdPerson(scene::Scene& scene, const ThirdPersonSetup& s
         body.crouching = std::make_shared<const animation::BlendSpace>(
             animation::MakeBlendSpace({{*crouchIdle, {0.0f, 0.0f}}, {*crouchWalk, {crouchSpeed, 0.0f}}}));
         animator->SetRootMotion("Root");
+        // On a ladder the climb poses her (ADR-0240).
+        if (animator->SetClimber()) {
+            world.Get<sandbox::Player>(playerEntity).body = root;
+        }
         animator->PlayBlend(body.walking);
         // The upper body's layer, from the middle of the spine, for the aim and the reload; and the recoil added on.
         const auto aimDown = clip("pistol_aim_down");

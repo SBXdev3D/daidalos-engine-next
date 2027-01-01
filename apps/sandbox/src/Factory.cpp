@@ -19,6 +19,7 @@
 #include <game/world/CreakingFloors.hpp>
 #include <game/world/Files.hpp>
 #include <game/world/HeavyThings.hpp>
+#include <game/world/Ladders.hpp>
 #include <game/world/Lifts.hpp>
 #include <game/world/TagValues.hpp>
 #include <glm/common.hpp>
@@ -62,8 +63,6 @@ namespace {
 
 // The numbers of the original demo, whose units were 0.35 m.
 constexpr float kCrouchFactor = 0.6f;
-constexpr float kClimbSpeed = 2.1f;
-constexpr float kLookDownOnLadder = -0.4f; // Radians of pitch: below that, forward climbs down.
 constexpr float kStandHeight = 1.7f;
 constexpr float kCrouchHeight = 0.9f;
 constexpr float kEyeHeight = 1.5f; // Above the floor.
@@ -112,7 +111,6 @@ constexpr float kMuzzleFlashRange = 7.0f;
 constexpr float kAlarmSpeed = 70.0f; // Degrees per second, when the level does not say.
 
 // Sounds. Distances are the steps of the original, and a fall is heard from about 0.7 m high.
-constexpr float kLadderDistance = 1.05f; // Meters climbed between two sounds.
 constexpr float kMusicVolume = 0.35f;
 // The score's layers (ADR-0068): all four at full tension are as loud as a loop at -16 LUFS at 1.0, the calm one alone
 // at -35. At 0.2 (ADR-0190; 0.56 before the mix's gain) a fight's score is heard at about -19 LUFS, under the shots and
@@ -155,7 +153,6 @@ constexpr float kStepVolume = 0.7f;
 /// as a step (-6 dB); a ladder's rung a little more (-3 dB).
 constexpr float kBodyVolume = 0.5f;
 constexpr float kClickVolume = 0.5f;
-constexpr float kLadderVolume = 0.7f;
 /// Bullet impacts and thunder are made at their own levels: the mix's 6 dB would lift them as much as the rooms they
 /// are heard in, and they take 3 back. Thunder at its nearest is then heard at about -20 LUFS, under a shot.
 constexpr float kImpactVolume = 0.57f;
@@ -175,7 +172,6 @@ struct SoundBank {
     std::vector<audio::ClipHandle> creaks;
     audio::ClipHandle jump;
     audio::ClipHandle land;
-    audio::ClipHandle ladder;
     audio::ClipHandle flashlight;
     audio::ClipHandle alarm;
     audio::ClipHandle fan;
@@ -194,7 +190,6 @@ struct SoundBank {
     audio::ClipHandle hum;
     /// The thunder that follows a storm's strikes (ADR-0158): make_ambience_sounds.py.
     std::vector<audio::ClipHandle> thunder;
-    float ladderDistance = 0.0f;
     std::size_t lastStep = 0;
     std::size_t lastCreak = 0;
     std::minstd_rand random;
@@ -297,7 +292,6 @@ SoundBank LoadSounds(scene::Scene& scene) {
     }
     bank.jump = LoadSound(scene, "jump.wav");
     bank.land = LoadSound(scene, "footstep_fall.wav");
-    bank.ladder = LoadSound(scene, "ladder.wav");
     bank.flashlight = LoadSound(scene, "flashlight.wav");
     bank.alarm = LoadSound(scene, "alarm.wav");
     bank.fan = LoadSound(scene, "fan.wav");
@@ -561,6 +555,24 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     Player& player = world.Get<Player>(entity);
     ecs::LocalTransform& transform = world.Get<ecs::LocalTransform>(entity);
 
+    // On a ladder (ADR-0240): forward and back climb, a run hurries or slides, a jump lets go.
+    if (player.climbing) {
+        const game::ClimbWish wish{.along = actions.Value(input, MoveForward),
+                                   .hurries = Runs(settings.runMode, actions.IsDown(input, Run), false),
+                                   .letsGo = actions.WasPressed(input, Jump)};
+        game::UpdateLadders(world, entity, player, scene.InCinematic() ? game::ClimbWish{} : wish, player.eyeHeight,
+                            scene.ShakeScale(), delta);
+        const scene::Climber* climber = game::OnLadder(world, entity);
+        player.previousFeet = player.feet;
+        player.previousEyeLag = 0.0f;
+        player.eyeLag = 0.0f;
+        // As fast as she slides she comes down on her feet.
+        if (climber != nullptr) {
+            player.verticalSpeed = -climber->climb.SlideSpeed();
+        }
+    }
+    const scene::Climber* climber = game::OnLadder(world, entity);
+
     // Held (ADR-0222), she sees nothing but its face: the view is pulled to it, and is not hers to turn.
     const bool held = player.grab.has_value() && !player.dead;
     if (scene::Camera* camera = world.TryGet<scene::Camera>(entity)) {
@@ -614,6 +626,9 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
         player.yaw +=
             (std::clamp(off, -kPushingLooks, kPushingLooks) - off) * (1.0f - std::exp(-kPushingTurns * delta));
     }
+    if (climber != nullptr) {
+        game::TurnOnLadder(climber->climb, player, delta);
+    }
     player.pitch = std::clamp(player.pitch, -kMaxPitch, kMaxPitch);
     // A shot kicks the view up, and it springs back over a quarter of a second (ADR-0085).
     player.recoil *= std::exp(-delta * 9.0f);
@@ -632,7 +647,7 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     transform.translation =
         glm::mix(player.previousFeet, player.feet, scene.FixedAlpha()) +
         math::kUp * (player.eyeHeight + glm::mix(player.previousEyeLag, player.eyeLag, scene.FixedAlpha())) +
-        math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f) * player.view.offset;
+        player.climbEyes + math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f) * player.view.offset;
 
     player.jumpPressed = player.jumpPressed || actions.WasPressed(input, Jump);
     // Held, her hands are not free to use anything.
@@ -704,7 +719,15 @@ core::Result<void> KeepGame(scene::Scene& scene, scene::SaveData& data) {
     // (ADR-0167): the level is built for it before this save is put back.
     const MapRoom* room = RoomOf(player);
     game::PutSaveSummary(data, room != nullptr ? std::string_view(room->id) : std::string_view{}, player.hard);
-    data.Put("player.feet", player.feet);
+    // On a ladder (ADR-0240) she stands at its end, and climbs back to her rung.
+    if (const scene::Climber* climber = game::OnLadder(world, playerEntity)) {
+        const game::LadderPlace place = game::PlaceOnLadder(climber->climb);
+        data.Put("player.feet", place.stands.feet);
+        data.Put("player.rung", static_cast<double>(place.rung));
+        data.Put("player.faces", place.stands.facing);
+    } else {
+        data.Put("player.feet", player.feet);
+    }
     data.Put("player.yaw", static_cast<double>(player.yaw));
     data.Put("player.pitch", static_cast<double>(player.pitch));
     data.Put("player.health", static_cast<double>(player.health));
@@ -787,6 +810,14 @@ core::Result<void> LoadGame(scene::Scene& scene, const std::filesystem::path& fi
     }
     if (const std::optional<glm::vec3> feet = data.Vector("player.feet")) {
         Teleport(scene, playerEntity, *feet + math::kUp * player.eyeHeight);
+    }
+    if (const std::optional<double> rung = data.Number("player.rung")) {
+        const glm::vec3 faces = data.Vector("player.faces").value_or(math::kForward);
+        const float yaw = std::exchange(player.yaw, std::atan2(-faces.x, -faces.z));
+        static_cast<void>(
+            game::BackOnLadder(world, playerEntity, player, static_cast<std::uint32_t>(std::max(*rung, 0.0))));
+        player.previousFeet = player.feet;
+        player.yaw = yaw;
     }
     game::ReportUnread(data);
     return {};
@@ -883,6 +914,8 @@ constexpr float kShowClimbSpeed = 0.5f; // Meters a second.
 constexpr float kShowRest = 1.5f;
 constexpr float kRungVolume = 0.5f; // Of a walking step's: a hand's, and a foot's.
 constexpr float kHandOnRung = 0.3f;
+constexpr float kLadderCreak = 0.35f;
+constexpr float kClimbNoise = 3.5f; // Meters one is heard on a ladder.
 
 /// A hand or a foot on a rung or a floor sounds as a step does on what it is of (ADR-0189).
 void PlayClimbContact(scene::Scene& scene, SoundBank& bank, const animation::ClimbContact& contact,
@@ -896,15 +929,32 @@ void PlayClimbContact(scene::Scene& scene, SoundBank& bank, const animation::Cli
                         {.position = contact.at, .volume = kStepVolume * (hand ? kHandOnRung : kRungVolume)});
 }
 
-/// Whoever is on a ladder is heard on its rungs: the mannequins and the dead (ADR-0224).
+/// A wooden ladder gives under her feet now and then, and her clothes are heard (ADR-0240); the dead may hear it.
+void PlayHerClimb(scene::Scene& scene, ecs::Entity player, SoundBank& bank, const animation::ClimbContact& contact,
+                  const std::string& surface) {
+    if (contact.limb == animation::Limb::LeftHand || contact.limb == animation::Limb::RightHand) {
+        return;
+    }
+    RustleOnStep(scene, player);
+    scene.MakeNoise({.position = contact.at, .reach = kClimbNoise, .maker = player});
+    if (surface == "wood" && bank.creaks.size() > 1 && bank.random() % 3 == 0) {
+        bank.lastCreak = (bank.lastCreak + 1 + (bank.random() % (bank.creaks.size() - 1))) % bank.creaks.size();
+        scene.Sounds().Play(bank.creaks[bank.lastCreak], {.position = contact.at, .volume = kLadderCreak});
+    }
+}
+
+/// Whoever is on a ladder is heard on its rungs: she, the mannequins and the dead (ADR-0224).
 void PlayClimbSounds(scene::Scene& scene, ecs::Entity player) {
     ecs::World& world = scene.World();
     SoundBank* bank = world.IsAlive(player) ? world.TryGet<SoundBank>(player) : nullptr;
-    world.Each<scene::Climber>([&](ecs::Entity /*entity*/, scene::Climber& climber) {
+    world.Each<scene::Climber>([&](ecs::Entity entity, scene::Climber& climber) {
         const scene::Ladder* ladder = world.TryGet<scene::Ladder>(climber.ladder);
         for (const animation::ClimbContact& contact : climber.climb.TakeContacts()) {
             if (bank != nullptr && ladder != nullptr && contact.hold != animation::Hold::Floor) {
                 PlayClimbContact(scene, *bank, contact, ladder->surface);
+                if (entity == player) {
+                    PlayHerClimb(scene, player, *bank, contact, ladder->surface);
+                }
             }
         }
     });
@@ -964,23 +1014,12 @@ void UpdateShowClimbers(scene::Scene& scene, float delta) {
 
 /// Footsteps go by the distance walked, so that they follow the speed of the player: one each stride, where the
 /// player's gait passes a whole step. The gait goes on without sounds, for a view that moves with it (ADR-0177).
-void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool climbing, bool grounded) {
+void PlayMovementSounds(scene::Scene& scene, ecs::Entity entity, bool grounded) {
     ecs::World& world = scene.World();
     Player& player = world.Get<Player>(entity);
     SoundBank* bank = world.TryGet<SoundBank>(entity);
     const glm::vec3 moved = player.walked;
     player.previousGait = player.gait;
-    if (climbing) {
-        if (bank == nullptr) {
-            return;
-        }
-        bank->ladderDistance += std::abs(moved.y);
-        if (bank->ladderDistance >= kLadderDistance) {
-            bank->ladderDistance = 0.0f;
-            scene.Sounds().Play(bank->ladder, {.volume = kLadderVolume});
-        }
-        return;
-    }
     // In the air, the step waits where it was.
     if (!grounded) {
         return;
@@ -1083,7 +1122,7 @@ void Wind(Player& player, float delta) {
 
 namespace {
 
-/// What the player does on every fixed step: walking, jumping, crouching and climbing.
+/// What the player does on every fixed step: walking, jumping and crouching.
 void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState& input,
                 const input::ActionMap& actions, float step, const Settings& settings) {
     ecs::World& world = scene.World();
@@ -1092,10 +1131,26 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     // The body moves as its own view says (ADR-0177), or as the game does.
     const Movement& movement = player.movement.has_value() ? *player.movement : settings.movement;
 
-    const bool wantsCrouch = actions.IsDown(input, Crouch) && !player.dead;
+    const bool wantsCrouch = actions.IsDown(input, Crouch) && !player.dead && !player.climbing;
     if (wantsCrouch != player.crouching &&
         physics.SetCharacterHeight(player.character, wantsCrouch ? kCrouchHeight : kStandHeight)) {
         player.crouching = wantsCrouch;
+    }
+    // On a ladder the climb moves them, by the frame (ADR-0240).
+    if (player.climbing) {
+        physics.DropCharacterCarry(player.character);
+        player.previousFeet = player.feet;
+        player.previousCarried = player.carried;
+        player.walkVelocity = glm::vec3(0.0f);
+        player.walked = glm::vec3(0.0f);
+        player.goes = glm::vec3(0.0f);
+        player.jumpPressed = false;
+        player.running = false;
+        player.runToggled = false;
+        return;
+    }
+    if (const std::optional<glm::vec3> thrown = std::exchange(player.thrownOff, std::nullopt)) {
+        player.walkVelocity = *thrown;
     }
 
     // Only the direction the player faces counts: looking up does not slow them down.
@@ -1128,18 +1183,9 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     // Moving up, the ground just left does not count as ground yet.
     const bool onGround = physics.IsOnGround(player.character) && player.verticalSpeed <= 0.0f;
     const SoundBank* bank = world.TryGet<SoundBank>(entity);
-    const std::optional<float> top = game::LadderTop(world, player.feet);
-    const bool climbing = top.has_value() && !jump;
-    player.walkVelocity = WalkVelocity(player.walkVelocity, wish * speed, movement, onGround || climbing, step);
+    player.walkVelocity = WalkVelocity(player.walkVelocity, wish * speed, movement, onGround, step);
     glm::vec3 velocity = player.walkVelocity;
-    if (climbing) {
-        physics.DropCharacterCarry(player.character);
-        player.verticalSpeed = forward * kClimbSpeed * (player.pitch < kLookDownOnLadder ? -1.0f : 1.0f);
-        // The player waits just above the top, from where they can step off to any side.
-        if (player.feet.y >= *top + game::kLadderTopMargin) {
-            player.verticalSpeed = std::min(player.verticalSpeed, 0.0f);
-        }
-    } else if (onGround) {
+    if (onGround) {
         if (bank != nullptr && player.verticalSpeed <= -movement.landingSpeed) {
             scene.Sounds().Play(bank->land, {.volume = kBodyVolume});
         }
@@ -1174,8 +1220,8 @@ void MovePlayer(ecs::Entity entity, scene::Scene& scene, const input::InputState
     const glm::vec3 moved = player.walked;
     player.running =
         player.running && glm::length(glm::vec2(moved.x, moved.z)) > movement.walkSpeed * kRunOverWalk * step;
-    PlayMovementSounds(scene, entity, climbing, onGround);
-    if (onGround && !climbing) {
+    PlayMovementSounds(scene, entity, onGround);
+    if (onGround) {
         CreakUnderfoot(scene, entity,
                        {.speed = glm::length(glm::vec2(moved.x, moved.z)) / std::max(step, 1e-4f),
                         .walk = movement.walkSpeed,
@@ -2169,9 +2215,11 @@ void AddSystems(scene::Scene& scene, const input::InputState& input, const input
                     state->lightAtChest && eyes != nullptr) {
                     // On her chest (ADR-0239): with her body, and only in part with her head.
                     const glm::quat body = math::FromYawPitchRoll(state->yaw, 0.0f, 0.0f);
+                    const scene::Climber* climber = game::OnLadder(world, player());
                     const game::BeamPlace worn =
                         game::ChestBeam(glm::conjugate(body) * eyes->rotation, state->pitch,
-                                        FlashlightAim(state->torch) * scene.ShakeScale(), tremble * scene.ShakeScale());
+                                        FlashlightAim(state->torch) * scene.ShakeScale(), tremble * scene.ShakeScale(),
+                                        climber != nullptr ? climber->climb.Pose().weight : 0.0f);
                     hand->translation = worn.position;
                     hand->rotation = worn.rotation;
                 } else {

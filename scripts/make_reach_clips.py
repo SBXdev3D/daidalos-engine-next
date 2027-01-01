@@ -6,8 +6,8 @@
 Adds the rest of her left upper arm, and five clips on the left fingers alone, to the pistol's and the rifle's hands: reach_out (they open on the way),
 reach_pinch (a knob between the thumb and the first two), reach_let_go (they leave it and spread), reach_take (they
 close on a thing) and reach_point (the first finger, for a button); and to the pistol's reach_flat_r, the right hand
-flat on what both push. Run it again after make_rifle_hands.py, which
-writes its file anew. Needs numpy and scipy.
+flat on what both push. To those arms it also gives both hands' grips on a ladder (ADR-0240): grip_rung, grip_rail
+and grip_open, each for _l and _r. Run it again after make_rifle_hands.py, which writes its file anew. Needs numpy and scipy.
 
 A finger is posed by the angles its joints have in a hand, not by eye: how far it bends at the knuckle, counted from
 straight, and at the next two joints. The thumb, which has no such simple hinge, and the pinch are found by least
@@ -174,6 +174,18 @@ class Hands:
             channels.append({"sampler": len(samplers) - 1, "target": target})
         self.json["animations"].append({"name": name, "samplers": samplers, "channels": channels})
 
+    def hold(self, name, shape):
+        """The left fingers held as a shape has them."""
+        clock = self.add([0.0, 0.1], "SCALAR")
+        samplers, channels = [], []
+        for bone in self.bones[1:]:
+            base = Rotation.from_matrix(self.local[bone][:3, :3])
+            values = np.tile((base * Rotation.from_rotvec(shape[bone])).as_quat(), (2, 1))
+            samplers.append({"input": clock, "output": self.add(values, "VEC4"), "interpolation": "LINEAR"})
+            target = {"node": self.index[bone], "path": "rotation"}
+            channels.append({"sampler": len(samplers) - 1, "target": target})
+        self.json["animations"].append({"name": name, "samplers": samplers, "channels": channels})
+
     def mirror(self, name, shape):
         """The right hand's fingers held as the left's: her two hands are the same, seen in a mirror."""
         clock = self.add([0.0, 0.1], "SCALAR")
@@ -253,6 +265,74 @@ class Shapes:
         print("   thumb misses by", round(1000 * np.linalg.norm(found.fun[:3]), 1), "mm")
         return {**turns, **self.thumb(found.x)}
 
+    def grip(self, along, deep, sizes, grip, start, goes, wraps):
+        """The whole hand round a bar: its way along and its depth in the hand's directions (ahead, across, out), half
+        its two thicknesses, and where a climb's grip is on it, from its middle; where its middle starts in the hand;
+        and where on it the pads of the fingers and of the thumb go, ahead and out. Returns the fingers, and where in the
+        hand's space the grip is (FirstPerson.cpp)."""
+        axes = np.stack([self.ahead, self.across, self.out], 1)
+        along, deep = axes @ np.array(along, float), axes @ np.array(deep, float)
+        along /= np.linalg.norm(along)
+        deep = deep - along * (deep @ along)
+        deep /= np.linalg.norm(deep)
+        side = np.cross(along, deep)
+        palm = self.hands.owners == "hand_l"
+
+        def off(points, centre):
+            """How far points are out of the bar, its edges rounded."""
+            x, y = (points - centre) @ deep, (points - centre) @ side
+            edge = min(sizes) * 0.6
+            out = np.stack([np.abs(x) - sizes[0] + edge, np.abs(y) - sizes[1] + edge])
+            return np.linalg.norm(np.maximum(out, 0), axis=0) + np.minimum(out.max(0), 0) - edge
+
+        def shape(x):
+            angles = [(*np.degrees(x[2 * k : 2 * k + 2]), 0) for k in range(4)]
+            return {**self.fingers(angles), **self.thumb(x[8:13])}
+
+        def miss(x, tell=False):
+            centre = axes @ np.array(start) + x[13:16] * 0.1
+            _, skin = self.hands.posed(shape(x))
+            away = off(skin, centre)
+            pads = {f: np.sort(away[p])[: max(3, len(p) // 3)].mean() for f, p in self.hands.pads.items()}
+            if tell:
+                print("   pads off it, mm:", {f: round(1000 * g, 1) for f, g in pads.items()})
+                print(
+                    "   deepest in it, mm:",
+                    round(-1000 * away.min(), 1),
+                    "palm",
+                    round(1000 * away[palm].min(), 1),
+                )
+                print(
+                    "   bends:",
+                    np.degrees(x[:8]).round().tolist(),
+                    "thumb",
+                    np.degrees(x[8:13]).round().tolist(),
+                )
+                return None
+            return np.r_[
+                [2 * gap for gap in pads.values()],
+                2 * np.sort(away[palm])[:12].mean(),
+                # Round it, the thumb over against the fingers and beside the first.
+                *(
+                    0.6 * ((skin[p].mean(0) - centre) @ axes[:, [0, 2]] - goes[f == "thumb"])
+                    for f, p in self.hands.pads.items()
+                ),
+                0.3 * (skin[self.hands.pads["thumb"]].mean(0) - self.knuckle) @ self.across,
+                1.5 * np.minimum(0, away + 0.002),
+                0.004 * (x[:8] - np.radians(wraps)),
+                # The fingers lie beside each other, and no joint bends further than one does.
+                0.015 * (x[2:8] - x[:6]),
+                0.2 * np.maximum(0, x[:8] - np.radians([85, 105] * 4)),
+                0.2 * np.minimum(0, x[:8]),
+                self.thumb_limits(x[8:13]),
+                0.01 * x[13:16],
+            ]
+
+        found = least_squares(miss, np.r_[np.radians(wraps), np.zeros(8)], max_nfev=150, diff_step=1e-3)
+        miss(found.x, True)
+        centre = axes @ np.array(start) + found.x[13:16] * 0.1
+        return shape(found.x), centre + deep * grip[0] + side * grip[1]
+
     def pinch(self):
         """The pads of the thumb and of the first two fingers on a knob; the other two bent out of the way."""
         others = [(62, 72, 0), (68, 78, 0)]
@@ -331,6 +411,29 @@ def main():
     print("palm: across", shapes.across.round(4).tolist(), "out", shapes.out.round(4).tolist())
     for name, place in (("knob", knob), ("taken", held), ("tip", tip), ("into", into)):
         print(name, place.round(4).tolist())
+    # As a climb holds a ladder (Climb::OnRung and OnRail): the rung's depth is towards her, out of the back of her hand;
+    # the rail's is along her fingers, and its outer side is under her palm.
+    print("rung")
+    rung, on_rung = shapes.grip(
+        (0, 1, 0),
+        (-0.6, 0, -0.8),
+        (0.015, 0.015),
+        (0.018, 0),
+        (0.075, -0.01, 0.024),
+        ((0.006, 0.02), (-0.008, 0.02)),
+        [50, 80] * 4,
+    )
+    print("rail")
+    rail, on_rail = shapes.grip(
+        (0.35, 0.94, 0),
+        (-0.94, 0.35, 0),
+        (0.035, 0.02),
+        (0.015, -0.02),
+        (0.07, -0.01, 0.032),
+        ((0.02, 0.026), (-0.03, 0.026)),
+        [30, 75] * 4,
+    )
+    print("on rung", on_rung.round(4).tolist(), "on rail", on_rail.round(4).tolist())
     for hands in (pistol, Hands(RIFLE)):
         clips = [clip["name"] for clip in hands.json["animations"]]
         if "reach_out" not in clips:
@@ -340,10 +443,14 @@ def main():
             hands.clip("reach_let_go", pinch, spread, 0.16)
             hands.clip("reach_take", spread, take, 0.16, 0.25)
             hands.clip("reach_point", rest, point, 0.2)
-        # Only the arms without a weapon, which are the pistol's, push with both hands.
-        if hands is pistol and "reach_flat_r" not in clips:
-            hands.lengthen(side="r")
-            hands.mirror("reach_flat_r", spread)
+        # Only the arms without a weapon, which are the pistol's, push with both hands, and climb.
+        if hands is pistol and "grip_rung_l" not in clips:
+            if "reach_flat_r" not in clips:
+                hands.lengthen(side="r")
+                hands.mirror("reach_flat_r", spread)
+            for name, shape in (("grip_open", spread), ("grip_rung", rung), ("grip_rail", rail)):
+                hands.hold(f"{name}_l", shape)
+                hands.mirror(f"{name}_r", shape)
         elif "reach_out" in clips:
             print(hands.path.name, "has them already: start from the file without them")
             continue

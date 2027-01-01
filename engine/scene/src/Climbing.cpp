@@ -28,6 +28,7 @@ constexpr float kArmStraight = 0.94f; // Of an arm: as far as a hand holds.
 constexpr float kRungRadius = 0.018f; // From a rung's middle to what a sole or a palm touches.
 constexpr float kFootSide = 0.1f;     // From the middle of a rung to a foot, and to a hand.
 constexpr float kHandSide = 0.16f;
+constexpr float kRailThick = 0.04f; // The palm is on a rail's outer side.
 constexpr float kRailRoom = 0.06f;  // Between a hand or a foot and the rail beside it.
 constexpr float kLegAtMost = 0.99f; // Of a leg: past that, the heel comes up,
 constexpr int kHeelSteps = 30;      // by up to 60 degrees.
@@ -46,7 +47,11 @@ constexpr float kGetOnSeconds = 1.1f;
 constexpr float kOverSeconds = 1.9f;
 constexpr float kTakeSeconds = 0.2f; // For the climb to take the body from what plays, and give it back.
 constexpr float kLook = 0.45f;       // Radians up as it climbs, and down as it goes down.
-constexpr float kHandhold = 0.4f;    // Rails this far over a floor are held as one climbs over.
+constexpr float kToRails = 0.32f;    // Seconds to take the rails for a slide, and to stand after it.
+constexpr float kOffRails = 0.38f;
+constexpr float kSlideGains = 7.0f; // Meters a second, each second, and at most.
+constexpr float kSlideMost = 3.0f;
+constexpr float kHandhold = 0.4f; // Rails this far over a floor are held as one climbs over.
 
 std::size_t Index(Limb limb) {
     return static_cast<std::size_t>(limb);
@@ -373,7 +378,7 @@ Grip Climb::OnRung(Limb limb, std::uint32_t rung) const {
                 .rung = rung,
                 .weight = 1.0f};
     }
-    if (rung < m_ladder.rungs) {
+    if (rung < m_ladder.rungs && !m_ladder.treads) {
         // Over the rung, the fingers up and behind it.
         const float across = std::min(kHandSide, std::max(half - kRailRoom, 0.04f));
         return {.at =
@@ -396,7 +401,24 @@ Grip Climb::OnRung(Limb limb, std::uint32_t rung) const {
                 .weight = 1.0f,
                 .closed = 0.15f};
     }
-    return {.at = m_ladder.foot + (m_ladder.along * std::min(wanted, end)) + (right * side * (half + 0.02f)),
+    Grip rail = OnRail(limb, std::min(wanted, end));
+    rail.rung = rung;
+    return rail;
+}
+
+Grip Climb::OnRail(Limb limb, float along) const {
+    const glm::vec3 right = m_onLadder * math::kRight;
+    const float side = SideOf(limb);
+    const float half = 0.5f * m_ladder.width;
+    if (!IsHand(limb)) {
+        return {.at = m_ladder.foot + (m_ladder.along * along) + (right * side * (half + 0.05f)) +
+                      (m_ladder.toward * 0.03f),
+                .turn = Facing(m_ahead - (right * side * 0.25f), math::kUp),
+                .hold = Hold::Rail,
+                .weight = 1.0f};
+    }
+    return {.at = m_ladder.foot + (m_ladder.along * along) + (right * side * (half + kRailThick)) +
+                  (m_ladder.toward * 0.015f),
             .turn = Facing((m_ladder.along * 0.35f) - (m_ladder.toward * 0.94f), right * side),
             .hold = Hold::Rail,
             .weight = 1.0f,
@@ -661,8 +683,99 @@ void Climb::Start(Passage passage, bool backwards) {
     m_time = backwards ? 1.0f : 0.0f;
 }
 
+bool Climb::Slide() {
+    if (!MaySlide()) {
+        return false;
+    }
+    // From wherever a step has it: the feet against the rails' sides, the hands round them, and a little further out.
+    m_onRails = m_pose;
+    m_onRails.lean = 0.0f;
+    m_onRails.turn = m_onLadder;
+    const float lower = m_ladder.first + (m_ladder.spacing * static_cast<float>(m_rung));
+    m_onRails.pelvis =
+        m_ladder.foot + (m_ladder.along * (lower + m_over - 0.04f)) + (m_ladder.toward * (m_out + 0.04f));
+    for (std::size_t index = 0; index < kLimbs; ++index) {
+        const auto limb = static_cast<Limb>(index);
+        const float hands = std::min(lower + m_over + m_body.shoulders - 0.02f, m_ladder.rails - 0.05f);
+        m_onRails.limbs[index] = OnRail(limb, IsHand(limb) ? hands : lower + 0.03f);
+    }
+    Passage onto{.seconds = kToRails, .from = m_pose.limbs};
+    onto.keys = {{0.0f, m_pose.pelvis, m_pose.turn, m_pose.lean}, {1.0f, m_onRails.pelvis, m_onRails.turn, 0.0f}};
+    for (std::size_t index = 0; index < kLimbs; ++index) {
+        const auto limb = static_cast<Limb>(index);
+        onto.moves.push_back({.limb = limb,
+                              .leaves = IsHand(limb) ? 0.0f : 0.25f,
+                              .arrives = IsHand(limb) ? 0.6f : 1.0f,
+                              .to = m_onRails.limbs[index],
+                              .arc = m_ladder.toward * 0.05f});
+    }
+    Start(std::move(onto), false);
+    // Until the feet are just over the floor.
+    m_slideWay = std::max(lower - 0.02f, 0.0f);
+    m_slid = 0.0f;
+    m_slideSpeed = 0.0f;
+    m_speed = 0.0f;
+    m_phase = Phase::Sliding;
+    return true;
+}
+
+void Climb::SlideOn(float delta) {
+    const bool landing = m_slideWay > 0.0f && m_slid >= m_slideWay;
+    if (m_step.has_value()) {
+        const float left = Through(*m_step, delta, 1.0f);
+        m_pose = Evaluate(*m_step, m_time);
+        if (m_time < 1.0f) {
+            return;
+        }
+        m_step.reset();
+        if (landing) {
+            m_phase = Phase::Done;
+            m_at = End::Bottom;
+            return;
+        }
+        delta = left;
+    }
+    m_slideSpeed = std::min(m_slideSpeed + (kSlideGains * delta), kSlideMost);
+    m_slid = std::min(m_slid + (m_slideSpeed * delta), m_slideWay);
+    const glm::vec3 down = m_ladder.along * -m_slid;
+    m_pose = m_onRails;
+    m_pose.pelvis += down;
+    for (Grip& grip : m_pose.limbs) {
+        grip.at += down;
+    }
+    if (m_slid < m_slideWay) {
+        return;
+    }
+    // The feet are down: the knees take it, and it stands.
+    m_slideSpeed = 0.0f;
+    const ClimbPose stand = Stand(StandingAt(End::Bottom));
+    Passage off{.seconds = kOffRails, .from = m_pose.limbs};
+    off.keys = {{0.0f, m_pose.pelvis, m_pose.turn, 0.0f},
+                {0.4f, glm::mix(m_pose.pelvis, stand.pelvis, 0.5f) - (math::kUp * 0.1f), stand.turn, 0.15f},
+                {1.0f, stand.pelvis, stand.turn, 0.0f}};
+    for (std::size_t index = 0; index < kLimbs; ++index) {
+        const auto limb = static_cast<Limb>(index);
+        const bool hand = IsHand(limb);
+        off.moves.push_back(
+            {.limb = limb, .leaves = hand ? 0.35f : 0.0f, .arrives = hand ? 1.0f : 0.3f, .to = stand.limbs[index]});
+    }
+    Start(std::move(off), false);
+}
+
 void Climb::Advance(float delta, float wanted, bool blocked) {
     if (m_phase == Phase::Done || delta <= 0.0f) {
+        return;
+    }
+    if (m_phase == Phase::Sliding) {
+        SlideOn(delta);
+        const bool landing = m_step.has_value() && m_slid >= m_slideWay;
+        const float weight = landing ? std::min((1.0f - m_time) * kOffRails / kTakeSeconds, 1.0f) : 1.0f;
+        if (m_phase == Phase::Done) {
+            m_pose = Stand(StandingAt(End::Bottom));
+        }
+        m_look += (0.0f - m_look) * std::min(delta * 3.0f, 1.0f);
+        m_pose.look = m_look;
+        m_pose.weight = m_phase == Phase::Done ? 0.0f : weight;
         return;
     }
     float weight = std::min(m_pose.weight + (delta / kTakeSeconds), 1.0f);

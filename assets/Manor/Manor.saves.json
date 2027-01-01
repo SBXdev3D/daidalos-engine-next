@@ -40,6 +40,10 @@
     {
       "comment": "A room behind the library's bookcase (ADR-0239): what lies in it is new, and the bookcase stands before its door.",
       "added": ["Health Hidden room#0", "Rifle ammo Hidden room#0"]
+    },
+    {
+      "comment": "Her climb on ladders (ADR-0240): a flash grenade on the high shelf of the library, by its ladder.",
+      "added": ["Flash grenade Library#0"]
     }
   ]
 }

@@ -42,7 +42,10 @@ struct BeamPlace {
 /// The one worn on the strap of her left shoulder (ADR-0239), in the space of her eyes: their turn from her body's
 /// heading, the radians she looks up, the beam's sway and how fear moves it. It stays on her body whatever way she
 /// looks; bending to look up or down turns her chest, and the beam, most of the way.
-[[nodiscard]] BeamPlace ChestBeam(const glm::quat& eyes, float pitch, glm::vec2 sway, glm::vec2 tremble);
+/// On a ladder (ADR-0240) both arms pass before it: `middle`, 0 to 1, has it slide to the middle of her chest, clear of
+/// them, or they would be burnt white.
+[[nodiscard]] BeamPlace ChestBeam(const glm::quat& eyes, float pitch, glm::vec2 sway, glm::vec2 tremble,
+                                  float middle = 0.0f);
 
 /// Drains the battery while the light is on. lifetime is the seconds a full battery lasts; 0 never drains.
 void DrainFlashlight(FlashlightState& state, float seconds, float lifetime);

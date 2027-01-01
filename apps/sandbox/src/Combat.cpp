@@ -490,6 +490,8 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     const int absorbed = std::min(player.armor, damage / 2);
     player.armor -= absorbed;
     player.health -= damage - absorbed;
+    // Nobody holds on to a ladder through a blow (ADR-0240).
+    player.knockedOff = player.climbing;
     player.hurtTime = kHurtFlash;
     if (from) {
         player.hurtFrom = *from;
@@ -2090,8 +2092,8 @@ void LookTowards(ecs::World& world, Zombie& zombie, const scene::Hunter& hunter,
 bool MayGrab(ecs::World& world, const Player& player, const Zombie& zombie) {
     const glm::vec3 to = player.feet - zombie.feet;
     const float distance = glm::length(Flat(to));
-    if (player.dead || player.unharmed || player.grab.has_value() || player.grabRest > 0.0f || distance > kGrabReach ||
-        std::abs(to.y) > 0.5f || !HasClip(world, zombie.model, "grab")) {
+    if (player.dead || player.unharmed || player.grab.has_value() || player.climbing || player.grabRest > 0.0f ||
+        distance > kGrabReach || std::abs(to.y) > 0.5f || !HasClip(world, zombie.model, "grab")) {
         return false;
     }
     return distance < 0.05f ||
@@ -3137,7 +3139,7 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     if (!trigger) {
         player.drawnByTrigger = false;
     }
-    bool fire = trigger && player.mayFire;
+    bool fire = trigger && player.mayFire && !player.climbing;
     // Held (ADR-0222), her hands are on what holds her.
     if (player.grab.has_value()) {
         player.weaponBusy = std::max(player.weaponBusy, 0.15f);
@@ -3166,7 +3168,7 @@ void UpdateWeapons(scene::Scene& scene, ecs::Entity playerEntity, const input::I
     // Put away (ADR-0188): a pull of the trigger, with the hands free, draws it and fires nothing; so does a
     // weapon's button, which draws the one it names if it is carried, the one put away if not. It comes up as a
     // switch brings a weapon, once the camera is the player's again.
-    if (player.holstered && !player.dead) {
+    if (player.holstered && !player.dead && !player.climbing) {
         if (trigger && !player.held.IsValid() && !player.throwPressed) {
             DrawWeapon(player);
             player.drawnByTrigger = true;

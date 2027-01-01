@@ -82,3 +82,21 @@ TEST(LaddersTest, ThereIsRoomToStandOnAFloorWithNothingOverIt) {
     AddSlab(physics, 1.5f);
     EXPECT_FALSE(scene::RoomToStand(physics, {0.0f, 0.0f, 0.0f}, 1.7f)) << "a low ceiling";
 }
+
+// Whose eyes the view is has no body to pose: it climbs all the same, and its game places it (ADR-0240).
+TEST(LaddersTest, ABodyThatIsNotDrawnClimbsToo) {
+    ecs::World world;
+    physics::PhysicsWorld physics;
+    const ecs::Entity ladder = AddLadder(world, {}, {.floor = 3.0f});
+    const ecs::Entity who = world.Create();
+    world.Add<ecs::LocalTransform>(who, ecs::LocalTransform{{.translation = {0.0f, 1.6f, 0.7f}}});
+    const animation::Standing stands{{0.0f, 0.0f, 0.7f}, math::kForward};
+    ASSERT_TRUE(scene::StartClimbing(world, who, {}, {ladder, animation::Climb::End::Bottom}, stands));
+    world.Get<scene::Climber>(who).places = false;
+    world.Get<scene::Climber>(who).wanted = 0.6f;
+    for (int frame = 0; frame < 120; ++frame) {
+        scene::UpdateClimbers(world, physics, 1.0f / 60.0f);
+    }
+    EXPECT_GT(world.Get<scene::Climber>(who).climb.Place().feet.y, 0.2f);
+    EXPECT_EQ(world.Get<ecs::LocalTransform>(who).translation.y, 1.6f);
+}

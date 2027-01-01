@@ -67,6 +67,16 @@ TEST(Flashlight, OnHerChestItStaysOnHerBodyWhateverWaySheLooks) {
     EXPECT_GT(lowered, -1.0f);
 }
 
+// On a ladder her arms pass before it: it goes to the middle, and still meets her look.
+TEST(Flashlight, OnALadderItIsClearOfHerArms) {
+    const glm::quat level{1.0f, 0.0f, 0.0f, 0.0f};
+    const game::BeamPlace place = game::ChestBeam(level, 0.0f, {0.0f, 0.0f}, {0.0f, 0.0f}, 1.0f);
+    EXPECT_LT(std::abs(place.position.x), 0.05f);
+    const glm::vec3 far = place.position + (place.rotation * glm::vec3(0.0f, 0.0f, -6.0f));
+    EXPECT_NEAR(far.x, 0.0f, 0.02f);
+    EXPECT_NEAR(far.y, 0.0f, 0.02f);
+}
+
 TEST(Flashlight, TheBatteryRunsDownDimsAndDies) {
     FlashlightState state;
     EXPECT_FLOAT_EQ(game::FlashlightBrightness(state, 1.0), 1.0f);

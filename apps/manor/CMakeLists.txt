@@ -7,6 +7,8 @@ add_library(manor_game STATIC
     src/FirstPerson.hpp
     src/HandReach.cpp
     src/HandReach.hpp
+    src/HandsOnLadder.cpp
+    src/HandsOnLadder.hpp
     src/Actions.hpp
     src/ThirdPerson.cpp
     src/ThirdPerson.hpp)
@@ -54,6 +56,17 @@ add_test(NAME manor.smoke.ladders
 set_tests_properties(manor.smoke.ladders PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "Climbed 'Library ladder' to its top"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# Her climb (ADR-0240): up the iron ladder, and back down it by its rails.
+add_test(NAME manor.smoke.climb
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7
+                 +manor.scene "Manor/LadderGallery.level.json" +sandbox.start "2.3 1.6 0.9 0 -14"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/climb.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.climb PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "Slides down the ladder"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
 # One of the dead, felled with its head on (ADR-0221): shot in the body until it falls, it gets up from where it lies.
 add_test(NAME manor.smoke.fallen

@@ -320,3 +320,59 @@ TEST(ClimbingTest, ItClimbsAsFastAsAskedWhateverTheFrames) {
     }
     EXPECT_NEAR(took[0], took[1], 0.1f);
 }
+
+TEST(ClimbingTest, FlatTreadsAreClimbedByTheRails) {
+    const Body body;
+    animation::LadderLine ladder = Leaning();
+    ladder.treads = true;
+    Climb climb(ladder, body.rig.Measures(), Climb::End::Bottom, Before(ladder, 0.0f, 0.5f));
+    GetOn(climb);
+    climb.Advance(0.5f, 0.5f);
+    Go(climb, 0.0f, 2.0f);
+    ASSERT_TRUE(climb.Resting());
+    const glm::vec3 right = climb.Place().facing;
+    for (const Limb limb : {Limb::LeftHand, Limb::RightHand}) {
+        const animation::Grip& grip = climb.Pose().limbs[static_cast<std::size_t>(limb)];
+        EXPECT_EQ(grip.hold, Hold::Rail);
+        EXPECT_GT(std::abs(glm::dot(grip.at - ladder.foot, glm::cross(right, math::kUp))), 0.5f * ladder.width);
+    }
+    EXPECT_EQ(climb.Pose().limbs[static_cast<std::size_t>(Limb::LeftFoot)].hold, Hold::Rung);
+    // And to the floor at its top.
+    Go(climb, 0.5f, 30.0f);
+    EXPECT_EQ(climb.At(), Climb::End::Top);
+}
+
+TEST(ClimbingTest, ItSlidesDownTheRailsAndStands) {
+    const Body body;
+    for (const animation::LadderLine& ladder : {Wall(), Leaning(), Hatch()}) {
+        Climb climb(ladder, body.rig.Measures(), Climb::End::Bottom, Before(ladder, 0.0f, 0.5f));
+        EXPECT_FALSE(climb.Slide()) << "it is not on it yet";
+        GetOn(climb);
+        EXPECT_FALSE(climb.Slide()) << "it is at the bottom already";
+        for (int frame = 0; frame < 3000 && climb.Rung() < 4; ++frame) {
+            climb.Advance(kFrame, 0.6f);
+        }
+        ASSERT_TRUE(climb.Slide());
+        EXPECT_FALSE(climb.MaySlide());
+        float fastest = 0.0f;
+        float time = 0.0f;
+        animation::ClimbPose last = climb.Pose();
+        for (; time < 10.0f && climb.Where() != Climb::Phase::Done; time += kFrame) {
+            climb.Advance(kFrame, 1.0f);
+            fastest = std::max(fastest, climb.SlideSpeed());
+            // It never jumps, and its hands keep the rails on the way.
+            EXPECT_LT(glm::distance(climb.Pose().pelvis, last.pelvis), 3.3f * kFrame) << time;
+            if (climb.SlideSpeed() > 0.5f) {
+                EXPECT_EQ(climb.Pose().limbs[0].hold, Hold::Rail);
+                EXPECT_LT(body.Worst(climb.Pose()).first, 0.03f) << body.Worst(climb.Pose()).second;
+            }
+            last = climb.Pose();
+        }
+        EXPECT_EQ(climb.At(), Climb::End::Bottom);
+        EXPECT_GT(fastest, 1.5f);
+        EXPECT_LE(fastest, 3.0f);
+        EXPECT_LT(time, 2.5f);
+        EXPECT_NEAR(climb.Pose().pelvis.y, climb.StandingAt(Climb::End::Bottom).feet.y + body.rig.Measures().hips,
+                    0.01f);
+    }
+}

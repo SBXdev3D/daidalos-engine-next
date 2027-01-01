@@ -11,11 +11,13 @@
 #include <daidalos/scene/Components.hpp>
 
 #include <game/world/HeavyThings.hpp>
+#include <game/world/Ladders.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -30,6 +32,7 @@
 #include "Combat.hpp"
 #include "Controls.hpp"
 #include "HandReach.hpp"
+#include "HandsOnLadder.hpp"
 
 namespace manor {
 
@@ -98,6 +101,11 @@ constexpr float kHeavesRate = 5.0f;
 // Meters a bare arm comes up from, and that its shoulder goes ahead; how fast she leans, as a rate.
 constexpr float kArmRises = 0.35f;
 constexpr float kLeanRate = 9.0f;
+// Meters she leans at most with one hand on a ladder.
+constexpr float kLeansOnLadder = 0.35f;
+constexpr float kLetsGoRate = 7.0f; // Of a ladder's rung, to look over her shoulder.
+// And both shoulders go this far behind her view then, so that she does not see where her arms end.
+constexpr float kShouldersAway = 0.30f;
 // Seconds the finger stays on the trigger after a shot from the hip.
 constexpr float kFingerStays = 1.2f;
 // On the rifle the hand leaves the trigger for the bolt, and is back so many seconds after the shot (its "fire" clip).
@@ -180,6 +188,11 @@ struct Hands {
     /// Seconds the last frame's reach had still to go: more of them is another reach.
     float lastTouchesIn = 0.0f;
     std::optional<std::size_t> bareRight;
+    /// How the bare arms' model is turned before her, and what each hand's fingers do on a ladder (ADR-0240).
+    glm::quat bareTurn{1.0f, 0.0f, 0.0f, 0.0f};
+    std::array<std::string_view, 2> gripping;
+    /// How far each hand lets go for a look over that shoulder, from 0 to 1.
+    std::array<float, 2> letsGo{};
     /// Whether it pushes with the left one, and where its palm is. Its fingers, which then lie flat, and the nodes of
     /// that hand and that shoulder.
     std::size_t rightFingers = 0;
@@ -332,7 +345,7 @@ std::vector<animation::TurnedNode> PoseRightArm(ecs::World& world, const Hands& 
 
 /// The weapon goes down and is put away while both her hands are on something heavy, and is drawn again after.
 void StowForBothHands(sandbox::Player& player, Hands& hands, float delta) {
-    if (!player.pushes.IsNull()) {
+    if (!player.pushes.IsNull() || player.climbing) {
         if (!player.holstered) {
             hands.stows = std::min(hands.stows + (delta / kStowsIn), 1.0f);
             player.hold.offset += kStowed * Smooth(hands.stows);
@@ -349,9 +362,103 @@ void StowForBothHands(sandbox::Player& player, Hands& hands, float delta) {
     }
 }
 
+/// Both her hands on a ladder (ADR-0240): where the climb has them, whatever way she looks; the left one leaves it for
+/// what she takes, and the one on the side she looks over her shoulder on lets go.
+void PoseOnLadder(ecs::World& world, ecs::Entity playerEntity, const sandbox::Player& player, Hands& hands,
+                  const animation::Climb& climb, const glm::quat& look, float delta) {
+    auto* animator = world.TryGet<animation::Animator>(hands.bare.model);
+    auto* placed = world.TryGet<ecs::LocalTransform>(hands.bare.model);
+    const auto* seen = world.TryGet<ecs::LocalTransform>(playerEntity);
+    if (animator == nullptr || placed == nullptr || seen == nullptr || !hands.bareRight.has_value() ||
+        !hands.bare.arm.has_value() || animator->ModelPose().empty()) {
+        return;
+    }
+    const std::span<const glm::mat4> pose = animator->ModelPose();
+    const std::span<const glm::mat4> clip = animator->AnimatedModelPose();
+    const std::span<const glm::mat4> still = clip.empty() ? pose : clip;
+    // The arms hang on her body, not on her view: her shoulders are where the climb has them.
+    const glm::quat back = BackOnLadder(climb.Pose());
+    std::array<glm::vec3, 2> shoulders{ShoulderOnLadder(seen->translation, back, false),
+                                       ShoulderOnLadder(seen->translation, back, true)};
+    // Her arms end at the shoulder. Where she looks back at one, both are farther behind her view; where she
+    // reaches for something, the shoulder is where it is for any other reach.
+    const float takes = ReachWeight(hands.reach.time);
+    const glm::vec3 facing = climb.Place().facing;
+    const glm::vec3 moved = (glm::vec3(std::sin(player.yaw), 0.0f, std::cos(player.yaw)) *
+                             (kShouldersAway * std::max(hands.letsGo[0], hands.letsGo[1]))) +
+                            ((seen->translation + (look * kShoulder) - shoulders[0]) * takes);
+    shoulders[0] += moved;
+    shoulders[1] += moved;
+    const glm::quat turn = back * hands.bareTurn;
+    const glm::vec3 between =
+        (glm::vec3(still[hands.bare.shoulder][3]) + glm::vec3(still[hands.rightShoulder][3])) * 0.5f;
+    const glm::vec3 at = ((shoulders[0] + shoulders[1]) * 0.5f) - (turn * between);
+    placed->rotation = glm::inverse(seen->rotation) * turn;
+    placed->translation = glm::inverse(seen->rotation) * (at - seen->translation);
+    placed->scale = glm::vec3(player.holstered ? 1.0f : 0.0f);
+
+    const float angle = std::remainder(player.yaw - std::atan2(-facing.x, -facing.z), glm::two_pi<float>());
+    const glm::quat above = glm::normalize(turn * RotationOf(pose[hands.bare.arms]));
+    std::vector<animation::TurnedNode> turned;
+    for (const bool right : {false, true}) {
+        const auto side = static_cast<std::size_t>(right);
+        animation::Grip grip = climb.Pose().limbs[side];
+        const bool overIt = right ? angle < 0.0f : angle > 0.0f;
+        hands.letsGo[side] = glm::mix(overIt && climb.Resting() ? game::OverShoulder(angle) : 0.0f, hands.letsGo[side],
+                                      std::exp(-kLetsGoRate * delta));
+        grip.weight *= 1.0f - hands.letsGo[side];
+        const std::size_t ik = right ? *hands.bareRight : *hands.bare.arm;
+        const std::size_t layer = right ? hands.rightFingers : hands.bare.fingers;
+        ArmOnLadder arm = HoldLadder(grip, right, shoulders[side], back);
+        std::string_view fingers = FingersOn(grip, right);
+        if (!right && hands.reach.Active()) {
+            // To what she takes, from the rung, and back to it.
+            const glm::vec3 held = HeldAt(hands.reach.touch);
+            const ArmReach reach = ReachFor(PlaceOf(hands.reach), seen->translation, look, shoulders[side],
+                                            glm::length(held), ShownOf(hands.reach));
+            arm.wrist = glm::mix(arm.wrist, reach.wrist, takes);
+            arm.elbow = glm::mix(arm.elbow, reach.elbow, takes);
+            arm.hand = glm::slerp(arm.hand, HandTurn(held, reach.fingers, reach.across), takes);
+            fingers = takes > 0.15f ? FingersOf(hands.reach) : fingers;
+        }
+        animator->SetIkTarget(ik, arm.wrist, arm.elbow, 1.0f, kShoulderReaches);
+        turned.push_back({.node = right ? hands.rightHand : hands.bare.hand,
+                          .against = hands.bare.arms,
+                          .rotation = glm::inverse(above) * arm.hand,
+                          .weight = 1.0f});
+        if (fingers != hands.gripping[side]) {
+            animator->Play(
+                fingers, {.loop = false, .fade = hands.gripping[side].empty() ? 0.0f : 0.12f, .restart = true}, layer);
+            animator->SetLayerWeight(layer, 1.0f, 0.1f);
+            hands.gripping[side] = fingers;
+        }
+    }
+    animator->SetTurned(std::move(turned));
+    hands.bare.fingersDo = {};
+}
+
+/// Her arms as they were before the ladder.
+void OffLadder(ecs::World& world, Hands& hands) {
+    if (hands.gripping[0].empty()) {
+        return;
+    }
+    hands.gripping = {};
+    hands.letsGo = {};
+    hands.reach.time = -1.0f;
+    if (auto* animator = world.TryGet<animation::Animator>(hands.bare.model)) {
+        animator->Play("reach_flat_r", {.loop = false, .fade = 0.0f}, hands.rightFingers);
+        animator->SetLayerWeight(hands.rightFingers, 0.0f, 0.0f);
+        animator->SetLayerWeight(hands.bare.fingers, 0.0f, 0.0f);
+    }
+    if (auto* placed = world.TryGet<ecs::LocalTransform>(hands.bare.model)) {
+        placed->rotation = hands.bareTurn;
+        placed->scale = glm::vec3(0.0f);
+    }
+}
+
 /// Starts, moves and shows the hand that goes to what the action button is used on.
-void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const glm::vec3& eyes, const glm::quat& look,
-                 float delta) {
+void UpdateReach(ecs::World& world, ecs::Entity playerEntity, sandbox::Player& player, Hands& hands,
+                 const glm::vec3& eyes, const glm::quat& look, float delta) {
     const float touchesIn = player.reaching.has_value() ? player.touchesIn : 0.0f;
     if (player.dead || player.grab.has_value()) {
         // Whatever it went for is forgotten.
@@ -397,6 +504,11 @@ void UpdateReach(ecs::World& world, sandbox::Player& player, Hands& hands, const
         const bool inHand = weapon.kind == player.weapon && !player.holstered;
         PoseReach(world, weapon, inHand ? shown : HandReach{}, eyes, look);
     }
+    if (const scene::Climber* climber = game::OnLadder(world, playerEntity)) {
+        PoseOnLadder(world, playerEntity, player, hands, climber->climb, look, delta);
+        return;
+    }
+    OffLadder(world, hands);
     animation::Animator* bare = world.TryGet<animation::Animator>(hands.bare.model);
     auto* placed = world.TryGet<ecs::LocalTransform>(hands.bare.model);
     if (bare == nullptr || placed == nullptr) {
@@ -528,7 +640,7 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
 
     const input::InputState& input = *eyes.input;
     const input::ActionMap& actions = *eyes.actions;
-    const bool free = !player.dead && !player.held.IsValid() && !player.grab.has_value();
+    const bool free = !player.dead && !player.held.IsValid() && !player.grab.has_value() && !player.climbing;
     const bool wantsFire = actions.IsDown(input, sandbox::Fire) || actions.Value(input, sandbox::FireTrigger) > 0.5f;
     eyes.aiming = free && (eyes.holdAim || actions.IsDown(input, Aim) || actions.Value(input, AimTrigger) > 0.5f);
     // The weapon put away (ADR-0188): aiming draws it first.
@@ -607,13 +719,15 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         for (WeaponHands& weapon : hands->weapons) {
             MoveHands(world, player, weapon, told.shot, eyes.output.hold.aim);
         }
-        UpdateReach(world, player, *hands, eye + (facing * hands->leanWay * hands->lean), look, delta);
+        UpdateReach(world, playerEntity, player, *hands, eye + (facing * hands->leanWay * hands->lean), look, delta);
     }
     if (hands != nullptr) {
         // She leans to it, and back.
         const glm::vec3 to = PlaceOf(hands->reach) - eye;
         const bool leans = hands->reach.Active() && hands->reach.time <= kHandReaches + kHandStays;
-        const float wanted = leans ? LeanFor(glm::length(to), hands->reach.door) : 0.0f;
+        const float wanted =
+            leans ? std::min(LeanFor(glm::length(to), hands->reach.door), player.climbing ? kLeansOnLadder : 1.0f)
+                  : 0.0f;
         hands->lean = glm::mix(wanted, hands->lean, std::exp(-kLeanRate * delta));
         if (hands->reach.Active()) {
             hands->leanWay = glm::inverse(facing) * glm::normalize(to + (look * math::kForward * 1e-3f));
@@ -963,6 +1077,7 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
         if (animation::Animator* animator = world.TryGet<animation::Animator>(hands.bare.model)) {
             animator->Play("reload", {.loop = false, .speed = 0.0f, .fade = 0.0f});
             SetUpReach(*animator, hands.bare);
+            hands.bareTurn = world.Get<ecs::LocalTransform>(hands.bare.model).rotation;
             hands.bareRight = animator->AddTwoBoneIk("upperarm_r", "lowerarm_r", "hand_r");
             hands.rightFingers =
                 animator->AddLayer({.roots = {"thumb_01_r", "index_01_r", "middle_01_r", "ring_01_r", "pinky_01_r"}});

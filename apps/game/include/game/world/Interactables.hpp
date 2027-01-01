@@ -37,7 +37,7 @@
 #include "Saves.hpp"
 
 // The things of a level that someone who explores it uses (ADR-0202): its doors, what lies there to be taken, the
-// furniture to search, the switches, the ladders, the item boxes and the typewriters. Each is a level entity tagged
+// furniture to search, the switches, the item boxes and the typewriters. Each is a level entity tagged
 // with its kind. A game builds them with an InteractableBuilder, runs them on its steps, and says what is its own by
 // InteractionRules.
 namespace game {
@@ -111,12 +111,6 @@ struct LightSwitch {
     /// How the level turned it, which is how it stands when off. On, it is turned half round about the way it
     /// looks out of its wall, its own z: its dolly is up.
     glm::quat off{1.0f, 0.0f, 0.0f, 0.0f};
-};
-
-/// The box around a ladder, in which the player climbs.
-struct Ladder {
-    glm::vec3 min{0.0f};
-    glm::vec3 max{0.0f};
 };
 
 inline constexpr float kDoorRadius = 3.5f; // Opens by itself this close.
@@ -357,11 +351,6 @@ struct HandDoor {
 /// Such a door moved by no one (ADR-0195), on the doors' next step, as a hand would but onto no one: opened, closed,
 /// or slammed.
 void MoveDoor(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, bool open, bool slam);
-
-/// Meters above a ladder that one can climb to.
-inline constexpr float kLadderTopMargin = 0.2f;
-/// The top of the ladder the feet are at, if any.
-[[nodiscard]] std::optional<float> LadderTop(daidalos::ecs::World& world, const glm::vec3& feet);
 
 /// A door as the map shows it (ADR-0151): where it is, and the first lock that is still shut, if any.
 struct MapDoor {

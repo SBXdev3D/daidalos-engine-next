@@ -568,6 +568,8 @@ struct Ladder {
     std::optional<float> floor;
     /// How far behind the ladder one stands on that floor.
     float landing = 0.5f;
+    /// Its steps are flat treads, as a library's, too deep for a hand to close on: the hands take its rails.
+    bool treads = false;
     /// What it is made of, for its sounds.
     std::string surface = "wood";
     [[nodiscard]] bool operator==(const Ladder&) const = default;

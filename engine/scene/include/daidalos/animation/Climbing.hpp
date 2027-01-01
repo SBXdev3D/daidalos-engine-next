@@ -42,6 +42,8 @@ struct LadderLine {
     /// that ends against a wall.
     std::optional<float> floor;
     float landing = 0.5f;
+    /// Its steps are flat treads, too deep to close a hand on: the hands hold the rails beside them.
+    bool treads = false;
 
     /// The middle of a rung.
     [[nodiscard]] glm::vec3 Rung(float number) const { return foot + (along * (first + (spacing * number))); }
@@ -189,6 +191,8 @@ public:
         GettingOn,
         Climbing,
         GettingOff,
+        /// Down the rails, its feet off the rungs (Slide), to stand at the foot.
+        Sliding,
         /// It stands off the ladder: the climb is over.
         Done,
     };
@@ -200,6 +204,13 @@ public:
     /// goes no higher.
     void Advance(float delta, float wanted, bool blocked = false);
 
+    /// Lets the rungs go and slides down the rails, if it is on the ladder and high enough for it. False, and nothing
+    /// changed, if not.
+    bool Slide();
+    [[nodiscard]] bool MaySlide() const { return m_phase == Phase::Climbing && m_rung >= kSlidesFrom; }
+    /// Meters a second it slides at now.
+    [[nodiscard]] float SlideSpeed() const { return m_phase == Phase::Sliding ? m_slideSpeed : 0.0f; }
+
     [[nodiscard]] Phase Where() const { return m_phase; }
     /// Whether it rests on the ladder, all four on their holds.
     [[nodiscard]] bool Resting() const { return m_phase == Phase::Climbing && !m_step.has_value(); }
@@ -210,6 +221,7 @@ public:
     /// The end it got off at, once done.
     [[nodiscard]] End At() const { return m_at; }
     [[nodiscard]] const LadderLine& Ladder() const { return m_ladder; }
+    [[nodiscard]] const ClimberRig::Lengths& Body() const { return m_body; }
 
     /// The body now.
     [[nodiscard]] const ClimbPose& Pose() const { return m_pose; }
@@ -248,7 +260,14 @@ private:
         bool step = false;
     };
 
+    /// The lowest rung it slides from.
+    static constexpr std::uint32_t kSlidesFrom = 2;
+
     [[nodiscard]] Grip OnRung(Limb limb, std::uint32_t rung) const;
+    /// A hand round a rail, or a foot against its side, so far up the ladder.
+    [[nodiscard]] Grip OnRail(Limb limb, float along) const;
+    /// Moves a slide on.
+    void SlideOn(float delta);
     [[nodiscard]] ClimbPose Stand(const Standing& standing) const;
     [[nodiscard]] Passage StepFrom(std::uint32_t rung) const;
     [[nodiscard]] Passage Walk(const Standing& from, const Standing& to) const;
@@ -282,6 +301,11 @@ private:
     float m_way = 1.0f;
     float m_speed = 0.0f;
     float m_look = 0.0f;
+    /// A slide: the body as it has the rails, how far down it has to go and has gone, and how fast.
+    ClimbPose m_onRails;
+    float m_slideWay = 0.0f;
+    float m_slid = 0.0f;
+    float m_slideSpeed = 0.0f;
     ClimbPose m_pose;
     std::vector<ClimbContact> m_contacts;
 };

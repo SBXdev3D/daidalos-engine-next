@@ -87,7 +87,7 @@ The numbers come from the original's code, except where the table says otherwise
 | Shift | Run |
 | Space | Jump |
 | C, left Ctrl | Crouch |
-| W on a ladder | Climb up, or down when looking down |
+| E at a ladder | Get on it; then W and S climb, Shift hurries, Shift and S slide down, Space lets go |
 | Left button, right trigger | Fire |
 | R, right shoulder | Reload |
 | 1, 2, Q, wheel, D-pad up | Change weapons |

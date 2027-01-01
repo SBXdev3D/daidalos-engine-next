@@ -141,6 +141,7 @@
   "prompt.call_lift": "Appeler l'ascenseur",
   "prompt.ride_lift": "Mettre en marche l'ascenseur",
   "prompt.push": "Pousser (maintenir)",
+  "prompt.climb": "Grimper",
   "prompt.drop": "Poser",
   "prompt.named": "{} : {}",
 
