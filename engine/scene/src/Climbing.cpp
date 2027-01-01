@@ -33,13 +33,18 @@ constexpr float kRailRoom = 0.06f;  // Between a hand or a foot and the rail bes
 constexpr float kLegAtMost = 0.99f; // Of a leg: past that, the heel comes up,
 constexpr int kHeelSteps = 30;      // by up to 60 degrees.
 constexpr float kHeelStep = 0.035f;
-constexpr float kSway = 0.02f;  // The hips over the foot that stands, halfway through a step.
+constexpr float kSway = 0.035f;  // The hips over the foot that stands, halfway through a step,
+constexpr float kPulls = 0.025f; // nearer to the ladder,
+constexpr float kRolls = 0.06f;  // and tipped and turned, in radians, towards the hand that reaches.
+constexpr float kTwists = 0.10f;
 constexpr float kSame = 0.005f; // A hand that goes no further than this stays.
 
 // A step: when its foot and its hand leave and arrive, and when the body rises, as shares of it.
 constexpr float kFootArrives = 0.6f;
-constexpr float kHandLeaves = 0.35f;
-constexpr float kEven = 0.35f;    // Of the rise, as even as the time; the rest starts and stops gently.
+constexpr float kHandLeaves = 0.22f;
+constexpr float kHandArrives = 0.94f;
+constexpr float kPulse = 0.3f;    // Of a climb's speed: slower as a foot takes the weight, faster as it pushes.
+constexpr float kStops = 0.7f;    // Meters a second, each second: how it comes to rest on a rung.
 constexpr float kSlowest = 0.35f; // Meters a second, to finish a step.
 constexpr float kPickUp = 6.0f;   // Per second: how fast a climb reaches its speed.
 
@@ -85,6 +90,12 @@ glm::quat RotationOf(const glm::mat4& matrix) {
 float Smooth(float t) {
     t = glm::clamp(t, 0.0f, 1.0f);
     return t * t * (3.0f - (2.0f * t));
+}
+
+/// As Smooth, without a jolt at either end: a limb that swings.
+float Swing(float t) {
+    t = glm::clamp(t, 0.0f, 1.0f);
+    return t * t * t * ((t * ((6.0f * t) - 15.0f)) + 10.0f);
 }
 
 /// Sets a node's rotation in the model's space.
@@ -469,8 +480,14 @@ Climb::Passage Climb::StepFrom(std::uint32_t rung) const {
     const bool left = rung % 2 == 0;
     const Limb foot = left ? Limb::LeftFoot : Limb::RightFoot;
     const Limb hand = left ? Limb::RightHand : Limb::LeftHand;
+    // A hand that goes up a rail leaves it to its own side too: its fingers are round it.
+    const glm::vec3 aside = m_onLadder * math::kRight * (SideOf(hand) * (m_ladder.treads ? 0.07f : 0.0f));
     step.moves = {{.limb = foot, .arrives = kFootArrives, .to = to.limbs[Index(foot)], .arc = m_ladder.toward * 0.12f},
-                  {.limb = hand, .leaves = kHandLeaves, .to = to.limbs[Index(hand)], .arc = m_ladder.toward * 0.08f}};
+                  {.limb = hand,
+                   .leaves = kHandLeaves,
+                   .arrives = kHandArrives,
+                   .to = to.limbs[Index(hand)],
+                   .arc = (m_ladder.toward * 0.1f) + aside}};
     return step;
 }
 
@@ -604,11 +621,11 @@ ClimbPose Climb::Evaluate(const Passage& passage, float time) const {
             grip = move.to;
         } else if (time > move.leaves) {
             const float share = (time - move.leaves) / (move.arrives - move.leaves);
-            const float along = Smooth(share);
+            const float along = Swing(share);
             const bool moves = glm::distance(grip.at, move.to.at) > kSame;
             const float off = moves ? std::sin(glm::pi<float>() * share) : 0.0f;
             const Grip from = grip;
-            grip = {.at = glm::mix(from.at, move.to.at, along) + (move.arc * off),
+            grip = {.at = glm::mix(from.at, move.to.at, along) + (move.arc * off * off),
                     .turn = glm::slerp(from.turn, move.to.turn, along),
                     .hold = moves ? Hold::None : from.hold,
                     .rung = from.rung,
@@ -630,13 +647,17 @@ ClimbPose Climb::Evaluate(const Passage& passage, float time) const {
     pose.turn = glm::slerp(a.turn, b.turn, Smooth(t));
     pose.lean = glm::mix(a.lean, b.lean, Smooth(t));
     if (passage.step) {
-        pose.pelvis = glm::mix(a.pelvis, b.pelvis, glm::mix(Smooth(t), t, kEven));
-        // Over the foot that stands, and a little nearer: the arms pull.
-        const float pull = std::sin(glm::pi<float>() * t);
+        pose.pelvis =
+            glm::mix(a.pelvis, b.pelvis, t - (kPulse * std::sin(glm::two_pi<float>() * t) / glm::two_pi<float>()));
+        // Over the foot that stands, and a little nearer: the arms pull. From one step to the next it goes on from side
+        // to side, and never stops between two.
+        const float over = std::sin(glm::pi<float>() * t);
+        const float pull = over * over;
         const bool leftGoes = passage.moves.front().limb == Limb::LeftFoot;
         const float side = leftGoes ? 1.0f : -1.0f;
-        pose.pelvis += (m_onLadder * math::kRight * side * kSway * pull) - (m_ladder.toward * kSway * pull);
-        pose.turn = pose.turn * glm::angleAxis(-0.04f * side * pull, math::kForward);
+        pose.pelvis += (m_onLadder * math::kRight * side * kSway * over) - (m_ladder.toward * kPulls * pull);
+        pose.turn = pose.turn * glm::angleAxis(-kRolls * side * over, math::kForward) *
+                    glm::angleAxis(-kTwists * side * over, math::kUp);
         pose.lean += 0.06f * pull;
         return pose;
     }
@@ -849,7 +870,12 @@ void Climb::Advance(float delta, float wanted, bool blocked) {
         }
         const float speed = std::max(std::abs(wanted), kSlowest);
         m_speed += (speed - m_speed) * std::min(left * kPickUp, 1.0f);
-        m_speed = std::max(m_speed, kSlowest * 0.5f);
+        if (wanted == 0.0f) {
+            // To rest: slower the nearer it is.
+            const float rest = m_ladder.spacing * (m_way > 0.0f ? 1.0f - m_time : m_time);
+            m_speed = std::min(m_speed, std::sqrt(2.0f * kStops * rest));
+        }
+        m_speed = std::max(m_speed, kSlowest * (wanted == 0.0f ? 0.25f : 0.5f));
         m_step->seconds = m_ladder.spacing / m_speed;
         left = Through(*m_step, left, m_way);
         if (m_way > 0.0f && m_time >= 1.0f) {

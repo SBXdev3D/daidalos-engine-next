@@ -376,3 +376,31 @@ TEST(ClimbingTest, ItSlidesDownTheRailsAndStands) {
                     0.01f);
     }
 }
+
+// Rung after rung it goes on: it slows as a foot takes the weight, and never stops, nor jolts, until it is to rest.
+TEST(ClimbingTest, ItGoesOnFromRungToRung) {
+    const animation::LadderLine ladder{.rungs = 20, .rails = 6.3f};
+    for (const float wanted : {0.5f, -0.5f}) {
+        Climb climb(ladder, {}, Climb::End::Bottom, Before(ladder, 0.0f, 0.5f));
+        GetOn(climb);
+        if (wanted < 0.0f) {
+            Go(climb, 0.8f, 5.0f);
+            GetOn(climb);
+        }
+        Go(climb, wanted, 1.0f);
+        float last = climb.Pose().pelvis.y;
+        float before = 0.0f;
+        for (int frame = 0; frame < 120; ++frame) {
+            climb.Advance(kFrame, wanted);
+            ASSERT_EQ(climb.Where(), Climb::Phase::Climbing);
+            const float speed = (climb.Pose().pelvis.y - last) / (kFrame * wanted);
+            last = climb.Pose().pelvis.y;
+            EXPECT_GT(speed, 0.6f) << frame;
+            EXPECT_LT(speed, 1.4f) << frame;
+            if (frame > 0) {
+                EXPECT_LT(std::abs(speed - before), 0.1f) << frame;
+            }
+            before = speed;
+        }
+    }
+}

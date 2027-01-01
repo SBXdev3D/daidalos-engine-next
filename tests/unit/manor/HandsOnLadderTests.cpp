@@ -35,9 +35,11 @@ TEST(HandsOnLadder, HoldWhatTheClimbSays) {
         const manor::ArmOnLadder b = manor::HoldLadder(other, true, right, kLevel);
         EXPECT_GT(glm::distance(a.wrist, mine.at), 0.04f);
         EXPECT_LT(glm::distance(a.wrist, mine.at), 0.10f);
-        // The fingers go ahead of the wrist.
-        EXPECT_NEAR(glm::distance(a.hand * math::kUp, math::kForward), 0.0f, 1e-3f);
-        EXPECT_NEAR(glm::distance(b.hand * math::kUp, math::kForward), 0.0f, 1e-3f);
+        // The fingers go ahead of the wrist, and up with the forearm, which comes from below.
+        const glm::vec3 fingers = a.hand * math::kUp;
+        EXPECT_GT(glm::dot(fingers, math::kForward), 0.5f);
+        EXPECT_GT(fingers.y, 0.15f);
+        EXPECT_NEAR(glm::distance(fingers * glm::vec3(-1.0f, 1.0f, 1.0f), b.hand * math::kUp), 0.0f, 1e-3f);
         EXPECT_NEAR(a.wrist.x, -b.wrist.x, 1e-4f);
         EXPECT_NEAR(a.wrist.y, b.wrist.y, 1e-4f);
         EXPECT_NEAR(a.wrist.z, b.wrist.z, 1e-4f);

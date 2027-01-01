@@ -348,3 +348,25 @@ TEST_F(LayeredAnimatorTest, TheAnimatedPoseIsWhereTheClipsPutTheNodesBeforeIk) {
                     kTolerance);
     }
 }
+
+TEST_F(LayeredAnimatorTest, ABoneTakesAShareOfTheRollOfTheOneBelowIt) {
+    // A forearm turns with its hand: the hand is as it was told and where it was, the roll between the two is less.
+    m_animator->Play("breathe", {.speed = 0.0f});
+    m_animator->Advance(0.0f);
+    m_animator->Apply(m_world);
+    const auto facing = [this](std::size_t node) { return glm::quat_cast(glm::mat3(m_animator->ModelPose()[node])); };
+    const auto between = [&facing] { return glm::inverse(facing(1)) * facing(2); };
+    const glm::quat rest = between();
+    const glm::vec3 place(m_animator->ModelPose()[2][3]);
+    const glm::vec3 along = glm::normalize(place - glm::vec3(m_animator->ModelPose()[1][3]));
+    const glm::quat asked = glm::angleAxis(1.2f, along) * facing(2);
+    for (const float shares : {0.0f, 0.5f}) {
+        m_animator->SetTurned(
+            {{.node = 2, .against = 0, .rotation = glm::inverse(facing(0)) * asked, .weight = 1.0f, .shares = shares}});
+        m_animator->Advance(0.0f);
+        m_animator->Apply(m_world);
+        EXPECT_NEAR(std::abs(glm::dot(facing(2), asked)), 1.0f, kTolerance);
+        EXPECT_NEAR(glm::distance(glm::vec3(m_animator->ModelPose()[2][3]), place), 0.0f, kTolerance);
+        EXPECT_NEAR(glm::angle(glm::normalize(between() * glm::inverse(rest))), 1.2f * (1.0f - shares), 0.01f);
+    }
+}

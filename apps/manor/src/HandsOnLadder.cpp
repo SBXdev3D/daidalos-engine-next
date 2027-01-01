@@ -9,6 +9,11 @@
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/mat3x3.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec2.hpp>
+
+#include <algorithm>
+#include <cmath>
 
 namespace manor {
 
@@ -29,8 +34,16 @@ constexpr float kClosed = 0.5f; // Closed more than this, the fingers hold.
 constexpr glm::vec3 kShoulderOfBody{0.20f, -0.27f, 0.06f};
 // By her side and before her, from her shoulder in her body's axes: out of a look over that shoulder.
 constexpr glm::vec3 kBySide{0.03f, -0.45f, -0.20f};
-// Her elbows hang down and out.
-constexpr glm::vec3 kElbow{0.45f, -0.8f, 0.3f};
+// Her elbows hang down, out and back.
+constexpr glm::vec3 kElbow{0.75f, -0.65f, 0.35f};
+// Her upper arm and her forearm, in meters.
+constexpr float kUpperArm = 0.25f;
+constexpr float kForearm = 0.24f;
+// How far a wrist gives, in radians, so that the hand goes on from the forearm: about what it holds, and aside, across
+// the palm; for a rung, and for a rail. A hand that swings to its next hold gives more.
+constexpr glm::vec2 kGivesOnRung{0.6f, 0.45f};
+constexpr glm::vec2 kGivesOnRail{0.45f, 1.0f};
+constexpr float kGivesFree = 0.5f;
 // And straight down, while the arm hangs by her side.
 constexpr glm::vec3 kElbowBySide{0.1f, -0.9f, 0.1f};
 
@@ -39,21 +52,54 @@ glm::vec3 Side(glm::vec3 left, bool right) {
     return left;
 }
 
+/// Where the elbow is of an arm from a shoulder to a wrist, bent towards a place.
+glm::vec3 ElbowOf(const glm::vec3& shoulder, const glm::vec3& wrist, const glm::vec3& towards) {
+    const glm::vec3 to = wrist - shoulder;
+    const float length = glm::clamp(glm::length(to), 0.02f, kUpperArm + kForearm - 0.001f);
+    const glm::vec3 along = glm::normalize(to);
+    const float ahead = ((kUpperArm * kUpperArm) - (kForearm * kForearm) + (length * length)) / (2.0f * length);
+    const glm::vec3 bend = towards - shoulder;
+    const glm::vec3 aside = bend - (along * glm::dot(bend, along));
+    const float out = std::sqrt(std::max((kUpperArm * kUpperArm) - (ahead * ahead), 0.0f));
+    return shoulder + (along * ahead) + (glm::normalize(aside) * out);
+}
+
+/// How far to turn about an axis to have one direction go as near another as it can, and no further than so many
+/// radians. What is beyond that is given up gently, so that a hand never stops dead.
+glm::quat Gives(const glm::vec3& from, const glm::vec3& to, const glm::vec3& axis, float most) {
+    const glm::vec3 a = from - (axis * glm::dot(from, axis));
+    const glm::vec3 b = to - (axis * glm::dot(to, axis));
+    const float angle = std::atan2(glm::dot(glm::cross(a, b), axis), glm::dot(a, b));
+    // The nearer the other is to the axis, the less it says.
+    return glm::angleAxis(most * std::tanh(angle / most) * glm::min(glm::length(b) * 2.0f, 1.0f), axis);
+}
+
 } // namespace
 
 ArmOnLadder HoldLadder(const animation::Grip& grip, bool right, const glm::vec3& shoulder, const glm::quat& body) {
     // The bone's own axes to the grip's: the fingers ahead (-Z), the palm down (-Y), and the first finger's side.
     const glm::mat3 bone(Side(kAcross, right), math::kUp, Side(kOut, right));
     const glm::mat3 held(right ? -math::kRight : math::kRight, math::kForward, -math::kUp);
-    const glm::quat turn = glm::normalize(grip.turn * glm::quat_cast(held * glm::transpose(bone)));
+    const glm::quat stiff = glm::normalize(grip.turn * glm::quat_cast(held * glm::transpose(bone)));
     const glm::vec3 closed = grip.hold == Hold::Rung ? kOnRung : kOnRail;
     const glm::vec3 at = Side(glm::mix(kOpen, closed, grip.closed), right);
     const glm::vec3 side = body * (kBySide * glm::vec3(right ? 1.0f : -1.0f, 1.0f, 1.0f));
     ArmOnLadder arm;
-    arm.wrist = glm::mix(shoulder + side, grip.at - (turn * at), grip.weight);
-    arm.hand = turn;
+    arm.hand = stiff;
     arm.elbow =
         shoulder + (body * (glm::mix(kElbowBySide, kElbow, grip.weight) * glm::vec3(right ? 1.0f : -1.0f, 1.0f, 1.0f)));
+    // The hand turns round what it holds until it goes on from the forearm, as far as a wrist gives: which moves the
+    // wrist, and so the forearm a little.
+    const glm::vec2 gives =
+        (grip.hold == Hold::Rung ? kGivesOnRung : kGivesOnRail) * (1.0f + (kGivesFree * (1.0f - grip.closed)));
+    for (int time = 0; time < 3; ++time) {
+        const glm::vec3 wrist = grip.at - (arm.hand * at);
+        const glm::vec3 forearm = glm::normalize(wrist - ElbowOf(shoulder, wrist, arm.elbow));
+        const glm::quat round = Gives(stiff * math::kUp, forearm, grip.turn * math::kRight, gives.x);
+        const glm::vec3 palm = round * (grip.turn * math::kUp);
+        arm.hand = glm::normalize(Gives(round * (stiff * math::kUp), forearm, palm, gives.y) * round * stiff);
+    }
+    arm.wrist = glm::mix(shoulder + side, grip.at - (arm.hand * at), grip.weight);
     return arm;
 }
 

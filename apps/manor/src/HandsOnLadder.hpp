@@ -22,7 +22,8 @@ struct ArmOnLadder {
     glm::vec3 elbow{0.0f};
 };
 
-/// An arm that holds what a climb says. Where the climb does not have the hand, it hangs by her side.
+/// An arm that holds what a climb says, the hand going on from the forearm as far as a wrist gives. Where the climb
+/// does not have the hand, it hangs by her side.
 [[nodiscard]] ArmOnLadder HoldLadder(const daidalos::animation::Grip& grip, bool right, const glm::vec3& shoulder,
                                      const glm::quat& body);
 

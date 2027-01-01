@@ -106,6 +106,8 @@ constexpr float kLeansOnLadder = 0.35f;
 constexpr float kLetsGoRate = 7.0f; // Of a ladder's rung, to look over her shoulder.
 // And both shoulders go this far behind her view then, so that she does not see where her arms end.
 constexpr float kShouldersAway = 0.30f;
+// How much of her body's tipping on a ladder her head takes.
+constexpr float kHeadTips = 0.35f;
 // Seconds the finger stays on the trigger after a shot from the hip.
 constexpr float kFingerStays = 1.2f;
 // On the rifle the hand leaves the trigger for the bolt, and is back so many seconds after the shot (its "fire" clip).
@@ -425,10 +427,11 @@ void PoseOnLadder(ecs::World& world, ecs::Entity playerEntity, const sandbox::Pl
         turned.push_back({.node = right ? hands.rightHand : hands.bare.hand,
                           .against = hands.bare.arms,
                           .rotation = glm::inverse(above) * arm.hand,
-                          .weight = 1.0f});
+                          .weight = 1.0f,
+                          .shares = 0.6f});
         if (fingers != hands.gripping[side]) {
             animator->Play(
-                fingers, {.loop = false, .fade = hands.gripping[side].empty() ? 0.0f : 0.12f, .restart = true}, layer);
+                fingers, {.loop = false, .fade = hands.gripping[side].empty() ? 0.0f : 0.18f, .restart = true}, layer);
             animator->SetLayerWeight(layer, 1.0f, 0.1f);
             hands.gripping[side] = fingers;
         }
@@ -745,6 +748,12 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
         // With a door in her hand she glances down at it.
         hands->glance = glm::mix(player.holdsDoor ? kGlance : 0.0f, hands->glance, std::exp(-kGlanceRate * delta));
         player.view.pitch -= hands->glance;
+        // On a ladder her head tips a little with her body, from side to side.
+        if (const scene::Climber* climber = game::OnLadder(world, playerEntity)) {
+            const animation::ClimbPose& pose = climber->climb.Pose();
+            player.view.roll +=
+                std::asin(std::clamp((pose.turn * math::kRight).y, -1.0f, 1.0f)) * kHeadTips * pose.weight * told.shake;
+        }
         // Her left hand crosses to what is on her right: the weapon goes down out of its way.
         const float crosses = Smooth((hands->leanWay.x + kStraight) / kCrosses);
         const float gives = player.reloading ? 0.0f : ReachWeight(hands->reach.time) * crosses;
