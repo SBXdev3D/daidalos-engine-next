@@ -428,7 +428,7 @@ void PoseOnLadder(ecs::World& world, ecs::Entity playerEntity, const sandbox::Pl
                           .against = hands.bare.arms,
                           .rotation = glm::inverse(above) * arm.hand,
                           .weight = 1.0f,
-                          .shares = 0.6f});
+                          .shares = 0.75f});
         if (fingers != hands.gripping[side]) {
             animator->Play(
                 fingers, {.loop = false, .fade = hands.gripping[side].empty() ? 0.0f : 0.18f, .restart = true}, layer);

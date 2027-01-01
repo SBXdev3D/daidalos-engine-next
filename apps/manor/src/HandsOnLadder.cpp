@@ -26,8 +26,8 @@ namespace {
 // the palm, and what a climb's grip is on, held on a rung, on a rail, and by the open palm. The fingers are along +Y.
 constexpr glm::vec3 kAcross{-0.7045f, 0.0f, 0.7097f};
 constexpr glm::vec3 kOut{0.7097f, 0.0f, 0.7045f};
-constexpr glm::vec3 kOnRung{0.0206f, 0.0510f, 0.0064f};
-constexpr glm::vec3 kOnRail{-0.0036f, 0.0558f, 0.0313f};
+constexpr glm::vec3 kOnRung{0.0140f, 0.0554f, 0.0136f};
+constexpr glm::vec3 kOnRail{0.0240f, 0.0604f, 0.0091f};
 constexpr glm::vec3 kOpen{0.016f, 0.070f, 0.030f};
 constexpr float kClosed = 0.5f; // Closed more than this, the fingers hold.
 // From between her eyes to her right shoulder, in her body's axes.
@@ -41,9 +41,11 @@ constexpr float kUpperArm = 0.25f;
 constexpr float kForearm = 0.24f;
 // How far a wrist gives, in radians, so that the hand goes on from the forearm: about what it holds, and aside, across
 // the palm; for a rung, and for a rail. A hand that swings to its next hold gives more.
-constexpr glm::vec2 kGivesOnRung{0.6f, 0.45f};
-constexpr glm::vec2 kGivesOnRail{0.45f, 1.0f};
+constexpr glm::vec2 kGivesOnRung{0.5f, 0.35f};
+constexpr glm::vec2 kGivesOnRail{0.35f, 0.4f};
 constexpr float kGivesFree = 0.5f;
+// How much an elbow goes where the hand would have it, rather than where it hangs.
+constexpr float kBehindHand = 0.75f;
 // And straight down, while the arm hangs by her side.
 constexpr glm::vec3 kElbowBySide{0.1f, -0.9f, 0.1f};
 
@@ -86,7 +88,7 @@ ArmOnLadder HoldLadder(const animation::Grip& grip, bool right, const glm::vec3&
     const glm::vec3 side = body * (kBySide * glm::vec3(right ? 1.0f : -1.0f, 1.0f, 1.0f));
     ArmOnLadder arm;
     arm.hand = stiff;
-    arm.elbow =
+    const glm::vec3 hangs =
         shoulder + (body * (glm::mix(kElbowBySide, kElbow, grip.weight) * glm::vec3(right ? 1.0f : -1.0f, 1.0f, 1.0f)));
     // The hand turns round what it holds until it goes on from the forearm, as far as a wrist gives: which moves the
     // wrist, and so the forearm a little.
@@ -94,6 +96,8 @@ ArmOnLadder HoldLadder(const animation::Grip& grip, bool right, const glm::vec3&
         (grip.hold == Hold::Rung ? kGivesOnRung : kGivesOnRail) * (1.0f + (kGivesFree * (1.0f - grip.closed)));
     for (int time = 0; time < 3; ++time) {
         const glm::vec3 wrist = grip.at - (arm.hand * at);
+        // The elbow goes behind the hand, so that the forearm runs into it straight.
+        arm.elbow = glm::mix(hangs, wrist - (arm.hand * math::kUp * kForearm), kBehindHand * grip.weight);
         const glm::vec3 forearm = glm::normalize(wrist - ElbowOf(shoulder, wrist, arm.elbow));
         const glm::quat round = Gives(stiff * math::kUp, forearm, grip.turn * math::kRight, gives.x);
         const glm::vec3 palm = round * (grip.turn * math::kUp);

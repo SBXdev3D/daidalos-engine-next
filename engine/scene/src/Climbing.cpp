@@ -390,12 +390,12 @@ Grip Climb::OnRung(Limb limb, std::uint32_t rung) const {
                 .weight = 1.0f};
     }
     if (rung < m_ladder.rungs && !m_ladder.treads) {
-        // Over the rung, the fingers up and behind it.
+        // Over the rung, the fingers up and behind it, and a little inwards: a hand lies across a bar aslant.
         const float across = std::min(kHandSide, std::max(half - kRailRoom, 0.04f));
         return {.at =
                     m_ladder.Rung(static_cast<float>(rung)) + (m_ladder.toward * kRungRadius) + (right * side * across),
-                .turn = Facing((m_ladder.along * 0.8f) - (m_ladder.toward * 0.6f),
-                               (m_ladder.toward * 0.8f) + (m_ladder.along * 0.6f)),
+                .turn = Facing((m_ladder.along * 0.59f) - (m_ladder.toward * 0.59f) - (right * side * 0.55f),
+                               (m_ladder.toward * 0.7f) + (m_ladder.along * 0.7f)),
                 .hold = Hold::Rung,
                 .rung = rung,
                 .weight = 1.0f,
@@ -417,6 +417,13 @@ Grip Climb::OnRung(Limb limb, std::uint32_t rung) const {
     return rail;
 }
 
+glm::quat Climb::OverRail(float side) const {
+    // Aslant across it and round its outer corner: the palm on its side, the base of the thumb on its front.
+    const glm::vec3 out = m_onLadder * math::kRight * side;
+    return Facing((m_ladder.along * 0.8f) - (m_ladder.toward * 0.491f) + (out * 0.344f),
+                  (out * 0.819f) + (m_ladder.toward * 0.574f));
+}
+
 Grip Climb::OnRail(Limb limb, float along) const {
     const glm::vec3 right = m_onLadder * math::kRight;
     const float side = SideOf(limb);
@@ -430,7 +437,7 @@ Grip Climb::OnRail(Limb limb, float along) const {
     }
     return {.at = m_ladder.foot + (m_ladder.along * along) + (right * side * (half + kRailThick)) +
                   (m_ladder.toward * 0.015f),
-            .turn = Facing((m_ladder.along * 0.35f) - (m_ladder.toward * 0.94f), right * side),
+            .turn = OverRail(side),
             .hold = Hold::Rail,
             .weight = 1.0f,
             .closed = 1.0f};
@@ -531,8 +538,8 @@ Climb::Passage Climb::FromFloor() const {
     };
     const glm::vec3 out = m_ladder.toward * 0.1f;
     // Of the first two rungs the left foot has the lower: the hands go first, the higher before the other.
-    move(Limb::LeftHand, 0.0f, 0.32f, out);
-    move(Limb::RightHand, 0.12f, 0.45f, out);
+    move(Limb::LeftHand, 0.04f, 0.42f, out);
+    move(Limb::RightHand, 0.17f, 0.54f, out);
     move(Limb::RightFoot, 0.22f, 0.52f, out);
     move(Limb::LeftFoot, 0.56f, 0.92f, out);
     return on;
@@ -565,14 +572,14 @@ Climb::Passage Climb::OverTop() const {
     const Limb upper = left ? Limb::RightFoot : Limb::LeftFoot;
     // The hands: onto the floor's edge, or the rails over it.
     const std::array<std::pair<Limb, float>, 2> hands{
-        {{left ? Limb::RightHand : Limb::LeftHand, 0.0f}, {left ? Limb::LeftHand : Limb::RightHand, 0.14f}}};
+        {{left ? Limb::RightHand : Limb::LeftHand, 0.0f}, {left ? Limb::LeftHand : Limb::RightHand, 0.08f}}};
     for (const auto& [limb, leaves] : hands) {
         const float side = SideOf(limb);
         Grip to;
         if (rails) {
             const float height = std::min(m_ladder.rails - 0.05f, edgeAlong + 0.55f);
             to = {.at = m_ladder.foot + (m_ladder.along * height) + (right * side * ((0.5f * m_ladder.width) + 0.02f)),
-                  .turn = Facing((m_ladder.along * 0.35f) - (m_ladder.toward * 0.94f), right * side),
+                  .turn = OverRail(side),
                   .hold = Hold::Rail,
                   .weight = 1.0f,
                   .closed = 1.0f};
@@ -587,7 +594,7 @@ Climb::Passage Climb::OverTop() const {
         over.moves.push_back(
             {.limb = limb, .leaves = leaves, .arrives = leaves + 0.18f, .to = to, .arc = m_ladder.toward * 0.08f});
         over.moves.push_back(
-            {.limb = limb, .leaves = 0.55f + leaves, .arrives = 0.8f + leaves, .to = stand.limbs[Index(limb)]});
+            {.limb = limb, .leaves = 0.53f + leaves, .arrives = 0.8f + leaves, .to = stand.limbs[Index(limb)]});
     }
     // The feet: the lower one up as far as leaves the hips room, the other onto the floor, and the first after it.
     const float highest = std::floor((edgeAlong - (0.5f * m_body.leg) - m_ladder.first) / m_ladder.spacing);

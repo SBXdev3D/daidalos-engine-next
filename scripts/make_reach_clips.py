@@ -232,6 +232,31 @@ class Shapes:
         return turns
 
     @staticmethod
+    def apart(placed):
+        """How much further from each other the fingers' two last joints are than fingers that touch."""
+        return [
+            max(0, np.linalg.norm(placed[f"{a}_0{k}_l"][:3, 3] - placed[f"{b}_0{k}_l"][:3, 3]) - 0.018)
+            for a, b in zip(FINGERS, FINGERS[1:])
+            for k in (2, 3)
+        ]
+
+    def together(self, angles):
+        """Fingers bent as told, with the spread that has them lie beside each other."""
+
+        def shape(x):
+            return [(*bends, spread) for bends, spread in zip(angles, np.degrees(x))]
+
+        def miss(x):
+            placed = self.hands.posed(self.fingers(shape(x)))[0]
+            sides = [
+                (placed[f"{a}_03_l"][:3, 3] - placed[f"{b}_03_l"][:3, 3]) @ self.across - 0.018
+                for a, b in zip(FINGERS, FINGERS[1:])
+            ]
+            return np.r_[sides, 0.004 * x]
+
+        return shape(least_squares(miss, np.zeros(4), diff_step=1e-3).x)
+
+    @staticmethod
     def thumb(x):
         return {
             "thumb_01_l": np.array(x[:3]),
@@ -265,11 +290,13 @@ class Shapes:
         print("   thumb misses by", round(1000 * np.linalg.norm(found.fun[:3]), 1), "mm")
         return {**turns, **self.thumb(found.x)}
 
-    def grip(self, along, deep, sizes, grip, start, goes, wraps):
+    def grip(self, along, deep, sizes, grip, start, goes, thumb, wraps):
         """The whole hand round a bar: its way along and its depth in the hand's directions (ahead, across, out), half
         its two thicknesses, and where a climb's grip is on it, from its middle; where its middle starts in the hand;
-        and where on it the pads of the fingers and of the thumb go, ahead and out. Returns the fingers, and where in the
-        hand's space the grip is (FirstPerson.cpp)."""
+        and where on it the pads of the fingers go, in its depth and to its side. The thumb does not go round it: it
+        lies on its near face as a hand's does on a box it holds, its pad flat, pointing along it. thumb is where that pad is, from the
+        bar's middle beside the first knuckle, and the way it points, both along the bar, in its depth and to its side.
+        Returns the fingers, and where in the hand's space the grip is (FirstPerson.cpp)."""
         axes = np.stack([self.ahead, self.across, self.out], 1)
         along, deep = axes @ np.array(along, float), axes @ np.array(deep, float)
         along /= np.linalg.norm(along)
@@ -277,6 +304,9 @@ class Shapes:
         deep /= np.linalg.norm(deep)
         side = np.cross(along, deep)
         palm = self.hands.owners == "hand_l"
+        bar = np.stack([along, deep, side], 1)
+        lies, points = np.array(thumb[0], float), bar @ np.array(thumb[1], float)
+        points /= np.linalg.norm(points)
 
         def off(points, centre):
             """How far points are out of the bar, its edges rounded."""
@@ -286,12 +316,16 @@ class Shapes:
             return np.linalg.norm(np.maximum(out, 0), axis=0) + np.minimum(out.max(0), 0) - edge
 
         def shape(x):
-            angles = [(*np.degrees(x[2 * k : 2 * k + 2]), 0) for k in range(4)]
+            angles = [(*np.degrees(x[2 * k : 2 * k + 2]), np.degrees(x[16 + k])) for k in range(4)]
             return {**self.fingers(angles), **self.thumb(x[8:13])}
 
         def miss(x, tell=False):
             centre = axes @ np.array(start) + x[13:16] * 0.1
-            _, skin = self.hands.posed(shape(x))
+            placed, skin = self.hands.posed(shape(x))
+            goal = centre + along * ((self.knuckle - centre) @ along) + bar @ lies
+            way = placed["thumb_03_l"][:3, 3] - placed["thumb_02_l"][:3, 3]
+            tip = skin[self.hands.pads["thumb"]].mean(0)
+            last = tip - placed["thumb_03_l"][:3, 3]
             away = off(skin, centre)
             pads = {f: np.sort(away[p])[: max(3, len(p) // 3)].mean() for f, p in self.hands.pads.items()}
             if tell:
@@ -308,27 +342,33 @@ class Shapes:
                     "thumb",
                     np.degrees(x[8:13]).round().tolist(),
                 )
+                print(
+                    "   thumb's pad from where it is to lie, mm:",
+                    (1000 * (tip - goal) @ bar).round(1).tolist(),
+                )
+                print("   thumb points", (last / np.linalg.norm(last) @ bar).round(2).tolist())
                 return None
             return np.r_[
                 [2 * gap for gap in pads.values()],
                 2 * np.sort(away[palm])[:12].mean(),
-                # Round it, the thumb over against the fingers and beside the first.
-                *(
-                    0.6 * ((skin[p].mean(0) - centre) @ axes[:, [0, 2]] - goes[f == "thumb"])
-                    for f, p in self.hands.pads.items()
-                ),
-                0.3 * (skin[self.hands.pads["thumb"]].mean(0) - self.knuckle) @ self.across,
+                # Round it, and the thumb up along it.
+                *(0.3 * ((skin[self.hands.pads[f]].mean(0) - centre) @ bar[:, 1:] - goes) for f in FINGERS),
+                1.0 * (tip - goal),
+                0.03 * (last / np.linalg.norm(last) - points),
+                0.01 * (way / np.linalg.norm(way) - points),
                 1.5 * np.minimum(0, away + 0.002),
-                0.004 * (x[:8] - np.radians(wraps)),
-                # The fingers lie beside each other, and no joint bends further than one does.
-                0.015 * (x[2:8] - x[:6]),
+                0.02 * (x[:8] - np.radians(wraps)),
+                # The fingers lie close beside each other, all four, and no joint bends further than one does.
+                *(0.8 * gap for gap in self.apart(placed)),
+                0.004 * x[16:20],
+                0.05 * (x[2:8] - x[:6]),
                 0.2 * np.maximum(0, x[:8] - np.radians([85, 105] * 4)),
                 0.2 * np.minimum(0, x[:8]),
                 self.thumb_limits(x[8:13]),
                 0.01 * x[13:16],
             ]
 
-        found = least_squares(miss, np.r_[np.radians(wraps), np.zeros(8)], max_nfev=150, diff_step=1e-3)
+        found = least_squares(miss, np.r_[np.radians(wraps), np.zeros(12)], max_nfev=150, diff_step=1e-3)
         miss(found.x, True)
         centre = axes @ np.array(start) + found.x[13:16] * 0.1
         return shape(found.x), centre + deep * grip[0] + side * grip[1]
@@ -413,25 +453,32 @@ def main():
         print(name, place.round(4).tolist())
     # As a climb holds a ladder (Climb::OnRung and OnRail): the rung's depth is towards her, out of the back of her hand;
     # the rail's is along her fingers, and its outer side is under her palm.
+    # On the way from one to the next the hand is open, its fingers still together.
+    print("open")
+    opened = shapes.with_thumb(
+        shapes.together([(22, 24), (23, 26), (24, 27), (26, 28)]), shapes.place(0.6, 3.0, 2.6)
+    )
     print("rung")
     rung, on_rung = shapes.grip(
-        (0, 1, 0),
-        (-0.6, 0, -0.8),
+        (0.55, 0.835, 0),
+        (-0.59, 0.389, -0.707),
         (0.015, 0.015),
         (0.018, 0),
-        (0.075, -0.01, 0.024),
-        ((0.006, 0.02), (-0.008, 0.02)),
+        (0.07, -0.01, 0.024),
+        (-0.016, 0.004),
+        ((0.045, 0.014, 0.004), (0.98, -0.1, 0)),
         [50, 80] * 4,
     )
     print("rail")
     rail, on_rail = shapes.grip(
-        (0.35, 0.94, 0),
-        (-0.94, 0.35, 0),
+        (0.8, 0.6, 0),
+        (-0.491, 0.655, -0.574),
         (0.035, 0.02),
         (0.015, -0.02),
-        (0.07, -0.01, 0.032),
-        ((0.02, 0.026), (-0.03, 0.026)),
-        [30, 75] * 4,
+        (0.06, -0.01, 0.035),
+        (-0.034, 0.006),
+        ((0.03, 0.035, 0.002), (0.96, 0, 0.27)),
+        [42, 50] * 4,
     )
     print("on rung", on_rung.round(4).tolist(), "on rail", on_rail.round(4).tolist())
     for hands in (pistol, Hands(RIFLE)):
@@ -448,7 +495,7 @@ def main():
             if "reach_flat_r" not in clips:
                 hands.lengthen(side="r")
                 hands.mirror("reach_flat_r", spread)
-            for name, shape in (("grip_open", spread), ("grip_rung", rung), ("grip_rail", rail)):
+            for name, shape in (("grip_open", opened), ("grip_rung", rung), ("grip_rail", rail)):
                 hands.hold(f"{name}_l", shape)
                 hands.mirror(f"{name}_r", shape)
         elif "reach_out" in clips:

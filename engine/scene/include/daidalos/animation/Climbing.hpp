@@ -266,6 +266,8 @@ private:
     [[nodiscard]] Grip OnRung(Limb limb, std::uint32_t rung) const;
     /// A hand round a rail, or a foot against its side, so far up the ladder.
     [[nodiscard]] Grip OnRail(Limb limb, float along) const;
+    /// How a hand lies on a rail: the left's side is -1.
+    [[nodiscard]] glm::quat OverRail(float side) const;
     /// Moves a slide on.
     void SlideOn(float delta);
     [[nodiscard]] ClimbPose Stand(const Standing& standing) const;
