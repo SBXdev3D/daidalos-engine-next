@@ -14,6 +14,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <optional>
 
 using namespace daidalos;
 using animation::Climb;
@@ -171,4 +172,28 @@ TEST_F(OnALadder, IsSavedAndFoundAgain) {
         m_world.Destroy(later);
         m_carrier = {};
     }
+}
+
+// Where the walker climbs to for what is out of reach from the floor: the lowest rung that will do, its eyes where they
+// are once the climb rests there.
+TEST_F(OnALadder, IsLookedAtFromTheLowestRungThatWillDo) {
+    Make(false);
+    ASSERT_TRUE(game::GetOnLadder(m_world, m_who, m_carrier));
+    const glm::vec3 place(0.6f, 3.0f, 0.0f);
+    const auto near = [&](const glm::vec3& eyes) { return glm::distance(eyes, place) < 1.0f; };
+    const std::optional<game::LadderView> view = game::LowestView(TheClimb(), kEyes, place, near);
+    ASSERT_TRUE(view.has_value());
+    EXPECT_GT(view->rung, 0U);
+    for (float time = 0.0f; time < 20.0f && !(TheClimb().Resting() && TheClimb().Rung() == view->rung);
+         time += kFrame) {
+        Step({.along = TheClimb().Rung() + 1 < view->rung || TheClimb().Resting() ? 1.0f : 0.0f}, kFrame * 0.5f);
+    }
+    ASSERT_EQ(TheClimb().Rung(), view->rung);
+    const glm::vec3 to = place - view->eyes;
+    const float angle = std::remainder(std::atan2(-to.x, -to.z) - m_carrier.yaw, glm::two_pi<float>());
+    EXPECT_LT(glm::distance(game::EyesOnLadder(TheClimb(), kEyes, angle), view->eyes), 0.05f);
+    EXPECT_FALSE(game::LowestView(TheClimb(), kEyes, place, [](const auto&) { return false; }).has_value())
+        << "never near enough";
+    EXPECT_FALSE(game::LowestView(TheClimb(), kEyes, {0.0f, 2.0f, 5.0f}, [](const auto&) { return true; }).has_value())
+        << "behind their back";
 }

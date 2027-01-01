@@ -30,6 +30,7 @@ ADR-0220 made the climb itself: where hips, hands and feet are at every moment, 
 
 - Unit tests: the slide on three ladders, without a jump and with the hands on the rails; flat treads; a climb without a model; getting on from both ends, going over the top, sliding, a jump, a blow, the look's limits, saving and loading; her hands' places and mirror.
 - In the game, on a software renderer: both ladders of `LadderGallery` and the library's filmed in first person, one in third person.
+- `manor.bot` climbs for what is in reach only from a ladder, and comes down again: `manor.smoke.bot` shows that the library's grenade can be had.
 - A smoke test climbs the iron ladder and slides down it.
 - Not played by anyone yet, nor run on a graphics card.
 
@@ -37,7 +38,6 @@ ADR-0220 made the climb itself: where hips, hands and feet are at every moment, 
 
 - **An ankle caught from below** (38.2) is not done: her legs are not seen yet, so the player would not see what holds her. It comes with them (B3).
 - The dead who stand under her strike her if she is within 1.4 m over them, which knocks her down among them.
-- `manor.bot` does not climb: nothing it needs is up a ladder.
 - `Shared/Sounds/ladder.wav` is played by nothing now.
 
 ## Alternatives considered

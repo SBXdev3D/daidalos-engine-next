@@ -136,16 +136,37 @@ float OverShoulder(float angle) {
     return share * share * (3.0f - (2.0f * share));
 }
 
-glm::vec3 EyesOnLadder(const Climb& climb, float eyeHeight, float angle) {
-    const animation::ClimbPose& pose = climb.Pose();
+namespace {
+
+/// Where the eyes of a body in this pose are; on is whether it still has the ladder.
+glm::vec3 EyesIn(const animation::ClimbPose& pose, float hips, bool on, float eyeHeight, float angle) {
     const glm::quat back = pose.turn * glm::angleAxis(-pose.lean * kBends, math::kRight);
     const float over = OverShoulder(angle);
     // Yaw grows to the left.
     const float side = angle > 0.0f ? -1.0f : 1.0f;
-    const bool on = climb.Where() != Climb::Phase::Done;
-    return pose.pelvis + (back * math::kUp * (eyeHeight - climb.Body().hips)) +
+    return pose.pelvis + (back * math::kUp * (eyeHeight - hips)) +
            (back * math::kForward * (on ? kEyesAhead * pose.weight : 0.0f)) +
            (pose.turn * (math::kRight * (side * kLeansAside * over) - (math::kForward * (kLeansBack * over))));
+}
+
+} // namespace
+
+glm::vec3 EyesOnLadder(const Climb& climb, float eyeHeight, float angle) {
+    return EyesIn(climb.Pose(), climb.Body().hips, climb.Where() != Climb::Phase::Done, eyeHeight, angle);
+}
+
+std::optional<LadderView> LowestView(const Climb& climb, float eyeHeight, const glm::vec3& place,
+                                     const std::function<bool(const glm::vec3& eyes)>& satisfies) {
+    const float facing = YawOf(-climb.Ladder().toward);
+    for (std::uint32_t rung = 0; rung <= climb.HighestRung(); ++rung) {
+        const animation::ClimbPose pose = climb.RestAt(rung);
+        const float angle = Between(facing, YawOf(place - EyesIn(pose, climb.Body().hips, true, eyeHeight, 0.0f)));
+        const glm::vec3 eyes = EyesIn(pose, climb.Body().hips, true, eyeHeight, angle);
+        if (std::abs(angle) <= kLooksAtRest && satisfies(eyes)) {
+            return LadderView{rung, eyes};
+        }
+    }
+    return std::nullopt;
 }
 
 LadderPlace PlaceOnLadder(const Climb& climb) {

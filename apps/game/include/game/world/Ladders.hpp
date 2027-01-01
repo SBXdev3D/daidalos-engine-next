@@ -11,6 +11,7 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 #include "Carrier.hpp"
@@ -52,6 +53,16 @@ void TurnOnLadder(const daidalos::animation::Climb& climb, Carrier& carrier, flo
 /// side lets go. And where the eyes of a body on a ladder are, in the world.
 [[nodiscard]] float OverShoulder(float angle);
 [[nodiscard]] glm::vec3 EyesOnLadder(const daidalos::animation::Climb& climb, float eyeHeight, float angle);
+
+/// From which rung of a ladder they could look at a place at rest, and where their eyes are then: the lowest whose eyes
+/// satisfy it. None when a neck does not turn so far, or nothing satisfies it.
+struct LadderView {
+    std::uint32_t rung = 0;
+    glm::vec3 eyes{0.0f};
+};
+[[nodiscard]] std::optional<LadderView> LowestView(const daidalos::animation::Climb& climb, float eyeHeight,
+                                                   const glm::vec3& place,
+                                                   const std::function<bool(const glm::vec3& eyes)>& satisfies);
 
 /// Where one on a ladder stands in a saved game, at its nearer end, and their rung; and back on it, on that rung.
 struct LadderPlace {

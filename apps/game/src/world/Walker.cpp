@@ -8,9 +8,11 @@
 #include <daidalos/navigation/NavMesh.hpp>
 #include <daidalos/physics/PhysicsWorld.hpp>
 #include <daidalos/scene/Components.hpp>
+#include <daidalos/scene/Ladders.hpp>
 
 #include <game/world/FuseBox.hpp>
 #include <game/world/HeavyThings.hpp>
+#include <game/world/Ladders.hpp>
 #include <game/world/Map.hpp>
 #include <game/world/Puzzles.hpp>
 #include <game/world/Walker.hpp>
@@ -38,6 +40,8 @@ constexpr float kNearer = 0.15f;
 // Around a thing, how far it looks for a place to stand, and in how many directions.
 constexpr std::array<float, 5> kStandAt{0.45f, 0.8f, 1.2f, 1.7f, 2.2f};
 constexpr int kStandAround = 12;
+// How high up a ladder it looks to get on it, from its foot.
+constexpr float kLadderSeen = 1.25f;
 // Two places a thing could not be used from are one, this near.
 constexpr float kSamePlace = 0.3f;
 // How many of them before it is given up.
@@ -362,6 +366,86 @@ std::optional<std::pair<glm::vec3, float>> Walker::StandFor(scene::Scene& scene,
     return best;
 }
 
+std::optional<Walker::Goal> Walker::FromLadder(scene::Scene& scene, const Carrier& carrier, std::span<const Usable> all,
+                                               std::span<const Usable> things) const {
+    using animation::Climb;
+    ecs::World& world = scene.World();
+    const navigation::NavMesh& mesh = *scene.Navigation();
+    const physics::BodyId self = scene.Physics().CharacterBody(carrier.character);
+    std::optional<Goal> best;
+    float length = std::numeric_limits<float>::max();
+    world.Each<scene::Ladder>([&](ecs::Entity entity, const scene::Ladder& ladder) {
+        const animation::LadderLine line =
+            scene::LadderInWorld(ladder, math::ToMatrix(scene::WorldPose(world, entity)));
+        const Climb climb(line, {}, Climb::End::Bottom, {});
+        const glm::vec3 foot = climb.StandingAt(Climb::End::Bottom).feet;
+        const std::optional<glm::vec3> stand = mesh.NearestPoint(foot, {0.3f, 0.5f, 0.3f});
+        const std::vector<glm::vec3> way =
+            stand.has_value() ? WayTo(mesh, carrier.feet, *stand) : std::vector<glm::vec3>{};
+        if (way.empty() || LengthOf(way) >= length) {
+            return;
+        }
+        // One hand is free there: it takes, and does nothing else.
+        for (const Usable& thing : things) {
+            if (thing.kind != UseKind::Take || glm::distance(thing.place, foot) > line.rails + thing.reach + kEyes) {
+                continue;
+            }
+            const std::optional<LadderView> view = LowestView(climb, kEyes, thing.place, [&](const glm::vec3& eye) {
+                if (glm::distance(eye, thing.place) > thing.reach - kNearer ||
+                    !InSight(scene.Physics(), thing, eye, self)) {
+                    return false;
+                }
+                const std::vector<std::size_t> reached = InReach(all, eye, glm::normalize(thing.place - eye));
+                const auto first = std::ranges::find_if(reached, [&](std::size_t index) {
+                    return all[index].kind == UseKind::Take && InSight(scene.Physics(), all[index], eye, self);
+                });
+                return first != reached.end() && all[*first].entity == thing.entity;
+            });
+            if (view.has_value()) {
+                length = LengthOf(way);
+                best = Goal{
+                    .thing = thing,
+                    .room = {},
+                    .stand = *stand,
+                    .perch =
+                        Perch{.ladder = entity, .rung = view->rung, .seen = line.foot + (line.along * kLadderSeen)},
+                    .pressed = std::nullopt};
+                return;
+            }
+        }
+    });
+    return best;
+}
+
+Walker::Moves Walker::OnItsLadder(const animation::Climb& climb) const {
+    Moves moves;
+    moves.look = climb.Place().facing;
+    if (!m_goal.has_value() || !m_goal->perch.has_value()) {
+        // Down: in a hurry it slides.
+        moves.back = true;
+        moves.run = true;
+        return moves;
+    }
+    // A step it is on is finished without being asked for.
+    const int left = static_cast<int>(m_goal->perch->rung) - static_cast<int>(climb.Rung());
+    moves.forward = climb.Resting() ? left > 0 : left > 1;
+    moves.back = left < 0;
+    return moves;
+}
+
+Walker::Moves Walker::GetsOn(const Carrier& carrier, const glm::vec3& eye, float delta) {
+    Moves moves;
+    Perch& perch = *m_goal->perch;
+    moves.look = perch.seen - eye;
+    perch.standing += delta;
+    if (carrier.use.kind == UseKind::Climb && carrier.use.entity == perch.ladder) {
+        moves.use = true;
+    } else if (perch.standing > kLooks) {
+        GiveUp("is up a ladder it could not get on", carrier);
+    }
+    return moves;
+}
+
 std::optional<Walker::Goal> Walker::Choose(scene::Scene& scene, const Carrier& carrier) const {
     const navigation::NavMesh& mesh = *scene.Navigation();
     const std::vector<Usable> all = ThingsToUse(scene, carrier);
@@ -394,6 +478,9 @@ std::optional<Walker::Goal> Walker::Choose(scene::Scene& scene, const Carrier& c
     // A door it closed because it was held by it is opened again only when there is nothing else to do.
     const auto closedByIt = [this](const Usable& thing) { return m_shut.contains(KeyOf(thing.entity)); };
     if (auto goal = nearest([](const Usable& thing) { return thing.kind != UseKind::Open; }); goal.has_value()) {
+        return goal;
+    }
+    if (auto goal = FromLadder(scene, carrier, all, things); goal.has_value()) {
         return goal;
     }
     // What is heavy is offered only to who stands behind it: that is where it goes.
@@ -519,6 +606,11 @@ Walker::Moves Walker::Step(scene::Scene& scene, ecs::Entity entity, Carrier& car
     ecs::World& world = scene.World();
     const glm::vec3 eye = world.Get<ecs::LocalTransform>(entity).translation;
 
+    const scene::Climber* climber = OnLadder(world, entity);
+    if (climber != nullptr && (!m_goal.has_value() || !m_goal->perch.has_value())) {
+        return OnItsLadder(climber->climb);
+    }
+
     if (!m_goal.has_value()) {
         m_nextLook -= delta;
         if (m_nextLook <= 0.0f) {
@@ -566,7 +658,10 @@ Walker::Moves Walker::Step(scene::Scene& scene, ecs::Entity entity, Carrier& car
         }
     }
 
-    const bool there = Flat(carrier.feet, goal.stand) < kThere;
+    const bool stands = Flat(carrier.feet, goal.stand) < kThere;
+    const bool there = goal.perch.has_value()
+                           ? climber != nullptr && climber->climb.Resting() && climber->climb.Rung() == goal.perch->rung
+                           : stands;
     if (there && !goal.thing.has_value()) {
         GiveUp("stands in its middle, and is not told so", carrier);
         return moves;
@@ -613,6 +708,13 @@ Walker::Moves Walker::Step(scene::Scene& scene, ecs::Entity entity, Carrier& car
             GiveUp("is not what the action button would be used on", carrier);
         }
         return moves;
+    }
+
+    if (goal.perch.has_value() && climber != nullptr) {
+        return OnItsLadder(climber->climb);
+    }
+    if (goal.perch.has_value() && (stands || goal.perch->standing > 0.0f)) {
+        return GetsOn(carrier, eye, delta);
     }
 
     // On its way.
