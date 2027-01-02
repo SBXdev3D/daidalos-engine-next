@@ -27,7 +27,7 @@ The heroine was MakeHuman's stock young woman in a stock casual suit: 58,000 tri
 ## Checked
 
 - Unit tests: what only casts a shadow shows in shadows alone and is hidden with its figure; her model for play has a plain shadow, no other, and is no heavier than it should be; her hands have every joint and every clip that they had.
-- On a software renderer: the two models side by side, their shadows on a wall, running, in the manor by candles and by her flashlight, the pistol, the ladder, looking down.
+- On a software renderer: the two models side by side, their shadows on a wall, running, in the manor by candles and by her flashlight, the pistol, the rifle and its reload, the ladder and looking down it, a mirror, the flashlight on her jacket.
 - Not measured on a graphics card.
 
 ## Alternatives considered

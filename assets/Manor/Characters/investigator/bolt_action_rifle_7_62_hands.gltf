@@ -7368,53 +7368,53 @@
   {
    "bufferView": 901,
    "componentType": 5126,
-   "count": 8660,
+   "count": 6985,
    "type": "VEC3",
    "min": [
-    -0.5624178051948547,
+    -0.570591151714325,
     -0.25766289234161377,
-    -0.3136889934539795
+    -0.3593381345272064
    ],
    "max": [
     -0.10049749165773392,
     -0.05944700166583061,
-    0.12922176718711853
+    0.1263851523399353
    ]
   },
   {
    "bufferView": 902,
    "componentType": 5126,
-   "count": 8660,
+   "count": 6985,
    "type": "VEC3",
    "min": [
-    -0.9995777010917664,
-    -0.9999340176582336,
-    -0.999679446220398
+    -0.9972522854804993,
+    -0.9999640583992004,
+    -0.9997687935829163
    ],
    "max": [
-    0.9995144605636597,
-    0.9999722838401794,
-    0.9999779462814331
+    0.9820258021354675,
+    0.9999815225601196,
+    0.9999808669090271
    ]
   },
   {
    "bufferView": 903,
    "componentType": 5126,
-   "count": 8660,
+   "count": 6985,
    "type": "VEC2",
    "min": [
-    0.019609270617365837,
+    0.11241543292999268,
     0.024160169064998627
    ],
    "max": [
-    0.9608516693115234,
-    0.9920755624771118
+    0.9130351543426514,
+    0.9450612664222717
    ]
   },
   {
    "bufferView": 904,
    "componentType": 5121,
-   "count": 8660,
+   "count": 6985,
    "type": "VEC4",
    "min": [
     1,
@@ -7425,14 +7425,14 @@
    "max": [
     21,
     21,
-    21,
+    0,
     0
    ]
   },
   {
    "bufferView": 905,
    "componentType": 5126,
-   "count": 8660,
+   "count": 6985,
    "type": "VEC4",
    "min": [
     0.5001400709152222,
@@ -7443,14 +7443,14 @@
    "max": [
     1.0,
     0.4998599588871002,
-    0.006169586442410946,
+    0.0,
     0.0
    ]
   },
   {
    "bufferView": 906,
    "componentType": 5125,
-   "count": 47532,
+   "count": 38763,
    "type": "SCALAR"
   },
   {
@@ -12108,72 +12108,72 @@
   {
    "buffer": 0,
    "byteOffset": 2693832,
-   "byteLength": 103920,
+   "byteLength": 83820,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 2797752,
-   "byteLength": 103920,
+   "byteOffset": 2777652,
+   "byteLength": 83820,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 2901672,
-   "byteLength": 69280,
+   "byteOffset": 2861472,
+   "byteLength": 55880,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 2970952,
-   "byteLength": 34640,
+   "byteOffset": 2917352,
+   "byteLength": 27940,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3005592,
-   "byteLength": 138560,
+   "byteOffset": 2945292,
+   "byteLength": 111760,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3144152,
-   "byteLength": 190128,
+   "byteOffset": 3057052,
+   "byteLength": 155052,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 3334280,
+   "byteOffset": 3212104,
    "byteLength": 3672,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3337952,
+   "byteOffset": 3215776,
    "byteLength": 3672,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3341624,
+   "byteOffset": 3219448,
    "byteLength": 2448,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3344072,
+   "byteOffset": 3221896,
    "byteLength": 1224,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3345296,
+   "byteOffset": 3223120,
    "byteLength": 4896,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3350192,
+   "byteOffset": 3228016,
    "byteLength": 3948,
    "target": 34963
   }
@@ -12231,7 +12231,7 @@
  "buffers": [
   {
    "uri": "bolt_action_rifle_7_62_hands.bin",
-   "byteLength": 3354140
+   "byteLength": 3231964
   }
  ],
  "extensionsUsed": [
