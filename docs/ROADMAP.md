@@ -1,6 +1,6 @@
 # Roadmap
 
-*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26; hair (41.5 to 41.7) on 2026-12-27. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
+*2026-12-18, with the owner's answers of the same day; elevators (Phase 37) and ladders (Phase 38) added on 2026-12-19; the rifle's hands and three more house acts (31.11, 31.12), and walking (Phase 39), on 2026-12-22; separate archives (Phase 40) on 2026-12-23; enemies that look like zombies (Phase 41) and that move like people (Phase 42) on 2026-12-26; hair (41.5 to 41.7) on 2026-12-27; cinematics (Phase 43) on 2027-01-02. Every step the open proposals plan, each once, in one order. The proposals keep the design of each step; this page keeps what comes before what. It replaces the order sections of the proposals, which each ordered only their own steps.*
 
 Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201), A1 (ADR-0202), A2 (ADR-0206), A4 (ADR-0205), A5 (ADR-0204), A6 (ADR-0203), B1 (ADR-0236), B2 (ADR-0239), C1 (ADR-0208), C2 (ADR-0209), D1 (ADR-0211), D2 (ADR-0213), D3 (ADR-0210), D4 (ADR-0216), D9 (ADR-0212), D10 (ADR-0214), D11 (ADR-0215), D12 (ADR-0225), F1 (ADR-0207), J1 (ADR-0217), J2 (ADR-0218), J3 (ADR-0219), B4 (ADR-0220), B6 (ADR-0237), B7 (ADR-0238), D6 (ADR-0221, ADR-0222), E6 (ADR-0223), D8 (ADR-0224), D13 (ADR-0226), D14 (ADR-0227), D16 with D17 (ADR-0228), D18 in part (ADR-0229), D19 (ADR-0235), D20 (ADR-0230), and D21 with D22 (ADR-0231). `OVERVIEW.md` holds the roadmap up to Phase 18; the phases after it were planned in `docs/proposals/`.
 
@@ -21,6 +21,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201
 | `proposals/separate-archives.md` | 40 | Done (ADR-0203) | The engine, the manor and the factory, each its own archive in a release |
 | `proposals/zombie-look.md` | 41 | Draft; four questions open | The manor's enemies look like zombies: faces, teeth, textures with relief |
 | `proposals/natural-movement.md` | 42 | Agreed; two questions open | The enemies' movements from recordings of people, each their own |
+| `proposals/cinematics.md` | 43 | Agreed; four questions open | Scenes inside the game, from the owner's storyboard videos: characters that act, a film's camera, one short scene as a trial |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -179,6 +180,18 @@ No engine work; made by the owner or by the content scripts, when the systems th
 
 The dead do not ride (answer 15): 37.4 is put aside, see *Later*.
 
+### K. Cinematics
+
+`cinematics.md`. Asked for by the owner on 2027-01-02, from storyboard videos made with an AI: references followed shot by shot, not converted.
+
+| Step | Size | Waits on |
+|---|---|---|
+| **K1. 43.1** Characters act in a sequence: a clip, a walk to a place, a look, a thing taken; her full model while a scene shows her | 1,200 | B8 |
+| **K2. 43.2** A film's camera: a lens per key and zoom, focus that follows, a camera fixed to what moves, from play to scene and back | 700 | — |
+| **K3. 43.3** Scenes as part of the game: skipped without losing what they change, never in a fight or in the middle of a save, walked by the bot | 500 | K1 |
+| **K4. 43.4** Made shot by shot: tracks in the editor, a storyboard's frame over the view, a script that cuts the video into shots | 900, the script | K1, K2 |
+| **K5. 43.5** One scene of 10 to 20 s, as a trial, judged by the owner before any other | content | K1, K2, the owner's storyboard |
+
 ### Later
 
 Put aside by the owner's answers; kept in their proposals.
@@ -200,6 +213,8 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 
 **Floors that move (J)** are their own track. All three steps are done: the factory's lift works.
 
+**Cinematics (K)** are their own track, and wait on nothing outside B8: K1, K2, then K5 as a trial, as that shows soonest whether the way works; K3 and K4 once the owner has judged it, before a second scene. B9 (her expressions) before any scene that shows her face close.
+
 **The editor (H)** is its own track. H3, H4 and H5 wait on nothing and can go in any wave; H1 and H2 go after A1, H6 after C2. The owner chooses when, as for Phase 34.
 
 **If only two waves are done:** 1 and 2.
@@ -209,7 +224,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | Track | Steps | Lines |
 |---|---|---|
 | A. Foundations | 7 | 3,950 new, 3,500 moved |
-| B. Her | 7 | 7,450 |
+| B. Her | 9 | 8,350 |
 | C. Progression | 2 | 1,800 |
 | D. The dead | 18 | 11,700 |
 | E. A house that breaks | 6 | 4,800 |
@@ -218,9 +233,10 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 | H. Editor | 7 | 11,400 |
 | I. Content | 3 | 1,100 |
 | J. Floors that move | 3 | 2,150 |
-| **All** | **64** | **about 60,550 new, 3,500 moved** |
+| K. Cinematics | 5 | 3,300 |
+| **All** | **71** | **about 64,750 new, 3,500 moved** |
 
-From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55; A6 (40.1), added the same day, makes 56; Phase 41, added on 26 December as three steps, makes 59; Phase 42, added the same day as four, makes 63; B7, asked by the owner on 31 December, makes 64.
+From 44 steps in the proposals to 41: five merges, three steps added (the doors, the second half of 36.9, the live panes), and hiding places put aside. Phase 37's four steps and Phase 38's two, added after, less 37.4 put aside (answer 15), make 46; 31.11 and 31.12, added on 22 December, make 48; Phase 39's four steps, added the same day, make 52; A0 (35.0), added the same day, makes 53; F7 (33.7), added the same day, makes 54; A5 (36.11), added on 23 December, makes 55; A6 (40.1), added the same day, makes 56; Phase 41, added on 26 December as three steps, makes 59; Phase 42, added the same day as four, makes 63; B7, asked by the owner on 31 December, makes 64; B8 and B9 (her model and her face) and Phase 43 as five, added by 2 January 2027, make 71.
 
 ## The owner's answers (2026-12-18)
 
