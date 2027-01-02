@@ -29,9 +29,9 @@ using namespace daidalos;
 constexpr std::string_view kInvestigator = "Manor/Characters/investigator/investigator.gltf";
 constexpr std::string_view kPistol = "Shared/Weapons/pistol_9mm/pistol_9mm.gltf";
 /// The same pistol with the hands that hold it (ADR-0178), for the first person.
-constexpr std::string_view kHands = "Shared/Weapons/pistol_9mm/pistol_9mm_hands.gltf";
+constexpr std::string_view kHands = "Manor/Characters/investigator/pistol_9mm_hands.gltf";
 /// And the rifle with them (ADR-0237).
-constexpr std::string_view kRifleHands = "Shared/Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62_hands.gltf";
+constexpr std::string_view kRifleHands = "Manor/Characters/investigator/bolt_action_rifle_7_62_hands.gltf";
 /// What the action button would be used on is marked with these, a hand and an eye (ADR-0193).
 constexpr std::string_view kMarks = "Manor/UI/marks.png";
 /// The flashlight's candela (ADR-0187). The house is exposed at EV 0 for its candles, three stops over the factory's

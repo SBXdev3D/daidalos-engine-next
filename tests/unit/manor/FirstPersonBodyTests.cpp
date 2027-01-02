@@ -46,12 +46,13 @@ TEST(FirstPersonBodyTest, HerClipsTakeStepsAsLongAsHers) {
     EXPECT_FLOAT_EQ(manor::SpeedOfStride(3.0f, crouched), 0.7f);
 }
 
-// Her model (scripts/make_heroine_body.py): what she sees of herself and what she does not are parts of their own, and
+// Her model (ADR-0244): what she sees of herself and what she does not are parts of their own, and
 // her arms are those of the hands that she sees.
 TEST(FirstPersonBodyTest, HerModelIsCutWhereSheSeesIt) {
     const std::filesystem::path assets = DAI_PROJECT_ASSET_DIR;
     const auto her = daidalos::resources::LoadModelFile(assets / "Manor/Characters/investigator/investigator.gltf");
-    const auto hands = daidalos::resources::LoadModelFile(assets / "Shared/Weapons/pistol_9mm/pistol_9mm_hands.gltf");
+    const auto hands =
+        daidalos::resources::LoadModelFile(assets / "Manor/Characters/investigator/pistol_9mm_hands.gltf");
     ASSERT_TRUE(her.has_value());
     ASSERT_TRUE(hands.has_value());
     std::set<std::string> nodes;
@@ -59,9 +60,27 @@ TEST(FirstPersonBodyTest, HerModelIsCutWhereSheSeesIt) {
         nodes.insert(node.name);
     }
     for (const char* part : {"Investigator.body", "Investigator.arms", "Investigator.shirt", "Investigator.trousers",
-                             "Investigator.shoes02", "Investigator.ponytail01"}) {
+                             "Investigator.shoes", "Investigator.hair"}) {
         EXPECT_TRUE(nodes.contains(part)) << part;
     }
+    // Shadows have a plain shape of her (ADR-0244), and the rest of her casts none.
+    std::size_t plain = 0;
+    std::size_t detailed = 0;
+    for (const auto& node : her->nodes) {
+        std::size_t triangles = 0;
+        for (const std::uint32_t primitive : node.primitives) {
+            triangles += her->primitives[primitive].mesh.indices.size() / 3;
+        }
+        (node.shadowOnly ? plain : detailed) += triangles;
+        if (node.shadowOnly) {
+            EXPECT_TRUE(node.name.starts_with("Investigator.shadow")) << node.name;
+        } else if (triangles > 0 && node.name != "Investigator.waist") {
+            EXPECT_FALSE(node.castsShadows) << node.name;
+        }
+    }
+    EXPECT_GT(plain, 1000U);
+    EXPECT_LT(plain, 8000U);
+    EXPECT_LT(detailed, 110000U);
     // Every joint of the hands is one of hers.
     ASSERT_EQ(hands->skins.size(), 1U);
     for (const std::uint32_t joint : hands->skins.front().joints) {

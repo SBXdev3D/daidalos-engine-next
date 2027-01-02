@@ -50,6 +50,8 @@ struct MeshRenderer {
     renderer::MaterialHandle material;
     /// False for what must not darken the scene, such as a weapon held in front of the camera.
     bool castsShadows = true;
+    /// It shows in shadows alone: the plain shape that casts the shadow of something detailed (ADR-0244).
+    bool shadowOnly = false;
 };
 
 /// ECS component: draws a mesh that follows joints, which are other entities (ADR-0020). The entity's
@@ -63,6 +65,8 @@ struct SkinnedMeshRenderer {
     /// every instance of the model.
     std::shared_ptr<const std::vector<glm::mat4>> inverseBindMatrices;
     bool castsShadows = true;
+    /// It shows in shadows alone: the plain shape that casts the shadow of something detailed (ADR-0244).
+    bool shadowOnly = false;
 };
 
 /// ECS component: the joints of the entity's SkinnedMeshRenderer as matrices in the world, given by what moves

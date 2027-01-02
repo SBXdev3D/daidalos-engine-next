@@ -56,6 +56,8 @@ struct Extras {
         std::optional<float> irisDepth;
     };
     std::map<std::size_t, Shading> shadings;
+    // Nodes whose extras say what casts their shadow (ADR-0244): {"shadow": "none"} or {"shadow": "only"}.
+    std::map<std::size_t, std::string> shadows;
 };
 
 // How much water a surface of a kind soaks up, when its material does not say (ADR-0061).
@@ -77,7 +79,17 @@ float PorosityOf(std::string_view surface) {
 
 void ReadExtras(simdjson::dom::object* extras, std::size_t objectIndex, fastgltf::Category objectType,
                 void* userPointer) {
-    if (objectType != fastgltf::Category::Materials || extras == nullptr) {
+    if (extras == nullptr) {
+        return;
+    }
+    if (objectType == fastgltf::Category::Nodes) {
+        std::string_view shadow;
+        if ((*extras)["shadow"].get_string().get(shadow) == simdjson::SUCCESS) {
+            static_cast<Extras*>(userPointer)->shadows[objectIndex] = std::string(shadow);
+        }
+        return;
+    }
+    if (objectType != fastgltf::Category::Materials) {
         return;
     }
     bool light = true;
@@ -480,6 +492,10 @@ core::Result<void> ModelBuilder::AddNode(std::size_t index, std::optional<std::u
     if (node.lightIndex.has_value()) {
         // And every light.
         added.light = static_cast<std::uint32_t>(*node.lightIndex);
+    }
+    if (const auto shadow = m_extras.shadows.find(index); shadow != m_extras.shadows.end()) {
+        added.castsShadows = shadow->second != "none";
+        added.shadowOnly = shadow->second == "only";
     }
     const auto addedIndex = static_cast<std::uint32_t>(m_model.nodes.size());
     if (m_nodeIndices[index].has_value()) {

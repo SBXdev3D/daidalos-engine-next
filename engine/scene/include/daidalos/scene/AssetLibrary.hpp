@@ -70,6 +70,9 @@ struct Model {
         std::optional<std::uint32_t> skin;
         /// From KHR_lights_punctual (ADR-0043): Instantiate gives it to the node's entity.
         std::optional<Light> light;
+        /// What casts the shadow of its parts (ADR-0244), as resources::ModelNode says.
+        bool castsShadows = true;
+        bool shadowOnly = false;
     };
     /// Its file under the asset root, as the library knows it (NormalizeAssetPath).
     std::string path;

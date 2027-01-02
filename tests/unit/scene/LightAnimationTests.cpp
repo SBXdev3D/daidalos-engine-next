@@ -166,6 +166,33 @@ TEST(ExtractScene, AnEntitysRayVisibilityReachesTheMeshesUnderIt) {
     EXPECT_EQ(hidden, 1) << "Only the figure's body is hidden from the camera";
 }
 
+// ADR-0244: the plain shape that casts a figure's shadow shows nowhere else, and is hidden with the figure.
+TEST(ExtractScene, WhatOnlyCastsAShadowShowsInShadowsAlone) {
+    ecs::World world;
+    const ecs::Entity figure = world.Create();
+    world.Add<ecs::LocalTransform>(figure);
+    const ecs::Entity plain = world.Create();
+    world.Add<ecs::LocalTransform>(plain);
+    world.Add<scene::MeshRenderer>(plain, scene::MeshRenderer{.shadowOnly = true});
+    ASSERT_TRUE(world.SetParent(plain, figure).has_value());
+    ecs::PropagateTransforms(world);
+    const auto drawn = [&] {
+        renderer::SceneView view;
+        scene::ExtractScene(world, view);
+        EXPECT_EQ(view.draws.size(), 1U);
+        return view.draws.front();
+    };
+    const auto shown = drawn();
+    EXPECT_TRUE(shown.castsShadows);
+    EXPECT_FALSE(shown.seenByCamera);
+    EXPECT_FALSE(shown.seenInReflections);
+    EXPECT_FALSE(shown.seenByIndirect);
+    world.Add<scene::RayVisibility>(figure, scene::RayVisibility{.camera = true, .shadows = false});
+    const auto hidden = drawn();
+    EXPECT_FALSE(hidden.castsShadows);
+    EXPECT_FALSE(hidden.seenByCamera);
+}
+
 TEST(PowerCircuits, WithoutItsSupplyACircuitIsOutHoweverItsSwitchStands) {
     scene::PowerCircuits circuits;
     EXPECT_TRUE(circuits.IsSupplied("kitchen"));

@@ -24,9 +24,9 @@ from scipy.interpolate import CubicHermiteSpline
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
-SHARED = Path(__file__).resolve().parent.parent / "assets" / "Shared"
-PISTOL = SHARED / "Weapons/pistol_9mm/pistol_9mm_hands.gltf"
-RIFLE = SHARED / "Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62_hands.gltf"
+HERS = Path(__file__).resolve().parent.parent / "assets" / "Manor" / "Characters" / "investigator"
+PISTOL = HERS / "pistol_9mm_hands.gltf"
+RIFLE = HERS / "bolt_action_rifle_7_62_hands.gltf"
 FINGERS = ("index", "middle", "ring", "pinky")
 KNOB = 0.008
 ORDER = ("index", "thumb", "middle", "ring", "pinky")
