@@ -207,6 +207,8 @@ A content pass, wing by wing.
 
 ### 31.10 Her body
 
+*Done (ADR-0243), in the manor; the factory has no model of its hero.*
+
 - **Mirrors first.** Her whole body is shown in reflections only, through a ray mask, on the shared player body from Phase 24 (still in the code for third person). This ends the floating pistol.
 - **Her shadow** comes from the same body, on the floor and on the walls in the flashlight and the candles.
 - **Her legs** show when she looks down. This is the last item, and the hardest: the legs must match the steps, and the camera must not clip into them.

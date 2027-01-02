@@ -135,6 +135,11 @@ public:
                                           "See the investigator from behind (ADR-0144), not through her eyes "
                                           "(ADR-0177); read at startup")
                             .Get();
+        m_body = app.CVars()
+                     .Obtain<bool>("manor.body", true,
+                                   "Her own body in the first person (ADR-0243): in mirrors, in shadows and when she "
+                                   "looks down; read at startup")
+                     .Get();
         m_hipReticle = app.CVars()
                            .Obtain<bool>("manor.hip_reticle", false,
                                          "Show how far shots spread around the dot at the hip (ADR-0177)")
@@ -187,7 +192,8 @@ public:
                                       .actions = &actions,
                                       .holdAim = m_holdAim,
                                       .hands = std::string(kHands),
-                                      .rifleHands = std::string(kRifleHands)});
+                                      .rifleHands = std::string(kRifleHands),
+                                      .body = m_body ? std::string(kInvestigator) : std::string()});
     }
 
     [[nodiscard]] game::Instead PlayInsteadOfMenu(app::Application& app, scene::Scene& scene) override {
@@ -269,6 +275,7 @@ private:
     bool m_holdAim = false;
     bool m_thirdPerson = false;
     bool m_hipReticle = false;
+    bool m_body = true;
     bool m_dot = true;
     std::string m_give;
     std::string m_openScreen;

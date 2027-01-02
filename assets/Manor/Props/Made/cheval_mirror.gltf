@@ -56,11 +56,10 @@
      1.0
     ],
     "metallicFactor": 1.0,
-    "roughnessFactor": 0.07
+    "roughnessFactor": 0.02
    },
    "extras": {
-    "surface": "glass",
-    "age": 0.7
+    "surface": "glass"
    }
   }
  ],

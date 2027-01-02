@@ -711,6 +711,15 @@ void Climb::Start(Passage passage, bool backwards) {
     m_time = backwards ? 1.0f : 0.0f;
 }
 
+Limb Climb::StandingFoot() const {
+    if (m_step.has_value() && m_step->step) {
+        return m_step->moves.front().limb == Limb::LeftFoot ? Limb::RightFoot : Limb::LeftFoot;
+    }
+    const Grip& left = m_pose.limbs[Index(Limb::LeftFoot)];
+    const Grip& right = m_pose.limbs[Index(Limb::RightFoot)];
+    return glm::dot(left.at - right.at, m_ladder.along) < 0.0f ? Limb::LeftFoot : Limb::RightFoot;
+}
+
 bool Climb::Slide() {
     if (!MaySlide()) {
         return false;

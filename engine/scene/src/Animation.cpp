@@ -588,6 +588,40 @@ void ShareRoll(math::Transform& bone, math::Transform& below, const glm::quat& r
 
 } // namespace
 
+void Animator::SetPhase(float phase, std::size_t layer) {
+    if (layer >= m_layers.size()) {
+        return;
+    }
+    Track& track = m_layers[layer].current;
+    const float length = track.clip.has_value() ? m_clips->clips[*track.clip].duration : 1.0f;
+    track.time = (phase - std::floor(phase)) * length;
+}
+
+void Animator::PoseAsTold() {
+    if (!Climbs()) {
+        for (const AddedTurn& added : m_added) {
+            if (added.node >= m_pose.size()) {
+                continue;
+            }
+            glm::quat above(1.0f, 0.0f, 0.0f, 0.0f);
+            for (std::int32_t node = m_parents[added.node]; node != kNoParent;
+                 node = m_parents[static_cast<std::size_t>(node)]) {
+                above = m_pose[static_cast<std::size_t>(node)].rotation * above;
+            }
+            glm::quat& own = m_pose[added.node].rotation;
+            own = glm::normalize(glm::inverse(above) * added.turn * above * own);
+            m_moved[added.node] = 1;
+        }
+    }
+    for (const PosedNode& posed : m_posed) {
+        if (posed.node < m_pose.size() && posed.weight > 0.0f) {
+            glm::quat& own = m_pose[posed.node].rotation;
+            own = glm::slerp(own, posed.rotation, std::min(posed.weight, 1.0f));
+            m_moved[posed.node] = 1;
+        }
+    }
+}
+
 void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const GroundProbe& probe) {
     const std::size_t nodes = m_clips->restPose.size();
     if (std::ranges::none_of(m_layers, [](const Layer& layer) { return layer.current.Playing(); })) {
@@ -663,6 +697,8 @@ void Animator::Apply(ecs::World& world, const glm::mat4& modelToWorld, const Gro
     if (Climbs()) {
         m_climber->Apply(m_pose, m_parents, m_climb, glm::inverse(modelToWorld), m_moved);
     }
+
+    PoseAsTold();
 
     // IK and the look-at, in the model's space, towards targets in the world.
     const bool bending = Reaches() || (!m_lookChain.empty() && m_lookWeight > 0.0f);

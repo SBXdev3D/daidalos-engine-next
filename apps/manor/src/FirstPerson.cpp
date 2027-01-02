@@ -6,6 +6,7 @@
 
 #include <daidalos/animation/Animation.hpp>
 #include <daidalos/ecs/Transform.hpp>
+#include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/scene/Components.hpp>
@@ -31,6 +32,7 @@
 #include "Actions.hpp"
 #include "Combat.hpp"
 #include "Controls.hpp"
+#include "FirstPersonBody.hpp"
 #include "HandReach.hpp"
 #include "HandsOnLadder.hpp"
 
@@ -106,6 +108,8 @@ constexpr float kLeansOnLadder = 0.35f;
 constexpr float kLetsGoRate = 7.0f; // Of a ladder's rung, to look over her shoulder.
 // And both shoulders go this far behind her view then, so that she does not see where her arms end.
 constexpr float kShouldersAway = 0.30f;
+// Tangents of half her view, to the side and upwards, on a wide screen.
+constexpr glm::vec2 kSees{1.6f, 0.75f};
 // How much of her body's tipping on a ladder her head takes.
 constexpr float kHeadTips = 0.35f;
 // Seconds the finger stays on the trigger after a shot from the hip.
@@ -437,8 +441,11 @@ void PoseOnLadder(ecs::World& world, ecs::Entity playerEntity, const sandbox::Pl
     // reaches for something, the shoulder is where it is for any other reach.
     const float takes = ReachWeight(hands.reach.time);
     const glm::vec3 facing = climb.Place().facing;
-    const glm::vec3 moved = (glm::vec3(std::sin(player.yaw), 0.0f, std::cos(player.yaw)) *
-                             (kShouldersAway * std::max(hands.letsGo[0], hands.letsGo[1]))) +
+    float away = kShouldersAway * std::max(hands.letsGo[0], hands.letsGo[1]);
+    for (const glm::vec3& shoulder : shoulders) {
+        away = std::max(away, ShoulderAway(shoulder - seen->translation, seen->rotation, kSees) * (1.0f - takes));
+    }
+    const glm::vec3 moved = (glm::vec3(std::sin(player.yaw), 0.0f, std::cos(player.yaw)) * away) +
                             ((seen->translation + (look * kShoulder) - shoulders[0]) * takes);
     shoulders[0] += moved;
     shoulders[1] += moved;
@@ -908,6 +915,28 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     }
 }
 
+/// The arms that she sees now, the left and the right: what her body's own follow.
+std::array<ArmSource, 2> ArmsSeen(const ecs::World& world, ecs::Entity playerEntity) {
+    const Hands* hands = world.TryGet<Hands>(playerEntity);
+    const auto& player = world.Get<sandbox::Player>(playerEntity);
+    if (hands == nullptr || player.dead) {
+        return {};
+    }
+    if (!player.holstered) {
+        for (const WeaponHands& weapon : hands->weapons) {
+            if (weapon.kind == player.weapon) {
+                const ArmSource arm{.model = weapon.model, .shown = true};
+                return {arm, arm};
+            }
+        }
+        return {};
+    }
+    const auto* bare = world.TryGet<ecs::LocalTransform>(hands->bare.model);
+    const bool shown = bare != nullptr && bare->scale.x > 0.0f;
+    return {ArmSource{.model = hands->bare.model, .shown = shown},
+            ArmSource{.model = hands->bare.model, .shown = shown && (hands->both || player.climbing)}};
+}
+
 } // namespace
 
 void Spring::Step(float target, float frequency, float damping, float delta) {
@@ -1229,6 +1258,16 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
             world.Get<sandbox::Player>(playerEntity).pushesDoors = true;
         }
     }
+    if (!setup.body.empty()) {
+        std::vector<ecs::Entity> held{hands.bare.model};
+        for (const WeaponHands& weapon : hands.weapons) {
+            held.push_back(weapon.model);
+        }
+        // Without it she is as she was: unseen.
+        if (const core::Result<void> body = AddFirstPersonBody(scene, playerEntity, setup.body, held); !body) {
+            DAI_LOG_WARNING("manor", "No body for the first person: {}", core::Format(body.error()));
+        }
+    }
     if (!hands.weapons.empty()) {
         world.Add<Hands>(playerEntity, std::move(hands));
     }
@@ -1242,6 +1281,8 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
     scene.FrameSystems().Add("First person", [&scene, playerEntity](ecs::World& world, core::Seconds delta) {
         if (world.IsAlive(playerEntity) && world.Has<Eyes>(playerEntity)) {
             Update(scene, playerEntity, static_cast<float>(delta.count()));
+            UpdateFirstPersonBody(scene, playerEntity, ArmsSeen(world, playerEntity),
+                                  static_cast<float>(delta.count()));
         }
     });
     return {};

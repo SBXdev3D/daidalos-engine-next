@@ -1,0 +1,7 @@
+# Her body in a looking glass, and under her (ADR-0243), played by the manor.smoke.mirror test: input.script reads it.
+0.2 down W
+1.5 up W
+2.0 look 0 900 0.8       # down at her feet
+3.0 down S
+4.0 up S
+4.5 look 0 0             # the end

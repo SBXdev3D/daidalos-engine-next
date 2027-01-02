@@ -10,6 +10,7 @@
 Changes from the originals:
 - the casual suit's T-shirt is dyed charcoal and its logo painted out;
 - the clips are carried onto the rig by bone, the travel across the ground on the root bone;
+- the investigator's arms are the gloved ones of the first person, themselves made from MakeHuman's base mesh (CC0 1.0, `assets/Shared/LICENSE.md`), and her suit is cut into a shirt and trousers, by `scripts/make_heroine_body.py` (ADR-0243);
 - hair, eyebrows and eyelashes are alpha-tested;
 - she stands on the ground facing -Z, and the textures are KTX2 at 1024 texels.
 - the house's dead have clips made for them: `climb_over`, `fall` and `land` take them over a sill or a rail (`scripts/make_dead_clips.py`, ADR-0221, ADR-0224; run it again after `make_civilians.py`);

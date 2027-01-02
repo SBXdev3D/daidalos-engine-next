@@ -140,7 +140,7 @@ TEST(ExtractScene, AnEntitysRayVisibilityReachesTheMeshesUnderIt) {
     ecs::World world;
     const ecs::Entity figure = world.Create();
     world.Add<ecs::LocalTransform>(figure);
-    world.Add<scene::RayVisibility>(figure, scene::RayVisibility{.camera = false, .indirect = false});
+    world.Add<scene::RayVisibility>(figure, scene::RayVisibility{.camera = false, .indirect = false, .wearer = true});
     const ecs::Entity body = world.Create();
     world.Add<ecs::LocalTransform>(body);
     world.Add<scene::MeshRenderer>(body);
@@ -158,6 +158,7 @@ TEST(ExtractScene, AnEntitysRayVisibilityReachesTheMeshesUnderIt) {
         if (!draw.seenByCamera) {
             ++hidden;
             EXPECT_FALSE(draw.seenByIndirect);
+            EXPECT_TRUE(draw.wearer);
             EXPECT_TRUE(draw.seenInReflections);
             EXPECT_TRUE(draw.castsShadows);
         }

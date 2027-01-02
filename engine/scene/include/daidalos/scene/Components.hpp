@@ -136,6 +136,9 @@ struct Light {
     LightAnimation animation;
     /// It moves with something, as a flashlight in a hand (renderer::Light::moves, ADR-0137). Not saved in levels.
     bool moves = false;
+    /// Someone wears it: what is RayVisibility::wearer casts no shadow in it (renderer::Light::worn, ADR-0243). Not
+    /// saved in levels.
+    bool worn = false;
     /// It is on for a few frames, as a shot's flash, and the fog leaves it out (renderer::Light::flash, ADR-0051).
     /// Not saved in levels.
     bool flash = false;
@@ -211,6 +214,9 @@ struct RayVisibility {
     bool shadows = true;
     bool reflections = true;
     bool indirect = true;
+    /// It wears the lights that are worn, or is held by who does: it casts no shadow in those (ADR-0243). Not saved in
+    /// levels.
+    bool wearer = false;
     [[nodiscard]] bool operator==(const RayVisibility&) const = default;
 };
 

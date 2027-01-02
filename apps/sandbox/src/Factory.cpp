@@ -82,6 +82,11 @@ constexpr float kWindUp = 1.5f;
 constexpr float kWindDown = 6.0f;
 constexpr int kHealthBonus = 25;
 constexpr int kArmorBonus = 50;
+// Caught by the ankle (ADR-0243): how far down and round she looks, how fast, and for how many seconds.
+constexpr float kLooksDown = -1.4f;
+constexpr float kLooksRound = 2.6f;
+constexpr float kLooksDownRate = 6.0f;
+constexpr float kLooksDownFor = 1.0f;
 constexpr float kHeldPull = 9.0f;      // How fast the view turns to who holds her (ADR-0222), a second.
 constexpr float kHeldNear = 0.03f;     // Its face is nearer her eyes than what the view cuts away otherwise.
 constexpr float kHeldLevel = 0.5f;     // How far its face counts as at least, for how far up she looks.
@@ -557,11 +562,13 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
 
     // On a ladder (ADR-0240): forward and back climb, a run hurries or slides, a jump lets go.
     if (player.climbing) {
+        // With an ankle held (ADR-0243) she goes nowhere, and holds on.
+        const bool caught = player.grab.has_value();
         const game::ClimbWish wish{.along = actions.Value(input, MoveForward),
                                    .hurries = Runs(settings.runMode, actions.IsDown(input, Run), false),
                                    .letsGo = actions.WasPressed(input, Jump)};
-        game::UpdateLadders(world, entity, player, scene.InCinematic() ? game::ClimbWish{} : wish, player.eyeHeight,
-                            scene.ShakeScale(), delta);
+        game::UpdateLadders(world, entity, player, scene.InCinematic() || caught ? game::ClimbWish{} : wish,
+                            player.eyeHeight, scene.ShakeScale(), delta);
         const scene::Climber* climber = game::OnLadder(world, entity);
         player.previousFeet = player.feet;
         player.previousEyeLag = 0.0f;
@@ -574,7 +581,18 @@ void LookAround(ecs::Entity entity, scene::Scene& scene, const input::InputState
     const scene::Climber* climber = game::OnLadder(world, entity);
 
     // Held (ADR-0222), she sees nothing but its face: the view is pulled to it, and is not hers to turn.
-    const bool held = player.grab.has_value() && !player.dead;
+    const bool caught = player.grab.has_value() && player.grab->foot.has_value() && !player.dead;
+    const bool held = player.grab.has_value() && !player.dead && !caught;
+    // Caught by an ankle from under a ladder (ADR-0243), she looks down at it once; then the view is hers again.
+    if (caught && player.grab->held < kLooksDownFor) {
+        const float pull = 1.0f - std::exp(-delta * kLooksDownRate);
+        const glm::vec3 to = player.grab->face - transform.translation;
+        // It is under her, past her own legs and arms: she sees it over the shoulder on its side, leaning out.
+        const float round = std::remainder(std::atan2(-to.x, -to.z) - player.climbFacing, glm::two_pi<float>());
+        const float yaw = player.climbFacing + std::copysign(kLooksRound, round);
+        player.yaw += std::remainder(yaw - player.yaw, glm::two_pi<float>()) * pull;
+        player.pitch += (kLooksDown - player.pitch) * pull;
+    }
     if (scene::Camera* camera = world.TryGet<scene::Camera>(entity)) {
         camera->nearPlane = held ? kHeldNear : scene::Camera{}.nearPlane;
     }
@@ -1576,7 +1594,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                                      .innerAngle = kFlashlightInnerAngle,
                                      .outerAngle = kFlashlightOuterAngle,
                                      .enabled = false,
-                                     .moves = true});
+                                     .moves = true,
+                                     .worn = true});
     // The beam of a real torch: a hot spot, its ring and spill, through a lens (ADR-0058).
     {
         scene::LightTextures textures;
@@ -1596,7 +1615,8 @@ core::Result<ecs::Entity> BuildLevel(scene::Scene& scene, const scene::Level& le
                   .color = kMuzzleFlashColor,
                   .intensity = kMuzzleFlashCandela,
                   .range = kMuzzleFlashRange,
-                  .enabled = false});
+                  .enabled = false,
+                  .worn = true});
     physics::CharacterConfig body;
     body.height = kStandHeight;
     world.Get<Player>(playerEntity).character = physics.AddCharacter(body, eye - math::kUp * kEyeHeight);

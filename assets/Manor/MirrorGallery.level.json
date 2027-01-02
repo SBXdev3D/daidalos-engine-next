@@ -1,0 +1,346 @@
+{
+  "format": "daidalos-level",
+  "version": 1,
+  "environment": {
+    "fog": {
+      "density": 0.0005,
+      "albedo": [
+        0.8,
+        0.82,
+        0.85
+      ],
+      "anisotropy": 0.4
+    }
+  },
+  "entities": [
+    {
+      "id": 1,
+      "name": "Player start",
+      "transform": {
+        "translation": [
+          0,
+          0.1,
+          1.0
+        ]
+      },
+      "game": {
+        "kind": "player"
+      }
+    },
+    {
+      "id": 2,
+      "name": "Floor",
+      "transform": {
+        "translation": [
+          0,
+          -0.2,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          9,
+          0.2,
+          9
+        ],
+        "color": [
+          0.4,
+          0.36,
+          0.31
+        ],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Ceiling",
+      "transform": {
+        "translation": [
+          0,
+          3.2,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          9,
+          0.2,
+          9
+        ],
+        "color": [
+          0.6,
+          0.57,
+          0.52
+        ],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 4,
+      "name": "Wall south",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          4.6
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          9.4,
+          3.2,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.57,
+          0.52
+        ],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 5,
+      "name": "Wall north",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -4.6
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          9.4,
+          3.2,
+          0.2
+        ],
+        "color": [
+          0.6,
+          0.57,
+          0.52
+        ],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 6,
+      "name": "Wall west",
+      "transform": {
+        "translation": [
+          -4.6,
+          0,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.2,
+          3.2,
+          9
+        ],
+        "color": [
+          0.6,
+          0.57,
+          0.52
+        ],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Wall east",
+      "transform": {
+        "translation": [
+          4.6,
+          0,
+          0
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          0.2,
+          3.2,
+          9
+        ],
+        "color": [
+          0.6,
+          0.57,
+          0.52
+        ],
+        "surface": "plaster"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Lamp 1",
+      "transform": {
+        "translation": [
+          -1.6,
+          2.6,
+          1.2
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.86,
+          0.68
+        ],
+        "intensity": 30.0,
+        "range": 14.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 9,
+      "name": "Lamp 2",
+      "transform": {
+        "translation": [
+          1.9,
+          2.7,
+          2.4
+        ]
+      },
+      "light": {
+        "type": "point",
+        "color": [
+          1.0,
+          0.86,
+          0.68
+        ],
+        "intensity": 30.0,
+        "range": 14.0,
+        "radius": 0.05
+      }
+    },
+    {
+      "id": 10,
+      "name": "Cheval glass",
+      "model": "Props/Made/cheval_mirror.gltf",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -1.0
+        ],
+        "scale": [
+          1.5,
+          1.25,
+          1.25
+        ]
+      },
+      "body": {
+        "mass": 0,
+        "center": [
+          0,
+          0.8479,
+          0
+        ],
+        "size": [
+          0.754,
+          1.6957,
+          0.44
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "name": "Step 1",
+      "transform": {
+        "translation": [
+          2.6,
+          0,
+          0.6
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.4,
+          0.17,
+          2.4
+        ],
+        "color": [
+          0.34,
+          0.22,
+          0.13
+        ],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 12,
+      "name": "Step 2",
+      "transform": {
+        "translation": [
+          2.6,
+          0.17,
+          0.45
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.4,
+          0.17,
+          2.1
+        ],
+        "color": [
+          0.34,
+          0.22,
+          0.13
+        ],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 13,
+      "name": "Step 3",
+      "transform": {
+        "translation": [
+          2.6,
+          0.34,
+          0.3
+        ]
+      },
+      "block": {
+        "shape": "box",
+        "size": [
+          1.4,
+          0.17,
+          1.8
+        ],
+        "color": [
+          0.34,
+          0.22,
+          0.13
+        ],
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 14,
+      "name": "One who never wakes, so that the level goes on",
+      "model": "Characters/butler/butler.gltf",
+      "transform": {
+        "translation": [
+          -4,
+          0,
+          -4
+        ]
+      },
+      "game": {
+        "kind": "zombie",
+        "wakes": "never"
+      }
+    }
+  ]
+}

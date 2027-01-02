@@ -32,6 +32,12 @@ constexpr glm::vec3 kOpen{0.016f, 0.070f, 0.030f};
 constexpr float kClosed = 0.5f; // Closed more than this, the fingers hold.
 // From between her eyes to her right shoulder, in her body's axes.
 constexpr glm::vec3 kShoulderOfBody{0.20f, -0.27f, 0.06f};
+// Where her arm ends, out of her view: the metres a sleeve is wide about her shoulder, from how far outside her view it
+// starts to go, and how far it goes at most.
+constexpr float kSleeve = 0.09f;
+constexpr float kComesIn = 0.15f;
+constexpr float kAwayAtMost = 0.45f;
+constexpr float kLeavesAtLeast = 0.2f; // Of a metre back, towards the lower edge: less than that gets it nowhere.
 // By her side and before her, from her shoulder in her body's axes: out of a look over that shoulder.
 constexpr glm::vec3 kBySide{0.03f, -0.45f, -0.20f};
 // Her elbows hang down, out and back.
@@ -123,6 +129,26 @@ glm::quat BackOnLadder(const animation::ClimbPose& pose) {
 
 glm::vec3 ShoulderOnLadder(const glm::vec3& eyes, const glm::quat& back, bool right) {
     return eyes + (back * (kShoulderOfBody * glm::vec3(right ? 1.0f : -1.0f, 1.0f, 1.0f)));
+}
+
+float ShoulderAway(const glm::vec3& shoulder, const glm::quat& look, const glm::vec2& sees) {
+    const glm::vec3 ahead = look * math::kForward;
+    const glm::vec3 over = look * math::kUp;
+    const glm::vec3 back = glm::normalize(glm::cross(look * math::kRight, math::kUp));
+    const float depth = glm::dot(shoulder, ahead);
+    // Under the lower edge of her view, by as much as a sleeve is wide.
+    const float inside = glm::dot(shoulder, over) + (depth * sees.y) + kSleeve;
+    const float leaves = -(glm::dot(back, over) + (glm::dot(back, ahead) * sees.y));
+    if (inside <= 0.0f || leaves < kLeavesAtLeast) {
+        return 0.0f;
+    }
+    // One that comes into her view from a side, or from over it, is on its way before it is there.
+    const float before = std::max(depth, 0.0f);
+    const float aside = std::abs(glm::dot(shoulder, look * math::kRight)) - (before * sees.x) - kSleeve;
+    const float above = glm::dot(shoulder, over) - (before * sees.y) - kSleeve;
+    const float share =
+        (1.0f - glm::smoothstep(0.0f, kComesIn, aside)) * (1.0f - glm::smoothstep(0.0f, kComesIn, above));
+    return std::min(inside / leaves, kAwayAtMost) * share;
 }
 
 } // namespace manor

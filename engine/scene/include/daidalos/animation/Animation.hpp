@@ -91,6 +91,19 @@ struct LayerOptions {
     bool additive = false;
 };
 
+/// A turn of a node on top of what plays, about the model's own axes.
+struct AddedTurn {
+    std::uint32_t node = 0;
+    glm::quat turn{1.0f, 0.0f, 0.0f, 0.0f};
+};
+
+/// A node's rotation in its parent's space, in place of what plays, as much as its weight.
+struct PosedNode {
+    std::uint32_t node = 0;
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    float weight = 1.0f;
+};
+
 /// A node turned by something else than the clips (ADR-0221): how it is turned against a node above it, over the pose
 /// the clips give it, by its weight.
 struct TurnedNode {
@@ -125,6 +138,9 @@ public:
     /// The parameter of the blend space a layer plays: a speed, or a velocity across and forward.
     void SetParameter(glm::vec2 value, std::size_t layer = 0);
     void SetSpeed(float speed, std::size_t layer = 0);
+    /// Puts what a layer plays at a share of its cycle, from 0 to 1: for a walk in step with what the game counts its
+    /// steps by (ADR-0243), played at no speed of its own.
+    void SetPhase(float phase, std::size_t layer = 0);
 
     /// Adds a layer above the others: its index.
     std::size_t AddLayer(const LayerOptions& options);
@@ -184,6 +200,11 @@ public:
     /// Starts from a pose, one transform per node in the order of the rest pose, and goes to what its layers play over
     /// seconds: a body that lay as the physics left it gets up (ADR-0221).
     void LeavePose(std::vector<math::Transform> pose, float seconds);
+    /// Nodes the game turns over what the clips and the feet do, until it is told others, and nodes it poses
+    /// (ADR-0243): a back that turns to where she looks while her hips go elsewhere, fingers that hold as another
+    /// model's do. Those nearest the root first. IK comes after them, and a body that climbs is not turned.
+    void SetAdded(std::vector<AddedTurn> added) { m_added = std::move(added); }
+    void SetPosed(std::vector<PosedNode> posed) { m_posed = std::move(posed); }
     /// Nodes the physics turns, over all the rest, from the next Apply until it is told others: those nearest the root
     /// first.
     void SetTurned(std::vector<TurnedNode> turned) { m_turned = std::move(turned); }
@@ -258,6 +279,8 @@ private:
     };
 
     bool Start(Layer& layer, Track next, float fade, bool restart);
+    /// What the game turns and poses itself (SetAdded, SetPosed).
+    void PoseAsTold();
     /// Seconds a track's cycle lasts: its clip's, or its space's weighted at the layer's parameter.
     [[nodiscard]] float Duration(const Track& track, glm::vec2 parameter) const;
     /// Moves a track's time; returns whether it wrapped.
@@ -294,6 +317,8 @@ private:
     float m_leaves = 0.0f;
     float m_leaving = 0.0f;
     std::vector<TurnedNode> m_turned;
+    std::vector<AddedTurn> m_added;
+    std::vector<PosedNode> m_posed;
     // Reused from frame to frame.
     std::vector<math::Transform> m_pose;
     std::vector<math::Transform> m_layerPose;

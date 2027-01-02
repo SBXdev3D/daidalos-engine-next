@@ -17,6 +17,7 @@
 #include <daidalos/scene/Links.hpp>
 #include <daidalos/scene/Ragdolls.hpp>
 
+#include <game/world/Ladders.hpp>
 #include <glm/common.hpp>
 #include <glm/ext/quaternion_trigonometric.hpp>
 #include <glm/geometric.hpp>
@@ -312,6 +313,10 @@ struct Zombie {
     bool fell = false;
     /// It holds the player (ADR-0222). Thrown off, the seconds it still goes backwards.
     bool holds = false;
+    /// Its arms, for an ankle it catches (ADR-0243): their IK chains, where it is or was, and how much they are there.
+    std::array<std::optional<std::size_t>, 2> arms;
+    glm::vec3 clasped{0.0f};
+    float clasps = 0.0f;
     float thrown = 0.0f;
     /// The door it bangs on, and how far through a blow it is; below 0 it draws back for the next.
     ecs::Entity door;
@@ -339,6 +344,12 @@ constexpr float kForcedFor = 0.3f;
 // The seconds between two efforts of hers that are heard, however fast she pushes.
 constexpr float kStrainEvery = 0.55f;
 constexpr float kGrabRest = 4.0f;
+// An ankle caught from under a ladder (ADR-0243): how near it stands to who hangs over it, the share of a bite that its
+// pulls take, how fast its hands get there and let go, as rates, and how far its shoulders go after them.
+constexpr float kPullsAt = 0.3f;
+constexpr float kPullHurts = 0.5f;
+constexpr float kClaspRate = 9.0f;
+constexpr float kClaspShoulders = 0.14f;
 // Thrown off it goes back, and staggers: long enough to run, or for two shots. When it lets go by itself, less.
 constexpr float kThrownFor = 0.35f;
 constexpr float kThrownSpeed = 2.6f;
@@ -491,7 +502,8 @@ void HurtPlayer(scene::Scene& scene, ecs::Entity playerEntity, int damage, std::
     player.armor -= absorbed;
     player.health -= damage - absorbed;
     // Nobody holds on to a ladder through a blow (ADR-0240).
-    player.knockedOff = player.climbing;
+    // One that pulls at her ankle has to pull her off (ADR-0243).
+    player.knockedOff = player.climbing && !(player.grab.has_value() && player.grab->foot.has_value());
     player.hurtTime = kHurtFlash;
     if (from) {
         player.hurtFrom = *from;
@@ -2100,7 +2112,56 @@ bool MayGrab(ecs::World& world, const Player& player, const Zombie& zombie) {
            glm::dot(Flat(to) / distance, glm::vec3(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw))) > kGrabFacing;
 }
 
-void TakeHold(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie) {
+/// The foot it can catch from under a ladder (ADR-0243): she climbs, over it, and the foot that stands is in its reach.
+std::optional<animation::Limb> MayCatch(const ecs::World& world, ecs::Entity playerEntity, const Player& player,
+                                        const Zombie& zombie) {
+    const scene::Climber* climber = game::OnLadder(world, playerEntity);
+    const auto lost = [&zombie](BodyPart part) { return zombie.severed[static_cast<std::size_t>(part)]; };
+    if (climber == nullptr || climber->climb.Where() != animation::Climb::Phase::Climbing || player.dead ||
+        player.unharmed || player.grab.has_value() || player.grabRest > 0.0f || !zombie.breed->grabs || zombie.lying ||
+        !HasClip(world, zombie.model, "grab") || lost(BodyPart::ForearmLeft) || lost(BodyPart::ForearmRight) ||
+        lost(BodyPart::UpperArmLeft) || lost(BodyPart::UpperArmRight)) {
+        return std::nullopt;
+    }
+    const animation::Limb foot = climber->climb.StandingFoot();
+    return ReachesAnkle(AnkleOf(climber->climb, foot), zombie.feet, zombie.yaw) ? std::optional(foot) : std::nullopt;
+}
+
+/// Its hands go round her ankle, one over the other, and come back once it has let go.
+void Clasp(ecs::World& world, Zombie& zombie, const std::optional<glm::vec3>& ankle, float step) {
+    if (!ankle.has_value() && zombie.clasps <= 0.0f) {
+        return;
+    }
+    auto* animator = world.TryGet<animation::Animator>(zombie.model);
+    if (animator == nullptr) {
+        return;
+    }
+    if (!zombie.arms[0].has_value()) {
+        zombie.arms = {animator->AddTwoBoneIk("upperarm_l", "lowerarm_l", "hand_l"),
+                       animator->AddTwoBoneIk("upperarm_r", "lowerarm_r", "hand_r")};
+    }
+    if (!zombie.arms[0].has_value() || !zombie.arms[1].has_value()) {
+        return;
+    }
+    zombie.clasped = ankle.value_or(zombie.clasped);
+    zombie.clasps = glm::mix(ankle.has_value() ? 1.0f : 0.0f, zombie.clasps, std::exp(-kClaspRate * step));
+    if (!ankle.has_value() && zombie.clasps < 0.02f) {
+        zombie.clasps = 0.0f;
+    }
+    const glm::vec3 facing(-std::sin(zombie.yaw), 0.0f, -std::cos(zombie.yaw));
+    const glm::vec3 right(std::cos(zombie.yaw), 0.0f, -std::sin(zombie.yaw));
+    for (std::size_t side = 0; side < zombie.arms.size(); ++side) {
+        const float aside = side == 0 ? -1.0f : 1.0f;
+        // The wrist, a palm's length short of what the hand goes round.
+        const glm::vec3 wrist =
+            zombie.clasped + (right * aside * 0.05f) - (facing * 0.07f) + (math::kUp * (side == 0 ? -0.05f : 0.04f));
+        const glm::vec3 elbow = zombie.feet + (right * aside * 0.7f) + (math::kUp * 0.9f) - (facing * 0.1f);
+        animator->SetIkTarget(*zombie.arms[side], wrist, elbow, zombie.clasps, kClaspShoulders);
+    }
+}
+
+void TakeHold(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie,
+              std::optional<animation::Limb> foot = std::nullopt) {
     ecs::World& world = scene.World();
     Player& player = world.Get<Player>(playerEntity);
     ecs::Entity owner;
@@ -2121,7 +2182,8 @@ void TakeHold(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie) {
     player.grab = Grab{.by = owner,
                        .head = head,
                        .face = zombie.feet + (math::kUp * zombie.breed->eye),
-                       .struggle = {.thrown = thrown}};
+                       .struggle = {.thrown = thrown},
+                       .foot = foot};
     player.reloading = false;
     player.runToggled = false;
     player.held = {};
@@ -2138,7 +2200,7 @@ void TakeHold(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie) {
                                             .pitch = zombie.breed->voicePitch * 1.15f});
     }
     scene.ShowCaption({.text = "caption.zombie_grabs", .seconds = 2.0f, .position = zombie.feet, .reach = 10.0f});
-    DAI_LOG_INFO("sandbox", "One of the dead takes hold of the player");
+    DAI_LOG_INFO("sandbox", "One of the dead {}", foot ? "catches her ankle" : "takes hold of the player");
 }
 
 /// It lets go: thrown off, or by itself.
@@ -2246,13 +2308,26 @@ void HoldHer(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scen
     if (before < kDefends && player.grab->held >= kDefends && Defends(scene, playerEntity, zombie, hunter)) {
         return;
     }
+    // From under a ladder (ADR-0243), it pulls at the foot it has; once she is off it has nothing.
+    const scene::Climber* climber = game::OnLadder(world, playerEntity);
+    const bool pulls = player.grab->foot.has_value();
+    if (pulls) {
+        if (climber == nullptr) {
+            LoseHold(world, player, zombie, hunter, kLetsGoStagger, false);
+            return;
+        }
+        const glm::vec3 ankle = AnkleOf(climber->climb, *player.grab->foot);
+        player.grab->ankle = ankle + AnklePulled(*player.grab, zombie.feet + (math::kUp * zombie.breed->eye) - ankle);
+        Clasp(world, zombie, player.grab->ankle, step);
+    }
     // Before her, as near as its arms ask, and facing her.
     const glm::vec3 to = Flat(player.feet - zombie.feet);
     const float distance = glm::length(to);
     glm::vec3 velocity{0.0f};
     if (distance > 0.05f) {
         zombie.yaw += std::remainder(YawOf(to) - zombie.yaw, glm::two_pi<float>()) * std::min(step * 10.0f, 1.0f);
-        const float at = kHoldsAt + (kForcedBack * player.grab->forced) + (kFreeBack * player.grab->struggle.free);
+        const float at = (pulls ? kPullsAt : kHoldsAt) + (kForcedBack * player.grab->forced) +
+                         (kFreeBack * player.grab->struggle.free);
         velocity = to / distance * std::clamp((distance - at) / step, -kHoldsPull, kHoldsPull);
     }
     zombie.flinch = 0.0f;
@@ -2275,9 +2350,15 @@ void HoldHer(scene::Scene& scene, ecs::Entity playerEntity, Zombie& zombie, scen
     const int bites = BitesBetween(before, player.grab->held);
     for (int bite = 0; bite < bites; ++bite) {
         ++player.grab->bites;
-        HurtPlayer(scene, playerEntity, zombie.breed->bite, zombie.feet);
+        const float share = pulls ? kPullHurts : 1.0f;
+        HurtPlayer(scene, playerEntity, static_cast<int>(std::ceil(static_cast<float>(zombie.breed->bite) * share)),
+                   zombie.feet);
     }
     if (player.grab->bites >= kMostBites || player.dead) {
+        if (pulls && !player.dead) {
+            DAI_LOG_INFO("sandbox", "One of the dead pulls the player off the ladder");
+            player.knockedOff = true;
+        }
         LoseHold(world, player, zombie, hunter, kLetsGoStagger, true);
     }
 }
@@ -2569,6 +2650,7 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zo
         HoldHer(scene, playerEntity, zombie, hunter, step);
         return;
     }
+    Clasp(world, zombie, std::nullopt, step);
     // What it senses (ADR-0070): the player in sight, and the player's noises it hears.
     // The walls and doors muffle those as they do for the player's ears (ADR-0211).
     const scene::SoundMaterials materials = [surfaces = world.TryGet<BodySurfaces>(playerEntity)](physics::BodyId of) {
@@ -2580,6 +2662,17 @@ void Think(scene::Scene& scene, ecs::Entity playerEntity, ecs::Entity entity, Zo
     if (zombie.crossing && StayOnLink(scene, playerEntity, entity, zombie, hunter, step)) {
         Groan(scene, zombie, arsenal, step);
         return;
+    }
+
+    // Who climbs over it has an ankle in its reach (ADR-0243).
+    const bool reachesOut = hunter.state == scene::HunterState::Chasing ||
+                            (hunter.state == scene::HunterState::Attacking && !zombie.struck);
+    if (reachesOut && zombie.stagger <= 0.0f && zombie.flinch <= 0.0f) {
+        if (const std::optional<animation::Limb> foot = MayCatch(world, playerEntity, player, zombie)) {
+            TakeHold(scene, playerEntity, zombie, foot);
+            HoldHer(scene, playerEntity, zombie, hunter, step);
+            return;
+        }
     }
 
     // It strikes nobody on the floor above, up a ladder, or below (ADR-0224).

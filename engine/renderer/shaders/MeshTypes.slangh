@@ -120,6 +120,8 @@ float LinearDepth(FrameData frame, float depth) {
 // The kinds of light: lights with a position, and directional lights, infinitely far (ADR-0040).
 static const uint kLightNear = 0;
 static const uint kLightDirectional = 1;
+// A near light whose wearer casts no shadow in it (ADR-0243).
+static const uint kLightWorn = 2;
 
 // A point light has a cosOuter of -2, which every direction passes. Physical units (ADR-0043), times the
 // frame's exposure: color is in candela, or lux for a directional light.

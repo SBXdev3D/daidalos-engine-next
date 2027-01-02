@@ -50,7 +50,7 @@ In `engine/scene`, for every game and every character:
 
 ### 38.2 Her climb
 
-*Done (ADR-0240), but for the ankle caught from below, which waits for her legs (B3).*
+*Done (ADR-0240), and the ankle caught from below (ADR-0243).*
 
 In `apps/game`, once A1 has moved her movement there from `sandbox_game`:
 

@@ -38,7 +38,7 @@ ADR-0220 made the climb itself: where hips, hands and feet are at every moment, 
 
 ## Consequences
 
-- **An ankle caught from below** (38.2) is not done: her legs are not seen yet, so the player would not see what holds her. It comes with them (B3).
+- **An ankle caught from below** (38.2) is not done: her legs are not seen yet, so the player would not see what holds her. It came with them (ADR-0243).
 - The dead who stand under her strike her if she is within 1.4 m over them, which knocks her down among them.
 - `Shared/Sounds/ladder.wav` is played by nothing now.
 

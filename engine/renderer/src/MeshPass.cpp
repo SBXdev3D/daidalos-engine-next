@@ -275,7 +275,7 @@ struct LightData {
     float cosOuter; // kPointLight for a point light.
     float cosInner;
     float radius;         // Directional lights: the tangent of their angular radius.
-    std::uint32_t kind;   // kLightNear or kLightDirectional.
+    std::uint32_t kind;   // kLightNear, kLightDirectional or kLightWorn.
     std::uint32_t cookie; // Bindless index of its cookie, or kNoTexture.
     glm::vec3 up;         // The cookie's up.
     float cookieScale;    // One over the tangent of the cone's outer angle: the cookie's edge.
@@ -287,6 +287,7 @@ constexpr float kPointLight = -2.0f;
 /// Match the kinds of light in MeshTypes.slangh: lights with a position, and directional lights.
 constexpr std::uint32_t kLightNear = 0;
 constexpr std::uint32_t kLightDirectional = 1;
+constexpr std::uint32_t kLightWorn = 2;
 
 /// A light as shaders read it, its color times the frame's exposure (ADR-0043), with the bindless indices of
 /// its profile and cookie (ADR-0057).
@@ -315,7 +316,7 @@ LightData ToGpu(const Light& light, float exposure, std::uint32_t profile, std::
             spot ? std::cos(light.outerAngle) : kPointLight,
             spot ? std::cos(light.innerAngle) : kPointLight + 1.0f,
             std::max(light.radius, 0.0f),
-            kLightNear,
+            light.worn ? kLightWorn : kLightNear,
             spot ? cookie : kNoTexture,
             light.up,
             spot ? 1.0f / std::max(std::tan(std::clamp(light.outerAngle, 0.01f, 1.5f)), 1e-3f) : 1.0f};
@@ -1675,12 +1676,13 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
         traced.castsShadows = sorted.castsShadows;
         traced.glass = sorted.glass;
         traced.mask = sorted.blended ? std::uint8_t{0}
-                      : sorted.glass
-                          ? kMaskGlass
-                          : static_cast<std::uint8_t>((sorted.castsShadows ? kMaskShadow | kMaskCollision : 0) |
-                                                      (draw.seenByCamera ? kMaskCamera : 0) |
-                                                      (draw.seenInReflections ? kMaskReflection : 0) |
-                                                      (draw.seenByIndirect ? kMaskIndirect : 0));
+                      : sorted.glass ? kMaskGlass
+                                     : static_cast<std::uint8_t>((!sorted.castsShadows ? 0
+                                                                  : draw.wearer        ? kMaskWearer
+                                                                                       : kMaskShadow | kMaskCollision) |
+                                                                 (draw.seenByCamera ? kMaskCamera : 0) |
+                                                                 (draw.seenInReflections ? kMaskReflection : 0) |
+                                                                 (draw.seenByIndirect ? kMaskIndirect : 0));
         if (skinned) {
             // A draw keeps its vertices, and the shape of its structure, while its joints are where they were
             // (ADR-0207). The order of the draws says which vertices are whose: a draw whose place changed is new.

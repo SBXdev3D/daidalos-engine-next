@@ -22,10 +22,12 @@ static const uint kMaskGlass = 0x10;
 static const uint kMaskCollision = 0x20;
 // Particles' shadows (ADR-0062): shadow rays see them, but for the particles' own, cast while they move.
 static const uint kMaskParticleShadow = 0x40;
+// The shadows of who wears a light (ADR-0243): every shadow ray sees them, but for those of the lights worn.
+static const uint kMaskWearer = 0x80;
 #ifdef DAI_SHADOWS_SKIP_PARTICLES
-static const uint kMaskShadows = kMaskShadow;
+static const uint kMaskShadows = kMaskShadow | kMaskWearer;
 #else
-static const uint kMaskShadows = kMaskShadow | kMaskParticleShadow;
+static const uint kMaskShadows = kMaskShadow | kMaskWearer | kMaskParticleShadow;
 #endif
 // What rays of bounced light and reflections see, but for glass.
 static const uint kMaskSurfaces = kMaskReflection | kMaskIndirect;
@@ -299,10 +301,11 @@ Hit TraceClosest(RayDesc ray, FrameData frame, uint instanceBuffer, uint materia
     return hit;
 }
 
-// Whether anything that casts shadows lies on the ray.
-bool Occluded(RayDesc ray, FrameData frame, uint instanceBuffer, uint materialBuffer) {
+// Whether anything that casts shadows lies on the ray; for a light that is worn, but for who wears it.
+bool Occluded(RayDesc ray, FrameData frame, uint instanceBuffer, uint materialBuffer, bool worn) {
     RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH> query;
-    query.TraceRayInline(g_accelerationStructures[frame.accelerationStructure], RAY_FLAG_NONE, kMaskShadows, ray);
+    query.TraceRayInline(g_accelerationStructures[frame.accelerationStructure], RAY_FLAG_NONE,
+                         worn ? kMaskShadows & ~kMaskWearer : kMaskShadows, ray);
     while (query.Proceed()) {
         if (query.CandidateType() == CANDIDATE_NON_OPAQUE_TRIANGLE) {
             if (PassesAlphaTest(instanceBuffer, materialBuffer, query.CandidateInstanceID(), query.CandidatePrimitiveIndex(),
@@ -496,13 +499,13 @@ float3 SampleLightPoint(float3 lightPosition, float radius, float3 position, flo
 // Whether the light at distanceToLight along the unit vector toLight reaches position, on a surface whose
 // face points along faceNormal. The ray stops kShadowNearPlane short of the light (ADR-0035).
 bool LightReaches(float3 position, float3 faceNormal, float3 toLight, float distanceToLight, float lightRange,
-                  FrameData frame, uint instanceBuffer, uint materialBuffer) {
+                  FrameData frame, uint instanceBuffer, uint materialBuffer, bool worn) {
     RayDesc ray;
     ray.Origin = OffsetOrigin(position, faceNormal);
     ray.Direction = toLight;
     ray.TMin = 0.0;
     ray.TMax = max(distanceToLight - min(kShadowNearPlane, lightRange * 0.5), 0.0);
-    return !Occluded(ray, frame, instanceBuffer, materialBuffer);
+    return !Occluded(ray, frame, instanceBuffer, materialBuffer, worn);
 }
 
 #endif

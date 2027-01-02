@@ -5,6 +5,8 @@ add_library(manor_game STATIC
     src/Manor.hpp
     src/FirstPerson.cpp
     src/FirstPerson.hpp
+    src/FirstPersonBody.cpp
+    src/FirstPersonBody.hpp
     src/HandReach.cpp
     src/HandReach.hpp
     src/HandsOnLadder.cpp
@@ -68,6 +70,28 @@ set_tests_properties(manor.smoke.climb PROPERTIES
     LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
     PASS_REGULAR_EXPRESSION "Slides down the ladder"
     FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# One of the dead catches her ankle from under the ladder (ADR-0243): she kicks free with a button held.
+add_test(NAME manor.smoke.ankle
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7 +input.hold_to_escape true
+                 +manor.scene "Manor/AnkleGallery.level.json" +sandbox.start "2.3 1.6 0.9 0 -14"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/ankle.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.ankle PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "catches her ankle.*The player shakes free"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|Validation Error")
+# Her body before a looking glass (ADR-0243): she walks to it, and looks down at herself.
+add_test(NAME manor.smoke.mirror
+         COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7
+                 +manor.scene "Manor/MirrorGallery.level.json" +sandbox.start "0 1.6 3.0 0 0"
+                 +input.script "${CMAKE_CURRENT_SOURCE_DIR}/smoke/mirror.input" +input.script_quit true
+                 +game.save_directory "${CMAKE_CURRENT_BINARY_DIR}/smoke-saves"
+         WORKING_DIRECTORY $<TARGET_FILE_DIR:manor>)
+set_tests_properties(manor.smoke.mirror PROPERTIES
+    LABELS smoke RUN_SERIAL TRUE TIMEOUT ${DAI_SMOKE_TIMEOUT}
+    PASS_REGULAR_EXPRESSION "input.script: played to its end"
+    FAIL_REGULAR_EXPRESSION "[[]error[]]|[[]critical[]]|No flashlight to wear|Validation Error")
 # One of the dead, felled with its head on (ADR-0221): shot in the body until it falls, it gets up from where it lies.
 add_test(NAME manor.smoke.fallen
          COMMAND manor ${DAI_SMOKE_ARGS} +renderer.validation true +manor.menu false +manor.seed 7

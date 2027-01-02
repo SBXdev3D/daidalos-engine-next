@@ -14,6 +14,7 @@ dai_add_test(NAME daidalos_manor_tests
         Dead.hpp
         DownsTests.cpp
         FeetTests.cpp
+        FirstPersonBodyTests.cpp
         FirstPersonTests.cpp
         FloorsTests.cpp
         HandsOnLadderTests.cpp

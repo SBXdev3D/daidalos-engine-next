@@ -30,6 +30,8 @@ inline constexpr std::uint8_t kMaskGlass = 0x10;
 inline constexpr std::uint8_t kMaskCollision = 0x20;
 /// Particles' shadows (ADR-0062): every shadow ray but those of the particles' own lighting sees them.
 inline constexpr std::uint8_t kMaskParticleShadow = 0x40;
+/// The shadows of who wears a light (ADR-0243): every shadow ray sees them, but for those of the lights worn.
+inline constexpr std::uint8_t kMaskWearer = 0x80;
 /// The custom index of the particles' instance, by which rays know they met a particle.
 inline constexpr std::uint32_t kParticleInstance = 0xFFFFFF;
 

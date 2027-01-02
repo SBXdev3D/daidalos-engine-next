@@ -137,7 +137,7 @@ float3 DirectLight(Surface surface, float3 view, FrameData frame, float majorant
         const float distanceToPoint = length(toPoint);
         const float3 direction = toPoint / max(distanceToPoint, 0.0001);
         if (LightReaches(surface.position, surface.faceNormal, direction, distanceToPoint, light.range,
-                         frame, g_path.instanceBuffer, g_path.materialBuffer)) {
+                         frame, g_path.instanceBuffer, g_path.materialBuffer, light.kind == kLightWorn)) {
             total += reflected * FogTransmittance(frame, surface.position, direction, 0.0, distanceToPoint, majorant, random);
         }
     }
@@ -166,7 +166,7 @@ float3 FogDirectLight(float3 position, float3 direction, FrameData frame, float 
         const float distanceToPoint = length(toPoint);
         const float3 towards = toPoint / max(distanceToPoint, 0.0001);
         if (LightReaches(position, towards, towards, distanceToPoint, light.range, frame,
-                         g_path.instanceBuffer, g_path.materialBuffer)) {
+                         g_path.instanceBuffer, g_path.materialBuffer, light.kind == kLightWorn)) {
             total += scattered * FogTransmittance(frame, position, towards, 0.0, distanceToPoint, majorant, random);
         }
     }

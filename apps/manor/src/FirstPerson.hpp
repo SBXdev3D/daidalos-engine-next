@@ -21,10 +21,11 @@
 
 namespace manor {
 
-// The manor seen through its player's eyes (ADR-0177). No body is drawn, and no hands: what says there is one is
-// how the view moves. The head rises and falls with each step, in time with the sound of the step; it leans into a
-// run and against a stop, dips on landing, breathes, and takes a blow. The weapon is carried, not fixed to the
-// screen: it trails a turn, is lowered at a run, comes away from a wall, and is raised to the eye to aim.
+// The manor seen through its player's eyes (ADR-0177). What says that there is a body is how the
+// view moves, more than what is seen of it (FirstPersonBody.hpp). The head rises and falls with each step, in time with
+// the sound of the step; it leans into a run and against a stop, dips on landing, breathes, and takes a blow. The
+// weapon is carried, not fixed to the screen: it trails a turn, is lowered at a run, comes away from a wall, and is
+// raised to the eye to aim.
 //
 // What is here is the motion as numbers, with no scene: it is tested as such.
 
@@ -161,6 +162,8 @@ struct FirstPersonSetup {
     std::string hands;
     /// And the rifle (ADR-0237).
     std::string rifleHands;
+    /// Her own model (ADR-0243), for mirrors, shadows and a look down; empty for none.
+    std::string body;
 };
 
 /// Gives the scene's player its first-person view (ADR-0177): the head's motion and the weapon's, the body's own

@@ -62,6 +62,7 @@ void ExtractLights(ecs::World& world, renderer::SceneView& view) {
                  .cookie = textures != nullptr ? textures->cookie : rhi::TextureHandle{},
                  .up = glm::normalize(glm::vec3(transform.matrix[1])),
                  .moves = light.moves,
+                 .worn = light.worn,
                  .flash = light.flash});
         });
 }
@@ -84,6 +85,7 @@ void SeeBy(renderer::DrawItem& draw, const RayVisibility* visibility) {
         draw.castsShadows = draw.castsShadows && visibility->shadows;
         draw.seenInReflections = visibility->reflections;
         draw.seenByIndirect = visibility->indirect;
+        draw.wearer = visibility->wearer;
     }
 }
 

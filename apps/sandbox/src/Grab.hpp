@@ -4,11 +4,13 @@
 
 #pragma once
 
+#include <daidalos/animation/Climbing.hpp>
 #include <daidalos/ecs/World.hpp>
 
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <optional>
 
 namespace sandbox {
 
@@ -68,6 +70,21 @@ struct Grab {
     /// heard again.
     float forced = 0.0f;
     float strainRest = 0.0f;
+    /// The foot it holds from under a ladder (ADR-0243), and where her ankle is; nothing for one that stands before
+    /// her.
+    std::optional<daidalos::animation::Limb> foot;
+    glm::vec3 ankle{0.0f};
 };
+
+/// How high over its feet one of the dead reaches for an ankle, from and to, and how far before it.
+inline constexpr float kAnkleLowest = 0.3f;
+inline constexpr float kAnkleHighest = 1.75f;
+inline constexpr float kAnkleReach = 1.15f;
+/// Whether an ankle is where the arms of one that stands there, and faces that way, get to.
+[[nodiscard]] bool ReachesAnkle(const glm::vec3& ankle, const glm::vec3& feet, float yaw);
+/// How far the foot held is off its rung: pulled down and out, and kicking as she pushes.
+[[nodiscard]] glm::vec3 AnklePulled(const Grab& grab, const glm::vec3& towards);
+/// Her ankle, over the foot that is held.
+[[nodiscard]] glm::vec3 AnkleOf(const daidalos::animation::Climb& climb, daidalos::animation::Limb foot);
 
 } // namespace sandbox
