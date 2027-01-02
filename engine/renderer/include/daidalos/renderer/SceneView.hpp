@@ -89,6 +89,9 @@ struct DrawItem {
     bool seenByCamera = true;
     bool seenInReflections = true;
     bool seenByIndirect = true;
+    /// Worn lights (Light::worn) cast no shadow of it: the body that wears them, and what its hands hold (ADR-0243).
+    /// Every other light does.
+    bool wearer = false;
 };
 
 /// The fog that fills the level (ADR-0051): a participating medium, the same everywhere within the view
@@ -277,6 +280,9 @@ struct Light {
     /// leaves it out from the first frame, and reads of the cache add its light fresh (ADR-0137). A point or
     /// spot light that moves once is treated so too.
     bool moves = false;
+    /// Someone wears it, or holds it: nothing of theirs (DrawItem::wearer) casts a shadow in it (ADR-0243). Not for
+    /// directional lights.
+    bool worn = false;
     /// It is on for a few frames, as a shot's flash: the fog leaves it out (ADR-0051). The fog's history would
     /// show a twentieth of a second of light as a third of a second of glowing haze in front of the camera.
     bool flash = false;

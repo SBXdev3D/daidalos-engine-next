@@ -6,6 +6,7 @@
 
 #include <daidalos/animation/Animation.hpp>
 #include <daidalos/ecs/Transform.hpp>
+#include <daidalos/logging/Log.hpp>
 #include <daidalos/math/Axes.hpp>
 #include <daidalos/math/Transform.hpp>
 #include <daidalos/scene/Components.hpp>
@@ -31,6 +32,7 @@
 #include "Actions.hpp"
 #include "Combat.hpp"
 #include "Controls.hpp"
+#include "FirstPersonBody.hpp"
 #include "HandReach.hpp"
 #include "HandsOnLadder.hpp"
 
@@ -908,6 +910,28 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     }
 }
 
+/// The arms that she sees now, the left and the right: what her body's own follow.
+std::array<ArmSource, 2> ArmsSeen(const ecs::World& world, ecs::Entity playerEntity) {
+    const Hands* hands = world.TryGet<Hands>(playerEntity);
+    const auto& player = world.Get<sandbox::Player>(playerEntity);
+    if (hands == nullptr || player.dead) {
+        return {};
+    }
+    if (!player.holstered) {
+        for (const WeaponHands& weapon : hands->weapons) {
+            if (weapon.kind == player.weapon) {
+                const ArmSource arm{.model = weapon.model, .shown = true};
+                return {arm, arm};
+            }
+        }
+        return {};
+    }
+    const auto* bare = world.TryGet<ecs::LocalTransform>(hands->bare.model);
+    const bool shown = bare != nullptr && bare->scale.x > 0.0f;
+    return {ArmSource{.model = hands->bare.model, .shown = shown},
+            ArmSource{.model = hands->bare.model, .shown = shown && (hands->both || player.climbing)}};
+}
+
 } // namespace
 
 void Spring::Step(float target, float frequency, float damping, float delta) {
@@ -1229,6 +1253,16 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
             world.Get<sandbox::Player>(playerEntity).pushesDoors = true;
         }
     }
+    if (!setup.body.empty()) {
+        std::vector<ecs::Entity> held{hands.bare.model};
+        for (const WeaponHands& weapon : hands.weapons) {
+            held.push_back(weapon.model);
+        }
+        // Without it she is as she was: unseen.
+        if (const core::Result<void> body = AddFirstPersonBody(scene, playerEntity, setup.body, held); !body) {
+            DAI_LOG_WARNING("manor", "No body for the first person: {}", core::Format(body.error()));
+        }
+    }
     if (!hands.weapons.empty()) {
         world.Add<Hands>(playerEntity, std::move(hands));
     }
@@ -1242,6 +1276,8 @@ core::Result<void> AddFirstPerson(scene::Scene& scene, const FirstPersonSetup& s
     scene.FrameSystems().Add("First person", [&scene, playerEntity](ecs::World& world, core::Seconds delta) {
         if (world.IsAlive(playerEntity) && world.Has<Eyes>(playerEntity)) {
             Update(scene, playerEntity, static_cast<float>(delta.count()));
+            UpdateFirstPersonBody(scene, playerEntity, ArmsSeen(world, playerEntity),
+                                  static_cast<float>(delta.count()));
         }
     });
     return {};

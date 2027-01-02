@@ -178,6 +178,7 @@ struct LightContact {
     float2 u;
     float gap; // How far short of its target the shadow ray stops.
     bool soft;     // A light with a size: its shadows are noisy.
+    bool worn;     // Who wears it casts no shadow in it.
 };
 
 // Surfaces are never nearer a light than this, in meters: an analytic light's sphere, if larger, and a
@@ -196,6 +197,7 @@ LightContact ContactLight(FrameData frame, uint index, float2 u, float3 position
     contact.u = u;
     contact.gap = 0.0;
     contact.soft = true;
+    contact.worn = false;
     if (index == kNoLight) {
         return contact;
     }
@@ -218,6 +220,7 @@ LightContact ContactLight(FrameData frame, uint index, float2 u, float3 position
         // Nothing this close to a light shadows it (ADR-0035).
         contact.gap = min(kShadowNearPlane, light.range * 0.5);
         contact.soft = contact.radius > 0.0;
+        contact.worn = light.kind == kLightWorn;
         contact.valid = any(contact.illuminance > 0.0);
         return contact;
     }
@@ -365,7 +368,7 @@ bool Unoccluded(FrameData frame, Receiver receiver, LightContact contact, uint i
     ray.Direction = offset / max(distanceToTarget, 0.0001);
     ray.TMin = receiver.response == kRespondEverywhere ? min(kSmokeShadowStart, distanceToTarget * 0.5) : 0.0;
     ray.TMax = max(distanceToTarget - contact.gap, 0.0);
-    return !Occluded(ray, frame, instanceBuffer, materialBuffer);
+    return !Occluded(ray, frame, instanceBuffer, materialBuffer, contact.worn);
 }
 
 // A sample of the frame's lights for one receiver: a light, the point on it, and what it is worth (Bitterli

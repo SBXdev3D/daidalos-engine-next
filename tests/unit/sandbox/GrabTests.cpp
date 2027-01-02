@@ -115,3 +115,27 @@ TEST(GrabTest, ItBitesAtItsTimes) {
     // What frees her at once does so before it bites.
     EXPECT_LT(sandbox::kDefends, sandbox::kFirstBite);
 }
+
+// From under a ladder it reaches an ankle before it, neither at its own feet nor over its head (ADR-0243).
+TEST(GrabTest, AnAnkleIsReachedOverItsFeetAndBeforeIt) {
+    const glm::vec3 feet{1.0f, 0.5f, 2.0f};
+    const glm::vec3 before = feet + glm::vec3(0.0f, 1.0f, -0.6f);
+    EXPECT_TRUE(sandbox::ReachesAnkle(before, feet, 0.0f));
+    EXPECT_FALSE(sandbox::ReachesAnkle(before, feet, 3.1f)) << "behind it";
+    EXPECT_FALSE(sandbox::ReachesAnkle(feet + glm::vec3(0.0f, 0.1f, -0.6f), feet, 0.0f)) << "she stands";
+    EXPECT_FALSE(sandbox::ReachesAnkle(feet + glm::vec3(0.0f, 2.1f, -0.6f), feet, 0.0f)) << "she is too high";
+    EXPECT_FALSE(sandbox::ReachesAnkle(feet + glm::vec3(0.0f, 1.0f, -1.5f), feet, 0.0f)) << "it is too far";
+    EXPECT_TRUE(sandbox::ReachesAnkle(feet + glm::vec3(0.0f, 1.0f, 0.1f), feet, 0.0f)) << "right over it";
+}
+
+TEST(GrabTest, AnAnkleHeldIsPulledAndKicks) {
+    const glm::vec3 down{0.0f, -1.0f, 0.0f};
+    sandbox::Grab grab;
+    EXPECT_FLOAT_EQ(sandbox::AnklePulled(grab, down).y, 0.0f) << "just caught";
+    grab.held = 1.0f;
+    const float pulled = sandbox::AnklePulled(grab, down).y;
+    EXPECT_LT(pulled, -0.03f);
+    grab.forced = 1.0f;
+    EXPECT_GT(sandbox::AnklePulled(grab, down).y, pulled + 0.05f) << "a push kicks it up";
+    EXPECT_FLOAT_EQ(sandbox::AnklePulled(grab, glm::vec3(0.0f)).y, 0.0f);
+}

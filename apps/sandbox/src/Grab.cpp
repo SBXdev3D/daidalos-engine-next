@@ -4,6 +4,11 @@
 
 #include "Grab.hpp"
 
+#include <daidalos/math/Axes.hpp>
+
+#include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
+
 #include <algorithm>
 #include <cmath>
 
@@ -16,6 +21,12 @@ constexpr float kPush = 0.13f;
 constexpr float kPress = 0.1f;
 constexpr float kLoses = 0.22f;
 constexpr float kHeldFor = 2.6f;
+// Of an ankle held (ADR-0243): how high over the sole it is, how far it is pulled off its rung, how long that takes,
+// and how far a push of hers kicks it back up.
+constexpr float kAnkleOver = 0.11f;
+constexpr float kPulled = 0.09f;
+constexpr float kPulledIn = 0.25f;
+constexpr float kKicks = 0.13f;
 
 } // namespace
 
@@ -53,6 +64,31 @@ int BitesBetween(float before, float after) {
         return time < kFirstBite ? 0 : 1 + static_cast<int>(std::floor((time - kFirstBite) / kNextBite));
     };
     return by(after) - by(before);
+}
+
+bool ReachesAnkle(const glm::vec3& ankle, const glm::vec3& feet, float yaw) {
+    const glm::vec3 to = ankle - feet;
+    const float away = std::hypot(to.x, to.z);
+    if (to.y < kAnkleLowest || to.y > kAnkleHighest || away > kAnkleReach) {
+        return false;
+    }
+    // Right over it there is no way to face.
+    return away < 0.2f || ((-std::sin(yaw) * to.x) - (std::cos(yaw) * to.z)) / away > 0.5f;
+}
+
+glm::vec3 AnklePulled(const Grab& grab, const glm::vec3& towards) {
+    const float length = glm::length(towards);
+    if (length < 1e-3f) {
+        return glm::vec3(0.0f);
+    }
+    const float taut = std::clamp(grab.held / kPulledIn, 0.0f, 1.0f);
+    return (towards / length * kPulled * taut) + (daidalos::math::kUp * kKicks * grab.forced);
+}
+
+glm::vec3 AnkleOf(const daidalos::animation::Climb& climb, daidalos::animation::Limb foot) {
+    const daidalos::animation::Grip& grip = climb.Pose().limbs[static_cast<std::size_t>(foot)];
+    // Behind the middle of the sole.
+    return grip.at + (grip.turn * glm::vec3(0.0f, kAnkleOver, 0.08f));
 }
 
 } // namespace sandbox

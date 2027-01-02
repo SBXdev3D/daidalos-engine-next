@@ -285,6 +285,42 @@ TEST_F(LayeredAnimatorTest, ABlendSpacePlaysItsClipsInStep) {
     EXPECT_NEAR(Node(0).translation.z, 0.5f * ((2.0f / 3.0f) + 1.0f), kTolerance);
 }
 
+TEST_F(LayeredAnimatorTest, AWalkIsPutWhereItsStepsAre) {
+    m_animator->Play("walk", {.speed = 0.0f, .fade = 0.0f});
+    m_animator->SetPhase(1.25f);
+    Step(0.1f);
+    EXPECT_NEAR(Node(0).translation.z, 0.5f, kTolerance);
+    m_animator->SetPhase(-0.25f);
+    Step(0.1f);
+    EXPECT_NEAR(Node(0).translation.z, 1.5f, kTolerance);
+    // The same share of each clip of a space.
+    ASSERT_TRUE(m_animator->PlayBlend(std::make_shared<const animation::BlendSpace>(
+                                          animation::MakeBlendSpace({{0, {1.0f, 0.0f}}, {1, {3.0f, 0.0f}}})),
+                                      {.speed = 0.0f, .fade = 0.0f}));
+    m_animator->SetParameter({1.0f, 0.0f});
+    m_animator->SetPhase(0.5f);
+    Step(0.1f);
+    EXPECT_NEAR(Node(0).translation.z, 1.0f, kTolerance);
+    m_animator->SetPhase(0.5f, 7); // No such layer: nothing.
+}
+
+TEST_F(LayeredAnimatorTest, NodesAreTurnedOnTopOfTheClipsAndPosedInTheirPlace) {
+    m_animator->Play("wave", {.loop = false, .fade = 0.0f});
+    const glm::quat left = glm::angleAxis(glm::radians(30.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    m_animator->SetAdded({{.node = 1, .turn = left}, {.node = 99, .turn = left}});
+    Step(1.0f);
+    // About the model's own axis, whatever the hips under it have turned by.
+    const auto turned = [&](std::size_t node) { return glm::quat_cast(glm::mat3(m_animator->ModelPose()[node])); };
+    EXPECT_NEAR(glm::degrees(glm::angle(turned(1) * glm::inverse(left * turned(0)))), 0.0f, 0.1f);
+    // A node that no clip moves, half way to a pose of its own.
+    m_animator->SetAdded({});
+    m_animator->SetPosed({{.node = 1, .rotation = left, .weight = 0.5f}});
+    Step(0.0f);
+    EXPECT_NEAR(glm::degrees(glm::angle(Node(1).rotation)), 15.0f, 0.1f);
+    m_animator->SetPosed({});
+    Step(0.0f);
+}
+
 TEST_F(LayeredAnimatorTest, ALayerPlaysOnlyWithinItsMaskAndFadesByItsWeight) {
     m_animator->Play("walk");
     const std::size_t upper = m_animator->AddLayer({.roots = {"spine"}});

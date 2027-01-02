@@ -2797,6 +2797,29 @@ TEST_F(PathTracerTest, RayVisibilityMatchesThePathTracer) {
     }
 }
 
+TEST_F(PathTracerTest, WhoWearsALightCastsNoShadowInIt) {
+    // The block wears the light: in it, the floor is lit as by a light that the block does not stand in front of. In
+    // another light the block casts its shadow as ever. The lighting and the path tracer agree (ADR-0243).
+    const auto material = [this](const MaterialDesc& desc) { return Material(desc); };
+    constexpr rhi::Extent kExtent{96, 96};
+    SceneView shadowed = BlockOnAFloor(m_cube, material, 0.8f);
+    shadowed.draws.back().wearer = true;
+    SceneView worn = shadowed;
+    worn.lights.back().worn = true;
+    SceneView shadowless = worn;
+    shadowless.draws.back().castsShadows = false;
+    const Image inAnother = Rasterize(shadowed, kExtent);
+    const Image inItsOwn = Rasterize(worn, kExtent);
+    const Image without = Rasterize(shadowless, kExtent);
+    EXPECT_LT(Flip(inItsOwn, without, kExtent), 0.005f);
+    EXPECT_GT(Flip(inItsOwn, inAnother, kExtent), 0.02f);
+    for (const auto& [name, view, raster] :
+         {std::tuple{"another's", &shadowed, &inAnother}, std::tuple{"its own", &worn, &inItsOwn}}) {
+        const Image traced = Trace(*view, kExtent, {.maxBounces = 1, .seed = 43, .jitter = false}, 1);
+        EXPECT_LT(Flip(traced, *raster, kExtent), 0.03f) << name;
+    }
+}
+
 TEST_F(PathTracerTest, AFigureSeenOnlyInAMirror) {
     // The block is seen neither by the camera nor by bounced light, but a polished metal floor reflects it: the
     // lighting's reflections find it as the path tracer does (ADR-0059).

@@ -1,0 +1,9 @@
+# Her ankle caught from under a ladder (ADR-0243), played by the manor.smoke.ankle test: input.script reads it. Up two
+# rungs, where one of the dead gets to her foot; then the action button held until it lets go.
+0.3 down E
+0.6 up E
+1.7 down W
+2.7 up W
+6.0 down E
+14.0 up E
+14.5 look 0 0            # the end

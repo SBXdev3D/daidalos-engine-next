@@ -218,6 +218,27 @@ TEST(ClimbingTest, AStepRisesByOneRungAndEndsAtRest) {
     }
 }
 
+// What holds on to a foot from below has the one that stays (ADR-0243).
+TEST(ClimbingTest, TheFootThatStandsDoesNotLeaveItsRung) {
+    const Body body;
+    for (const animation::LadderLine& ladder : {Wall(), Leaning(), Hatch()}) {
+        Climb climb(ladder, body.rig.Measures(), Climb::End::Bottom, Before(ladder, 0.0f, 0.5f));
+        GetOn(climb);
+        const auto at = [&climb](Limb limb) { return climb.Pose().limbs[static_cast<std::size_t>(limb)]; };
+        EXPECT_EQ(at(climb.StandingFoot()).rung, climb.Rung()) << "the lower one, at rest";
+        for (const float way : {1.0f, -1.0f}) {
+            climb.Advance(kFrame, way);
+            ASSERT_FALSE(climb.Resting());
+            const Limb stands = climb.StandingFoot();
+            const glm::vec3 before = at(stands).at;
+            for (int frame = 0; frame < 600 && !climb.Resting(); ++frame) {
+                climb.Advance(kFrame, 0.0f);
+                EXPECT_LT(glm::distance(at(stands).at, before), 1e-3f);
+            }
+        }
+    }
+}
+
 TEST(ClimbingTest, TheWholeWayItReachesWhatItHoldsAndNeverJumps) {
     const Body body;
     for (const animation::LadderLine& ladder : {Leaning(), Hatch()}) {

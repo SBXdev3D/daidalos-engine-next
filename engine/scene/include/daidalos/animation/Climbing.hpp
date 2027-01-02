@@ -214,6 +214,8 @@ public:
     [[nodiscard]] Phase Where() const { return m_phase; }
     /// Whether it rests on the ladder, all four on their holds.
     [[nodiscard]] bool Resting() const { return m_phase == Phase::Climbing && !m_step.has_value(); }
+    /// The foot that stays on its rung: of a step, the one that does not go; at rest, the lower one.
+    [[nodiscard]] Limb StandingFoot() const;
     /// The rung its lower foot is on, or was last.
     [[nodiscard]] std::uint32_t Rung() const { return m_rung; }
     /// The highest its lower foot goes.

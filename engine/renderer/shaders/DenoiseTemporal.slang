@@ -72,6 +72,14 @@ static const float kNormalTolerance = 0.5;
 // surface; in between, partly with each.
 static const float kVirtualRoughness = 0.1;
 static const float kSurfaceRoughness = 0.4;
+// A mirror shows what moves in it: whoever stands before it (ADR-0243). Nothing tells how the reflected point moved,
+// and its image is hardly noisy, so that below the first roughness a reflection averages this many frames at most, and
+// from the second as many as any light.
+static const float kMirrorFrames = 8.0;
+static const float kMirrorRoughness = 0.06;
+static const float kBlurredRoughness = 0.2;
+// Added to the whole number of frames in the guides, where the surface is as smooth as a mirror.
+static const float kReflects = 0.25;
 
 float4 Load(uint texture, int2 pixel) {
     return g_textures[texture].Load(int3(pixel, 0));
@@ -94,7 +102,9 @@ struct History {
     float weight;
 };
 
-History FindHistory(float2 previousUv, float2 extent, float expectedDepth, float linearDepth, float3 normal) {
+// With reflects, only where that surface reflected too: what a mirror shows is not found on its frame.
+History FindHistory(float2 previousUv, float2 extent, float expectedDepth, float linearDepth, float3 normal,
+                    bool reflects) {
     History history;
     history.diffuse = 0.0;
     history.specular = 0.0;
@@ -117,7 +127,7 @@ History FindHistory(float2 previousUv, float2 extent, float expectedDepth, float
         const float4 guide = Load(g_temporal.previousGuides, previous);
         const float depthError = min(abs(guide.x - expectedDepth), abs(guide.x - linearDepth));
         if (guide.x <= 0.0 || depthError > kDepthTolerance * linearDepth ||
-            dot(DecodeNormal(guide.yz), normal) < kNormalTolerance) {
+            dot(DecodeNormal(guide.yz), normal) < kNormalTolerance || (reflects && frac(guide.w) < kReflects * 0.5)) {
             continue;
         }
         const float2 bilinear = lerp(1.0 - f, f, float2(offset));
@@ -262,7 +272,7 @@ void Accumulate(int2 pixel, uint2 size, int2 tileOrigin) {
     const float expectedDepth = mul(frame.previousViewProjection, float4(position, 1.0)).w;
     // Last frame drew a corner of its own size (ADR-0049).
     const float2 previousExtent = float2(frame.previousRenderSize);
-    const History history = FindHistory(previousUv, previousExtent, expectedDepth, linearDepth, normal);
+    const History history = FindHistory(previousUv, previousExtent, expectedDepth, linearDepth, normal, false);
     float3 historyDiffuse = history.diffuse;
     float3 historySpecular = history.specular;
     float4 historyMoments = history.moments;
@@ -277,19 +287,23 @@ void Accumulate(int2 pixel, uint2 size, int2 tileOrigin) {
         const float3 reflected = position + normalize(position - frame.cameraPosition) * hitDistance;
         const float2 virtualUv = ClipToUv(mul(frame.previousViewProjection, float4(reflected, 1.0)));
         const float2 specularUv = lerp(previousUv, virtualUv, virtualShare);
-        const History virtualHistory = FindHistory(specularUv, previousExtent, expectedDepth, linearDepth, normal);
+        const History virtualHistory = FindHistory(specularUv, previousExtent, expectedDepth, linearDepth, normal,
+                                                   normalRoughness.a < kVirtualRoughness);
         // Nowhere to find it: the reflection starts over, with the rest of the history.
         historySpecular = virtualHistory.weight > 0.01 ? virtualHistory.specular / virtualHistory.weight * historyWeight
                                                        : specular * historyWeight;
     }
 
     float frames = 1.0;
+    float specularFrames = 1.0;
     float3 averageDiffuse = diffuse.rgb;
     float3 averageSpecular = specular;
     float4 moments = LumaMoments(diffuse.rgb, specular);
     if (historyWeight > 0.01) {
         frames = min(round(historyFrames / historyWeight) + 1.0, moving ? kMovingLightFrames : kMaxFrames);
         const float weight = 1.0 / frames;
+        const float blurred = smoothstep(kMirrorRoughness, kBlurredRoughness, normalRoughness.a);
+        specularFrames = min(frames, lerp(kMirrorFrames, kMaxFrames, blurred));
         // The history is kept within the neighbourhood's range, widened by the noise of one frame until
         // now: where the light was not noisy, a light that went out or a shadow that moved away shows at
         // once; in a penumbra, whose neighbours are often all lit or all dark in one frame, the history
@@ -314,9 +328,10 @@ void Accumulate(int2 pixel, uint2 size, int2 tileOrigin) {
         }
         const float3 keptDiffuse = clamp(nearDiffuse, lowDiffuse - deviation.x, highDiffuse + deviation.x);
         const float3 keptSpecular =
-            clamp(historySpecular / historyWeight, lowSpecular - deviation.y, highSpecular + deviation.y);
+            clamp(historySpecular / historyWeight, lowSpecular - deviation.y * blurred,
+                  highSpecular + deviation.y * blurred);
         averageDiffuse = lerp(keptDiffuse, diffuse.rgb, weight);
-        averageSpecular = lerp(keptSpecular, specular, weight);
+        averageSpecular = lerp(keptSpecular, specular, 1.0 / specularFrames);
     }
 
     // The variance of one frame's light; light that is not noisy needs no filtering, and its edges, such as
@@ -326,11 +341,12 @@ void Accumulate(int2 pixel, uint2 size, int2 tileOrigin) {
         variance = stochastic ? Variance(spatialMoments / max(spatialWeight, 1.0)) : 0.0;
     }
 
-    g_halfStorageImages[g_temporal.guides][pixel] = float4(linearDepth, EncodeNormal(normal), frames);
+    g_halfStorageImages[g_temporal.guides][pixel] =
+        float4(linearDepth, EncodeNormal(normal), frames + (normalRoughness.a < kVirtualRoughness ? kReflects : 0.0));
     g_halfStorageImages[g_temporal.moments][pixel] = moments;
     // The average of the frames has a variance that many times smaller than one frame's, or that many
     // times fewer where each sample came back for several frames: they hold fewer samples than frames.
-    const float2 samples = max(frames / float2(g_temporal.diffuseRepeats, g_temporal.specularRepeats), 1.0);
+    const float2 samples = max(float2(frames, specularFrames) / float2(g_temporal.diffuseRepeats, g_temporal.specularRepeats), 1.0);
     g_halfStorageImages[g_temporal.historyDiffuse][pixel] = float4(averageDiffuse, variance.x / samples.x);
     g_halfStorageImages[g_temporal.historySpecular][pixel] = float4(averageSpecular, variance.y / samples.y);
 }
