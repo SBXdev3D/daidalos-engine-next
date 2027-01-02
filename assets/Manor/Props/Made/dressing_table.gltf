@@ -30,7 +30,8 @@
    "name": "drawer",
    "mesh": 1,
    "children": [
-    2
+    2,
+    13
    ],
    "translation": [
     0,
@@ -58,7 +59,8 @@
    "name": "drawer",
    "mesh": 2,
    "children": [
-    5
+    5,
+    14
    ],
    "translation": [
     0,
@@ -86,7 +88,8 @@
    "name": "drawer",
    "mesh": 3,
    "children": [
-    8
+    8,
+    15
    ],
    "translation": [
     0,
@@ -114,7 +117,8 @@
    "name": "drawer",
    "mesh": 4,
    "children": [
-    11
+    11,
+    16
    ],
    "translation": [
     0,
@@ -136,6 +140,38 @@
     0.395,
     0.57,
     0.585
+   ]
+  },
+  {
+   "name": "rim_1",
+   "translation": [
+    -0.381,
+    0.66,
+    0.49
+   ]
+  },
+  {
+   "name": "rim_2",
+   "translation": [
+    0.409,
+    0.66,
+    0.49
+   ]
+  },
+  {
+   "name": "rim_3",
+   "translation": [
+    -0.381,
+    0.535,
+    0.49
+   ]
+  },
+  {
+   "name": "rim_4",
+   "translation": [
+    0.409,
+    0.535,
+    0.49
    ]
   }
  ],

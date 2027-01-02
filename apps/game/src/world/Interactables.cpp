@@ -136,11 +136,16 @@ constexpr float kKeyTurnSeconds = 1.0f;
 constexpr float kDialReach = 1.6f;
 // How near the eyes a thing must be for the action button (ADR-0180), and how big it counts as.
 constexpr float kTakeReach = 2.1f;
-// Seconds a drawer or a door slides or swings before a hand goes in (ADR-0239), and past the
-// end of any of their clips.
-constexpr float kOpens = 0.5f;
-constexpr float kLetsGo = 0.36f;
+// How fast the clip of a drawer or a door plays, pulled by a hand (ADR-0239), and seconds past the end of any of them.
+constexpr float kOpensAt = 0.65f;
 constexpr float kOpened = 10.0f;
+// How far a hand goes with a door or a lid, which swings on by itself.
+constexpr float kLetsGo = 0.20f;
+/// Seconds past its end for which the hand is still on it, letting go, and seconds it takes to do so; and for how long
+/// it feels about inside.
+constexpr float kStillOn = 0.10f;
+constexpr float kLets = 0.18f;
+constexpr float kFeels = 0.25f;
 constexpr float kTakeRadius = 0.2f;
 constexpr float kTableReach = 2.2f;
 constexpr float kTableRadius = 0.6f;
@@ -461,7 +466,8 @@ std::optional<std::size_t> OpeningFor(const Searchable& furniture, const ecs::Lo
     }
     std::vector<glm::vec3> places;
     for (const Opening& opening : furniture.openings) {
-        places.push_back(opening.place);
+        // A door's edge is beside the other's knob: it is looked at a little into the door.
+        places.push_back(opening.grip == Grip::Edge ? glm::mix(opening.place, opening.inside, 0.3f) : opening.place);
     }
     return LookedAt(places, view.translation, view.rotation * math::kForward);
 }
@@ -476,9 +482,23 @@ void OpenPiece(ecs::World& world, ecs::Entity entity, std::size_t which, bool at
     world.Each<animation::Animator>([&](ecs::Entity model, animation::Animator& animator) {
         if (model == entity || world.IsDescendantOf(model, entity)) {
             animator.Play(furniture.openings[which].clip,
-                          {.loop = false, .fade = 0.0f, .startTime = atOnce ? kOpened : 0.0f});
+                          {.loop = false, .speed = kOpensAt, .fade = 0.0f, .startTime = atOnce ? kOpened : 0.0f});
         }
     });
+}
+
+// How a hand takes a handle, from where its knob's rim is over the front it stands on (open_furniture.py).
+Grip GripOf(const std::optional<glm::vec3>& rim) {
+    constexpr float kStandsOut = 0.01f;
+    constexpr float kSmall = 0.0175f;
+    constexpr float kLong = 0.015f;
+    if (!rim.has_value()) {
+        return Grip::Lid;
+    }
+    if (rim->y > kLong) {
+        return Grip::Cup;
+    }
+    return -rim->z < kStandsOut ? Grip::Edge : rim->x < kSmall ? Grip::Small : Grip::Wide;
 }
 
 // What opens of a piece: its model's clips by their names, and its handles.
@@ -502,10 +522,17 @@ std::vector<Opening> OpeningsOf(ecs::World& world, ecs::Entity piece) {
             if (!handle.has_value() || !inside.has_value()) {
                 break;
             }
-            openings.push_back({.clip = std::format("open_{}", number),
-                                .handle = *handle,
-                                .place = glm::vec3(world.Get<ecs::WorldTransform>(*handle).matrix[3]),
-                                .inside = glm::vec3(world.Get<ecs::WorldTransform>(*inside).matrix[3])});
+            const std::optional<ecs::Entity> rim = named(std::format("rim_{}", number));
+            const auto placeIn = [&world](ecs::Entity node) {
+                return world.Get<ecs::LocalTransform>(node).translation;
+            };
+            openings.push_back(
+                {.clip = std::format("open_{}", number),
+                 .handle = *handle,
+                 .place = glm::vec3(world.Get<ecs::WorldTransform>(*handle).matrix[3]),
+                 .inside = glm::vec3(world.Get<ecs::WorldTransform>(*inside).matrix[3]),
+                 .grip = GripOf(rim.has_value() ? std::optional(placeIn(*rim) - placeIn(*handle)) : std::nullopt),
+                 .seconds = clips.clips[*clips.Find(std::format("open_{}", number))].duration / kOpensAt});
         }
     });
     return openings;
@@ -904,6 +931,45 @@ void UseLiftButton(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, ec
     }
 }
 
+std::optional<HandleLies> HandleAt(const ecs::World& world, ecs::Entity piece, std::size_t which, float ahead) {
+    const Searchable* furniture = world.TryGet<Searchable>(piece);
+    if (furniture == nullptr || which >= furniture->openings.size()) {
+        return std::nullopt;
+    }
+    const Opening& opening = furniture->openings[which];
+    // The model that the handle is a node of: what it hangs on that an animator moves.
+    ecs::Entity model = opening.handle;
+    while (world.IsAlive(model) && !world.Has<animation::Animator>(model)) {
+        model = world.Parent(model);
+    }
+    const auto* animator = world.TryGet<animation::Animator>(model);
+    const auto* placed = world.TryGet<ecs::WorldTransform>(model);
+    if (animator == nullptr || placed == nullptr) {
+        return std::nullopt;
+    }
+    const animation::ClipSet& clips = animator->Clips();
+    const std::optional<std::size_t> clip = clips.Find(opening.clip);
+    const auto node = std::ranges::find(animator->Targets(), opening.handle);
+    if (!clip.has_value() || node == animator->Targets().end()) {
+        return std::nullopt;
+    }
+    std::vector<math::Transform> pose = clips.restPose;
+    const bool opens = furniture->open == which;
+    animation::SamplePose(clips.clips[*clip], opens ? animator->Time() + (ahead * kOpensAt) : 0.0f, pose);
+    glm::mat4 lies(1.0f);
+    for (auto at = static_cast<std::int32_t>(std::distance(animator->Targets().begin(), node));
+         at != animation::kNoParent; at = clips.parents[static_cast<std::size_t>(at)]) {
+        lies = math::ToMatrix(pose[static_cast<std::size_t>(at)]) * lies;
+    }
+    lies = placed->matrix * lies;
+    return HandleLies{.place = glm::vec3(lies[3]), .out = glm::normalize(glm::vec3(lies[2]))};
+}
+
+bool Slides(const Opening& opening, const HandleLies& handle) {
+    const glm::vec3 gone = handle.place - opening.place;
+    return glm::dot(gone, handle.out) > 0.985f * glm::length(gone) && opening.grip != Grip::Lid;
+}
+
 /// The action button (ADR-0180): finds what it would be used on, for the prompt, and on a press does it.
 void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const InteractionRules& rules, float step) {
     ecs::World& world = scene.World();
@@ -921,13 +987,15 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
             return;
         }
         const Opening& opening = furniture->openings[*furniture->open];
-        if (const auto* handle = world.TryGet<ecs::WorldTransform>(opening.handle)) {
-            carrier.handOn = glm::vec3(handle->matrix[3]);
+        const auto handle = HandleAt(world, carrier.reaching->entity, *furniture->open);
+        if (handle.has_value()) {
+            carrier.handOn = handle->place;
         }
         carrier.opensIn -= step;
-        // A door swings on by itself: she lets it go before it takes her hand too far aside.
-        if (glm::distance(*carrier.handOn, opening.place) > kLetsGo) {
-            carrier.opensIn = 0.0f;
+        // She lets a door go before it takes her hand too far aside, and is by then past its edge.
+        const bool slides = handle.has_value() && Slides(opening, *handle);
+        if (!slides && glm::distance(*carrier.handOn, opening.place) > kLetsGo) {
+            carrier.opensIn = std::min(carrier.opensIn, kLets);
         }
         if (carrier.opensIn > 0.0f) {
             return;
@@ -935,7 +1003,8 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
         carrier.handOn.reset();
         carrier.reaching->place = opening.inside;
         carrier.reaching->handle = false;
-        carrier.touchesIn = carrier.handReaches;
+        carrier.reaching->knob.reset();
+        carrier.touchesIn = carrier.handReaches + kFeels;
         return;
     }
     if (carrier.reaching.has_value()) {
@@ -959,8 +1028,11 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
             // The hand goes to the handle it looks at, of furniture that opens.
             if (const Searchable* furniture = world.TryGet<Searchable>(use.entity)) {
                 if (const auto which = OpeningFor(*furniture, world.Get<ecs::LocalTransform>(entity))) {
+                    const auto handle = HandleAt(world, use.entity, *which);
                     use.place = furniture->openings[*which].place;
                     use.handle = true;
+                    use.knob =
+                        KnobLies{.grip = furniture->openings[*which].grip, .out = handle.value_or(HandleLies{}).out};
                 }
             }
             if (const Door* door = world.TryGet<Door>(use.entity)) {
@@ -988,7 +1060,7 @@ void UpdateUse(scene::Scene& scene, ecs::Entity entity, Carrier& carrier, const 
             OpenPiece(world, use.entity, *which, false);
             if (carrier.handReaches > 0.0f) {
                 carrier.handOn = use.place;
-                carrier.opensIn = kOpens;
+                carrier.opensIn = furniture->openings[*which].seconds + kStillOn;
                 carrier.reaching = std::move(use);
                 return;
             }

@@ -2,14 +2,22 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/animation/Animation.hpp>
+#include <daidalos/ecs/Transform.hpp>
+#include <daidalos/ecs/World.hpp>
+
+#include <game/world/Interactables.hpp>
 #include <game/world/Use.hpp>
+#include <glm/ext/matrix_transform.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -25,6 +33,52 @@ using game::UseKind;
 
 constexpr glm::vec3 kEye{0.0f, 1.6f, 0.0f};
 constexpr glm::vec3 kAhead{0.0f, 0.0f, -1.0f};
+
+TEST(UseTest, AHandleIsWhereItsDrawerIsAboutToBeDrawn) {
+    namespace animation = daidalos::animation;
+    namespace ecs = daidalos::ecs;
+    using daidalos::resources::AnimationPath;
+    // A piece turned to look along +X, whose drawer slides out by 30 cm in 0.5 s.
+    std::vector<daidalos::resources::AnimationData> clips(1);
+    clips[0].name = "open_1";
+    clips[0].channels.push_back({.node = 1,
+                                 .path = AnimationPath::Translation,
+                                 .times = {0.0f, 0.5f},
+                                 .values = {glm::vec4(0.0f), glm::vec4(0.0f, 0.0f, 0.3f, 0.0f)}});
+    std::vector<daidalos::math::Transform> rest(3);
+    rest[2].translation = {0.0f, 0.5f, 0.2f};
+    const auto set = std::make_shared<const animation::ClipSet>(
+        animation::MakeClipSet(clips, rest, {animation::kNoParent, 0, 1}, {"desk", "drawer", "handle_1"}));
+    ecs::World world;
+    const ecs::Entity piece = world.Create();
+    std::vector<ecs::Entity> nodes;
+    for (ecs::Entity parent = piece; nodes.size() < 3; parent = nodes.back()) {
+        nodes.push_back(world.Create());
+        world.Add<ecs::LocalTransform>(nodes.back());
+        ASSERT_TRUE(world.SetParent(nodes.back(), parent).has_value());
+    }
+    const glm::quat turned = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    world.Add<ecs::WorldTransform>(piece, glm::translate(glm::mat4(1.0f), {2.0f, 0.0f, 0.0f}) * glm::mat4_cast(turned));
+    animation::Animator& animator = world.Add<animation::Animator>(piece, set, nodes);
+    game::Searchable& furniture = world.Add<game::Searchable>(piece);
+    furniture.openings.push_back({.clip = "open_1", .handle = nodes[2]});
+
+    const auto shut = game::HandleAt(world, piece, 0, 0.1f);
+    ASSERT_TRUE(shut.has_value());
+    EXPECT_NEAR(glm::distance(shut->place, glm::vec3(2.2f, 0.5f, 0.0f)), 0.0f, 1e-4f) << "nothing opens it yet";
+    EXPECT_NEAR(shut->out.x, 1.0f, 1e-4f);
+
+    furniture.open = 0;
+    ASSERT_TRUE(animator.Play("open_1", {.loop = false, .speed = 0.65f, .fade = 0.0f}));
+    animator.Advance(0.1f);
+    const auto ahead = game::HandleAt(world, piece, 0, 0.1f);
+    animator.Advance(0.1f);
+    const auto then = game::HandleAt(world, piece, 0);
+    ASSERT_TRUE(ahead.has_value() && then.has_value());
+    EXPECT_GT(then->place.x, 2.25f);
+    EXPECT_NEAR(glm::distance(ahead->place, then->place), 0.0f, 1e-4f) << "a frame ahead, as that frame has it";
+    EXPECT_FALSE(game::HandleAt(world, piece, 1).has_value());
+}
 
 TEST(UseTest, TheThingNearestTheMiddleOfTheViewComesFirst) {
     // A door a little to the left, and a box of rounds on a table straight ahead.

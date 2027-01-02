@@ -41,7 +41,8 @@
     0.44861799478530884
    ],
    "children": [
-    5
+    5,
+    13
    ]
   },
   {
@@ -59,7 +60,8 @@
     0.44861799478530884
    ],
    "children": [
-    7
+    7,
+    14
    ]
   },
   {
@@ -77,7 +79,8 @@
     0.44861799478530884
    ],
    "children": [
-    9
+    9,
+    15
    ]
   },
   {
@@ -95,15 +98,16 @@
     0.44861799478530884
    ],
    "children": [
-    11
+    11,
+    16
    ]
   },
   {
    "name": "handle_1",
    "translation": [
-    -0.6418,
-    -0.0353,
-    -0.016
+    -0.7112,
+    0.2972,
+    -0.0019
    ]
   },
   {
@@ -117,9 +121,9 @@
   {
    "name": "handle_2",
    "translation": [
-    0.6421,
-    -0.0353,
-    -0.016
+    0.642,
+    -0.105,
+    0.0185
    ]
   },
   {
@@ -133,9 +137,9 @@
   {
    "name": "handle_3",
    "translation": [
-    -0.6418,
-    -0.0337,
-    -0.016
+    -0.7112,
+    -0.2982,
+    -0.0019
    ]
   },
   {
@@ -149,9 +153,9 @@
   {
    "name": "handle_4",
    "translation": [
-    0.6421,
-    -0.0337,
-    -0.016
+    0.642,
+    -0.105,
+    0.0185
    ]
   },
   {
@@ -160,6 +164,38 @@
     -0.3505,
     1.7458,
     0.3486
+   ]
+  },
+  {
+   "name": "rim_1",
+   "translation": [
+    -0.6902,
+    0.2972,
+    -0.0019
+   ]
+  },
+  {
+   "name": "rim_2",
+   "translation": [
+    0.6575,
+    -0.105,
+    -0.0075
+   ]
+  },
+  {
+   "name": "rim_3",
+   "translation": [
+    -0.6902,
+    -0.2982,
+    -0.0019
+   ]
+  },
+  {
+   "name": "rim_4",
+   "translation": [
+    0.6575,
+    -0.105,
+    -0.0075
    ]
   }
  ],
@@ -223,6 +259,15 @@
      },
      "indices": 11,
      "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 32,
+      "NORMAL": 33,
+      "TEXCOORD_0": 34
+     },
+     "indices": 35,
+     "material": 0
     }
    ]
   },
@@ -250,6 +295,15 @@
       "TEXCOORD_0": 18
      },
      "indices": 19,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 28,
+      "NORMAL": 29,
+      "TEXCOORD_0": 30
+     },
+     "indices": 31,
      "material": 0
     }
    ]
@@ -537,6 +591,74 @@
    "componentType": 5126,
    "count": 10,
    "type": "VEC4"
+  },
+  {
+   "bufferView": 28,
+   "componentType": 5126,
+   "count": 425,
+   "type": "VEC3",
+   "min": [
+    0.6265000104904175,
+    -0.12049999833106995,
+    -0.007499999832361937
+   ],
+   "max": [
+    0.6575000286102295,
+    -0.08950000256299973,
+    0.029500000178813934
+   ]
+  },
+  {
+   "bufferView": 29,
+   "componentType": 5126,
+   "count": 425,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 30,
+   "componentType": 5126,
+   "count": 425,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 31,
+   "componentType": 5123,
+   "count": 2304,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 32,
+   "componentType": 5126,
+   "count": 425,
+   "type": "VEC3",
+   "min": [
+    0.6265000104904175,
+    -0.12049999833106995,
+    -0.007499999832361937
+   ],
+   "max": [
+    0.6575000286102295,
+    -0.08950000256299973,
+    0.029500000178813934
+   ]
+  },
+  {
+   "bufferView": 33,
+   "componentType": 5126,
+   "count": 425,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 34,
+   "componentType": 5126,
+   "count": 425,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 35,
+   "componentType": 5123,
+   "count": 2304,
+   "type": "SCALAR"
   }
  ],
  "bufferViews": [
@@ -679,6 +801,54 @@
    "buffer": 0,
    "byteOffset": 487172,
    "byteLength": 160
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 487332,
+   "byteLength": 5100,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 492432,
+   "byteLength": 5100,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 497532,
+   "byteLength": 3400,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 500932,
+   "byteLength": 4608,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 505540,
+   "byteLength": 5100,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 510640,
+   "byteLength": 5100,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 515740,
+   "byteLength": 3400,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 519140,
+   "byteLength": 4608,
+   "target": 34963
   }
  ],
  "samplers": [
@@ -689,7 +859,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 487332,
+   "byteLength": 523748,
    "uri": "GothicCabinet_01.bin"
   }
  ],

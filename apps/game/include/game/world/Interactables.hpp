@@ -86,6 +86,9 @@ struct Opening {
     /// Where the handle is while it is shut.
     glm::vec3 place{0.0f};
     glm::vec3 inside{0.0f};
+    /// What a hand closes on, and how many seconds it takes to open.
+    Grip grip = Grip::Lid;
+    float seconds = 0.5f;
 };
 
 /// A piece of furniture that is searched with the action button (ADR-0182): an entity tagged "search". The things
@@ -103,6 +106,18 @@ struct Searchable {
 /// A thing in a piece of furniture (ADR-0182): it is not drawn, not laid and does not glint, and is taken by
 /// searching the furniture.
 struct PutAway {};
+
+/// Where a handle of furniture is and the way out of its front, so many seconds from now on its way open.
+struct HandleLies {
+    glm::vec3 place{0.0f};
+    glm::vec3 out{0.0f, 0.0f, 1.0f};
+};
+/// The handle of what a piece opens: as it lies before the animators of this frame move it, or ahead of that, as they
+/// are about to have it.
+[[nodiscard]] std::optional<HandleLies> HandleAt(const daidalos::ecs::World& world, daidalos::ecs::Entity piece,
+                                                 std::size_t which, float ahead = 0.0f);
+/// Whether what it opens came straight out, as a drawer does, and did not turn, as a door and a lid do.
+[[nodiscard]] bool Slides(const Opening& opening, const HandleLies& handle);
 
 /// A switch on a wall (ADR-0183): an entity tagged "switch" that names a power circuit, which the lights of a room
 /// name too (scene::LightAnimation::circuit). The action button cuts the circuit and restores it.

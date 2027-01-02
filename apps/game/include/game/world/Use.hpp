@@ -106,8 +106,13 @@ inline constexpr float kOnTop = 0.03f;
 /// high: inside the box, and not on its top.
 [[nodiscard]] bool InFurniture(const glm::vec3& at, const glm::vec3& low, const glm::vec3& high);
 
-/// How a door's round knob lies to the hand that takes it (ADR-0241).
+/// What a hand closes on: a door's round knob, a small or a wider knob of furniture, the left
+/// edge of a door that stands ajar, a cup that is open below, or the edge of a lid.
+enum class Grip : std::uint8_t { Door, Small, Wide, Edge, Cup, Lid };
+
+/// How a door's round knob lies to the hand that takes it (ADR-0241), or a handle of furniture (ADR-0242).
 struct KnobLies {
+    Grip grip = Grip::Door;
     /// Out of the leaf, towards who takes it, and whether the leaf's free edge, and the frame it shuts in, are on its
     /// left as they see it.
     glm::vec3 out{0.0f, 0.0f, 1.0f};

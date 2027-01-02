@@ -41,7 +41,8 @@
     0.21147114038467407
    ],
    "children": [
-    5
+    5,
+    13
    ]
   },
   {
@@ -59,7 +60,8 @@
     0.21147114038467407
    ],
    "children": [
-    7
+    7,
+    14
    ]
   },
   {
@@ -71,7 +73,8 @@
     0.235148087143898
    ],
    "children": [
-    9
+    9,
+    15
    ]
   },
   {
@@ -83,7 +86,8 @@
     0.29159361124038696
    ],
    "children": [
-    11
+    11,
+    16
    ]
   },
   {
@@ -105,9 +109,9 @@
   {
    "name": "handle_2",
    "translation": [
-    0.5207,
-    -0.0156,
-    0.0215
+    0.5373,
+    -0.0151,
+    0.0387
    ]
   },
   {
@@ -148,6 +152,38 @@
     -0.2803,
     1.0918,
     0.3916
+   ]
+  },
+  {
+   "name": "rim_1",
+   "translation": [
+    -0.5079,
+    -0.02,
+    0.0214
+   ]
+  },
+  {
+   "name": "rim_2",
+   "translation": [
+    0.5605,
+    -0.0151,
+    0.0214
+   ]
+  },
+  {
+   "name": "rim_3",
+   "translation": [
+    0.0239,
+    0.0491,
+    0.0109
+   ]
+  },
+  {
+   "name": "rim_4",
+   "translation": [
+    0.0218,
+    0.0491,
+    0.0109
    ]
   }
  ],
@@ -210,6 +246,15 @@
       "TEXCOORD_0": 10
      },
      "indices": 11,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 28,
+      "NORMAL": 29,
+      "TEXCOORD_0": 30
+     },
+     "indices": 31,
      "material": 0
     }
    ]
@@ -525,6 +570,40 @@
    "componentType": 5126,
    "count": 10,
    "type": "VEC3"
+  },
+  {
+   "bufferView": 28,
+   "componentType": 5126,
+   "count": 245,
+   "type": "VEC3",
+   "min": [
+    0.5140748023986816,
+    -0.03832514211535454,
+    0.02140851318836212
+   ],
+   "max": [
+    0.5605251789093018,
+    0.008125143125653267,
+    0.0497470498085022
+   ]
+  },
+  {
+   "bufferView": 29,
+   "componentType": 5126,
+   "count": 245,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 30,
+   "componentType": 5126,
+   "count": 245,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 31,
+   "componentType": 5123,
+   "count": 1080,
+   "type": "SCALAR"
   }
  ],
  "bufferViews": [
@@ -687,6 +766,30 @@
    "buffer": 0,
    "byteOffset": 78672,
    "byteLength": 120
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78792,
+   "byteLength": 2940,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 81732,
+   "byteLength": 2940,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 84672,
+   "byteLength": 1960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 86632,
+   "byteLength": 2160,
+   "target": 34963
   }
  ],
  "samplers": [
@@ -697,7 +800,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 78792,
+   "byteLength": 88792,
    "uri": "painted_wooden_cabinet.bin"
   }
  ],

@@ -6,8 +6,9 @@
 Four of the cabinets came with their doors and drawers as nodes of their own; the desk, the dressing table and the
 trunks are one mesh each, and are cut here: a drawer's front leaves with a box made behind it, and a trunk's lid leaves
 a trunk with an inside. Each part gets a clip, "open_1", "open_2", and an empty node on its handle, "handle_1",
-"handle_2", which is all the game asks of a model (game::Searchable). A model that has such clips is left as it is, so
-to cut one again, start from the file as it was. Needs numpy.
+"handle_2", which is all the game asks of a model (game::Searchable). A handle that is a knob gets a second, "rim_1", on
+the front it stands on, under its rim: how big it is, and how far it stands out, tell how a hand takes it. A model that
+has such clips is left as it is, so to cut one again, start from the file as it was. Needs numpy.
 """
 
 import json
@@ -18,6 +19,10 @@ import numpy as np
 PROPS = Path(__file__).resolve().parent.parent / "assets" / "Manor" / "Props"
 TYPES = {5120: "i1", 5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+# Where the iron of the gothic cabinet's upper and lower left keyholes lies in its texture; and the hole that the painted
+# cabinet's left door has where its knob was.
+GOTHIC_IRON = ((0.6951000094413757, 0.824400007724762), (0.6790000200271606, 0.7990000247955322))
+PAINTED_HOLE = (0.5373, -0.0151)
 LINING = {
     "name": "furniture_inside",
     "pbrMetallicRoughness": {
@@ -319,6 +324,63 @@ def trunk_lid(model, seam):
     )
 
 
+def add_to(model, node, shape):
+    """A shape more on a part that is one primitive, in its material: as its own primitive."""
+    mesh = model.json["meshes"][model.json["nodes"][node]["mesh"]]
+    mesh["primitives"].append(model.primitive(*shape, mesh["primitives"][0]["material"]))
+
+
+def knob_back(model, whole, bare, hole):
+    """The knob of one of two doors, mirrored on to the other, which has lost its own, over its hole."""
+    primitive = model.json["meshes"][model.json["nodes"][whole]["mesh"]]["primitives"][0]
+    attributes = primitive["attributes"]
+    corners, normals, uvs = (model.read(attributes[name]) for name in ("POSITION", "NORMAL", "TEXCOORD_0"))
+    faces = model.read(primitive["indices"])[:, 0].astype(int).reshape(-1, 3)
+    lump = lumps(corners, faces)
+    # It is what stands out furthest from the door.
+    knob = faces[lump == lump[corners[faces][:, :, 2].max(1).argmax()]]
+    used, faces = np.unique(knob, return_inverse=True)
+    corners, normals, uvs = corners[used] * [-1, 1, 1], normals[used] * [-1, 1, 1], uvs[used]
+    corners[:, :2] += np.array(hole) - (corners.min(0) + corners.max(0))[:2] / 2
+    add_to(model, bare, (corners, normals, uvs, faces.reshape(-1, 3)[:, ::-1].ravel()))
+
+
+def iron_knob(model, node, place, iron):
+    """A small turned knob on a door of the gothic cabinet, of the iron of its fittings: where one of them lies in the
+    texture."""
+    # Radius and height over the front: a rose, a neck and a ball.
+    ball = [(0.0145 * np.sin(a), 0.0235 - 0.0135 * np.cos(a)) for a in np.linspace(0.42, np.pi, 12)]
+    outline = np.array(
+        [(0.0155, 0.0), (0.0155, 0.0045), (0.0135, 0.0065), (0.007, 0.0075), (0.0055, 0.0105), *ball]
+    )
+    round_ = np.linspace(0, 2 * np.pi, 25)
+    along = np.gradient(outline, axis=0)
+    corners, normals, uvs, faces = [], [], [], []
+    for (radius, height), (wider, higher) in zip(outline, along):
+        for angle in round_:
+            side = np.array([np.cos(angle), np.sin(angle), 0])
+            corners.append(np.array(place) + side * radius + [0, 0, height])
+            normal = side * higher + [0, 0, -wider] if radius > 1e-4 else np.array([0, 0, 1.0])
+            normals.append(normal / np.linalg.norm(normal))
+            uvs.append(np.array(iron) + side[:2] * radius * 0.08)
+    for ring in range(len(outline) - 1):
+        for k in range(len(round_) - 1):
+            a, b = ring * len(round_) + k, (ring + 1) * len(round_) + k
+            faces += [a, a + 1, b + 1, a, b + 1, b]
+    add_to(model, node, (np.array(corners), np.array(normals), np.array(uvs), np.array(faces)))
+
+
+def lost_knobs(model):
+    """A door that shuts under the other of a pair can not be taken by its edge, so it has a knob."""
+    names = [node["name"] for node in model.json["nodes"]]
+    if "GothicCabinet_01_door1" in names:
+        for door, iron in (("door1", GOTHIC_IRON[0]), ("door3", GOTHIC_IRON[1])):
+            iron_knob(model, names.index(f"GothicCabinet_01_{door}"), (0.642, -0.105, -0.0075), iron)
+    else:
+        doors = (names.index(f"painted_wooden_cabinet_door_0{k}") for k in (2, 1))
+        knob_back(model, *doors, PAINTED_HOLE)
+
+
 def knob_of(model, mesh, side):
     """The middle of the small piece that stands out most on the half of a part nearest to a side, or nothing."""
     best = None
@@ -359,17 +421,64 @@ def shipped_parts(model, slides):
             handle = knob if knob is not None else (middle[0], middle[1], high[2])
             model.opens(index, handle, place + (0, high[1] - 0.04, travel * 0.5), slide=travel)
         else:
-            handle = knob if knob is not None else (side, middle[1], high[2])
+            handle = knob if knob is not None else free_edge(corners, right, place[1])
             inside = place + (middle[0], middle[1], -0.1)
             model.opens(index, handle, inside, turn=(1, 95 if right else -95), seconds=0.55)
 
 
+def free_edge(corners, left, floor):
+    """Where a hand takes a door that has no knob and stands ajar: its free edge, on its front, as near below her chin
+    as a third of the door about its middle allows."""
+    edge = corners[:, 0].min() if left else corners[:, 0].max()
+    near = corners[np.abs(corners[:, 0] - edge) < 0.03]
+    low, high = corners[:, 1].min(), corners[:, 1].max()
+    height = np.clip(1.42 - floor, low + (high - low) / 6, high - (high - low) / 6)
+    return edge, height, near[:, 2].max()
+
+
+def aside(size):
+    """Half the smaller of a knob's two sizes, and how much more half the other is: a cup or a bar is long."""
+    half = np.sort(size[:2]) / 2
+    return half[0], half[1] - half[0] if half[1] > 1.6 * half[0] else 0
+
+
+def rims(model):
+    """Where each handle's knob stands on its front, as far aside as its rim, and higher if it is long: the smallest piece at the handle, or for
+    a door without a knob, one's place on its bare edge. A lid has none."""
+    nodes = model.json["nodes"]
+    for index, node in enumerate(list(nodes)):
+        for child in list(node.get("children", [])):
+            name = nodes[child]["name"]
+            if not name.startswith("handle_") or "mesh" not in node:
+                continue
+            handle = np.array(nodes[child]["translation"])
+            rim = np.array([0.021, 0, 0])
+            least = np.inf
+            for primitive in model.json["meshes"][node["mesh"]]["primitives"]:
+                corners = model.read(primitive["attributes"]["POSITION"])
+                faces = model.read(primitive["indices"])[:, 0].astype(int).reshape(-1, 3)
+                lump = lumps(corners, faces)
+                for which in np.unique(lump):
+                    points = corners[faces[lump == which].ravel()] - handle
+                    low, high = points.min(0), points.max(0)
+                    size = np.prod(high - low + 0.01)
+                    if (
+                        size < least
+                        and np.all(high - low < 0.12)
+                        and np.all(low < 0.01)
+                        and np.all(high > -0.01)
+                    ):
+                        least, rim = size, np.array([*aside(high - low), min(low[2], 0)])
+            place = [round(float(v), 4) for v in handle + rim]
+            model.node({"name": name.replace("handle", "rim"), "translation": place}, index)
+
+
 def main():
     jobs = {
-        "gothic_cabinet/gothic_cabinet": lambda m: shipped_parts(m, {}),
+        "gothic_cabinet/gothic_cabinet": lambda m: (lost_knobs(m), shipped_parts(m, {})),
         "vintage_cabinet/vintage_cabinet": lambda m: shipped_parts(m, {}),
         "gothic_commode/gothic_commode": lambda m: shipped_parts(m, {"door": 0.3}),
-        "painted_cabinet/painted_cabinet": lambda m: shipped_parts(m, {"drawer": 0.2}),
+        "painted_cabinet/painted_cabinet": lambda m: (lost_knobs(m), shipped_parts(m, {"drawer": 0.2})),
         "Made/desk": desk_drawers,
         "Made/dressing_table": desk_drawers,
         "Made/trunk": lambda m: trunk_lid(m, 0.31),
@@ -379,9 +488,14 @@ def main():
     for name, job in jobs.items():
         model = Model(PROPS / f"{name}.gltf")
         if any(clip["name"].startswith("open_") for clip in model.json.get("animations", [])):
-            print(name, "opens already")
+            if any(node.get("name", "").startswith("rim_") for node in model.json["nodes"]):
+                print(name, "opens already")
+                continue
+            rims(model)
+            model.save()
             continue
         job(model)
+        rims(model)
         model.save()
         print(name, len(model.json["animations"]), "parts")
 
