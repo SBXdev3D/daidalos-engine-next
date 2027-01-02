@@ -225,6 +225,8 @@ core::Result<Model> AssetLibrary::BuildModel(DecodedModel& decoded, const std::s
         added.local = node.local;
         added.skin = node.skin;
         added.parts = node.primitives;
+        added.castsShadows = node.castsShadows;
+        added.shadowOnly = node.shadowOnly;
         if (node.light.has_value() && *node.light < data.lights.size()) {
             const resources::LightSource& source = data.lights[*node.light];
             const bool directional = source.kind == resources::LightKind::Directional;
@@ -659,10 +661,11 @@ core::Result<ecs::Entity> Instantiate(ecs::World& world, const Model& model) {
             }
             if (node.skin.has_value() && *node.skin < model.skins.size()) {
                 world.Add<SkinnedMeshRenderer>(holder, part.mesh, part.material, std::vector<ecs::Entity>{},
-                                               model.skins[*node.skin].inverseBindMatrices);
+                                               model.skins[*node.skin].inverseBindMatrices, node.castsShadows,
+                                               node.shadowOnly);
                 skinned.emplace_back(holder, *node.skin);
             } else {
-                world.Add<MeshRenderer>(holder, part.mesh, part.material);
+                world.Add<MeshRenderer>(holder, part.mesh, part.material, node.castsShadows, node.shadowOnly);
             }
         }
     }

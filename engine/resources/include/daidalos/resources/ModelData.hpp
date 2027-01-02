@@ -170,6 +170,10 @@ struct ModelNode {
     std::optional<std::uint32_t> skin;
     /// Index into ModelData::lights.
     std::optional<std::uint32_t> light;
+    /// A detailed mesh and a plain one that casts its shadow (ADR-0244): the detailed one casts none, and nothing but
+    /// shadows shows the plain one. From the node's extras, {"shadow": "none"} and {"shadow": "only"}.
+    bool castsShadows = true;
+    bool shadowOnly = false;
 };
 
 enum class AnimationPath : std::uint8_t { Translation, Rotation, Scale };

@@ -26,6 +26,11 @@ constexpr float kFrame = 1.0f / 60.0f;
 constexpr float kWalk = 1.5f;
 constexpr float kRun = 4.35f;
 
+/// A model of her hands, which are in her folder (ADR-0244).
+std::filesystem::path Hers(const char* file) {
+    return std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Manor/Characters/investigator" / file;
+}
+
 /// Frames of a view told the same thing, and what the last one gave.
 manor::ViewOutput Hold(manor::ViewState& state, const manor::ViewInput& input, float seconds) {
     manor::ViewOutput out;
@@ -483,7 +488,7 @@ TEST(FirstPersonTest, TheHandsModelIsThePistolWithArms) {
     const daidalos::core::Result<daidalos::resources::ModelData> pistol =
         daidalos::resources::LoadModelFile(folder / "pistol_9mm.gltf");
     const daidalos::core::Result<daidalos::resources::ModelData> hands =
-        daidalos::resources::LoadModelFile(folder / "pistol_9mm_hands.gltf");
+        daidalos::resources::LoadModelFile(Hers("pistol_9mm_hands.gltf"));
     ASSERT_TRUE(pistol.has_value());
     ASSERT_TRUE(hands.has_value());
 
@@ -517,7 +522,7 @@ TEST(FirstPersonTest, TheRiflesHandsModelIsTheRifleWithArms) {
     const daidalos::core::Result<daidalos::resources::ModelData> rifle =
         daidalos::resources::LoadModelFile(folder / "bolt_action_rifle_7_62.gltf");
     const daidalos::core::Result<daidalos::resources::ModelData> hands =
-        daidalos::resources::LoadModelFile(folder / "bolt_action_rifle_7_62_hands.gltf");
+        daidalos::resources::LoadModelFile(Hers("bolt_action_rifle_7_62_hands.gltf"));
     ASSERT_TRUE(rifle.has_value());
     ASSERT_TRUE(hands.has_value());
 
@@ -753,10 +758,8 @@ TEST(HandReachTest, TheFingersOpenCloseLetGoAndTake) {
 
 TEST(HandReachTest, BothWeaponsHandsHaveTheFingersClips) {
     // make_reach_clips.py, run again after make_rifle_hands.py.
-    for (const char* const file : {"Weapons/pistol_9mm/pistol_9mm_hands.gltf",
-                                   "Props/bolt_action_rifle_7_62/bolt_action_rifle_7_62_hands.gltf"}) {
-        const auto data = daidalos::resources::LoadModelFile(std::filesystem::path(DAI_PROJECT_ASSET_DIR) / "Shared" /
-                                                             std::string(file));
+    for (const char* const file : {"pistol_9mm_hands.gltf", "bolt_action_rifle_7_62_hands.gltf"}) {
+        const auto data = daidalos::resources::LoadModelFile(Hers(file));
         ASSERT_TRUE(data.has_value()) << file;
         for (const char* const clip :
              {"reach_out",        "reach_pinch",      "reach_let_go",    "reach_take",      "reach_point",

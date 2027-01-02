@@ -11,6 +11,10 @@ Nothing is posed by eye. The rifle becomes a field of distances to its surface; 
 least squares seat it: its pads on the surface, its flesh no deeper than flesh gives, its joints within what joints do.
 The arms follow by two bones from shoulders under the eyes. The rifle's space has the barrel along +X, up +Y and the
 right +Z. O is where the manor holds it (kRifleHandsOffset in FirstPerson.cpp): the clips are made for that place.
+
+Both models of hands have her new gloves and skin since ADR-0244, and are in her folder. This made the clips that they
+still have, on the arms of ADR-0178: to run it, take pistol_9mm_hands.* and its arms' textures as they were from the
+commit before, and carry the clips over.
 """
 
 import copy

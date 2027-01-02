@@ -86,6 +86,11 @@ struct Body {
     /// The models that she sees, their arms, and the flashlight on her chest.
     ecs::Entity shirt;
     ecs::Entity waist;
+    /// The plain shapes that cast the shadows of her body, of her shirt and of her arms (ADR-0244): her detailed
+    /// model casts none.
+    ecs::Entity shadow;
+    ecs::Entity shirtShadow;
+    ecs::Entity armsShadow;
     std::vector<ecs::Entity> seenArms;
     std::vector<ecs::Entity> held;
     ecs::Entity flashlight;
@@ -278,6 +283,9 @@ void ShowBody(scene::Scene& scene, ecs::Entity player, const Body& body, bool ha
           .wearer = true});
     // The arms that she sees cast the shadows of hers, which are in the same place.
     Show(world, body.arms, seen(!own, !handsShown || !own));
+    Show(world, body.shadow, seen(false, true));
+    Show(world, body.shirtShadow, seen(false, !own || !climbs));
+    Show(world, body.armsShadow, seen(false, !handsShown || !own));
     for (const ecs::Entity part : body.seenArms) {
         Show(world, part,
              {.camera = own, .shadows = own && handsShown, .reflections = false, .indirect = false, .wearer = true});
@@ -426,7 +434,13 @@ core::Result<void> AddFirstPersonBody(scene::Scene& scene, ecs::Entity player, c
             continue;
         }
         world.Add<scene::RayVisibility>(nodes[index]);
-        if (name.ends_with(".arms")) {
+        if (name.ends_with(".shadow")) {
+            body.shadow = nodes[index];
+        } else if (name.ends_with(".shadow_shirt")) {
+            body.shirtShadow = nodes[index];
+        } else if (name.ends_with(".shadow_arms")) {
+            body.armsShadow = nodes[index];
+        } else if (name.ends_with(".arms")) {
             body.arms = nodes[index];
         } else if (name.ends_with(".waist")) {
             body.waist = nodes[index];

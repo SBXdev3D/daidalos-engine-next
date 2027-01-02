@@ -52,6 +52,9 @@ std::vector<std::uint8_t> RenderClay(const resources::ModelData& model, std::uin
         worlds[index] = node.parent ? worlds[*node.parent] * local : local;
         // A skinned mesh is in its bind pose, in the model's space.
         const glm::mat4 world = node.skin ? glm::mat4(1.0f) : worlds[index];
+        if (node.shadowOnly) {
+            continue;
+        }
         for (const std::uint32_t primitiveIndex : node.primitives) {
             const resources::ModelPrimitive& primitive = model.primitives[primitiveIndex];
             glm::vec3 color{0.72f};

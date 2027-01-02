@@ -78,6 +78,13 @@ const RayVisibility* RayVisibilityOf(ecs::World& world, ecs::Entity entity) {
     return nullptr;
 }
 
+// What only casts a shadow (ADR-0244), whatever else its visibility allows.
+void ShadowOnly(renderer::DrawItem& draw) {
+    draw.seenByCamera = false;
+    draw.seenInReflections = false;
+    draw.seenByIndirect = false;
+}
+
 // Applies an entity's visibility to its draw.
 void SeeBy(renderer::DrawItem& draw, const RayVisibility* visibility) {
     if (visibility != nullptr) {
@@ -364,6 +371,9 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
             if (masked) {
                 SeeBy(view.draws.back(), RayVisibilityOf(world, entity));
             }
+            if (component.shadowOnly) {
+                ShadowOnly(view.draws.back());
+            }
         });
 
     // A body is drawn as several parts with one skeleton: its joints' matrices are written once, for the first
@@ -428,6 +438,9 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
              .id = SceneIdOf(entity)});
         if (masked) {
             SeeBy(view.draws.back(), RayVisibilityOf(world, entity));
+        }
+        if (component.shadowOnly) {
+            ShadowOnly(view.draws.back());
         }
     });
     drawn.Keep();
