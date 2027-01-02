@@ -41,12 +41,32 @@ struct SkinWeights {
     glm::vec4 weights{1.0f, 0.0f, 0.0f, 0.0f};
 };
 
+/// How far one morph target moves one vertex, and how its normal changes (ADR-0245), as half floats: 16 bytes, read
+/// by shaders/Skinning.slang.
+struct MorphDelta {
+    std::uint16_t target = 0;
+    std::array<std::uint16_t, 3> position{};
+    std::array<std::uint16_t, 3> normal{};
+    std::uint16_t unused = 0;
+};
+
+/// The morph targets of a mesh: shapes it takes, each by a weight, added to its own (ADR-0245). Most targets move few
+/// vertices, so what is kept is what moves each vertex.
+struct MorphTargets {
+    /// The targets, as the glTF mesh's extras name them ("targetNames"), or "0", "1" and so on.
+    std::vector<std::string> names;
+    /// For each vertex, its first delta, and after the last vertex the number of them. Empty without targets.
+    std::vector<std::uint32_t> first;
+    std::vector<MorphDelta> deltas;
+};
+
 /// Triangles, with counter-clockwise front faces.
 struct MeshData {
     std::vector<Vertex> vertices;
     std::vector<std::uint32_t> indices;
     /// Empty for a rigid mesh, one per vertex for a skinned one.
     std::vector<SkinWeights> skin;
+    MorphTargets morphs;
 };
 
 /// Where the pixels of an image are: in a file of their own, or embedded in the model.

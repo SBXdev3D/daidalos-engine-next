@@ -12,6 +12,7 @@
 #include <fastgltf/tools.hpp>
 #include <fastgltf/types.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtc/packing.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/vec4.hpp>
 
@@ -21,6 +22,7 @@
 #include <format>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <set>
 #include <span>
 #include <string_view>
@@ -56,6 +58,8 @@ struct Extras {
         std::optional<float> irisDepth;
     };
     std::map<std::size_t, Shading> shadings;
+    // The names of a mesh's morph targets (ADR-0245): {"targetNames": ["jawOpen", ...]}, as most tools write them.
+    std::map<std::size_t, std::vector<std::string>> morphNames;
     // Nodes whose extras say what casts their shadow (ADR-0244): {"shadow": "none"} or {"shadow": "only"}.
     std::map<std::size_t, std::string> shadows;
 };
@@ -86,6 +90,17 @@ void ReadExtras(simdjson::dom::object* extras, std::size_t objectIndex, fastgltf
         std::string_view shadow;
         if ((*extras)["shadow"].get_string().get(shadow) == simdjson::SUCCESS) {
             static_cast<Extras*>(userPointer)->shadows[objectIndex] = std::string(shadow);
+        }
+        return;
+    }
+    if (objectType == fastgltf::Category::Meshes) {
+        simdjson::dom::array names;
+        if ((*extras)["targetNames"].get_array().get(names) == simdjson::SUCCESS) {
+            std::vector<std::string>& kept = static_cast<Extras*>(userPointer)->morphNames[objectIndex];
+            for (const simdjson::dom::element element : names) {
+                std::string_view name;
+                kept.emplace_back(element.get_string().get(name) == simdjson::SUCCESS ? name : std::string_view{});
+            }
         }
         return;
     }
@@ -168,6 +183,8 @@ private:
     core::Result<std::optional<std::uint32_t>> AddTexture(std::size_t textureIndex, TextureUse use);
     core::Result<ImageSource> MakeImageSource(std::size_t imageIndex, TextureUse use) const;
     core::Result<MeshData> ReadPrimitive(const fastgltf::Primitive& primitive, const std::string& name) const;
+    core::Result<void> ReadMorphs(const fastgltf::Primitive& primitive, std::size_t mesh, const std::string& name,
+                                  MeshData& data) const;
 
     [[nodiscard]] tl::unexpected<core::Error> Invalid(const std::string& message) const {
         return core::MakeError(core::ErrorCode::ParseError, kModule,
@@ -430,6 +447,68 @@ core::Result<MeshData> ModelBuilder::ReadPrimitive(const fastgltf::Primitive& pr
     return mesh;
 }
 
+core::Result<void> ModelBuilder::ReadMorphs(const fastgltf::Primitive& primitive, std::size_t mesh,
+                                            const std::string& name, MeshData& data) const {
+    if (primitive.targets.empty()) {
+        return {};
+    }
+    if (primitive.targets.size() > std::numeric_limits<std::uint16_t>::max()) {
+        return Invalid(std::format("{} has too many morph targets", name));
+    }
+    const auto names = m_extras.morphNames.find(mesh);
+    struct Move {
+        std::uint32_t vertex;
+        MorphDelta delta;
+    };
+    std::vector<Move> moves;
+    std::vector<glm::vec3> positions;
+    std::vector<glm::vec3> normals;
+    for (std::size_t target = 0; target < primitive.targets.size(); ++target) {
+        const bool named = names != m_extras.morphNames.end() && target < names->second.size();
+        data.morphs.names.push_back(named ? names->second[target] : std::to_string(target));
+        const auto read = [&](std::string_view attribute, std::vector<glm::vec3>& out) {
+            out.assign(data.vertices.size(), glm::vec3(0.0f));
+            const auto found = primitive.findTargetAttribute(target, attribute);
+            if (found == primitive.targets[target].end()) {
+                return true;
+            }
+            const fastgltf::Accessor& accessor = m_asset.accessors[found->accessorIndex];
+            if (accessor.count != out.size()) {
+                return false;
+            }
+            fastgltf::iterateAccessorWithIndex<glm::vec3>(
+                m_asset, accessor, [&out](glm::vec3 value, std::size_t index) { out[index] = value; });
+            return true;
+        };
+        if (!read("POSITION", positions) || !read("NORMAL", normals)) {
+            return Invalid(std::format("{} has a morph target for a different number of vertices", name));
+        }
+        for (std::uint32_t vertex = 0; vertex < positions.size(); ++vertex) {
+            const glm::vec3& position = positions[vertex];
+            const glm::vec3& normal = normals[vertex];
+            if (position == glm::vec3(0.0f) && normal == glm::vec3(0.0f)) {
+                continue;
+            }
+            Move& move = moves.emplace_back(Move{.vertex = vertex, .delta = {}});
+            move.delta.target = static_cast<std::uint16_t>(target);
+            for (glm::length_t axis = 0; axis < 3; ++axis) {
+                move.delta.position[static_cast<std::size_t>(axis)] = glm::packHalf1x16(position[axis]);
+                move.delta.normal[static_cast<std::size_t>(axis)] = glm::packHalf1x16(normal[axis]);
+            }
+        }
+    }
+    // By vertex, and for each in the order of the targets.
+    std::ranges::stable_sort(moves, {}, &Move::vertex);
+    data.morphs.first.assign(data.vertices.size() + 1, 0);
+    data.morphs.deltas.reserve(moves.size());
+    for (const Move& move : moves) {
+        ++data.morphs.first[move.vertex + 1];
+        data.morphs.deltas.push_back(move.delta);
+    }
+    std::partial_sum(data.morphs.first.begin(), data.morphs.first.end(), data.morphs.first.begin());
+    return {};
+}
+
 core::Result<void> ModelBuilder::AddMeshes() {
     m_meshPrimitives.resize(m_asset.meshes.size());
     for (std::size_t meshIndex = 0; meshIndex < m_asset.meshes.size(); ++meshIndex) {
@@ -442,6 +521,7 @@ core::Result<void> ModelBuilder::AddMeshes() {
                 continue;
             }
             DAI_TRY_ASSIGN(MeshData data, ReadPrimitive(primitive, name));
+            DAI_TRY(ReadMorphs(primitive, meshIndex, name, data));
 
             ModelPrimitive added;
             added.mesh = std::move(data);

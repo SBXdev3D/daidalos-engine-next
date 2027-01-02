@@ -5,8 +5,11 @@
 #include <daidalos/resources/ModelData.hpp>
 
 #include <glm/geometric.hpp>
+#include <glm/gtc/packing.hpp>
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -194,6 +197,27 @@ TEST(LoadModelFile, ReadsTheJointsAndWeightsOfEachVertex) {
     EXPECT_EQ(skin[3].weights, glm::vec4(1.0f, 0.0f, 0.0f, 0.0f));
 }
 
+TEST(LoadModelFile, ReadsTheMorphTargetsOfEachVertex) {
+    const core::Result<ModelData> model = resources::LoadModelFile(kAssets / "morphs.gltf");
+    ASSERT_TRUE(model.has_value()) << core::Format(model.error());
+    const resources::MorphTargets& morphs = model->primitives[0].mesh.morphs;
+    EXPECT_EQ(morphs.names, (std::vector<std::string>{"raise", "push"}));
+    // "raise" moves the last two of its four vertices, in a sparse accessor; "push" the third alone, and its normal.
+    ASSERT_EQ(morphs.first, (std::vector<std::uint32_t>{0, 0, 0, 2, 3}));
+    ASSERT_EQ(morphs.deltas.size(), 3U);
+    const auto position = [&morphs](std::size_t delta) {
+        const std::array<std::uint16_t, 3>& half = morphs.deltas[delta].position;
+        return glm::vec3(glm::unpackHalf1x16(half[0]), glm::unpackHalf1x16(half[1]), glm::unpackHalf1x16(half[2]));
+    };
+    EXPECT_EQ(morphs.deltas[0].target, 0U);
+    EXPECT_EQ(position(0), glm::vec3(0.0f, 0.5f, 0.0f));
+    EXPECT_EQ(morphs.deltas[1].target, 1U);
+    EXPECT_EQ(position(1), glm::vec3(0.0f, 0.0f, 0.25f));
+    EXPECT_EQ(glm::unpackHalf1x16(morphs.deltas[1].normal[0]), 1.0f);
+    EXPECT_EQ(morphs.deltas[2].target, 0U);
+    EXPECT_TRUE(resources::LoadModelFile(kAssets / "skinned.gltf")->primitives[0].mesh.morphs.names.empty());
+}
+
 TEST(LoadModelFile, SkinJointsAreNodesOfTheModel) {
     const core::Result<ModelData> model = resources::LoadModelFile(kAssets / "skinned.gltf");
     ASSERT_TRUE(model.has_value());
@@ -297,4 +321,27 @@ TEST(GenerateTangents, SplitsVerticesThatDisagree) {
         const glm::vec4& tangent = mesh.vertices[mesh.indices[corner]].tangent;
         EXPECT_NEAR(tangent.x, corner < 6 ? 1.0f : -1.0f, 1e-5f) << "corner " << corner;
     }
+}
+
+TEST(GenerateTangents, ASplitVertexMovesAsTheOneItIsSplitFrom) {
+    resources::MeshData mesh = UprightSquare();
+    const glm::vec3 normal(0.0f, 0.0f, 1.0f);
+    mesh.vertices.push_back({{3.0f, -1.0f, 0.0f}, normal, {}, {0.0f, 1.0f}});
+    mesh.vertices.push_back({{3.0f, 1.0f, 0.0f}, normal, {}, {0.0f, 0.0f}});
+    mesh.indices.insert(mesh.indices.end(), {1, 4, 5, 1, 5, 2});
+    // Vertex 1, on the seam, is moved by two targets; vertex 2, on it too, by none.
+    mesh.morphs.names = {"a", "b"};
+    mesh.morphs.first = {0, 0, 2, 2, 2, 2, 2};
+    mesh.morphs.deltas = {{.target = 0, .position = {1, 2, 3}}, {.target = 1, .position = {4, 5, 6}}};
+    resources::GenerateTangents(mesh);
+
+    ASSERT_EQ(mesh.vertices.size(), 8U);
+    ASSERT_EQ(mesh.morphs.first.size(), 9U);
+    for (std::size_t vertex = 6; vertex < 8; ++vertex) {
+        const std::uint32_t moves = mesh.morphs.first[vertex + 1] - mesh.morphs.first[vertex];
+        EXPECT_EQ(moves, mesh.vertices[vertex].position == mesh.vertices[1].position ? 2U : 0U);
+    }
+    ASSERT_EQ(mesh.morphs.deltas.size(), 4U);
+    EXPECT_EQ(mesh.morphs.deltas[3].target, 1U);
+    EXPECT_EQ(mesh.morphs.deltas[3].position, mesh.morphs.deltas[1].position);
 }

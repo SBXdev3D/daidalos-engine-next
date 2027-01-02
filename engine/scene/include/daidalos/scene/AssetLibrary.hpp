@@ -54,6 +54,8 @@ struct Model {
         /// bind pose.
         std::vector<glm::vec3> positions;
         std::vector<std::uint32_t> indices;
+        /// For each morph target of the mesh (ADR-0245), its index in morphNames. Null without any.
+        std::shared_ptr<const std::vector<std::uint32_t>> morphs;
     };
     struct Skin {
         /// Indices into nodes.
@@ -78,6 +80,8 @@ struct Model {
     std::string path;
     /// One per glTF primitive, each stored once.
     std::vector<Part> parts;
+    /// The morph targets of its parts, each name once (ADR-0245): MorphWeights holds a weight for each.
+    std::vector<std::string> morphNames;
     /// One per glTF material, in the file's order. Mutable: AssetLibrary::UpdateMaterial changes them in place,
     /// for every entity placing the model.
     mutable std::vector<Material> materials;

@@ -2,6 +2,7 @@
 // Copyright (C) 2011-2026 Stéphane Baudoux
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#include <daidalos/animation/Face.hpp>
 #include <daidalos/core/Error.hpp>
 #include <daidalos/resources/LightProfile.hpp>
 #include <daidalos/scene/EffectDocument.hpp>
@@ -69,6 +70,8 @@ INSTANTIATE_TEST_SUITE_P(
                [](std::string_view text) { (void)scene::ParseRibbonEffect(text); }},
         Parsed{"EffectDocument", Asset("Shared/Effects/steam_vent.effect.json"),
                [](std::string_view text) { (void)scene::EffectDocument::Parse(text); }},
+        Parsed{"Face", Asset("Manor/Characters/investigator/investigator.face.json"),
+               [](std::string_view text) { (void)animation::ParseFace(text, "her"); }},
         Parsed{"Ragdoll", Asset("Manor/Characters/guest/guest.ragdoll.json"),
                [](std::string_view text) { (void)scene::ParseRagdoll(text); }},
         Parsed{"Sequence", Asset("Manor/Sequences/cellar_tour.sequence.json"),

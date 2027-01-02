@@ -149,11 +149,15 @@ flowchart LR
     A["Animator<br/>on the model's root"] -->|"samples and blends clips"| L["LocalTransform<br/>of joint entities"]
     L -->|"PropagateTransforms"| W["WorldTransform"]
     W -->|"ExtractScene"| J["jointMatrices:<br/>world × inverse bind"]
-    J --> V["Skinning pass, compute:<br/>four joints per vertex,<br/>by weight, when the pose changed"]
+    F["Face<br/>beside it"] -->|"expressions, blinks, lips"| M["MorphWeights"]
+    M --> V
+    J --> V["Skinning pass, compute:<br/>morph targets by weight,<br/>four joints per vertex,<br/>by weight, when the pose changed"]
     V --> D["Skinned vertices<br/>drawn by every pass,<br/>traced by rays"]
 ```
 
 The Animator builds each frame's pose in layers (ADR-0142). The base layer plays a clip or a blend space (clips placed along a speed, or over a velocity cut into Delaunay triangles, played in step by phase), the previous one fading out under it. Layers above play on the nodes under named roots (a mask), over the pose or added onto it as their difference from their clip's first pose, each with a weight that fades. A root-motion node plays in place, and what it moved is taken by the game, as are clip events passed on layers of half their weight or more. Then two-bone IK chains and a look-at chain bend the pose towards targets in the world, through the model root's last world transform. The pose functions (`animation/Pose.hpp`) work on plain poses and parents, so they are tested without a scene.
+
+A face is shaped by its mesh's morph targets (ADR-0245). Their weights are on the model's root and its parts take them by name. `animation::Face`, from a `.face.json` file, turns them from one mixture of expressions to another, blinks, glances, and says a line from its `.lips.json`; the manor's `LookOf` chooses what hers wears in play.
 
 ## Who owns what
 

@@ -1,0 +1,311 @@
+{
+  "expressions": {
+    "focused": {
+      "units": {
+        "browDown": 0.75,
+        "eyeSquint": 0.5,
+        "mouthPress": 0.35,
+        "mouthFrown": 0.15
+      },
+      "blinks": 0.6
+    },
+    "nervous": {
+      "units": {
+        "browInnerUp": 0.9,
+        "browDownLeft": 0.45,
+        "browDownRight": 0.38,
+        "eyeSquint": 0.2,
+        "eyeWide": 0.1,
+        "jawOpen": 0.06,
+        "mouthUpperUp": 0.18,
+        "mouthFrown": 0.45,
+        "mouthStretch": 0.1
+      },
+      "blinks": 1.6
+    },
+    "scared": {
+      "units": {
+        "browInnerUp": 1.1,
+        "browOuterUp": 0.2,
+        "browDown": 0.3,
+        "eyeWide": 0.55,
+        "jawOpen": 0.12,
+        "mouthStretch": 0.35,
+        "mouthLowerDown": 0.25,
+        "mouthUpperUp": 0.15,
+        "mouthFrown": 0.35
+      },
+      "blinks": 0.6
+    },
+    "terror": {
+      "units": {
+        "browInnerUp": 1.2,
+        "browOuterUp": 0.35,
+        "browDown": 0.25,
+        "eyeWide": 1.0,
+        "jawOpen": 0.2,
+        "mouthStretch": 0.6,
+        "mouthUpperUp": 0.45,
+        "mouthLowerDown": 0.4,
+        "mouthFrown": 0.4,
+        "noseSneer": 0.2
+      },
+      "blinks": 0.3
+    },
+    "surprised": {
+      "units": {
+        "browInnerUp": 0.9,
+        "browOuterUp": 1.0,
+        "eyeWide": 0.8,
+        "jawOpen": 0.36,
+        "mouthFunnel": 0.25
+      },
+      "blinks": 0.5
+    },
+    "angry": {
+      "units": {
+        "browDown": 1.1,
+        "noseSneer": 0.8,
+        "eyeSquint": 0.3,
+        "eyeWide": 0.15,
+        "cheekSquint": 0.35,
+        "mouthUpperUp": 0.65,
+        "mouthLowerDown": 0.8,
+        "mouthStretch": 0.3,
+        "mouthFrown": 0.25,
+        "jawOpen": 0.03
+      },
+      "blinks": 0.6
+    },
+    "grit": {
+      "units": {
+        "browDown": 1.0,
+        "noseSneer": 0.45,
+        "eyeSquint": 0.55,
+        "mouthLowerDown": 0.95,
+        "mouthUpperUp": 0.35,
+        "mouthStretch": 0.45,
+        "mouthFrown": 0.1,
+        "jawOpen": 0.02
+      },
+      "blinks": 0.5
+    },
+    "pain": {
+      "units": {
+        "browDown": 0.9,
+        "browInnerUp": 0.55,
+        "eyeSquint": 1.0,
+        "cheekSquintLeft": 0.9,
+        "cheekSquintRight": 0.75,
+        "eyeBlinkLeft": 0.3,
+        "eyeBlinkRight": 0.2,
+        "noseSneer": 0.6,
+        "mouthUpperUpLeft": 0.65,
+        "mouthUpperUpRight": 0.45,
+        "mouthLowerDown": 0.8,
+        "mouthStretch": 0.6,
+        "jawOpen": 0.05
+      }
+    },
+    "disgusted": {
+      "units": {
+        "browDown": 0.85,
+        "noseSneerLeft": 0.95,
+        "noseSneerRight": 0.7,
+        "eyeSquint": 0.6,
+        "mouthUpperUpLeft": 0.75,
+        "mouthUpperUpRight": 0.35,
+        "mouthFrown": 0.5,
+        "mouthShrugLower": 0.3,
+        "mouthLowerDown": 0.25
+      }
+    },
+    "exhausted": {
+      "units": {
+        "browInnerUp": 0.6,
+        "browDown": 0.15,
+        "eyeBlink": 0.4,
+        "jawOpen": 0.1,
+        "mouthFrown": 0.4,
+        "mouthLowerDown": 0.1
+      },
+      "blinks": 1.4
+    },
+    "shock": {
+      "units": {
+        "browInnerUp": 0.85,
+        "browDown": 0.15,
+        "eyeWide": 0.4,
+        "jawOpen": 0.08,
+        "mouthFrown": 0.3
+      },
+      "blinks": 0.25
+    },
+    "shouting": {
+      "units": {
+        "browDown": 0.9,
+        "noseSneer": 0.7,
+        "eyeSquint": 0.5,
+        "cheekSquint": 0.5,
+        "jawOpen": 0.62,
+        "mouthUpperUp": 0.75,
+        "mouthLowerDown": 0.7,
+        "mouthStretch": 0.5
+      }
+    },
+    "closed": {
+      "units": {
+        "eyeBlink": 1.0
+      },
+      "blinks": 0
+    },
+    "dead": {
+      "units": {
+        "eyeBlink": 0.55,
+        "jawOpen": 0.16,
+        "mouthFrown": 0.15,
+        "browInnerUp": 0.15
+      },
+      "blinks": 0
+    }
+  },
+  "visemes": {
+    "sil": {
+      "units": {}
+    },
+    "PP": {
+      "units": {
+        "mouthPress": 0.35,
+        "mouthRollLower": 0.28,
+        "mouthRollUpper": 0.2,
+        "mouthClose": 0.04
+      },
+      "holds": 1
+    },
+    "FF": {
+      "units": {
+        "jawOpen": 0.07,
+        "mouthRollLower": 0.55,
+        "mouthUpperUp": 0.22,
+        "mouthShrugLower": 0.3
+      },
+      "holds": 0.9
+    },
+    "TH": {
+      "units": {
+        "jawOpen": 0.13,
+        "mouthLowerDown": 0.1,
+        "mouthUpperUp": 0.18,
+        "tongueOut": 0.6
+      },
+      "holds": 0.5
+    },
+    "DD": {
+      "units": {
+        "jawOpen": 0.1,
+        "mouthLowerDown": 0.1,
+        "mouthUpperUp": 0.18,
+        "tongueUp": 0.9
+      },
+      "holds": 0.4
+    },
+    "kk": {
+      "units": {
+        "jawOpen": 0.18,
+        "mouthLowerDown": 0.06,
+        "mouthUpperUp": 0.15
+      },
+      "holds": 0.3
+    },
+    "CH": {
+      "units": {
+        "jawOpen": 0.07,
+        "mouthFunnel": 0.55,
+        "mouthPucker": 0.15,
+        "mouthUpperUp": 0.15
+      },
+      "holds": 0.7
+    },
+    "SS": {
+      "units": {
+        "jawOpen": 0.03,
+        "mouthLowerDown": 0.3,
+        "mouthStretch": 0.15,
+        "mouthSmile": 0.12,
+        "mouthUpperUp": 0.2,
+        "tongueUp": 0.4
+      },
+      "holds": 0.6
+    },
+    "nn": {
+      "units": {
+        "jawOpen": 0.1,
+        "mouthLowerDown": 0.1,
+        "mouthUpperUp": 0.15,
+        "tongueUp": 0.9
+      },
+      "holds": 0.4
+    },
+    "RR": {
+      "units": {
+        "jawOpen": 0.12,
+        "mouthFunnel": 0.3,
+        "mouthPucker": 0.2,
+        "tongueUp": 0.3
+      },
+      "holds": 0.6
+    },
+    "aa": {
+      "units": {
+        "jawOpen": 0.42,
+        "mouthLowerDown": 0.04,
+        "mouthUpperUp": 0.22
+      },
+      "holds": 0.4
+    },
+    "E": {
+      "units": {
+        "jawOpen": 0.27,
+        "mouthStretch": 0.15,
+        "mouthSmile": 0.12,
+        "mouthLowerDown": 0.07,
+        "mouthUpperUp": 0.2
+      },
+      "holds": 0.4
+    },
+    "I": {
+      "units": {
+        "jawOpen": 0.15,
+        "mouthSmile": 0.3,
+        "mouthStretch": 0.2,
+        "mouthLowerDown": 0.1,
+        "mouthUpperUp": 0.15
+      },
+      "holds": 0.5
+    },
+    "O": {
+      "units": {
+        "jawOpen": 0.3,
+        "mouthFunnel": 0.45,
+        "mouthPucker": 0.2
+      },
+      "holds": 0.7
+    },
+    "U": {
+      "units": {
+        "jawOpen": 0.12,
+        "mouthPucker": 0.65,
+        "mouthFunnel": 0.2
+      },
+      "holds": 0.8
+    }
+  },
+  "halves": {
+    "eyeBlinkLeft": "eyeBlinkHalfLeft",
+    "eyeBlinkRight": "eyeBlinkHalfRight",
+    "eyeLookDownLeft": "eyeLookDownHalfLeft",
+    "eyeLookDownRight": "eyeLookDownHalfRight"
+  },
+  "gazeDegrees": 25,
+  "downCloses": 0.26
+}

@@ -1,6 +1,7 @@
 dai_add_test(NAME daidalos_scene_tests
     SOURCES
         AnimationTests.cpp
+        FaceTests.cpp
         FootworkTests.cpp
         LivelinessTests.cpp
         PoseTests.cpp

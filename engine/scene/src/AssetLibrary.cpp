@@ -210,6 +210,18 @@ core::Result<Model> AssetLibrary::BuildModel(DecodedModel& decoded, const std::s
             part.positions.push_back(vertex.position);
         }
         part.indices = primitive.mesh.indices;
+        if (!primitive.mesh.morphs.names.empty()) {
+            std::vector<std::uint32_t> morphs;
+            morphs.reserve(primitive.mesh.morphs.names.size());
+            for (const std::string& name : primitive.mesh.morphs.names) {
+                const auto found = std::ranges::find(model.morphNames, name);
+                morphs.push_back(static_cast<std::uint32_t>(found - model.morphNames.begin()));
+                if (found == model.morphNames.end()) {
+                    model.morphNames.push_back(name);
+                }
+            }
+            part.morphs = std::make_shared<const std::vector<std::uint32_t>>(std::move(morphs));
+        }
     }
 
     model.nodes.reserve(data.nodes.size());
@@ -662,7 +674,7 @@ core::Result<ecs::Entity> Instantiate(ecs::World& world, const Model& model) {
             if (node.skin.has_value() && *node.skin < model.skins.size()) {
                 world.Add<SkinnedMeshRenderer>(holder, part.mesh, part.material, std::vector<ecs::Entity>{},
                                                model.skins[*node.skin].inverseBindMatrices, node.castsShadows,
-                                               node.shadowOnly);
+                                               node.shadowOnly, root, part.morphs);
                 skinned.emplace_back(holder, *node.skin);
             } else {
                 world.Add<MeshRenderer>(holder, part.mesh, part.material, node.castsShadows, node.shadowOnly);
@@ -675,6 +687,9 @@ core::Result<ecs::Entity> Instantiate(ecs::World& world, const Model& model) {
         for (const std::uint32_t joint : model.skins[skin].joints) {
             joints.push_back(entities[joint]);
         }
+    }
+    if (!model.morphNames.empty()) {
+        world.Add<MorphWeights>(root, model.morphNames, std::vector<float>(model.morphNames.size()));
     }
     if (model.clips != nullptr) {
         world.Add<animation::Animator>(root, model.clips, entities);

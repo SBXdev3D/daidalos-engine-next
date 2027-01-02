@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -17,6 +18,7 @@
 #include "Factory.hpp"
 #include "FirstPerson.hpp"
 #include "Game.hpp"
+#include "HerFace.hpp"
 #include "ThirdPerson.hpp"
 
 namespace manor {
@@ -28,6 +30,8 @@ using namespace daidalos;
 /// The player's model (ADR-0143), and her pistol (ADR-0177), for the view from behind.
 constexpr std::string_view kInvestigator = "Manor/Characters/investigator/investigator.gltf";
 constexpr std::string_view kPistol = "Shared/Weapons/pistol_9mm/pistol_9mm.gltf";
+/// What her face does (ADR-0245).
+constexpr std::string_view kFace = "Manor/Characters/investigator/investigator.face.json";
 /// The same pistol with the hands that hold it (ADR-0178), for the first person.
 constexpr std::string_view kHands = "Manor/Characters/investigator/pistol_9mm_hands.gltf";
 /// And the rifle with them (ADR-0237).
@@ -153,6 +157,9 @@ public:
             // No shoulder to swap: the control leaves the options.
             std::erase_if(m_controls, [](const game::Control& control) { return control.id == "swap_shoulder"; });
         }
+        m_face = app.CVars().Obtain<std::string>("manor.face", "",
+                                                 "An expression that she keeps (ADR-0245), as angry, or several in "
+                                                 "turn, separated by commas; for captures");
         m_give =
             app.CVars()
                 .Obtain<std::string>("manor.give", "",
@@ -182,18 +189,20 @@ public:
             });
         }
         if (m_thirdPerson) {
-            return AddThirdPerson(scene, {.model = kInvestigator,
-                                          .pistol = kPistol,
-                                          .input = &app.Input(),
-                                          .actions = &actions,
-                                          .holdAim = m_holdAim});
+            DAI_TRY(AddThirdPerson(scene, {.model = kInvestigator,
+                                           .pistol = kPistol,
+                                           .input = &app.Input(),
+                                           .actions = &actions,
+                                           .holdAim = m_holdAim}));
+        } else {
+            DAI_TRY(AddFirstPerson(scene, {.input = &app.Input(),
+                                           .actions = &actions,
+                                           .holdAim = m_holdAim,
+                                           .hands = std::string(kHands),
+                                           .rifleHands = std::string(kRifleHands),
+                                           .body = m_body ? std::string(kInvestigator) : std::string()}));
         }
-        return AddFirstPerson(scene, {.input = &app.Input(),
-                                      .actions = &actions,
-                                      .holdAim = m_holdAim,
-                                      .hands = std::string(kHands),
-                                      .rifleHands = std::string(kRifleHands),
-                                      .body = m_body ? std::string(kInvestigator) : std::string()});
+        return AddHerFace(scene, std::string(kFace), *m_face);
     }
 
     [[nodiscard]] game::Instead PlayInsteadOfMenu(app::Application& app, scene::Scene& scene) override {
@@ -278,6 +287,7 @@ private:
     bool m_body = true;
     bool m_dot = true;
     std::string m_give;
+    std::optional<core::CVar<std::string>> m_face;
     std::string m_openScreen;
 };
 

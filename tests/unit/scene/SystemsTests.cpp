@@ -169,6 +169,38 @@ TEST(ExtractScene, SkinnedMeshGetsTheMatricesOfItsJoints) {
     EXPECT_EQ(glm::vec3(view.jointMatrices[1][3]), glm::vec3(1.0f, 1.0f, 0.0f));
 }
 
+TEST(ExtractScene, ThePartsOfAFaceTakeTheWeightsOfItsModel) {
+    ecs::World world;
+    const ecs::Entity model = AddAt(world, {0.0f, 0.0f, 0.0f});
+    world.Add<scene::MorphWeights>(
+        model, scene::MorphWeights{.names = {"jawOpen", "smile", "blink"}, .now = {0.5f, 0.0f, 1.0f}, .before = {}});
+    const auto part = [&](std::vector<std::uint32_t> morphs) {
+        const ecs::Entity entity = AddAt(world, {0.0f, 0.0f, 0.0f});
+        scene::SkinnedMeshRenderer& renderer =
+            world.Add<scene::SkinnedMeshRenderer>(entity, MeshHandle(3, 1), renderer::MaterialHandle{});
+        renderer.morphHolder = model;
+        renderer.morphs = std::make_shared<const std::vector<std::uint32_t>>(std::move(morphs));
+    };
+    part({2, 0});
+    part({1});
+    ecs::PropagateTransforms(world);
+
+    SceneView view;
+    scene::ExtractScene(world, view);
+    ASSERT_EQ(view.draws.size(), 2U);
+    EXPECT_EQ(view.draws[0].firstMorph, 0U);
+    EXPECT_EQ(view.morphWeights, (std::vector<float>{1.0f, 0.5f})) << "each in its own order";
+    EXPECT_EQ(view.previousMorphWeights, view.morphWeights) << "nothing has moved yet";
+    EXPECT_EQ(view.draws[1].firstMorph, renderer::kNoMorphs) << "nothing of it moves";
+
+    world.Get<scene::MorphWeights>(model).now = {0.0f, 0.0f, 0.0f};
+    scene::ExtractScene(world, view);
+    EXPECT_EQ(view.morphWeights, (std::vector<float>{0.0f, 0.0f}));
+    EXPECT_EQ(view.previousMorphWeights, (std::vector<float>{1.0f, 0.5f})) << "it moved since";
+    scene::ExtractScene(world, view);
+    EXPECT_EQ(view.draws[0].firstMorph, renderer::kNoMorphs);
+}
+
 TEST(ExtractScene, MissingJointFollowsTheSkinnedEntity) {
     ecs::World world;
     const ecs::Entity body = AddAt(world, {5.0f, 0.0f, 0.0f});

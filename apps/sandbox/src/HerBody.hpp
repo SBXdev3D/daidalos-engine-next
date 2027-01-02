@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <daidalos/animation/Face.hpp>
 #include <daidalos/audio/Audio.hpp>
 #include <daidalos/ecs/Entity.hpp>
 #include <daidalos/scene/Scene.hpp>
@@ -14,6 +15,7 @@
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <random>
 #include <string_view>
 #include <vector>
@@ -42,6 +44,10 @@ struct HerBody {
     game::Remarks remarks;
     std::array<std::vector<daidalos::audio::ClipHandle>, game::kRemarks> lines;
     std::array<std::size_t, game::kRemarks> lastLine{};
+    /// The lips of each line, from the file beside its sound (ADR-0245), or null; and those of the line she has just
+    /// begun, until a face takes them.
+    std::array<std::vector<std::shared_ptr<const daidalos::animation::LipTrack>>, game::kRemarks> lips;
+    std::shared_ptr<const daidalos::animation::LipTrack> saying;
     /// What she speaks of, as it was last step: her condition, the rounds left, a door that would not open, and the
     /// seconds since anything happened.
     bool danger = false;
@@ -59,7 +65,8 @@ inline constexpr float kSaysAfter = 1.6f;
 
 /// Loads what a voice's directory has of it: breath_uneasy.wav, breath_afraid.wav, breath_hurt.wav, breath_run.wav,
 /// breath_out.wav, gasp_<n>.wav, heart_1.wav, heart_2.wav, cloth_<n>.wav,
-/// keys_<n>.wav, and what she says: <remark>_<n>.wav, with the text subtitle.<remark>_<n>.
+/// keys_<n>.wav, and what she says: <remark>_<n>.wav, with the text subtitle.<remark>_<n>, and her lips,
+/// <remark>_<n>.lips.json.
 void SetUpHerBody(daidalos::scene::Scene& scene, daidalos::ecs::Entity player, std::string_view voice);
 
 /// Breath, heart and hand, on every frame.
