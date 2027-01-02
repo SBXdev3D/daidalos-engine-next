@@ -43,9 +43,10 @@ void Morph(uint vertex, inout float3 position, inout float3 normal, inout float3
         const uint third = words[word + 2];
         const uint weight = g_skinning.firstMorph + (first & 0xFFFF);
         const float now = g_vertexFloats[g_skinning.weights][weight];
-        const float3 move = float3(f16tof32(first >> 16), f16tof32(second & 0xFFFF), f16tof32(second >> 16));
+        // Not f16tof32, which Slang compiles to 16-bit arithmetic, a feature that the device does not turn on.
+        const float3 move = float3(unpackHalf2x16ToFloat(first).y, unpackHalf2x16ToFloat(second));
         position += move * now;
-        normal += float3(f16tof32(third & 0xFFFF), f16tof32(third >> 16), f16tof32(words[word + 3] & 0xFFFF)) * now;
+        normal += float3(unpackHalf2x16ToFloat(third), unpackHalf2x16ToFloat(words[word + 3]).x) * now;
         previous += move * g_vertexFloats[g_skinning.weights][weight + g_skinning.previousMorphs];
     }
 }
