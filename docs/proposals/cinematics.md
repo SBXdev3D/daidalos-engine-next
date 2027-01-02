@@ -1,6 +1,6 @@
 # Proposal: cinematics, Phase 43
 
-*2027-01-02. Asked for by the owner: cinematics inside the game, made from storyboard videos that the owner has an AI generate. Agreed the same day: the missing parts of the engine first, then one short scene as a trial.*
+*2027-01-02. Asked for by the owner: cinematics inside the game, made from storyboard videos that the owner has an AI generate. Agreed the same day: the missing parts of the engine first, then one short scene as a trial. Its four questions were answered the same day: the scene is her first steps in the manor, she speaks in it, so all of it comes after her face (B9).*
 
 ## Where things are
 
@@ -19,7 +19,7 @@ It is a reference, followed shot by shot. It is not converted.
 | Camera moves | Made again as keys; one clear move per shot |
 | Light and mood | A guide for the shot's lights |
 | Bodies | The gesture and its timing. The movement itself from a library, from a film of the owner, or posed; an AI's bodies do things that bodies do not |
-| Faces, lips, fingers | The idea only: from B9's expressions and the hands' own poses |
+| Faces, lips, fingers | The idea only: from B9's expressions and lips, and the hands' own poses |
 
 Where the video's room and the house differ, the house wins and the intent of the shot stays.
 
@@ -30,6 +30,7 @@ Where the video's room and the house differ, the house wins and the intent of th
 ### 43.1 Characters act
 
 - Cues for a named character: play a clip (blended in and out, over the whole body or from the waist up), walk to a place along the navigation mesh with D10's feet, turn, look at someone or something with eyes, head and chest, take and put down a thing.
+- Say a line: its sound, its subtitle, and her lips that follow it (B9), with an expression.
 - The game's own control of a character (hers, the dead's) stops while a scene has them, and takes them back where the scene left them.
 - Her full model in place of the light one while a scene shows her, loaded before the scene needs it and let go after.
 
@@ -51,13 +52,13 @@ Where the video's room and the house differ, the house wins and the intent of th
 
 ### 43.5 One scene, as a trial
 
-10 to 20 seconds, two or three shots, from the owner's storyboard. Judged by the owner before any other is made.
+Her first steps in the manor, seen from outside: 10 to 20 seconds, two or three shots, from the owner's storyboard, with what she says recorded by the owner. Judged by the owner before any other is made.
 
-## Questions
+## The owner's answers (2027-01-02)
 
-| | Question | Recommended |
+| | Question | Answer |
 |---|---|---|
-| 30 | Which scene is the trial? | Her first steps in the hall: one character, the best known room, no words |
-| 31 | Do scenes show her from outside, or through her eyes? | From outside; through her eyes only for what happens to her in play |
-| 32 | Black bands above and below, as a film's? | Yes, thin ones; they also tell the player that the controls are not theirs |
-| 33 | Does she speak in them? | Not in the trial; lips that follow words come after B9, if asked |
+| 30 | Which scene is the trial? | Her first steps in the manor |
+| 31 | Do scenes show her from outside, or through her eyes? | From outside |
+| 32 | Black bands above and below, as a film's? | Yes; they also tell the player that the controls are not theirs |
+| 33 | Does she speak in them? | Yes: her lips follow the words, so Phase 43 waits for B9 |

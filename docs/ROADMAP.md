@@ -21,7 +21,7 @@ Done: Phases 0 to 30 and steps 31.1 to 31.6 (ADR-0001 to ADR-0199), A0 (ADR-0201
 | `proposals/separate-archives.md` | 40 | Done (ADR-0203) | The engine, the manor and the factory, each its own archive in a release |
 | `proposals/zombie-look.md` | 41 | Draft; four questions open | The manor's enemies look like zombies: faces, teeth, textures with relief |
 | `proposals/natural-movement.md` | 42 | Agreed; two questions open | The enemies' movements from recordings of people, each their own |
-| `proposals/cinematics.md` | 43 | Agreed; four questions open | Scenes inside the game, from the owner's storyboard videos: characters that act, a film's camera, one short scene as a trial |
+| `proposals/cinematics.md` | 43 | Agreed; answered | Scenes inside the game, from the owner's storyboard videos: characters that act, a film's camera, one short scene as a trial |
 
 A step keeps its number from its proposal (31.8, 36.6), so each can be found there. Where two proposals planned the same work, the step is one, named by both numbers, and the later proposal points to it.
 
@@ -76,7 +76,7 @@ Each track in its own order. **Waits on** names what must be merged first. Sizes
 | ~~**B6. 31.12** Hands on the rifle, as the handgun's: the hold solved from its shape, the bolt worked by hand after each shot, its magazine changed, the light clipped to her chest~~ Done (ADR-0237); to be judged by playing | 400, the scripts | — |
 | ~~**B7** The words on the screen, as in a film: the manor's yellow message above the middle becomes off-white, smaller, low in the middle where subtitles are, with a soft shadow and no box, one at a time, fading in and out. And no text while one of the dead holds her: its weight throws the view to one side, and pushing the other way answers at once (its head forced back, her effort heard, the pad felt on that side), then it throws her the other way. Any fast pressing counts too, a little weaker. Only if she has not pushed after 2 s, and never again once she has broken free, two small arrows lean at the bottom. Holding the action button stays an option~~ Done (ADR-0238); to be judged by playing | 250 | — |
 | ~~**B8** Her model, made anew after the owner's reference images: her face, a high ponytail, a leather jacket, torn jeans, boots, gear; a full model for cutscenes, a lighter one for play, a plain one for shadows~~ Done (ADR-0244) | 300, the model's scripts | — |
-| **B9** Her face's expressions, for cutscenes: neutral, serious, scared, in pain, angry, exhausted, shouting, eyes closed; the inside of her mouth, and bones for jaw, lids, brows, cheeks and lips | 600, the scripts | B8, the owner's images |
+| **B9** Her face's expressions, for cutscenes: neutral, serious, scared, in pain, angry, exhausted, shouting, eyes closed; the inside of her mouth, and bones for jaw, lids, brows, cheeks and lips; lips that follow what she says | 600, the scripts | B8, the owner's images |
 
 ### C. The house's progression
 
@@ -186,11 +186,11 @@ The dead do not ride (answer 15): 37.4 is put aside, see *Later*.
 
 | Step | Size | Waits on |
 |---|---|---|
-| **K1. 43.1** Characters act in a sequence: a clip, a walk to a place, a look, a thing taken; her full model while a scene shows her | 1,200 | B8 |
-| **K2. 43.2** A film's camera: a lens per key and zoom, focus that follows, a camera fixed to what moves, from play to scene and back | 700 | — |
+| **K1. 43.1** Characters act in a sequence: a clip, a walk to a place, a look, a thing taken; a line said; her full model while a scene shows her | 1,200 | B9 |
+| **K2. 43.2** A film's camera: a lens per key and zoom, focus that follows, a camera fixed to what moves, from play to scene and back | 700 | B9 |
 | **K3. 43.3** Scenes as part of the game: skipped without losing what they change, never in a fight or in the middle of a save, walked by the bot | 500 | K1 |
 | **K4. 43.4** Made shot by shot: tracks in the editor, a storyboard's frame over the view, a script that cuts the video into shots | 900, the script | K1, K2 |
-| **K5. 43.5** One scene of 10 to 20 s, as a trial, judged by the owner before any other | content | K1, K2, the owner's storyboard |
+| **K5. 43.5** Her first steps in the manor, from outside, with words: 10 to 20 s, as a trial, judged by the owner before any other | content | K1, K2, the owner's storyboard and her line recorded |
 
 ### Later
 
@@ -213,7 +213,7 @@ Six waves. Within a wave, steps of different tracks can be stacked in any order 
 
 **Floors that move (J)** are their own track. All three steps are done: the factory's lift works.
 
-**Cinematics (K)** are their own track, and wait on nothing outside B8: K1, K2, then K5 as a trial, as that shows soonest whether the way works; K3 and K4 once the owner has judged it, before a second scene. B9 (her expressions) before any scene that shows her face close.
+**Cinematics (K)** are their own track, after B9 (the owner's choice: she speaks in the first scene): K1, K2, then K5 as a trial, as that shows soonest whether the way works; K3 and K4 once the owner has judged it, before a second scene.
 
 **The editor (H)** is its own track. H3, H4 and H5 wait on nothing and can go in any wave; H1 and H2 go after A1, H6 after C2. The owner chooses when, as for Phase 34.
 
