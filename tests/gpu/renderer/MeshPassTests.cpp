@@ -1742,6 +1742,45 @@ TEST_F(MeshPassTest, ABodyThatStopsIsSkinnedOnceMoreForItsMotion) {
     EXPECT_FALSE(IsBackground(44, 32));
 }
 
+TEST_F(MeshPassTest, AMorphTargetMovesItsVerticesByItsWeight) {
+    // ADR-0245: two targets, the first a meter to the right for every vertex, the second two meters up.
+    MeshData data = SkinnedQuad();
+    data.morphs.names = {"right", "up"};
+    for (std::size_t vertex = 0; vertex <= data.vertices.size(); ++vertex) {
+        data.morphs.first.push_back(static_cast<std::uint32_t>(2 * vertex));
+    }
+    for (std::size_t vertex = 0; vertex < data.vertices.size(); ++vertex) {
+        data.morphs.deltas.push_back({.target = 0, .position = {glm::packHalf1x16(1.0f), 0, 0}});
+        data.morphs.deltas.push_back({.target = 1, .position = {0, glm::packHalf1x16(2.0f), 0}});
+    }
+    SceneView view = SkinnedAt(Mesh(data), 0.0f);
+    Render(view);
+    EXPECT_FALSE(IsBackground(32, 32)) << "without weights it is as it was made";
+
+    view.draws[0].firstMorph = 1;
+    view.morphWeights = {5.0f, 0.5f, 0.0f};
+    view.previousMorphWeights = {5.0f, 0.0f, 0.0f};
+    view.previousJointMatrices = view.jointMatrices;
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 1U);
+    EXPECT_FALSE(IsBackground(37, 32));
+    EXPECT_NEAR(Motion(37, 32).x, -kHalfMeterInPixels, 0.05f);
+
+    view.morphWeights = {5.0f, 1.0f, 0.0f};
+    view.previousMorphWeights = view.morphWeights;
+    Render(view);
+    EXPECT_FALSE(IsBackground(44, 32)) << "a meter to the right";
+    EXPECT_TRUE(IsBackground(32, 32));
+    Render(view);
+    EXPECT_EQ(m_pass->LastCounts().posedDraws, 0U) << "a face that holds still is shaped once";
+
+    view.morphWeights = {5.0f, 0.0f, 1.0f};
+    view.previousMorphWeights = view.morphWeights;
+    Render(view);
+    EXPECT_TRUE(IsBackground(32, 32)) << "up, out of the middle";
+    EXPECT_TRUE(IsBackground(44, 32));
+}
+
 TEST_F(MeshPassTest, ABodyMovedOutOfSightIsWhereItStandsOnceSeen) {
     const MeshHandle mesh = Mesh(SkinnedQuad());
     SceneView view = SkinnedAt(mesh, 0.0f);

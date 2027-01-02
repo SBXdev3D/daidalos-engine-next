@@ -106,6 +106,8 @@ public:
     /// .ragdoll.json file relative to the asset root, read the first time. Its bones fall where its parts do, and
     /// freeze once they settle.
     core::Result<void> StartRagdoll(ecs::Entity model, std::string_view file, const glm::vec3& velocity = {});
+    /// Gives a model with morph targets a face (ADR-0245), from a .face.json file relative to the asset root.
+    core::Result<void> GiveFace(ecs::Entity model, std::string_view file);
     /// A blow on a model that lives, at a point in the world, with its .ragdoll.json file: it bends where it is struck
     /// and its clips take it back (Strike, ADR-0221).
     core::Result<void> StrikeBody(ecs::Entity model, std::string_view file, const glm::vec3& point,

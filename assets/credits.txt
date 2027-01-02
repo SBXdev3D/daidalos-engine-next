@@ -21,6 +21,7 @@ creativecommons.org/licenses/by/4.0
 
 [credits.characters]
 MakeHuman and MPFB2 – makehumancommunity.org – CC0
+"Faceunits 01", by Mika Suominen – makehumancommunity.org – CC0
 
 [credits.animations]
 Quaternius – quaternius.com – CC0

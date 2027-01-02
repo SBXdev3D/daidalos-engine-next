@@ -117,6 +117,15 @@ void GenerateTangents(MeshData& mesh) {
             if (!mesh.skin.empty()) {
                 mesh.skin.push_back(mesh.skin[original]);
             }
+            if (!mesh.morphs.first.empty()) {
+                // A copy moves as its original does: a seam must not open.
+                const std::uint32_t first = mesh.morphs.first[original];
+                const std::uint32_t last = mesh.morphs.first[original + 1];
+                for (std::uint32_t at = first; at < last; ++at) {
+                    mesh.morphs.deltas.push_back(MorphDelta(mesh.morphs.deltas[at]));
+                }
+                mesh.morphs.first.push_back(static_cast<std::uint32_t>(mesh.morphs.deltas.size()));
+            }
             nextCopy.push_back(firstCopy[original]);
             firstCopy[original] = copy;
         }

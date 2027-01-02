@@ -77,6 +77,10 @@ struct SkinningPushConstants {
     std::uint32_t vertexCount;
     std::uint32_t previousJoints;
     std::uint32_t previousTarget;
+    std::uint32_t morphs;
+    std::uint32_t weights;
+    std::uint32_t firstMorph;
+    std::uint32_t previousMorphs;
 };
 constexpr std::uint32_t kSkinningGroupSize = 64;
 
@@ -337,6 +341,7 @@ struct InstanceData {
 static_assert(sizeof(resources::Vertex) == 12 * sizeof(float), "Matches kVertexFloats in MeshTypes.slangh");
 static_assert(sizeof(InstanceData) == 160);
 static_assert(sizeof(resources::SkinWeights) == 24, "Matches SkinVertex in MeshTypes.slangh");
+static_assert(sizeof(resources::MorphDelta) == 16, "Matches Morph in Skinning.slang");
 
 struct GpuMaterial {
     glm::vec4 baseColorFactor;
@@ -387,6 +392,7 @@ glm::vec3 Absorption(const glm::vec3& color, float distance) {
 constexpr std::uint32_t kInitialMaterialCapacity = 64;
 constexpr std::uint64_t kInitialInstanceCapacity = 256;
 constexpr std::uint64_t kInitialJointCapacity = 256;
+constexpr std::uint64_t kInitialMorphCapacity = 256;
 constexpr std::uint64_t kInitialLightCapacity = 64;
 constexpr std::uint64_t kInitialFogVolumeCapacity = 8;
 /// Decals drawn in a frame, the nearest to the camera: a draw's mask has a bit for each (ADR-0060).
@@ -505,6 +511,7 @@ MeshPass::~MeshPass() {
         m_device->DestroyBuffer(mesh.vertices);
         m_device->DestroyBuffer(mesh.indices);
         m_device->DestroyBuffer(mesh.skin);
+        m_device->DestroyBuffer(mesh.morphs);
         m_device->DestroyAccelerationStructure(mesh.structure);
     });
     m_device->DestroyBuffer(m_materialTable);
@@ -524,6 +531,7 @@ MeshPass::~MeshPass() {
         m_device->DestroyBuffer(slot.frame);
         m_device->DestroyBuffer(slot.instances);
         m_device->DestroyBuffer(slot.joints);
+        m_device->DestroyBuffer(slot.morphs);
         m_device->DestroyBuffer(slot.lights);
         m_device->DestroyBuffer(slot.sources);
         m_device->DestroyBuffer(slot.gridSources);
@@ -709,6 +717,22 @@ core::Result<MeshHandle> MeshPass::CreateMesh(const resources::MeshData& data, c
             return m_device->UploadBuffer(buffer, skinBytes);
         });
     }
+    rhi::BufferHandle morphs;
+    if (uploaded && !data.morphs.deltas.empty()) {
+        DAI_ASSERT(data.morphs.first.size() == data.vertices.size() + 1, "Morph targets need one entry per vertex");
+        const auto first = std::as_bytes(std::span(data.morphs.first));
+        const auto deltas = std::as_bytes(std::span(data.morphs.deltas));
+        std::vector<std::byte> bytes(first.begin(), first.end());
+        bytes.insert(bytes.end(), deltas.begin(), deltas.end());
+        core::Result<rhi::BufferHandle> created =
+            m_device->CreateBuffer({.size = bytes.size(),
+                                    .usage = rhi::BufferUsage::Storage | rhi::BufferUsage::TransferDst,
+                                    .name = std::format("{} morph targets", name)});
+        uploaded = created.and_then([&](rhi::BufferHandle buffer) {
+            morphs = buffer;
+            return m_device->UploadBuffer(buffer, bytes);
+        });
+    }
     // The mesh's triangles for rays, built with the uploads right after its vertices arrive.
     const auto vertexCount = static_cast<std::uint32_t>(data.vertices.size());
     const auto indexCount = static_cast<std::uint32_t>(data.indices.size());
@@ -731,6 +755,7 @@ core::Result<MeshHandle> MeshPass::CreateMesh(const resources::MeshData& data, c
         m_device->DestroyBuffer(vertices);
         m_device->DestroyBuffer(*indices);
         m_device->DestroyBuffer(skin);
+        m_device->DestroyBuffer(morphs);
         m_device->DestroyAccelerationStructure(structure);
         return tl::unexpected(std::move(uploaded.error()));
     }
@@ -752,8 +777,9 @@ core::Result<MeshHandle> MeshPass::CreateMesh(const resources::MeshData& data, c
             jointCount = std::max(jointCount, joint + 1U);
         }
     }
-    return m_meshes.Insert(
-        {vertices, *indices, skin, structure, vertexCount, indexCount, glm::vec4(center, radius), low.y, jointCount});
+    return m_meshes.Insert({vertices, *indices, skin, morphs, structure, vertexCount, indexCount,
+                            glm::vec4(center, radius), low.y, jointCount,
+                            morphs ? static_cast<std::uint32_t>(data.morphs.names.size()) : 0});
 }
 
 std::optional<MeshPass::Geometry> MeshPass::GeometryOf(MeshHandle mesh) const {
@@ -781,6 +807,7 @@ void MeshPass::DestroyMesh(MeshHandle mesh) {
         m_device->DestroyBuffer(removed->vertices);
         m_device->DestroyBuffer(removed->indices);
         m_device->DestroyBuffer(removed->skin);
+        m_device->DestroyBuffer(removed->morphs);
         m_device->DestroyAccelerationStructure(removed->structure);
     }
     const std::uint64_t packed = Packed(mesh.Index(), mesh.Generation());
@@ -928,6 +955,8 @@ core::Result<void> MeshPass::PrepareFrameSlot(FrameSlot& slot, const SceneView& 
     // The joints, then the same joints in the previous frame.
     DAI_TRY(reserve(slot.joints, slot.jointCapacity, view.jointMatrices.size() * 2, kInitialJointCapacity,
                     sizeof(glm::mat4), "Joints"));
+    DAI_TRY(reserve(slot.morphs, slot.morphCapacity, view.morphWeights.size() * 2, kInitialMorphCapacity, sizeof(float),
+                    "Morph weights"));
     DAI_TRY(reserve(slot.lights, slot.lightCapacity, view.lights.size(), kInitialLightCapacity, sizeof(LightData),
                     "Lights"));
     DAI_TRY(reserve(slot.fogVolumes, slot.fogVolumeCapacity, view.fogVolumes.size(), kInitialFogVolumeCapacity,
@@ -1288,6 +1317,21 @@ std::uint64_t HashMatrices(std::span<const glm::mat4> matrices) {
     return hash;
 }
 
+/// A skeleton's pose and, over it, the shape that the weights of a draw's morph targets give its mesh (ADR-0245).
+Pose Shaped(Pose pose, const SceneView& view, std::uint32_t first, std::uint32_t count) {
+    const auto hash = [&](std::uint64_t start, std::span<const float> weights) {
+        for (const float weight : weights) {
+            start = (start ^ std::bit_cast<std::uint32_t>(weight)) * 0xD6E8FEB86659FD93ULL;
+            start ^= start >> 32U;
+        }
+        return start;
+    };
+    const std::span<const float> now = std::span(view.morphWeights).subspan(first, count);
+    const bool moved = view.previousMorphWeights.size() == view.morphWeights.size();
+    return {hash(pose.now, now),
+            hash(pose.before, moved ? std::span(view.previousMorphWeights).subspan(first, count) : now)};
+}
+
 /// The pose of each skeleton, by its first joint.
 std::unordered_map<std::uint32_t, Pose> HashPoses(const SceneView& view,
                                                   const std::unordered_map<std::uint32_t, std::uint32_t>& skeletons) {
@@ -1559,6 +1603,14 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
         std::memcpy(joints + bytes, moved ? view.previousJointMatrices.data() : view.jointMatrices.data(), bytes);
     }
     m_jointCount = static_cast<std::uint32_t>(view.jointMatrices.size());
+    if (!view.morphWeights.empty()) {
+        const bool moved = view.previousMorphWeights.size() == view.morphWeights.size();
+        const std::size_t bytes = view.morphWeights.size() * sizeof(float);
+        std::byte* weights = m_device->Mapped(slot.morphs).data();
+        std::memcpy(weights, view.morphWeights.data(), bytes);
+        std::memcpy(weights + bytes, moved ? view.previousMorphWeights.data() : view.morphWeights.data(), bytes);
+    }
+    m_morphCount = static_cast<std::uint32_t>(view.morphWeights.size());
 
     // The sides of the view (ADR-0087): a draw wholly outside one is not rasterized. Rays still meet it, in
     // reflections, shadows and bounced light. Rows of the matrix, combined (Gribb and Hartmann); the near and far
@@ -1698,7 +1750,11 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
             const glm::vec3 offset = glm::vec3(draw.world[3]) - cameraPosition;
             const bool near = glm::dot(offset, offset) < kSkinnedNear * kSkinnedNear;
             const bool due = !kept || sorted.inView || near || (m_preparedFrames + draw.id) % kSkinnedRefitEvery == 0;
-            const Pose& pose = poses.at(draw.firstJoint);
+            // It takes its morph targets if it has any and the view holds a weight for each.
+            const bool morphed = mesh.morphCount > 0 && draw.firstMorph != kNoMorphs &&
+                                 std::uint64_t{draw.firstMorph} + mesh.morphCount <= view.morphWeights.size();
+            const Pose& skeleton = poses.at(draw.firstJoint);
+            const Pose pose = morphed ? Shaped(skeleton, view, draw.firstMorph, mesh.morphCount) : skeleton;
             traced.refit = due && (!kept || last->pose != pose.now);
             // The frame after it stops, only where it was changes: motion vectors read it, rays do not.
             const bool posed = traced.refit || (due && last->previousPose != pose.before);
@@ -1706,7 +1762,9 @@ core::Result<void> MeshPass::Prepare(const SceneView& view, const FrameTargets& 
             body.previousPose = posed ? pose.before : last->previousPose;
             if (posed) {
                 m_skinningJobs.push_back({m_device->StorageIndex(mesh.vertices), m_device->StorageIndex(mesh.skin),
-                                          draw.firstJoint, body.firstVertex, mesh.vertexCount, draw.mesh});
+                                          draw.firstJoint, body.firstVertex, mesh.vertexCount,
+                                          morphed ? m_device->StorageIndex(mesh.morphs) : kNoMorphs,
+                                          morphed ? draw.firstMorph : kNoMorphs, draw.mesh});
             }
             traced.skinned = {.vertices = m_skinned,
                               .vertexOffset = std::uint64_t{sorted.firstSkinnedVertex} * sizeof(resources::Vertex),
@@ -1781,17 +1839,22 @@ void MeshPass::AddSkinning(RenderGraph& graph) {
         const Mesh& mesh = m_meshes.Get(job.mesh);
         desc.buffers.push_back({mesh.vertices, rhi::Access::ComputeShaderRead});
         desc.buffers.push_back({mesh.skin, rhi::Access::ComputeShaderRead});
+        if (job.morphs != kNoMorphs) {
+            desc.buffers.push_back({mesh.morphs, rhi::Access::ComputeShaderRead});
+        }
     }
     graph.AddPass(std::move(desc), [this](rhi::CommandList& commands) {
         DAI_PROFILE_SCOPE("renderer::MeshPass::Skinning");
         commands.BindPipeline(m_skinningPipeline);
         const std::uint32_t joints = m_device->StorageIndex(m_prepared->joints);
+        const std::uint32_t weights = m_device->StorageIndex(m_prepared->morphs);
         const std::uint32_t target = m_device->StorageIndex(m_skinned);
         const std::uint32_t previousTarget = m_device->StorageIndex(m_previousSkinned);
         // The draws write separate vertices: no dispatch waits for another.
         for (const SkinningJob& job : m_skinningJobs) {
             commands.Push(SkinningPushConstants{job.source, job.skin, joints, job.firstJoint, target, job.firstVertex,
-                                                job.vertexCount, m_jointCount, previousTarget});
+                                                job.vertexCount, m_jointCount, previousTarget, job.morphs, weights,
+                                                job.firstMorph, m_morphCount});
             commands.Dispatch((job.vertexCount + kSkinningGroupSize - 1) / kSkinningGroupSize);
         }
         m_skinningDue = false;

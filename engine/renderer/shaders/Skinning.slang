@@ -19,10 +19,36 @@ struct SkinningPushConstants {
     uint vertexCount;
     uint previousJoints; // Added to a joint's index: the same joint in the previous frame.
     uint previousTarget; // The previous positions, three floats each.
+    uint morphs;         // The mesh's morph targets, or kNoMorphs (ADR-0245).
+    uint weights;        // How much of each the frame's draws take.
+    uint firstMorph;     // Of the draw.
+    uint previousMorphs; // Added to a weight's index: the same weight in the previous frame.
 };
+static const uint kNoMorphs = 0xFFFFFFFF;
 
 [[vk::push_constant]] SkinningPushConstants g_skinning;
 [[vk::binding(2, 0)]] RWStructuredBuffer<float> g_skinnedFloats[];
+// Each vertex's first delta and the number of deltas, then the deltas, four words each: resources::MorphDelta.
+[[vk::binding(2, 0)]] StructuredBuffer<uint> g_morphWords[];
+
+// Adds to a vertex what its mesh's morph targets move it by, for the frame's weights, and its position for the previous
+// frame's.
+void Morph(uint vertex, inout float3 position, inout float3 normal, inout float3 previous) {
+    const StructuredBuffer<uint> words = g_morphWords[g_skinning.morphs];
+    const uint last = words[vertex + 1];
+    for (uint delta = words[vertex]; delta < last; ++delta) {
+        const uint word = g_skinning.vertexCount + 1 + delta * 4;
+        const uint first = words[word];
+        const uint second = words[word + 1];
+        const uint third = words[word + 2];
+        const uint weight = g_skinning.firstMorph + (first & 0xFFFF);
+        const float now = g_vertexFloats[g_skinning.weights][weight];
+        const float3 move = float3(f16tof32(first >> 16), f16tof32(second & 0xFFFF), f16tof32(second >> 16));
+        position += move * now;
+        normal += float3(f16tof32(third & 0xFFFF), f16tof32(third >> 16), f16tof32(words[word + 3] & 0xFFFF)) * now;
+        previous += move * g_vertexFloats[g_skinning.weights][weight + g_skinning.previousMorphs];
+    }
+}
 
 // The joints of a vertex, blended by their weights (ADR-0020), from the frame's joints or, after
 // previousJoints, the previous frame's.
@@ -45,9 +71,18 @@ void CSMain(uint3 id : SV_DispatchThreadID) {
     for (uint index = 0; index < kVertexFloats; ++index) {
         source[index] = g_vertexFloats[g_skinning.source][vertex * kVertexFloats + index];
     }
+    float3 shape = float3(source[0], source[1], source[2]);
+    float3 facing = float3(source[3], source[4], source[5]);
+    float3 before = shape;
+    if (g_skinning.morphs != kNoMorphs) {
+        Morph(vertex, shape, facing, before);
+        // Deltas that cancel the normal leave the mesh's own.
+        const float size = length(facing);
+        facing = size > 1e-4 ? facing / size : float3(source[3], source[4], source[5]);
+    }
     const float4x4 world = SkinMatrix(vertex, g_skinning.firstJoint);
-    const float3 position = mul(world, float4(source[0], source[1], source[2], 1.0)).xyz;
-    const float3 normal = TransformNormal(world, float3(source[3], source[4], source[5]));
+    const float3 position = mul(world, float4(shape, 1.0)).xyz;
+    const float3 normal = TransformNormal(world, facing);
     // A tangent lies in the surface, so it follows the matrix itself.
     const float3 tangent = mul((float3x3)world, float3(source[6], source[7], source[8]));
 
@@ -59,7 +94,7 @@ void CSMain(uint3 id : SV_DispatchThreadID) {
     }
 
     const float4x4 previousWorld = SkinMatrix(vertex, g_skinning.firstJoint + g_skinning.previousJoints);
-    const float3 previous = mul(previousWorld, float4(source[0], source[1], source[2], 1.0)).xyz;
+    const float3 previous = mul(previousWorld, float4(before, 1.0)).xyz;
     const uint previousFirst = (g_skinning.firstVertex + vertex) * 3;
     g_skinnedFloats[g_skinning.previousTarget][previousFirst] = previous.x;
     g_skinnedFloats[g_skinning.previousTarget][previousFirst + 1] = previous.y;

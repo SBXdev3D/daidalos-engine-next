@@ -4,9 +4,14 @@
 
 #include "HerBody.hpp"
 
+#include <daidalos/logging/Log.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <format>
+#include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <utility>
@@ -56,6 +61,21 @@ void PlayOne(scene::Scene& scene, HerBody& her, const std::vector<audio::ClipHan
     scene.Sounds().Play(clips[last], {.volume = volume, .ducking = ducking, .pitch = pitch});
 }
 
+/// A line's lips, or null when it has none.
+std::shared_ptr<const animation::LipTrack> LipsOf(const std::filesystem::path& assets, const std::string& file) {
+    std::ifstream stream(assets / file, std::ios::binary);
+    if (!stream) {
+        return nullptr;
+    }
+    const std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+    core::Result<animation::LipTrack> lips = animation::ParseLips(text, file);
+    if (!lips) {
+        DAI_LOG_WARNING("sandbox", "{}", core::Format(lips.error()));
+        return nullptr;
+    }
+    return std::make_shared<const animation::LipTrack>(std::move(*lips));
+}
+
 /// What happened that she may speak of.
 void Notice(HerBody& her, const Player& player, const Threat& threat, bool danger, float seconds) {
     if (danger && !her.danger) {
@@ -90,6 +110,7 @@ void Speak(scene::Scene& scene, HerBody& her, game::Remark remark) {
         return;
     }
     PlayOne(scene, her, her.lines[index], her.lastLine[index], kLineVolume, kLineDucking);
+    her.saying = her.lips[index][her.lastLine[index]];
     scene.ShowCaption({.text = std::format("subtitle.{}_{}", game::NameOf(remark), her.lastLine[index] + 1),
                        .speaker = "speaker.you",
                        .seconds = 3.0f});
@@ -125,7 +146,11 @@ void SetUpHerBody(scene::Scene& scene, ecs::Entity player, std::string_view voic
     her.cloth = all("cloth");
     her.keys = all("keys");
     for (std::size_t remark = 0; remark < game::kRemarks; ++remark) {
-        her.lines[remark] = all(game::NameOf(static_cast<game::Remark>(remark)));
+        const std::string_view name = game::NameOf(static_cast<game::Remark>(remark));
+        her.lines[remark] = all(name);
+        for (std::size_t line = 1; line <= her.lines[remark].size(); ++line) {
+            her.lips[remark].push_back(LipsOf(scene.AssetRoot(), std::format("{}/{}_{}.lips.json", voice, name, line)));
+        }
     }
     scene.World().Add<HerBody>(player, std::move(her));
 }

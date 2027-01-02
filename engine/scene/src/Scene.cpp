@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #include <daidalos/animation/Animation.hpp>
+#include <daidalos/animation/Face.hpp>
 #include <daidalos/core/Profile.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/logging/Log.hpp>
@@ -456,6 +457,22 @@ core::Result<const RagdollFile*> Scene::RagdollOf(std::string_view file) {
 core::Result<void> Scene::StartRagdoll(ecs::Entity model, std::string_view file, const glm::vec3& velocity) {
     DAI_TRY_ASSIGN(const RagdollFile* ragdoll, RagdollOf(file));
     return scene::StartRagdoll(m_world, m_physics, model, *ragdoll, velocity);
+}
+
+core::Result<void> Scene::GiveFace(ecs::Entity model, std::string_view file) {
+    const std::filesystem::path path = m_assetRoot / file;
+    std::ifstream stream(path, std::ios::binary);
+    if (!stream) {
+        return core::MakeError(core::ErrorCode::NotFound, kModule,
+                               std::format("Missing face '{}'", path.generic_string()));
+    }
+    const std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+    DAI_TRY_ASSIGN(const animation::FaceSet face, animation::ParseFace(text, file));
+    if (!animation::GiveFace(m_world, model, face, NextSeed())) {
+        return core::MakeError(core::ErrorCode::InvalidArgument, kModule,
+                               std::format("'{}' needs a model with morph targets", file));
+    }
+    return {};
 }
 
 core::Result<void> Scene::StrikeBody(ecs::Entity model, std::string_view file, const glm::vec3& point,

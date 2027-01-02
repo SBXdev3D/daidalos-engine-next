@@ -3,6 +3,7 @@ dai_add_module(NAME scene
     SOURCES
         include/daidalos/animation/Animation.hpp
         include/daidalos/animation/Climbing.hpp
+        include/daidalos/animation/Face.hpp
         include/daidalos/animation/Footwork.hpp
         include/daidalos/animation/Liveliness.hpp
         include/daidalos/animation/Pose.hpp
@@ -40,6 +41,7 @@ dai_add_module(NAME scene
         include/daidalos/scene/Systems.hpp
         src/Animation.cpp
         src/Climbing.cpp
+        src/Face.cpp
         src/Footwork.cpp
         src/Liveliness.cpp
         src/Pose.cpp

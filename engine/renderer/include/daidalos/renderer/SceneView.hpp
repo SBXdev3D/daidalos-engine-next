@@ -62,6 +62,8 @@ struct CameraView {
 
 /// Marks a draw that is not skinned.
 inline constexpr std::uint32_t kNoJoints = 0xFFFFFFFF;
+/// Marks a draw that keeps its own shape (ADR-0245).
+inline constexpr std::uint32_t kNoMorphs = 0xFFFFFFFF;
 
 /// Names what is drawn or lights from one frame to the next, such as its entity: the samples of lights that
 /// a pixel keeps from frame to frame follow it (ADR-0044). 0 names nothing, and the position in the view
@@ -75,6 +77,9 @@ struct DrawItem {
     /// Index into SceneView::jointMatrices of the first matrix of a skinned draw, whose world matrix
     /// is then ignored.
     std::uint32_t firstJoint = kNoJoints;
+    /// Index into SceneView::morphWeights of the weight of the first morph target of a skinned draw's mesh (ADR-0245),
+    /// one for each that the mesh has.
+    std::uint32_t firstMorph = kNoMorphs;
     /// Stops the rays of shadows (ADR-0035). The first-person weapons do not.
     bool castsShadows = true;
     /// Where the draw was in the previous frame drawn, for motion vectors (ADR-0037). Without one, it
@@ -311,6 +316,10 @@ struct SceneView {
     /// The same in the previous frame drawn, for motion vectors: as many as jointMatrices, or none when
     /// the joints stood still.
     std::vector<glm::mat4> previousJointMatrices;
+    /// How much of each morph target the draws that have some take (ADR-0245), and in the previous frame drawn: as
+    /// many, or none when the shapes stood still.
+    std::vector<float> morphWeights;
+    std::vector<float> previousMorphWeights;
     Atmosphere atmosphere;
     /// How the image is graded after the tone map (ADR-0197): the grade of where the camera is, and one over it,
     /// as the house's when it is awake. Defaults change nothing.

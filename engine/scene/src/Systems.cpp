@@ -322,6 +322,30 @@ private:
     std::vector<std::pair<ecs::Entity, glm::mat4>> m_drawn;
 };
 
+/// Gives the view the weights of a part's morph targets (ADR-0245), and where they start, or renderer::kNoMorphs for a
+/// part that takes none, in this view or the last.
+std::uint32_t ExtractMorphs(const ecs::World& world, const SkinnedMeshRenderer& part, renderer::SceneView& view) {
+    const MorphWeights* held = part.morphs != nullptr ? world.TryGet<MorphWeights>(part.morphHolder) : nullptr;
+    if (held == nullptr) {
+        return renderer::kNoMorphs;
+    }
+    const std::vector<float>& before = held->before.size() == held->now.size() ? held->before : held->now;
+    const auto first = static_cast<std::uint32_t>(view.morphWeights.size());
+    bool any = false;
+    for (const std::uint32_t morph : *part.morphs) {
+        const bool known = morph < held->now.size();
+        view.morphWeights.push_back(known ? held->now[morph] : 0.0f);
+        view.previousMorphWeights.push_back(known ? before[morph] : 0.0f);
+        any = any || view.morphWeights.back() != 0.0f || view.previousMorphWeights.back() != 0.0f;
+    }
+    if (!any) {
+        view.morphWeights.resize(first);
+        view.previousMorphWeights.resize(first);
+        return renderer::kNoMorphs;
+    }
+    return first;
+}
+
 } // namespace
 
 void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity activeCamera) {
@@ -330,6 +354,8 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
     view.draws.clear();
     view.jointMatrices.clear();
     view.previousJointMatrices.clear();
+    view.morphWeights.clear();
+    view.previousMorphWeights.clear();
     view.lights.clear();
     view.ribbons.clear();
     view.fogVolumes.clear();
@@ -433,6 +459,7 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
              .world = transform.matrix,
              .material = component.material,
              .firstJoint = component.joints.empty() && given == nullptr ? renderer::kNoJoints : firstJoint,
+             .firstMorph = ExtractMorphs(world, component, view),
              .castsShadows = component.castsShadows,
              .previousWorld = previousWorld,
              .id = SceneIdOf(entity)});
@@ -444,6 +471,7 @@ void ExtractScene(ecs::World& world, renderer::SceneView& view, ecs::Entity acti
         }
     });
     drawn.Keep();
+    world.Each<MorphWeights>([](ecs::Entity, MorphWeights& weights) { weights.before = weights.now; });
     ExtractLights(world, view);
     ExtractFogVolumes(world, view);
     ExtractDecals(world, view);

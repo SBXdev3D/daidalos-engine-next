@@ -320,6 +320,9 @@ private:
         rhi::BufferHandle indices;
         /// Joints and weights of each vertex, read by the skinning pass. Null for a rigid mesh.
         rhi::BufferHandle skin;
+        /// Its morph targets (ADR-0245), read by the skinning pass: each vertex's first delta, then the deltas. Null
+        /// without any.
+        rhi::BufferHandle morphs;
         /// Its triangles for rays, built once.
         rhi::AccelerationStructureHandle structure;
         std::uint32_t vertexCount = 0;
@@ -330,6 +333,8 @@ private:
         float lowest = 0.0f;
         /// How many joints its skin reads, from the draw's first.
         std::uint32_t jointCount = 0;
+        /// How many weights its morph targets read, from the draw's first.
+        std::uint32_t morphCount = 0;
     };
     struct Material {
         bool doubleSided = false;
@@ -377,6 +382,10 @@ private:
         std::uint32_t firstJoint;
         std::uint32_t firstVertex;
         std::uint32_t vertexCount;
+        /// The storage index of its mesh's morph targets, and its first weight, or kNoMorphs for a draw that takes
+        /// none.
+        std::uint32_t morphs;
+        std::uint32_t firstMorph;
         /// Its mesh, whose vertices and skin the pass reads.
         MeshHandle mesh;
     };
@@ -385,7 +394,7 @@ private:
         MeshHandle mesh;
         std::uint64_t id = 0;
         std::uint32_t firstVertex = 0;
-        /// Hashes of its joints' matrices, and of those of the frame before.
+        /// Hashes of its joints' matrices and its morph targets' weights, and of those of the frame before.
         std::uint64_t pose = 0;
         std::uint64_t previousPose = 0;
     };
@@ -397,6 +406,9 @@ private:
         std::uint64_t instanceCapacity = 0;
         rhi::BufferHandle joints;
         std::uint64_t jointCapacity = 0;
+        /// The weights of the morph targets, then the same in the previous frame.
+        rhi::BufferHandle morphs;
+        std::uint64_t morphCapacity = 0;
         rhi::BufferHandle lights;
         std::uint64_t lightCapacity = 0;
         /// The alias table of the light sources, by power, and the volumetric fog's, by power near the camera
@@ -567,6 +579,7 @@ private:
     rhi::BufferHandle m_previousSkinned;
     /// Joints of the prepared frame; the previous joints follow them in the frame slot's buffer.
     std::uint32_t m_jointCount = 0;
+    std::uint32_t m_morphCount = 0;
     std::uint64_t m_skinnedCapacity = 0;
     rhi::PipelineHandle m_skinningPipeline;
     std::vector<SkinningJob> m_skinningJobs;

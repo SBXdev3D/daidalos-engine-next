@@ -10,7 +10,9 @@ add_library(manor_game STATIC
     src/HandReach.cpp
     src/HandReach.hpp
     src/HandsOnLadder.cpp
+    src/HerFace.cpp
     src/HandsOnLadder.hpp
+    src/HerFace.hpp
     src/Actions.hpp
     src/ThirdPerson.cpp
     src/ThirdPerson.hpp)

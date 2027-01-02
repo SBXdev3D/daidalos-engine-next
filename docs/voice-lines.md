@@ -1,6 +1,6 @@
 # Her lines
 
-What she says by herself in the manor (ADR-0236), for its owner to record or generate. Each line is one file, mono or stereo WAV, dry: `assets/Manor/Sounds/Voice/<name>.wav`. A file that is there is said, with its subtitle; nothing else is to be done. The numbers of a subject start at 1 and have no gap. To change what a line says, change its text too: `subtitle.<name>` in `assets/Manor/Text/en.json` and `fr.json`.
+What she says by herself in the manor (ADR-0236), for its owner to record or generate. Each line is one file, mono or stereo WAV, dry: `assets/Manor/Sounds/Voice/<name>.wav`. A file that is there is said, with its subtitle; nothing else is to be done. The numbers of a subject start at 1 and have no gap. Then `python scripts/make_lips.py assets/Manor/Sounds/Voice/<name>.wav` makes her lips, beside it (ADR-0245): English only. To change what a line says, change its text too: `subtitle.<name>` in `assets/Manor/Text/en.json` and `fr.json`.
 
 **The voice**, as a description for a generator: *woman, early thirties, low and slightly husky, tired, controlled, neutral British accent, close microphone, no reverb*. One voice for every line. Low stability; three to five takes of each, and the best kept. Check that the plan allows commercial use.
 

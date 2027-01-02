@@ -14,7 +14,9 @@
 #include <glm/mat4x4.hpp>
 #include <glm/trigonometric.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -67,6 +69,26 @@ struct SkinnedMeshRenderer {
     bool castsShadows = true;
     /// It shows in shadows alone: the plain shape that casts the shadow of something detailed (ADR-0244).
     bool shadowOnly = false;
+    /// The entity whose MorphWeights shape the mesh, and for each of the mesh's morph targets its place in them
+    /// (ADR-0245). Null for a mesh without any.
+    ecs::Entity morphHolder;
+    std::shared_ptr<const std::vector<std::uint32_t>> morphs;
+};
+
+/// ECS component: how much of each of its morph targets a model takes (ADR-0245), on the model's root. Its parts share
+/// them by name: a jaw that opens opens the face, and takes the teeth with it. A weight of 1 is the target's whole
+/// shape; more, or less than 0, goes on past it.
+struct MorphWeights {
+    std::vector<std::string> names;
+    std::vector<float> now;
+    /// What they were when the last view was extracted, for motion vectors: ExtractScene keeps it.
+    std::vector<float> before;
+
+    /// The place of a target's weight, or none.
+    [[nodiscard]] std::optional<std::size_t> Find(std::string_view name) const {
+        const auto found = std::ranges::find(names, name);
+        return found != names.end() ? std::optional(static_cast<std::size_t>(found - names.begin())) : std::nullopt;
+    }
 };
 
 /// ECS component: the joints of the entity's SkinnedMeshRenderer as matrices in the world, given by what moves
