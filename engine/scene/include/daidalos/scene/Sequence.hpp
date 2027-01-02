@@ -65,6 +65,15 @@ struct Cue {
         Shot,      // Fire at a loose object from an unseen gun (ADR-0129): entity, point, from, weapon.
         Ride,      // Send a mover to a stop (ADR-0218), or halt it where it is: entity, stop, on.
         Ragdoll,   // Turn the entity's animated model into a ragdoll (ADR-0132): entity, moving at vector.
+        // What a character does (ADR-0246): the actor, by its name or its entity's.
+        Act,  // Play a clip, and stand again; none ends the one that plays: clip, blend, speed, upper, loop, hold.
+        Walk, // Go to a place around what is in the way: to, pace.
+        Turn, // Face an entity or a point: at or to.
+        Look, // Look at an entity or a point, or at nothing any more: at, to or neither.
+        Say,  // A line: clip, with the lips beside it, its text and speaker, expression.
+        Wear, // An expression: how much of it, over seconds.
+        Take, // Have a thing in a hand after seconds: thing, hand.
+        Put,  // Put down what a hand holds: to, hand, seconds.
     };
     float at = 0.0f;
     Kind kind = Kind::Event;
@@ -94,6 +103,18 @@ struct Cue {
     std::uint32_t joint = 0;
     /// Which stop a mover goes to: 0 is where the level puts it.
     std::uint32_t stop = 0;
+    /// What an actor turns to, looks at or takes: an entity, or empty for the position.
+    std::string target;
+    /// The expression of a line or of a face.
+    std::string expression;
+    /// A clip's rate, or the meters a second of a walk, 0 for the walk's own.
+    float speed = 0.0f;
+    /// From the waist up; again and again; staying at its end.
+    bool upper = false;
+    bool loop = false;
+    bool hold = false;
+    /// The hand that takes or puts: the right one otherwise.
+    bool left = false;
     physics::JointMotor motor;
     audio::MixSnapshot mix;
     [[nodiscard]] bool operator==(const Cue&) const = default;
@@ -101,10 +122,13 @@ struct Cue {
 
 /// The name of a kind of cue as its file writes it ("power", "sound"...).
 [[nodiscard]] std::string_view CueKindName(Cue::Kind kind);
+/// Whether a cue tells a character what to do: its name is then the actor's.
+[[nodiscard]] bool IsForAnActor(Cue::Kind kind);
 
 /// A timeline of cues, from a .sequence.json file: {"cues": [{"at": 0.5, "sound": {...}}, ...]}. Each cue is
 /// its time and one kind, named by its key: power, light, sound, particles, move, visible, shake, camera,
-/// mix, event, subtitle, fade, blast, impulse, release, break, motor, ride, shot or ragdoll.
+/// mix, event, subtitle, fade, blast, impulse, release, break, motor, ride, shot, ragdoll, act, walk, turn, look, say,
+/// face, take or put.
 struct Sequence {
     std::vector<Cue> cues;
     /// What the sequence is for, for people: the file's "comment".

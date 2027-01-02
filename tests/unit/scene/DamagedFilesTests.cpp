@@ -5,6 +5,7 @@
 #include <daidalos/animation/Face.hpp>
 #include <daidalos/core/Error.hpp>
 #include <daidalos/resources/LightProfile.hpp>
+#include <daidalos/scene/Actors.hpp>
 #include <daidalos/scene/EffectDocument.hpp>
 #include <daidalos/scene/ImportSettings.hpp>
 #include <daidalos/scene/Level.hpp>
@@ -64,6 +65,13 @@ INSTANTIATE_TEST_SUITE_P(
                }},
         Parsed{"LargerLevel", Asset("Factory/Factory.level.json"),
                [](std::string_view text) { (void)scene::ParseLevel(text); }},
+        Parsed{"Actor", R"({"stand": "wait", "walk": "walk", "face": "a.face.json", "bones": {"head": "Head"}})",
+               [](std::string_view text) { (void)scene::ParseActor(text, "a"); }},
+        Parsed{"ActedSequence", R"({"cues": [{"at": 0, "walk": {"actor": "her", "to": [1, 0, -2], "pace": 1.4}},
+                   {"at": 1, "look": {"actor": "her", "at": "Cup"}}, {"at": 2, "act": {"actor": "her", "clip": "a"}},
+                   {"at": 3, "say": {"actor": "her", "clip": "a.wav", "seconds": 2}},
+                   {"at": 4, "take": {"actor": "her", "thing": "Cup", "hand": "left"}}]})",
+               [](std::string_view text) { (void)scene::ParseSequence(text); }},
         Parsed{"Effect", Asset("Shared/Effects/explosion_smoke.effect.json"),
                [](std::string_view text) { (void)scene::ParseParticleEffect(text); }},
         Parsed{"Ribbon", Asset("Shared/Effects/lightning_indoor.ribbon.json"),

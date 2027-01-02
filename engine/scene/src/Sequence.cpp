@@ -301,6 +301,101 @@ core::Result<Cue> ReadCue(std::string_view sequence, simdjson::dom::object cueOb
             DAI_TRY(reader.Number("target", cue.motor.target));
             DAI_TRY(reader.Number("strength", cue.motor.strength));
         }
+    } else if (kind == "act") {
+        // ADR-0246, as all those of actors.
+        cue.kind = Cue::Kind::Act;
+        DAI_TRY(reader.Only({"actor", "clip", "blend", "speed", "upper", "loop", "hold"}));
+        DAI_TRY(reader.Text("actor", cue.name, true));
+        DAI_TRY(reader.Text("clip", cue.path));
+        cue.seconds = 0.3f;
+        cue.speed = 1.0f;
+        DAI_TRY(reader.Number("blend", cue.seconds));
+        DAI_TRY(reader.Number("speed", cue.speed));
+        DAI_TRY(reader.Flag("upper", cue.upper));
+        DAI_TRY(reader.Flag("loop", cue.loop));
+        DAI_TRY(reader.Flag("hold", cue.hold));
+        if (cue.seconds < 0.0f) {
+            return reader.Invalid("blend", "must be 0 or more");
+        }
+        if (cue.speed <= 0.0f) {
+            return reader.Invalid("speed", "must be more than 0");
+        }
+    } else if (kind == "walk") {
+        cue.kind = Cue::Kind::Walk;
+        DAI_TRY(reader.Only({"actor", "to", "pace"}));
+        DAI_TRY(reader.Text("actor", cue.name, true));
+        DAI_TRY(reader.Vector("to", cue.position, true));
+        DAI_TRY(reader.Number("pace", cue.speed));
+        if (cue.speed < 0.0f) {
+            return reader.Invalid("pace", "must be 0 or more");
+        }
+    } else if (kind == "turn" || kind == "look") {
+        const bool turn = kind == "turn";
+        cue.kind = turn ? Cue::Kind::Turn : Cue::Kind::Look;
+        DAI_TRY(reader.Only({"actor", "at", "to"}));
+        DAI_TRY(reader.Text("actor", cue.name, true));
+        DAI_TRY(reader.Text("at", cue.target));
+        DAI_TRY(reader.Vector("to", cue.position));
+        const bool point = body["to"].error() == simdjson::SUCCESS;
+        if (point && !cue.target.empty()) {
+            return reader.Invalid("to", "cannot be given with \"at\"");
+        }
+        cue.on = point || !cue.target.empty();
+        if (turn && !cue.on) {
+            return reader.Invalid("at", "is missing, or \"to\"");
+        }
+    } else if (kind == "say") {
+        cue.kind = Cue::Kind::Say;
+        DAI_TRY(reader.Only({"actor", "clip", "text", "speaker", "expression", "volume", "ducking", "seconds"}));
+        DAI_TRY(reader.Text("actor", cue.name, true));
+        DAI_TRY(reader.Text("clip", cue.path, true));
+        DAI_TRY(reader.Text("text", cue.caption));
+        DAI_TRY(reader.Text("speaker", cue.target));
+        DAI_TRY(reader.Text("expression", cue.expression));
+        DAI_TRY(reader.Number("volume", cue.volume));
+        DAI_TRY(reader.Number("ducking", cue.ducking));
+        cue.seconds = 3.0f;
+        DAI_TRY(reader.Number("seconds", cue.seconds));
+        if (cue.seconds <= 0.0f) {
+            return reader.Invalid("seconds", "must be more than 0");
+        }
+    } else if (kind == "face") {
+        cue.kind = Cue::Kind::Wear;
+        DAI_TRY(reader.Only({"actor", "expression", "amount", "seconds"}));
+        DAI_TRY(reader.Text("actor", cue.name, true));
+        DAI_TRY(reader.Text("expression", cue.expression));
+        cue.strength = 1.0f;
+        cue.seconds = 0.35f;
+        DAI_TRY(reader.Number("amount", cue.strength));
+        DAI_TRY(reader.Number("seconds", cue.seconds));
+        if (cue.strength < 0.0f || cue.strength > 1.0f) {
+            return reader.Invalid("amount", "must be from 0 to 1");
+        }
+        if (cue.seconds <= 0.0f) {
+            return reader.Invalid("seconds", "must be more than 0");
+        }
+    } else if (kind == "take" || kind == "put") {
+        const bool take = kind == "take";
+        cue.kind = take ? Cue::Kind::Take : Cue::Kind::Put;
+        DAI_TRY(take ? reader.Only({"actor", "thing", "hand", "seconds"})
+                     : reader.Only({"actor", "to", "hand", "seconds"}));
+        DAI_TRY(reader.Text("actor", cue.name, true));
+        if (take) {
+            DAI_TRY(reader.Text("thing", cue.target, true));
+        } else {
+            DAI_TRY(reader.Vector("to", cue.position, true));
+        }
+        std::string hand = "right";
+        DAI_TRY(reader.Text("hand", hand));
+        if (hand != "right" && hand != "left") {
+            return reader.Invalid("hand", "must be \"left\" or \"right\"");
+        }
+        cue.left = hand == "left";
+        cue.seconds = 0.5f;
+        DAI_TRY(reader.Number("seconds", cue.seconds));
+        if (cue.seconds <= 0.0f) {
+            return reader.Invalid("seconds", "must be more than 0");
+        }
     } else if (kind == "camera") {
         cue.kind = Cue::Kind::Camera;
         DAI_TRY(reader.Only({"keys", "path"}));
@@ -433,8 +528,40 @@ std::string_view CueKindName(Cue::Kind kind) {
         return "ragdoll";
     case Cue::Kind::Ride:
         return "ride";
+    case Cue::Kind::Act:
+        return "act";
+    case Cue::Kind::Walk:
+        return "walk";
+    case Cue::Kind::Turn:
+        return "turn";
+    case Cue::Kind::Look:
+        return "look";
+    case Cue::Kind::Say:
+        return "say";
+    case Cue::Kind::Wear:
+        return "face";
+    case Cue::Kind::Take:
+        return "take";
+    case Cue::Kind::Put:
+        return "put";
     }
     return "event";
+}
+
+bool IsForAnActor(Cue::Kind kind) {
+    switch (kind) {
+    case Cue::Kind::Act:
+    case Cue::Kind::Walk:
+    case Cue::Kind::Turn:
+    case Cue::Kind::Look:
+    case Cue::Kind::Say:
+    case Cue::Kind::Wear:
+    case Cue::Kind::Take:
+    case Cue::Kind::Put:
+        return true;
+    default:
+        return false;
+    }
 }
 
 std::string WriteSequence(const Sequence& sequence) {
@@ -585,6 +712,64 @@ std::string WriteSequence(const Sequence& sequence) {
             body.emplace("keys", Json{std::move(keys)});
             break;
         }
+        case Cue::Kind::Act:
+            body.emplace("actor", text(cue->name));
+            body.emplace("clip", text(cue->path));
+            body.emplace("blend", number(cue->seconds));
+            body.emplace("speed", number(cue->speed));
+            for (const auto& [key, given] :
+                 {std::pair("upper", cue->upper), std::pair("loop", cue->loop), std::pair("hold", cue->hold)}) {
+                if (given) {
+                    body.emplace(key, Json{true});
+                }
+            }
+            break;
+        case Cue::Kind::Walk:
+            body.emplace("actor", text(cue->name));
+            body.emplace("to", vector(cue->position));
+            if (cue->speed > 0.0f) {
+                body.emplace("pace", number(cue->speed));
+            }
+            break;
+        case Cue::Kind::Turn:
+        case Cue::Kind::Look:
+            body.emplace("actor", text(cue->name));
+            if (!cue->target.empty()) {
+                body.emplace("at", text(cue->target));
+            } else if (cue->on || cue->kind == Cue::Kind::Turn) {
+                body.emplace("to", vector(cue->position));
+            }
+            break;
+        case Cue::Kind::Say:
+            body.emplace("actor", text(cue->name));
+            body.emplace("clip", text(cue->path));
+            for (const auto& [key, given] : {std::pair("text", &cue->caption), std::pair("speaker", &cue->target),
+                                             std::pair("expression", &cue->expression)}) {
+                if (!given->empty()) {
+                    body.emplace(key, text(*given));
+                }
+            }
+            body.emplace("volume", number(cue->volume));
+            body.emplace("ducking", number(cue->ducking));
+            body.emplace("seconds", number(cue->seconds));
+            break;
+        case Cue::Kind::Wear:
+            body.emplace("actor", text(cue->name));
+            body.emplace("expression", text(cue->expression));
+            body.emplace("amount", number(cue->strength));
+            body.emplace("seconds", number(cue->seconds));
+            break;
+        case Cue::Kind::Take:
+        case Cue::Kind::Put:
+            body.emplace("actor", text(cue->name));
+            if (cue->kind == Cue::Kind::Take) {
+                body.emplace("thing", text(cue->target));
+            } else {
+                body.emplace("to", vector(cue->position));
+            }
+            body.emplace("hand", text(cue->left ? "left" : "right"));
+            body.emplace("seconds", number(cue->seconds));
+            break;
         case Cue::Kind::Event:
             break;
         }

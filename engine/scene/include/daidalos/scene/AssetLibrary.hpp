@@ -25,6 +25,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -101,8 +102,8 @@ struct ParticleEffectAsset {
 };
 
 /// Loads assets to the GPU, once each, and owns what it loaded (ADR-0016). Everything is released
-/// together when the library is destroyed: nothing is counted and nothing is evicted, so a scene
-/// keeps a library for as long as it needs its assets. Entities drawing destroyed assets are
+/// together when the library is destroyed: nothing is counted and nothing is evicted but what Release
+/// names, so a scene keeps a library for as long as it needs its assets. Entities drawing destroyed assets are
 /// harmless: their draws are skipped, or use the default material.
 ///
 /// Models and textures are found under the root, by the identity of NormalizeAssetPath. A texture
@@ -119,6 +120,10 @@ public:
     /// A missing or invalid model or texture is an error that names the file, and the next request
     /// tries again.
     [[nodiscard]] core::Result<const Model*> LoadModel(std::string_view path);
+    /// Lets a model go that nothing draws any more, with its meshes, its materials and the textures that no other model
+    /// has (ADR-0246): the one thing a library lets go before its end. The next request loads it again. False when it
+    /// has no such model.
+    bool Release(std::string_view path);
     /// A model made in code, such as a block (ADR-0115), kept by key as files are: the second call with a key gives
     /// back the first one's. Its images are embedded, or files under Root() (ADR-0159), read now unless another
     /// model made a texture of them already.
@@ -248,6 +253,8 @@ private:
     std::filesystem::path m_root;
     resources::Cache<Model> m_models;
     resources::Cache<rhi::TextureHandle> m_textures;
+    /// Textures asked for by themselves, and not as a model's: they stay.
+    std::set<std::string> m_keptTextures;
     resources::Cache<ui::Font> m_fonts;
     std::vector<renderer::MeshHandle> m_meshes;
     std::vector<renderer::MaterialHandle> m_materials;

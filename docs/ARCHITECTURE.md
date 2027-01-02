@@ -159,6 +159,8 @@ The Animator builds each frame's pose in layers (ADR-0142). The base layer plays
 
 A face is shaped by its mesh's morph targets (ADR-0245). Their weights are on the model's root and its parts take them by name. `animation::Face`, from a `.face.json` file, turns them from one mixture of expressions to another, blinks, glances, and says a line from its `.lips.json`; the manor's `LookOf` chooses what hers wears in play.
 
+A sequence's cues can have characters act (ADR-0246). `scene::Actor`, on the entity that places a model, walks it, turns it, has it look, speak and take things, through its `Animator` and its `Face`. `Scene` makes one when a cue first names somebody, from the `actor.json` in the model's folder, and gives the character back to the game through its `scene::Role` when the scene is over.
+
 ## Who owns what
 
 ```mermaid

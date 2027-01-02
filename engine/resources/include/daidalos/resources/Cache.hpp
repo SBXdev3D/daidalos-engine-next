@@ -32,6 +32,17 @@ public:
         return reference;
     }
 
+    /// Takes a value out, or nothing under a key that is not in use.
+    std::unique_ptr<T> Remove(std::string_view key) {
+        const auto found = m_values.find(key);
+        if (found == m_values.end()) {
+            return nullptr;
+        }
+        std::unique_ptr<T> taken = std::move(found->second);
+        m_values.erase(found);
+        return taken;
+    }
+
     /// Calls the function with each value.
     template <class Function>
     void ForEach(Function&& function) {

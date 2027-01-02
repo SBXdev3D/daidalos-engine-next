@@ -34,6 +34,13 @@ TEST(Cues, ANewCueOfEachKindIsWrittenAndReadBack) {
             cue.name = "hall";
         } else if (cue.kind == scene::Cue::Kind::Subtitle) {
             cue.caption = "subtitle.x";
+        } else if (scene::IsForAnActor(cue.kind)) {
+            cue.name = "her";
+            if (cue.kind == scene::Cue::Kind::Say) {
+                cue.path = "Factory/Sounds/zombie_moan.wav";
+            } else if (cue.kind == scene::Cue::Kind::Take) {
+                cue.target = "Cup";
+            }
         }
     }
     const core::Result<scene::Sequence> read = scene::ParseSequence(scene::WriteSequence(sequence));

@@ -109,6 +109,37 @@ TEST_F(AssetLibraryTest, TextureSharedByTwoModelsIsLoadedOnce) {
     EXPECT_EQ(library.TextureCount(), 1U);
 }
 
+TEST_F(AssetLibraryTest, AReleasedModelTakesOnlyItsOwnTextures) {
+    AssetLibrary library(*m_renderer, kAssets);
+    const core::Result<const Model*> second = library.LoadModel("second-quad.gltf");
+    ASSERT_TRUE(library.LoadModel("quad.gltf").has_value());
+    ASSERT_TRUE(second.has_value());
+    library.Release("quad.gltf");
+    EXPECT_EQ(library.ModelCount(), 1U);
+    EXPECT_EQ(library.TextureCount(), 1U); // The other's too.
+    library.Release("never-loaded.gltf");
+    EXPECT_EQ(library.ModelCount(), 1U);
+
+    // It can be loaded again, and what is left is drawn.
+    ASSERT_TRUE(library.LoadModel("quad.gltf").has_value());
+    library.Release("quad.gltf");
+    ecs::World world;
+    const ecs::Entity camera = world.Create();
+    world.Add<ecs::LocalTransform>(camera).translation = {0.0f, 0.0f, 5.0f};
+    world.Add<scene::Camera>(camera);
+    ASSERT_TRUE(scene::Instantiate(world, **second).has_value());
+    renderer::SceneView view;
+    ecs::PropagateTransforms(world);
+    scene::ExtractScene(world, view);
+    EXPECT_EQ(view.draws.size(), 1U);
+    for (int frame = 0; frame < 3; ++frame) {
+        ASSERT_TRUE(m_renderer->Render(view).has_value());
+    }
+    library.Release("second-quad.gltf");
+    EXPECT_EQ(library.ModelCount(), 0U);
+    EXPECT_EQ(library.TextureCount(), 0U);
+}
+
 TEST_F(AssetLibraryTest, MissingTextureFailsTheModelAndNamesTheFile) {
     AssetLibrary library(*m_renderer, kAssets);
     const core::Result<const Model*> model = library.LoadModel("missing-texture.gltf");

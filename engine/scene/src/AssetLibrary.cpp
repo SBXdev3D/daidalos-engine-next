@@ -522,6 +522,7 @@ core::Result<rhi::TextureHandle> AssetLibrary::LoadTexture(std::string_view path
     DAI_TRY_ASSIGN(std::string identity, resources::NormalizeAssetPath(path));
     DAI_TRY_ASSIGN(std::filesystem::path file, resources::ResolveAssetPath(m_root, identity));
     std::string key = std::format("{}|{}", identity, ToString(use));
+    m_keptTextures.insert(key);
     DecodedImage image{identity, std::move(key), resources::LoadImageFile(file, use)};
     return FindOrCreateTexture(image);
 }
@@ -614,6 +615,59 @@ core::Result<const Model*> AssetLibrary::LoadModel(std::string_view path) {
     }
     core::Result<DecodedModel> decoded = Decode(m_root, key);
     return Build(std::move(key), std::move(decoded));
+}
+
+bool AssetLibrary::Release(std::string_view path) {
+    const core::Result<std::string> key = resources::NormalizeAssetPath(path);
+    const std::unique_ptr<Model> model = key ? m_models.Remove(*key) : nullptr;
+    if (model == nullptr) {
+        return false;
+    }
+    const auto texturesOf = [](const renderer::MaterialDesc& desc) {
+        return std::array{desc.baseColorTexture, desc.metallicRoughnessTexture, desc.normalTexture,
+                          desc.occlusionTexture, desc.emissiveTexture};
+    };
+    std::vector<rhi::TextureHandle> unused;
+    for (const Model::Material& material : model->materials) {
+        for (const rhi::TextureHandle texture : texturesOf(material.desc)) {
+            if (!texture.IsNull() && std::ranges::find(unused, texture) == unused.end()) {
+                unused.push_back(texture);
+            }
+        }
+    }
+    m_models.ForEach([&](const Model& other) {
+        for (const Model::Material& material : other.materials) {
+            for (const rhi::TextureHandle texture : texturesOf(material.desc)) {
+                std::erase(unused, texture);
+            }
+        }
+    });
+    std::vector<std::string> keys;
+    m_textures.ForEachEntry([&](const std::string& name, const rhi::TextureHandle& texture) {
+        if (std::ranges::find(unused, texture) == unused.end()) {
+            return;
+        }
+        if (m_keptTextures.contains(name)) {
+            std::erase(unused, texture);
+        } else {
+            keys.push_back(name);
+        }
+    });
+    // The materials before the textures they refer to. The device keeps all of it until no frame uses it.
+    for (const Model::Material& material : model->materials) {
+        m_renderer->DestroyMaterial(material.handle);
+        std::erase(m_materials, material.handle);
+    }
+    for (const Model::Part& part : model->parts) {
+        m_renderer->DestroyMesh(part.mesh);
+        std::erase(m_meshes, part.mesh);
+    }
+    for (const std::string& name : keys) {
+        m_renderer->Device().DestroyTexture(*m_textures.Find(name));
+        m_textures.Remove(name);
+    }
+    DAI_LOG_INFO(kModule, "Released model '{}' and {} textures", *key, keys.size());
+    return true;
 }
 
 void AssetLibrary::LoadModelAsync(std::string_view path, core::WorkerPool& workers,

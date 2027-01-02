@@ -233,6 +233,8 @@ struct Zombie {
     /// What wakes it, whether it still waits for that, and where it stands when it wakes (ADR-0162).
     std::string wakes;
     bool asleep = false;
+    /// A scene has it (ADR-0246): it neither thinks nor moves by itself.
+    bool acting = false;
     /// Lying on the floor as one of the dead (ADR-0166), and whether the level laid it so; it gets up when the
     /// player comes within risesWithin meters (0: never by that), is shot, or is woken by its name.
     bool lying = false;
@@ -3127,6 +3129,25 @@ void AddZombie(scene::Scene& scene, ecs::Entity node, ecs::Entity model, std::st
     zombie.groanTime = Random(random, 1.0f, 6.0f);
     world.Add<Zombie>(node, std::move(zombie));
     world.Add<scene::Hunter>(node, std::move(hunter));
+    // Scenes may have it, by its name in the level, and it goes on from where they leave it (ADR-0246).
+    const auto moves = [&scene, node](const math::Transform& feet) {
+        Zombie& own = scene.World().Get<Zombie>(node);
+        own.feet = feet.translation;
+        own.previousFeet = own.feet;
+        own.walked = glm::vec3(0.0f);
+        own.previousCarried = own.carried;
+        own.verticalSpeed = 0.0f;
+        own.yaw = YawOf(feet.rotation * math::kForward);
+        own.previousYaw = own.yaw;
+        scene.Physics().SetCharacterPosition(own.character, own.feet);
+    };
+    world.Add<scene::Role>(node, scene::Role{.taken = [&scene, node] { scene.World().Get<Zombie>(node).acting = true; },
+                                             .moved = moves,
+                                             .given =
+                                                 [&scene, node, moves](const math::Transform& feet) {
+                                                     moves(feet);
+                                                     scene.World().Get<Zombie>(node).acting = false;
+                                                 }});
 }
 
 WeaponNumbers NumbersOf(WeaponKind weapon) {
@@ -3538,6 +3559,9 @@ void UpdateZombies(scene::Scene& scene, ecs::Entity playerEntity, float step) {
     // player comes near enough, on their floor.
     scene.World().Each<Zombie, scene::Hunter>(
         [&](ecs::Entity entity, const Zombie& zombie, const scene::Hunter& hunter) {
+            if (zombie.acting) {
+                return;
+            }
             if (zombie.lying) {
                 if (hunter.state != scene::HunterState::Dying && !player.dead && zombie.risesWithin > 0.0f &&
                     std::abs(player.feet.y - zombie.feet.y) < 1.5f &&

@@ -1350,6 +1350,44 @@ void Teleport(scene::Scene& scene, ecs::Entity entity, const glm::vec3& eye) {
     scene.CutView();
 }
 
+void CastPlayer(scene::Scene& scene, std::string name, std::string model) {
+    const ecs::Entity entity = FindPlayer(scene);
+    if (entity.IsNull()) {
+        return;
+    }
+    const auto moves = [&scene, entity](const math::Transform& feet) {
+        Player& player = scene.World().Get<Player>(entity);
+        const glm::vec3 forward = feet.rotation * math::kForward;
+        player.yaw = std::atan2(-forward.x, -forward.z);
+        player.pitch = 0.0f;
+        player.feet = feet.translation;
+        player.previousFeet = player.feet;
+        player.walked = glm::vec3(0.0f);
+        player.previousCarried = player.carried;
+        player.verticalSpeed = 0.0f;
+        scene.Physics().SetCharacterPosition(player.character, player.feet);
+        auto& transform = scene.World().Get<ecs::LocalTransform>(entity);
+        transform.translation = player.feet + (math::kUp * player.eyeHeight);
+        transform.rotation = math::FromYawPitchRoll(player.yaw, 0.0f, 0.0f);
+    };
+    scene.World().Add<scene::Role>(entity, scene::Role{.name = std::move(name),
+                                                       .model = std::move(model),
+                                                       .played = true,
+                                                       .place =
+                                                           [&scene, entity] {
+                                                               const Player& player = scene.World().Get<Player>(entity);
+                                                               return math::Transform{
+                                                                   .translation = player.feet,
+                                                                   .rotation = glm::angleAxis(player.yaw, math::kUp)};
+                                                           },
+                                                       .moved = moves,
+                                                       .given =
+                                                           [&scene, moves](const math::Transform& feet) {
+                                                               moves(feet);
+                                                               scene.CutView();
+                                                           }});
+}
+
 namespace {
 
 /// Where a level's sound paths are kept (ADR-0141): <name>.paths beside it, the same file for the copy the editor

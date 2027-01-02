@@ -121,13 +121,19 @@ core::Result<void> AddHerFace(scene::Scene& scene, const std::string& file, core
         if (!held.empty()) {
             look = {.expressions = {{KeptAt(held, time)}}, .seconds = 0.35f};
         }
-        world.Each<animation::Face>([&](ecs::Entity, animation::Face& face) {
+        // One that a scene has wears what the scene says (ADR-0246).
+        std::vector<ecs::Entity> acting;
+        world.Each<scene::Actor>(
+            [&acting](ecs::Entity, const scene::Actor& actor) { acting.push_back(actor.Model()); });
+        world.Each<animation::Face>([&](ecs::Entity model, animation::Face& face) {
+            if (std::ranges::find(acting, model) != acting.end()) {
+                return;
+            }
             face.Wear(look.expressions, look.seconds);
             if (lips != nullptr) {
                 face.Say(lips);
             }
         });
-        animation::UpdateFaces(world, static_cast<float>(delta.count()));
     });
     return {};
 }

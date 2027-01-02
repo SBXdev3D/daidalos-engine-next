@@ -155,6 +155,11 @@ std::vector<Problem> CheckLevel(const scene::Level& level, const std::string& le
                     if (const std::optional<scene::Sequence> sequence = sources.sequence(path)) {
                         std::set<std::string> missing;
                         for (const scene::Cue& cue : sequence->cues) {
+                            // An actor may be the game's, by a name that no level has (ADR-0246): what it takes may
+                            // not.
+                            if (cue.kind == scene::Cue::Kind::Take && !names.contains(cue.target)) {
+                                missing.insert(cue.target);
+                            }
                             if (NamesEntity(cue.kind) && !cue.name.empty() && !names.contains(cue.name)) {
                                 missing.insert(cue.name);
                             }

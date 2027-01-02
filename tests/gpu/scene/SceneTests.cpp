@@ -5,6 +5,7 @@
 #include <daidalos/app/Application.hpp>
 #include <daidalos/ecs/Transform.hpp>
 #include <daidalos/rhi/Device.hpp>
+#include <daidalos/scene/Actors.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Components.hpp>
 #include <daidalos/scene/Level.hpp>
@@ -391,6 +392,102 @@ TEST_F(ApplicationScene, ATriggerPlaysItsSequenceOnce) {
     std::filesystem::remove_all(root);
 }
 
+TEST_F(ApplicationScene, ASequenceHasACharacterAndGivesItBack) {
+    // Somebody whom the game keeps as it likes and a scene shows as a model of its own (ADR-0246).
+    constexpr const char* kPlayedBy = "Manor/Characters/nurse/nurse.gltf";
+    const core::Result<scene::Sequence> sequence = scene::ParseSequence(R"({"cues": [
+        {"at": 0, "walk": {"actor": "her", "to": [1, 0, 0], "pace": 1}},
+        {"at": 0.2, "look": {"actor": "her", "at": "Cup"}},
+        {"at": 0.5, "event": "seen"},
+        {"at": 2.5, "turn": {"actor": "her", "to": [4, 0, 0]}},
+        {"at": 2.5, "take": {"actor": "her", "thing": "Cup"}},
+        {"at": 4, "put": {"actor": "her", "to": [1.2, 1, -0.2]}}]})");
+    ASSERT_TRUE(sequence.has_value()) << core::Format(sequence.error());
+    const auto played = std::make_shared<const scene::Sequence>(*sequence);
+    FunctionHandler handler;
+    handler.start = [&](app::Application& app) -> core::Result<void> {
+        scene::Scene scene(app.Renderer(), DAI_PROJECT_ASSET_DIR);
+        ecs::World& world = scene.World();
+        const ecs::Entity cup = world.Create();
+        world.Add<ecs::LocalTransform>(cup).translation = {1.3f, 1.0f, 0.2f};
+        world.Add<scene::NodeName>(cup, "Cup");
+        const ecs::Entity her = world.Create();
+        math::Transform at{.translation = {1.0f, 0.0f, 2.0f}};
+        int taken = 0;
+        int given = 0;
+        world.Add<scene::Role>(her, scene::Role{.name = "her",
+                                                .model = kPlayedBy,
+                                                .played = true,
+                                                .place = [&at] { return at; },
+                                                .taken = [&taken] { ++taken; },
+                                                .moved = [&at](const math::Transform& feet) { at = feet; },
+                                                .given =
+                                                    [&](const math::Transform& feet) {
+                                                        at = feet;
+                                                        ++given;
+                                                    }});
+        const auto frame = [&] {
+            ecs::PropagateTransforms(world);
+            scene.RunFrame(core::Seconds(0.05), 0.0f);
+        };
+        const auto shown = [&world] {
+            std::size_t models = 0;
+            world.Each<scene::ModelInstance>([&models](ecs::Entity, const scene::ModelInstance&) { ++models; });
+            return models;
+        };
+        frame();
+        EXPECT_FALSE(scene.InCinematic());
+        EXPECT_FALSE(scene.OnStage(her));
+
+        scene.PlaySequence(played);
+        for (int count = 0; count < 20; ++count) {
+            frame();
+        }
+        EXPECT_TRUE(scene.InCinematic());
+        EXPECT_TRUE(scene.OnStage(her));
+        EXPECT_EQ(taken, 1);
+        EXPECT_EQ(shown(), 1U);
+        EXPECT_LT(at.translation.z, 1.7f);
+        EXPECT_GT(at.translation.z, 0.6f);
+        EXPECT_EQ(scene.TakeEvents(), (std::vector<std::string>{"seen"}));
+        for (int count = 0; count < 200 && scene.InCinematic(); ++count) {
+            frame();
+        }
+        EXPECT_FALSE(scene.InCinematic());
+        EXPECT_FALSE(scene.OnStage(her));
+        EXPECT_EQ(given, 1);
+        EXPECT_EQ(shown(), 0U);
+        EXPECT_NEAR(glm::length(at.translation - glm::vec3(1.0f, 0.0f, 0.0f)), 0.0f, 0.02f);
+        EXPECT_GT((at.rotation * glm::vec3(0.0f, 0.0f, -1.0f)).x, 0.99f);
+        EXPECT_NEAR(glm::distance(world.Get<ecs::LocalTransform>(cup).translation, glm::vec3(1.2f, 1.0f, -0.2f)), 0.0f,
+                    1e-3f);
+
+        // Skipped, all it changes is changed at once.
+        at = {.translation = {1.0f, 0.0f, 2.0f}};
+        scene.PlaySequence(played);
+        frame();
+        EXPECT_EQ(taken, 2);
+        scene.StopCinematic();
+        frame();
+        EXPECT_FALSE(scene.InCinematic());
+        EXPECT_EQ(given, 2);
+        EXPECT_EQ(scene.TakeEvents(), (std::vector<std::string>{"seen"}));
+        EXPECT_NEAR(glm::length(at.translation - glm::vec3(1.0f, 0.0f, 0.0f)), 0.0f, 0.02f);
+
+        // The model that stood in goes, once no scene has wanted it for a while.
+        EXPECT_EQ(scene.Assets().ModelCount(), 1U);
+        for (int count = 0; count < 120; ++count) {
+            frame();
+        }
+        EXPECT_EQ(scene.Assets().ModelCount(), 0U);
+        EXPECT_EQ(scene.Assets().TextureCount(), 0U);
+        app.RequestQuit();
+        return {};
+    };
+    RUN_OR_SKIP(handler);
+    EXPECT_TRUE(result.has_value());
+}
+
 TEST_F(ApplicationScene, CaptionsLastTheirTimeOnceEachAndAFewAtATime) {
     // ADR-0075: a subtitle cue shows its line; the same line again starts over rather than showing twice;
     // past kMaxCaptions the oldest goes; each goes when its seconds are up.
@@ -479,6 +576,35 @@ TEST_F(ApplicationScene, ACameraCueSaysWhereItHasTheCamera) {
     EXPECT_NEAR(past->z, -10.0f, 1e-4f);
     EXPECT_FALSE(skipped.has_value());
     std::filesystem::remove_all(root);
+}
+
+TEST_F(ApplicationScene, OneCameraCutsToTheNextWithNothingBetween) {
+    const core::Result<scene::Sequence> sequence = scene::ParseSequence(R"({"cues": [
+        {"at": 0, "camera": {"keys": [{"at": 0, "position": [1, 0, 0], "target": [0, 0, 0]},
+                                      {"at": 0.7, "position": [1, 0, 0], "target": [0, 0, 0]}]}},
+        {"at": 0.7, "camera": {"keys": [{"at": 0, "position": [2, 0, 0], "target": [0, 0, 0]},
+                                        {"at": 0.5, "position": [2, 0, 0], "target": [0, 0, 0]}]}},
+        {"at": 2, "event": "end"}]})");
+    ASSERT_TRUE(sequence.has_value()) << core::Format(sequence.error());
+    std::string seen;
+    FunctionHandler handler;
+    handler.start = [&](app::Application& app) -> core::Result<void> {
+        scene::Scene scene(app.Renderer(), DAI_TEST_ASSET_DIR);
+        scene.PlaySequence(std::make_shared<const scene::Sequence>(*sequence));
+        for (int frame = 0; frame < 20; ++frame) {
+            scene.RunFrame(core::Seconds(0.1), 0.0f);
+            const std::optional<glm::vec3> camera = scene.CinematicPosition();
+            const char shows = !camera.has_value() ? '-' : camera->x < 1.5f ? '1' : '2';
+            if (seen.empty() || seen.back() != shows) {
+                seen += shows;
+            }
+        }
+        app.RequestQuit();
+        return {};
+    };
+    RUN_OR_SKIP(handler);
+    EXPECT_TRUE(result.has_value());
+    EXPECT_EQ(seen, "12-");
 }
 
 TEST_F(ApplicationScene, AFadeCoversThePictureAndCutsBetweenCameras) {

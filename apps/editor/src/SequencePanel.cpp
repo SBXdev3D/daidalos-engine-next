@@ -351,6 +351,63 @@ bool SequencePanel::DrawCue(scene::Cue& cue, const Context& context) {
         }
         break;
     }
+    case scene::Cue::Kind::Act:
+        changed |= EntityField("Actor", cue.name, context);
+        changed |= InputString("Clip", cue.path);
+        changed |= ImGui::DragFloat("Blend (s)", &cue.seconds, 0.01f, 0.0f, 5.0f, "%.2f");
+        changed |= ImGui::DragFloat("Speed", &cue.speed, 0.01f, 0.05f, 4.0f, "%.2f");
+        changed |= ImGui::Checkbox("From the waist up", &cue.upper);
+        changed |= ImGui::Checkbox("Again and again", &cue.loop);
+        changed |= ImGui::Checkbox("Stays at its end", &cue.hold);
+        ImGui::TextDisabled("No clip ends the one that plays");
+        break;
+    case scene::Cue::Kind::Walk:
+        changed |= EntityField("Actor", cue.name, context);
+        changed |= ImGui::DragFloat3("To (m)", &cue.position.x, 0.01f);
+        changed |= ImGui::DragFloat("Pace (m/s)", &cue.speed, 0.01f, 0.0f, 8.0f, "%.2f");
+        ImGui::TextDisabled("0 is the walk's own pace");
+        break;
+    case scene::Cue::Kind::Turn:
+    case scene::Cue::Kind::Look:
+        changed |= EntityField("Actor", cue.name, context);
+        if (cue.kind == scene::Cue::Kind::Look) {
+            changed |= ImGui::Checkbox("At something", &cue.on);
+        }
+        if (cue.on) {
+            changed |= EntityField("At", cue.target, context);
+            if (cue.target.empty()) {
+                changed |= ImGui::DragFloat3("Point (m)", &cue.position.x, 0.01f);
+            }
+        }
+        break;
+    case scene::Cue::Kind::Say:
+        changed |= EntityField("Actor", cue.name, context);
+        changed |= InputString("Clip", cue.path);
+        changed |= InputString("Text", cue.caption);
+        changed |= InputString("Speaker", cue.target);
+        changed |= InputString("Expression", cue.expression);
+        changed |= ImGui::DragFloat("Seconds", &cue.seconds, 0.05f, 0.1f, 60.0f, "%.2f");
+        changed |= ImGui::SliderFloat("Volume", &cue.volume, 0.0f, 2.0f);
+        changed |= ImGui::SliderFloat("Ducking", &cue.ducking, 0.0f, 1.0f);
+        ImGui::TextDisabled("Its lips are the .lips.json beside the clip (scripts/make_lips.py)");
+        break;
+    case scene::Cue::Kind::Wear:
+        changed |= EntityField("Actor", cue.name, context);
+        changed |= InputString("Expression", cue.expression);
+        changed |= ImGui::SliderFloat("Amount", &cue.strength, 0.0f, 1.0f);
+        changed |= ImGui::DragFloat("Seconds", &cue.seconds, 0.01f, 0.05f, 10.0f, "%.2f");
+        break;
+    case scene::Cue::Kind::Take:
+    case scene::Cue::Kind::Put:
+        changed |= EntityField("Actor", cue.name, context);
+        if (cue.kind == scene::Cue::Kind::Take) {
+            changed |= EntityField("Thing", cue.target, context);
+        } else {
+            changed |= ImGui::DragFloat3("To (m)", &cue.position.x, 0.01f);
+        }
+        changed |= ImGui::Checkbox("Left hand", &cue.left);
+        changed |= ImGui::DragFloat("Seconds", &cue.seconds, 0.01f, 0.05f, 10.0f, "%.2f");
+        break;
     case scene::Cue::Kind::Camera: {
         bool smooth = cue.cameraPath == scene::CameraPath::Smooth;
         if (ImGui::Checkbox("Smooth path", &smooth)) {

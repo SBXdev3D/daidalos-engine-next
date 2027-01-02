@@ -1646,6 +1646,7 @@ void Application::MainLoop(IApplicationHandler& handler) {
             DAI_PROFILE_SCOPE("Update");
             handler.OnUpdate(*this, time);
             if (m_currentScene) {
+                m_currentScene->SetWorkers(&*m_workers);
                 m_currentScene->RunFrame(time.delta, static_cast<float>(time.alpha));
             }
         }

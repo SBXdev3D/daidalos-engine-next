@@ -439,6 +439,9 @@ void FailFlashlight(Player& player, float seconds);
 
 /// Places the player's eyes, for example from sandbox.start.
 void Teleport(daidalos::scene::Scene& scene, daidalos::ecs::Entity entity, const glm::vec3& eye);
+/// Has the player's character act in scenes by a name (ADR-0246), with a model that stands in for it: nobody plays
+/// meanwhile, and the player goes on from where the scene left it.
+void CastPlayer(daidalos::scene::Scene& scene, std::string name, std::string model);
 
 /// Creates the entities of a level file (ADR-0054), then the game's on its tagged entities: the player's
 /// start, the doors, the ladders, the pickups, the alarms, the zombies and the fans. The model nodes tagged
