@@ -84,6 +84,25 @@ scene::Cue MakeCue(scene::Cue::Kind kind, float at) {
     case scene::Cue::Kind::Ride:
         cue.stop = 1;
         break;
+    case scene::Cue::Kind::Act:
+        cue.seconds = 0.3f;
+        cue.speed = 1.0f;
+        break;
+    case scene::Cue::Kind::Say:
+        cue.seconds = 3.0f;
+        cue.target = "speaker.you";
+        break;
+    case scene::Cue::Kind::Wear:
+        cue.strength = 1.0f;
+        cue.seconds = 0.35f;
+        break;
+    case scene::Cue::Kind::Take:
+    case scene::Cue::Kind::Put:
+        cue.seconds = 0.5f;
+        break;
+    case scene::Cue::Kind::Walk:
+    case scene::Cue::Kind::Turn:
+    case scene::Cue::Kind::Look:
     case scene::Cue::Kind::Sound:
     case scene::Cue::Kind::Release:
     case scene::Cue::Kind::Break:
@@ -136,6 +155,27 @@ std::string CueSummary(const scene::Cue& cue) {
         return std::format("{} falls", cue.name);
     case scene::Cue::Kind::Ride:
         return cue.on ? std::format("send {} to stop {}", cue.name, cue.stop) : std::format("halt {}", cue.name);
+    case scene::Cue::Kind::Act:
+        return cue.path.empty() ? std::format("{} ends what they do", cue.name)
+                                : std::format("{} plays {}{}", cue.name, cue.path, cue.upper ? ", waist up" : "");
+    case scene::Cue::Kind::Walk:
+        return std::format("{} walks to {:.1f}, {:.1f}, {:.1f}", cue.name, cue.position.x, cue.position.y,
+                           cue.position.z);
+    case scene::Cue::Kind::Turn:
+        return std::format("{} turns to {}", cue.name, cue.target.empty() ? "a point" : cue.target);
+    case scene::Cue::Kind::Look:
+        return std::format("{} looks at {}", cue.name,
+                           !cue.on              ? "nothing"
+                           : cue.target.empty() ? "a point"
+                                                : cue.target);
+    case scene::Cue::Kind::Say:
+        return std::format("{} says {}", cue.name, FileName(cue.path));
+    case scene::Cue::Kind::Wear:
+        return std::format("{} looks {}", cue.name, cue.expression.empty() ? "at rest" : cue.expression);
+    case scene::Cue::Kind::Take:
+        return std::format("{} takes {}", cue.name, cue.target);
+    case scene::Cue::Kind::Put:
+        return std::format("{} puts down what they hold", cue.name);
     }
     return {};
 }
@@ -161,6 +201,15 @@ unsigned CueColor(scene::Cue::Kind kind) {
         return Rgba(120, 220, 140);
     case scene::Cue::Kind::Camera:
         return Rgba(90, 220, 220);
+    case scene::Cue::Kind::Act:
+    case scene::Cue::Kind::Walk:
+    case scene::Cue::Kind::Turn:
+    case scene::Cue::Kind::Look:
+    case scene::Cue::Kind::Say:
+    case scene::Cue::Kind::Wear:
+    case scene::Cue::Kind::Take:
+    case scene::Cue::Kind::Put:
+        return Rgba(245, 170, 190);
     case scene::Cue::Kind::Fade:
         return Rgba(130, 130, 130);
     case scene::Cue::Kind::Event:

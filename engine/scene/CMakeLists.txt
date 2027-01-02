@@ -12,6 +12,7 @@ dai_add_module(NAME scene
         include/daidalos/ecs/Schedule.hpp
         include/daidalos/ecs/Transform.hpp
         include/daidalos/ecs/World.hpp
+        include/daidalos/scene/Actors.hpp
         include/daidalos/scene/AssetLibrary.hpp
         include/daidalos/scene/Blocks.hpp
         include/daidalos/scene/Cloths.hpp
@@ -45,6 +46,7 @@ dai_add_module(NAME scene
         src/Footwork.cpp
         src/Liveliness.cpp
         src/Pose.cpp
+        src/Actors.cpp
         src/AssetLibrary.cpp
         src/Blocks.cpp
         src/Cloths.cpp
@@ -77,6 +79,7 @@ dai_add_module(NAME scene
         src/Movers.cpp
         src/ParticleEffectFile.cpp
         src/Scene.cpp
+        src/SceneActors.cpp
         src/Schedule.cpp
         src/Systems.cpp
         src/Transform.cpp

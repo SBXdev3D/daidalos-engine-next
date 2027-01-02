@@ -239,6 +239,10 @@ void Update(scene::Scene& scene, ecs::Entity playerEntity, float delta) {
     // The first-person weapons are not seen from behind: she holds her own.
     sandbox::HideWeapons(scene, playerEntity);
 
+    // Another stands in for her while a scene has her (ADR-0246).
+    const bool shown = !scene.OnStage(playerEntity);
+    world.Get<scene::RayVisibility>(body.model) = {
+        .camera = shown, .shadows = shown, .reflections = shown, .indirect = shown};
     if (scene.InCinematic()) {
         return;
     }
@@ -351,6 +355,7 @@ core::Result<void> AddThirdPerson(scene::Scene& scene, const ThirdPersonSetup& s
 
     Body body;
     body.model = root;
+    world.Add<scene::RayVisibility>(root);
     body.input = setup.input;
     body.actions = setup.actions;
     body.holdAim = setup.holdAim;

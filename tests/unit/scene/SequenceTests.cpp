@@ -343,3 +343,47 @@ TEST(SequenceTest, ARideSendsAMoverOrHaltsIt) {
             << wrong;
     }
 }
+
+TEST(SequenceTest, ActorsAreTold) {
+    const core::Result<scene::Sequence> sequence = scene::ParseSequence(R"({"cues": [
+        {"at": 0, "walk": {"actor": "her", "to": [1, 0, -2], "pace": 1.4}},
+        {"at": 1, "look": {"actor": "her", "at": "Butler"}},
+        {"at": 2, "look": {"actor": "her"}},
+        {"at": 3, "turn": {"actor": "her", "to": [0, 0, 3]}},
+        {"at": 4, "act": {"actor": "Butler", "clip": "grab", "upper": true, "loop": true, "blend": 0.5}},
+        {"at": 5, "say": {"actor": "her", "clip": "a.wav", "text": "subtitle.a", "speaker": "speaker.you",
+                          "expression": "scared", "seconds": 2.5}},
+        {"at": 6, "face": {"actor": "her", "expression": "nervous", "amount": 0.5}},
+        {"at": 7, "take": {"actor": "her", "thing": "Cup", "hand": "left"}},
+        {"at": 8, "put": {"actor": "her", "to": [0, 1, 0], "hand": "left", "seconds": 0.8}}]})");
+    ASSERT_TRUE(sequence.has_value()) << core::Format(sequence.error());
+    const std::vector<scene::Cue>& cues = sequence->cues;
+    EXPECT_EQ(cues[0].position, glm::vec3(1, 0, -2));
+    EXPECT_EQ(cues[0].speed, 1.4f);
+    EXPECT_EQ(cues[1].target, "Butler");
+    EXPECT_TRUE(cues[1].on);
+    EXPECT_FALSE(cues[2].on);
+    EXPECT_TRUE(cues[3].on);
+    EXPECT_TRUE(cues[4].upper && cues[4].loop && !cues[4].hold);
+    EXPECT_EQ(cues[5].expression, "scared");
+    EXPECT_EQ(cues[6].kind, scene::Cue::Kind::Wear);
+    EXPECT_TRUE(cues[7].left);
+    EXPECT_EQ(cues[7].target, "Cup");
+    for (const scene::Cue& cue : cues) {
+        EXPECT_TRUE(scene::IsForAnActor(cue.kind));
+        EXPECT_EQ(cue.name.empty(), false);
+    }
+    EXPECT_FALSE(scene::IsForAnActor(scene::Cue::Kind::Sound));
+    EXPECT_FLOAT_EQ(sequence->Length(), 8.8f);
+    const core::Result<scene::Sequence> again = scene::ParseSequence(scene::WriteSequence(*sequence));
+    ASSERT_TRUE(again.has_value()) << core::Format(again.error());
+    EXPECT_EQ(*again, *sequence);
+    for (const char* wrong :
+         {R"("walk": {"actor": "her"})", R"("walk": {"to": [0, 0, 0]})",
+          R"("walk": {"actor": "her", "to": [0, 0, 0], "pace": -1})", R"("turn": {"actor": "her"})",
+          R"("look": {"actor": "her", "at": "a", "to": [0, 0, 0]})", R"("act": {"actor": "her", "speed": 0})",
+          R"("say": {"actor": "her"})", R"("face": {"actor": "her", "amount": 2})", R"("take": {"actor": "her"})",
+          R"("put": {"actor": "her", "to": [0, 0, 0], "hand": "third"})"}) {
+        EXPECT_FALSE(scene::ParseSequence(std::string(R"({"cues": [{"at": 0, )") + wrong + "}]}").has_value()) << wrong;
+    }
+}

@@ -186,7 +186,7 @@ The dead do not ride (answer 15): 37.4 is put aside, see *Later*.
 
 | Step | Size | Waits on |
 |---|---|---|
-| **K1. 43.1** Characters act in a sequence: a clip, a walk to a place, a look, a thing taken; a line said; her full model while a scene shows her | 1,200 | B9 |
+| ~~**K1. 43.1** Characters act in a sequence: a clip, a walk to a place, a look, a thing taken; a line said; her full model while a scene shows her~~ Done (ADR-0246) | 1,200 | B9 |
 | **K2. 43.2** A film's camera: a lens per key and zoom, focus that follows, a camera fixed to what moves, from play to scene and back | 700 | B9 |
 | **K3. 43.3** Scenes as part of the game: skipped without losing what they change, never in a fight or in the middle of a save, walked by the bot | 500 | K1 |
 | **K4. 43.4** Made shot by shot: tracks in the editor, a storyboard's frame over the view, a script that cuts the video into shots | 900, the script | K1, K2 |

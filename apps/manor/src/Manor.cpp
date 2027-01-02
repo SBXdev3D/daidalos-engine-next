@@ -31,6 +31,8 @@ using namespace daidalos;
 constexpr std::string_view kInvestigator = "Manor/Characters/investigator/investigator.gltf";
 constexpr std::string_view kPistol = "Shared/Weapons/pistol_9mm/pistol_9mm.gltf";
 /// What her face does (ADR-0245).
+/// Her model for the cinematics (ADR-0244), which stands in for her in scenes.
+constexpr std::string_view kHerForScenes = "Manor/Characters/investigator/investigator_cinematic.gltf";
 constexpr std::string_view kFace = "Manor/Characters/investigator/investigator.face.json";
 /// The same pistol with the hands that hold it (ADR-0178), for the first person.
 constexpr std::string_view kHands = "Manor/Characters/investigator/pistol_9mm_hands.gltf";
@@ -202,6 +204,8 @@ public:
                                            .rifleHands = std::string(kRifleHands),
                                            .body = m_body ? std::string(kInvestigator) : std::string()}));
         }
+        // Scenes have her as she is for the cinematics (ADR-0244, ADR-0246).
+        sandbox::CastPlayer(scene, "her", std::string(kHerForScenes));
         return AddHerFace(scene, std::string(kFace), *m_face);
     }
 

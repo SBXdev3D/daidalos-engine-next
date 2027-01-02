@@ -1,0 +1,6 @@
+{
+  "face": "investigator.face.json",
+  "hurry": "jog",
+  "stand": "idle",
+  "walk": "walk"
+}

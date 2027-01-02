@@ -32,6 +32,10 @@ namespace daidalos::scene {
 
 namespace {
 constexpr std::string_view kModule = "scene";
+/// How near to a trigger what its sequence shows is loaded, in meters (ADR-0246).
+constexpr float kPreparesWithin = 8.0f;
+/// A camera's cue that begins that many seconds after the last one ended follows it without a gap.
+constexpr float kCutWithin = 0.05f;
 } // namespace
 
 namespace {
@@ -255,9 +259,14 @@ void Scene::RunFrame(core::Seconds delta, float fixedAlpha) {
         volume.wetness = std::max(volume.wetness - volume.dryingRate * m_frameDelta / 60.0f, 0.0f);
     });
     m_frameSystems.Run(m_world, delta);
+    // Over what the game's own systems did with them (ADR-0246).
+    const Around around = AroundActors();
+    UpdateActors(m_world, m_frameDelta, around);
+    animation::UpdateFaces(m_world, m_frameDelta);
     UpdateClimbers(m_world, m_physics, static_cast<float>(delta.count()));
     ShowReactions(m_world, m_fixedAlpha);
     animation::UpdateAnimators(m_world, static_cast<float>(delta.count()), GroundUnder());
+    CarryThings(m_world, around);
 }
 
 void Scene::ReloadChangedParticleEffects() {
@@ -397,7 +406,8 @@ void Scene::Extract(renderer::SceneView& view) {
 
 void Scene::PlaySequence(std::shared_ptr<const Sequence> sequence) {
     if (sequence != nullptr) {
-        m_sequences.push_back({std::move(sequence)});
+        const bool acted = std::ranges::any_of(sequence->cues, [](const Cue& cue) { return IsForAnActor(cue.kind); });
+        m_sequences.push_back({.sequence = std::move(sequence), .acted = acted, .ready = !acted});
     }
 }
 
@@ -503,14 +513,23 @@ void Scene::UpdateTriggers() {
             activators.emplace_back(transform.matrix[3]);
         });
     std::vector<std::string> fired;
+    std::vector<std::string> near;
     m_world.Each<Trigger, ecs::WorldTransform>(
         [&](ecs::Entity entity, const Trigger& trigger, const ecs::WorldTransform& transform) {
             TriggerState& state = m_world.Has<TriggerState>(entity) ? m_world.Get<TriggerState>(entity)
                                                                     : m_world.Add<TriggerState>(entity);
             const glm::mat4 inverse = glm::inverse(transform.matrix);
             bool inside = false;
+            const bool waits = trigger.enabled && !(trigger.once && state.fired);
             for (const glm::vec3& position : activators) {
                 const glm::vec3 local = glm::vec3(inverse * glm::vec4(position, 1.0f));
+                // What it shows is loaded before it is reached (ADR-0246).
+                const glm::vec3 size(glm::length(transform.matrix[0]), glm::length(transform.matrix[1]),
+                                     glm::length(transform.matrix[2]));
+                const glm::vec3 off = glm::max(glm::abs(local) - 0.5f, glm::vec3(0.0f)) * size;
+                if (waits && glm::length(off) < kPreparesWithin) {
+                    near.push_back(trigger.sequence);
+                }
                 inside = inside || glm::all(glm::lessThanEqual(glm::abs(local), glm::vec3(0.5f)));
             }
             if (inside && !state.inside && trigger.enabled && !(trigger.once && state.fired)) {
@@ -519,6 +538,9 @@ void Scene::UpdateTriggers() {
             }
             state.inside = inside;
         });
+    for (const std::string& sequence : near) {
+        PrepareSequenceFile(sequence);
+    }
     for (const std::string& sequence : fired) {
         DAI_LOG_INFO(kModule, "A trigger plays '{}'", sequence);
         if (const core::Result<void> played = PlaySequenceFile(sequence); !played) {
@@ -531,6 +553,12 @@ void Scene::RunSequences() {
     // Cues due this frame, in order.
     for (std::size_t index = 0; index < m_sequences.size(); ++index) {
         PlayingSequence& playing = m_sequences[index];
+        if (!playing.ready) {
+            playing.ready = PrepareCast(*playing.sequence);
+            if (!playing.ready) {
+                continue;
+            }
+        }
         playing.time += m_frameDelta;
         while (playing.next < playing.sequence->cues.size() &&
                playing.sequence->cues[playing.next].at <= playing.time) {
@@ -550,11 +578,24 @@ void Scene::RunSequences() {
     std::erase_if(m_moving, [](const Moving& moving) { return moving.time >= moving.seconds; });
     if (m_cinematic.has_value()) {
         m_cinematic->time += m_frameDelta;
-        if (m_cinematic->keys.empty() || m_cinematic->time > m_cinematic->keys.back().at) {
+        // One that ends as another begins stays for the frame between them: a cut shows nothing else.
+        const bool next = std::ranges::any_of(m_sequences, [this](const PlayingSequence& playing) {
+            for (std::size_t cue = playing.next; cue < playing.sequence->cues.size(); ++cue) {
+                if (playing.sequence->cues[cue].at > playing.time + m_frameDelta + kCutWithin) {
+                    return false;
+                }
+                if (playing.sequence->cues[cue].kind == Cue::Kind::Camera) {
+                    return true;
+                }
+            }
+            return false;
+        });
+        if (m_cinematic->keys.empty() || (m_cinematic->time > m_cinematic->keys.back().at && !next)) {
             m_cinematic.reset();
             m_cut = true;
         }
     }
+    UpdateCast();
     m_fade.time = std::min(m_fade.time + m_frameDelta, m_fade.seconds);
     m_shakeTime = std::max(m_shakeTime - m_frameDelta, 0.0f);
     for (Caption& caption : m_captions) {
@@ -701,6 +742,16 @@ void Scene::RunCue(const Cue& cue) {
         }
         break;
     }
+    case Cue::Kind::Act:
+    case Cue::Kind::Walk:
+    case Cue::Kind::Turn:
+    case Cue::Kind::Look:
+    case Cue::Kind::Say:
+    case Cue::Kind::Wear:
+    case Cue::Kind::Take:
+    case Cue::Kind::Put:
+        RunActorCue(cue, false);
+        break;
     case Cue::Kind::Impulse:
     case Cue::Kind::Release:
     case Cue::Kind::Break:

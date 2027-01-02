@@ -82,6 +82,23 @@ TEST(MapCheckTest, TriggersAndTheirSequencesAreChecked) {
     EXPECT_TRUE(Says(problems, 3, "\"Ghost lamp\""));
 }
 
+TEST(MapCheckTest, AThingThatAnActorTakesIsInTheLevel) {
+    scene::Level level;
+    level.entities.push_back(Player(1));
+    scene::LevelEntity scene{.id = 2, .name = "Scene"};
+    scene.trigger = scene::Trigger{.sequence = "a.sequence.json"};
+    level.entities.push_back(scene);
+    CheckSources sources = Files({"a.sequence.json"});
+    sources.sequence = [](const std::string&) -> std::optional<scene::Sequence> {
+        scene::Sequence sequence;
+        sequence.cues.push_back(scene::Cue{.kind = scene::Cue::Kind::Take, .name = "her", .target = "Lost key"});
+        return sequence;
+    };
+    const std::vector<Problem> problems = CheckLevel(level, "L.level.json", sources);
+    EXPECT_TRUE(Says(problems, 2, "\"Lost key\""));
+    EXPECT_FALSE(Says(problems, 2, "\"her\"")); // The game's own, by a name that no level has.
+}
+
 TEST(MapCheckTest, PlacementMistakesAreWarned) {
     scene::Level level;
     level.entities.push_back(Player(1));

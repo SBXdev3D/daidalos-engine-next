@@ -8,6 +8,7 @@
 #include <daidalos/audio/Audio.hpp>
 #include <daidalos/core/FrameTimer.hpp>
 #include <daidalos/core/Random.hpp>
+#include <daidalos/core/WorkerPool.hpp>
 #include <daidalos/ecs/Schedule.hpp>
 #include <daidalos/ecs/World.hpp>
 #include <daidalos/navigation/Crowd.hpp>
@@ -15,6 +16,7 @@
 #include <daidalos/physics/PhysicsWorld.hpp>
 #include <daidalos/renderer/Renderer.hpp>
 #include <daidalos/renderer/SceneView.hpp>
+#include <daidalos/scene/Actors.hpp>
 #include <daidalos/scene/AssetLibrary.hpp>
 #include <daidalos/scene/Bodies.hpp>
 #include <daidalos/scene/Links.hpp>
@@ -179,19 +181,26 @@ public:
     };
     /// The shot cues played since the last call, for the game's code.
     [[nodiscard]] std::vector<CueShot> TakeShots() { return std::exchange(m_shots, {}); }
-    /// Whether a camera cue has the camera.
-    [[nodiscard]] bool InCinematic() const { return m_cinematic.has_value(); }
+    /// Whether a scene has the picture or the player's character: a camera cue, or a cue that has them act
+    /// (ADR-0246). Nobody plays meanwhile.
+    [[nodiscard]] bool InCinematic() const;
     /// Where the camera cue has the camera now, if one has it: for the game to open doors on its way (ADR-0120). Or
     /// where it will have it, seconds ahead (ADR-0192): at its last key once past it.
     [[nodiscard]] std::optional<glm::vec3> CinematicPosition(float ahead = 0.0f) const;
     /// What a camera cue's camera looks at, while it has it: a game that takes the view back knows where from.
     [[nodiscard]] std::optional<glm::vec3> CinematicTarget() const;
     /// Gives the camera back at once, as when a player skips a cinematic (ADR-0086), and lifts a fade
-    /// (ADR-0122). The sequence's other cues go on.
-    void StopCinematic() {
-        m_cinematic.reset();
-        m_fade = {};
-    }
+    /// (ADR-0122). The sequence's other cues go on, but for one that characters act in (ADR-0246): what it changes in
+    /// the level is changed at once, and they are where it would have left them.
+    void StopCinematic();
+    /// Whether a scene has a character: the entity of the level, or that of its Role.
+    [[nodiscard]] bool OnStage(ecs::Entity character) const;
+    /// What loads the models that stand in for characters while the game goes on (ADR-0246). Without it, they are
+    /// loaded as the scene starts. It must outlive the scene.
+    void SetWorkers(core::WorkerPool* workers) { m_workers = workers; }
+    /// Loads what a sequence will show, if it is not there, and keeps it a few seconds: called again until it plays.
+    /// The level's triggers do it when the player comes near.
+    void PrepareSequenceFile(std::string_view path);
     /// What covers the picture now, from fade cues (ADR-0122): a linear color, and how much, 0 for nothing.
     /// The game draws it over the scene, under its menus.
     [[nodiscard]] glm::vec4 Fade() const;
@@ -270,7 +279,36 @@ private:
         std::shared_ptr<const Sequence> sequence;
         float time = 0.0f;
         std::size_t next = 0;
+        /// Whether characters act in it, and whether what shows them is there: its time waits for that.
+        bool acted = false;
+        bool ready = false;
     };
+    /// A character that a scene has (ADR-0246).
+    struct CastMember {
+        std::string name;
+        /// What acts: the level's entity, or the one made for the model that stands in.
+        ecs::Entity entity;
+        /// The game's own entity of it, with its Role; null for one the game does not move.
+        ecs::Entity role;
+        /// The model that stands in, or empty.
+        std::string standIn;
+        audio::VoiceHandle voice;
+    };
+    /// A model loaded to stand in for a character, and the seconds since a scene last wanted it.
+    struct StandIn {
+        bool loaded = false;
+        float unused = 0.0f;
+    };
+    /// Loads the models that a sequence's characters need; whether they are all there.
+    bool PrepareCast(const Sequence& sequence);
+    /// The character of a name, brought on stage if it is not; null for none that can act.
+    Actor* ActorOf(std::string_view name);
+    void RunActorCue(const Cue& cue, bool skipped);
+    /// Gives back the characters whose scene is over, and lets their models go.
+    void UpdateCast();
+    [[nodiscard]] Around AroundActors();
+    [[nodiscard]] ecs::Entity RoleNamed(std::string_view name);
+
     struct Moving {
         ecs::Entity entity;
         glm::vec3 from{0.0f};
@@ -303,6 +341,11 @@ private:
     /// A .ragdoll.json file, read the first time.
     core::Result<const RagdollFile*> RagdollOf(std::string_view file);
     std::map<std::string, RagdollFile, std::less<>> m_ragdollFiles;
+    std::vector<CastMember> m_cast;
+    std::map<std::string, std::shared_ptr<StandIn>, std::less<>> m_standIns;
+    /// Sequences read because a trigger of theirs was near, whether that went well or not.
+    std::vector<std::string> m_prepared;
+    core::WorkerPool* m_workers = nullptr;
     std::vector<Moving> m_moving;
     std::optional<Cinematic> m_cinematic;
     Fading m_fade;
