@@ -9,6 +9,7 @@
 #include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <initializer_list>
 
 #include "HandsOnLadder.hpp"
@@ -65,4 +66,37 @@ TEST(HandsOnLadder, TheirFingersOpenAndClose) {
     EXPECT_EQ(manor::FingersOn(grip, true), "grip_rail_r");
     grip.closed = 0.2f;
     EXPECT_EQ(manor::FingersOn(grip, false), "grip_open_l");
+}
+
+// She never sees where her arms end: looking up the ladder they stay where they are, and wherever her look comes upon a
+// shoulder, it is under the lower edge of her view.
+TEST(HandsOnLadder, HerArmsEndWhereSheDoesNotSee) {
+    const glm::vec2 sees{1.6f, 0.75f};
+    const auto looks = [](float yaw, float pitch) {
+        return glm::angleAxis(glm::radians(yaw), math::kUp) * glm::angleAxis(glm::radians(pitch), math::kRight);
+    };
+    for (const bool right : {false, true}) {
+        const glm::vec3 shoulder = manor::ShoulderOnLadder({}, kLevel, right);
+        for (const float pitch : {30.0f, 0.0f, -14.0f}) {
+            EXPECT_EQ(manor::ShoulderAway(shoulder, looks(0.0f, pitch), sees), 0.0f) << pitch;
+        }
+        float before = -1.0f;
+        for (float yaw = -180.0f; yaw <= 180.0f; yaw += 2.0f) {
+            for (const float pitch : {-20.0f, -40.0f, -60.0f, -75.0f, -85.0f}) {
+                const glm::quat look = looks(yaw, pitch);
+                const float away = manor::ShoulderAway(shoulder, look, sees);
+                const glm::vec3 back = looks(yaw, 0.0f) * -math::kForward;
+                const glm::vec3 at = glm::inverse(look) * (shoulder + (back * away));
+                const bool seen = at.z < 0.0f && std::abs(at.x) < -at.z * sees.x && std::abs(at.y) < -at.z * sees.y;
+                EXPECT_FALSE(seen) << yaw << " " << pitch << ": " << at.x << " " << at.y << " " << at.z;
+                EXPECT_LE(away, 0.45f);
+                if (pitch == -60.0f) {
+                    if (before >= 0.0f) {
+                        EXPECT_LT(std::abs(away - before), 0.06f) << "it does not jump, at " << yaw;
+                    }
+                    before = away;
+                }
+            }
+        }
+    }
 }

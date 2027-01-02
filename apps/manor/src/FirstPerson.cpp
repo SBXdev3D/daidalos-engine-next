@@ -108,6 +108,8 @@ constexpr float kLeansOnLadder = 0.35f;
 constexpr float kLetsGoRate = 7.0f; // Of a ladder's rung, to look over her shoulder.
 // And both shoulders go this far behind her view then, so that she does not see where her arms end.
 constexpr float kShouldersAway = 0.30f;
+// Tangents of half her view, to the side and upwards, on a wide screen.
+constexpr glm::vec2 kSees{1.6f, 0.75f};
 // How much of her body's tipping on a ladder her head takes.
 constexpr float kHeadTips = 0.35f;
 // Seconds the finger stays on the trigger after a shot from the hip.
@@ -439,8 +441,11 @@ void PoseOnLadder(ecs::World& world, ecs::Entity playerEntity, const sandbox::Pl
     // reaches for something, the shoulder is where it is for any other reach.
     const float takes = ReachWeight(hands.reach.time);
     const glm::vec3 facing = climb.Place().facing;
-    const glm::vec3 moved = (glm::vec3(std::sin(player.yaw), 0.0f, std::cos(player.yaw)) *
-                             (kShouldersAway * std::max(hands.letsGo[0], hands.letsGo[1]))) +
+    float away = kShouldersAway * std::max(hands.letsGo[0], hands.letsGo[1]);
+    for (const glm::vec3& shoulder : shoulders) {
+        away = std::max(away, ShoulderAway(shoulder - seen->translation, seen->rotation, kSees) * (1.0f - takes));
+    }
+    const glm::vec3 moved = (glm::vec3(std::sin(player.yaw), 0.0f, std::cos(player.yaw)) * away) +
                             ((seen->translation + (look * kShoulder) - shoulders[0]) * takes);
     shoulders[0] += moved;
     shoulders[1] += moved;
